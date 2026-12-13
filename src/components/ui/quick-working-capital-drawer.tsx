@@ -9,6 +9,7 @@ import {
 } from "@/lib/batch-constants";
 import type { OwnerView } from "@/lib/staff-views";
 import { BadgeIcon } from "@/components/ui/badge-icon";
+import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/finance-control-modal";
 import { playNavSfx, playSfx, unlockSfx } from "@/lib/sfx";
 
 const baht = (n: number) => `฿${Math.round(n).toLocaleString("th-TH")}`;
@@ -27,22 +28,20 @@ function fmtTime(iso: string) {
   }
 }
 
-/**
- * 1-tap Quick Working Capital & Live 3-Pocket Drawer.
- * Reachable from the sticky Staff Header, POS Counter, and Overview so owners/staff
- * can verify real-time Working Capital (linked to customer transfers), Counter Cash,
- * and Advance Balances (นอต / หนอน) without leaving their current workflow.
- */
 export function QuickWorkingCapitalDrawer({
   open,
   onClose,
   token,
+  isOwner = true,
+  staffName = "พนักงานหน้าร้าน",
   onNavigate,
   onPocketsLoaded,
 }: {
   open: boolean;
   onClose: () => void;
   token: string;
+  isOwner?: boolean;
+  staffName?: string;
   onNavigate: (view: OwnerView) => void;
   onPocketsLoaded?: (p: PocketBalances) => void;
 }) {
@@ -50,6 +49,7 @@ export function QuickWorkingCapitalDrawer({
   const [pockets, setPockets] = useState<PocketBalances | null>(null);
   const [audit, setAudit] = useState<WorkingCapitalAuditData | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [financeTab, setFinanceTab] = useState<FinanceControlTab | null>(null);
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -61,7 +61,7 @@ export function QuickWorkingCapitalDrawer({
       setAudit(res.audit);
       onPocketsLoaded?.(res.pockets);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "โหลดข้อมูลเงินพักทุนไม่สำเร็จ");
+      setErr(e instanceof Error ? e.message : "โหลดข้อมูลเงินสำรองทุนไม่สำเร็จ");
     } finally {
       setLoading(false);
     }
@@ -71,11 +71,11 @@ export function QuickWorkingCapitalDrawer({
     if (!open) return;
     void load();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape" && !financeTab) onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, load, onClose]);
+  }, [open, load, onClose, financeTab]);
 
   if (!open || typeof document === "undefined") return null;
 
@@ -86,222 +86,323 @@ export function QuickWorkingCapitalDrawer({
     onNavigate(v);
   };
 
-  return createPortal(
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-label="ดูเงินพักทุนและกระเป๋าเงินแบบรวดเร็ว"
-      id="quick-working-capital-modal"
-    >
-      <div
-        className="flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl border border-[#FFC400]/30 bg-[#08100C] text-white shadow-2xl sm:rounded-3xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between gap-2 border-b border-white/10 bg-[#0C1712] px-4 py-3.5">
-          <div className="flex items-center gap-2.5">
-            <BadgeIcon name="ui-qr-scan" size="md" />
-            <div>
-              <h2 className="text-sm font-black text-white">ดูเงินพักทุน &amp; กระเป๋าเงินสดด่วน</h2>
-              <p className="text-[11px] text-[#94A3B8]">
-                เงินพักทุนปรับขึ้น–ลงอัตโนมัติตามยอดลูกค้าโอน/QR ทุกบิล
-              </p>
+  return (
+    <>
+      {createPortal(
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/45 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+          onClick={onClose}
+          role="dialog"
+          aria-modal="true"
+          aria-label="ดูเงินสำรองทุน เซฟ และแคชเชียร์แบบรวดเร็ว"
+          id="quick-working-capital-modal"
+        >
+          <div
+            className="flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl border border-emerald-600/25 bg-white text-[#0A1F14] shadow-2xl sm:rounded-3xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between gap-2 border-b border-emerald-600/15 bg-[#F6FAF7] px-4 py-3.5">
+              <div className="flex items-center gap-2.5">
+                <BadgeIcon name="fin-reserve" size="md" />
+                <div>
+                  <h2 className="text-sm font-black text-[#0A1F14]">
+                    ศูนย์ตรวจเงินด่วน (ตู้เซฟ · สำรองทุน · แคชเชียร์)
+                  </h2>
+                  <p className="text-[11px] font-medium text-slate-600">
+                    หน้าร้านรับเฉพาะเงินสดและเงินโอน — แก้ไขยอดจริงได้เองทุกกอง
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    unlockSfx();
+                    playSfx("refresh");
+                    void load();
+                  }}
+                  disabled={loading}
+                  aria-label="รีเฟรชยอดการเงิน"
+                  className="jg-medallion-btn"
+                >
+                  <BadgeIcon name="ui-refresh" size="sm" className={loading ? "animate-spin" : ""} />
+                </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="ปิดหน้าต่าง"
+                  className="jg-medallion-btn"
+                >
+                  <BadgeIcon name="ui-close" size="sm" />
+                </button>
+              </div>
             </div>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => {
-                unlockSfx();
-                playSfx("refresh");
-                void load();
-              }}
-              disabled={loading}
-              aria-label="รีเฟรชยอดเงินพักทุน"
-              className="jg-medallion-btn"
-            >
-              <BadgeIcon name="ui-refresh" size="sm" className={loading ? "animate-spin" : ""} />
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="ปิดหน้าต่าง"
-              className="jg-medallion-btn"
-            >
-              <BadgeIcon name="ui-close" size="sm" />
-            </button>
-          </div>
-        </div>
 
-        {/* Body */}
-        <div className="grid gap-3.5 overflow-y-auto p-4">
-          {loading && !pockets ? (
-            <div className="flex items-center justify-center py-10 text-[#94A3B8]">
-              <Loader2 className="animate-spin" />
+            {/* Direct Self-Service Action Strip */}
+            <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-200 bg-white px-4 py-2.5">
+              <button
+                type="button"
+                onClick={() => setFinanceTab("safe")}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-amber-400/70 bg-amber-50 px-3 text-xs font-black text-amber-900 active:scale-95"
+              >
+                <BadgeIcon name="fin-safe-edit" size="2xs" />
+                <span>แก้ไขยอดในเซฟ</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setFinanceTab("reserve")}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-emerald-500/50 bg-[#E8F8EE] px-3 text-xs font-black text-emerald-900 active:scale-95"
+              >
+                <BadgeIcon name="fin-reserve" size="2xs" />
+                <span>สำรองทุน</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setFinanceTab("cashier")}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-sky-400/60 bg-sky-50 px-3 text-xs font-black text-sky-900 active:scale-95"
+              >
+                <BadgeIcon name="fin-cashier" size="2xs" />
+                <span>แคชเชียร์</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setFinanceTab("transfer")}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-slate-300 bg-[#F6FAF7] px-3 text-xs font-black text-slate-800 active:scale-95"
+              >
+                <BadgeIcon name="fin-transfer" size="2xs" />
+                <span>โยกเงิน</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setFinanceTab("setup")}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#00A651] bg-[#A6FF00] px-3 text-xs font-black text-[#0A1F14] active:scale-95"
+              >
+                <BadgeIcon name="fin-setup" size="2xs" />
+                <span>ตั้งต้นระบบ</span>
+              </button>
             </div>
-          ) : err ? (
-            <p className="rounded-xl border border-rose-500/35 bg-rose-500/10 p-3 text-xs text-rose-200">{err}</p>
-          ) : pockets ? (
-            <>
-              {/* Hero Working Capital Card */}
-              <div className="rounded-2xl border border-[#FFC400]/40 bg-[#141A0E] p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#FFC400]">
-                      <BadgeIcon name="ui-qr-scan" size="xs" /> เงินพักทุนคงเหลือจริง ณ ตอนนี้
-                    </span>
-                    <p
-                      className="mt-1 font-mono text-3xl font-black tabular-nums text-[#FFC400]"
-                      id="quick-wc-available"
+
+            {/* Body */}
+            <div className="grid gap-3 overflow-y-auto p-4">
+              {loading && !pockets ? (
+                <div className="flex items-center justify-center py-10 text-slate-500">
+                  <Loader2 className="animate-spin" />
+                </div>
+              ) : err ? (
+                <p className="rounded-xl border border-rose-300 bg-rose-50 p-3 text-xs font-bold text-rose-800">{err}</p>
+              ) : pockets ? (
+                <>
+                  {/* Owner Safe Card */}
+                  <div className="flex items-center justify-between gap-3 rounded-2xl border border-amber-400/50 bg-amber-50/70 p-3.5">
+                    <div>
+                      <span className="inline-flex items-center gap-1.5 text-xs font-black text-amber-900">
+                        <BadgeIcon name="fin-safe-edit" size="xs" /> ยอดเงินในตู้เซฟเจ้าของ
+                      </span>
+                      <p className="mt-0.5 font-mono text-2xl font-black tabular-nums text-amber-900">
+                        {baht(pockets.safe?.available ?? 0)}
+                      </p>
+                      <p className="text-[11px] font-semibold text-amber-800/80">
+                        สะสมจากปิดกะ/เก็บกำไร {baht(pockets.safe?.sweptIn ?? 0)}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setFinanceTab("safe")}
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-amber-500 bg-white px-3 text-xs font-black text-amber-900 shadow-2xs active:scale-95"
                     >
-                      {baht(pockets.workingCapital.available)}
-                    </p>
+                      <BadgeIcon name="fin-safe-edit" size="2xs" />
+                      <span>แก้ไขเซฟ</span>
+                    </button>
                   </div>
-                  <div className="rounded-xl border border-[#38BDF8]/35 bg-[#0A1C28] px-3 py-1.5 text-right">
-                    <span className="block text-[10px] font-bold text-[#7DD3FC]">ลูกค้าโอนวันนี้</span>
-                    <b className="font-mono text-sm font-black text-[#38BDF8]">
-                      +{baht(pockets.workingCapital.transferInToday)}
-                    </b>
-                  </div>
-                </div>
-                <div className="mt-3 grid grid-cols-3 gap-2 border-t border-white/10 pt-2.5 text-[11px]">
-                  <div className="rounded-xl bg-[#090F0B] px-2.5 py-1.5">
-                    <span className="block text-[#94A3B8]">ยอดโอนสะสม</span>
-                    <b className="font-mono text-[#38BDF8]">+{baht(pockets.workingCapital.transferInTotal)}</b>
-                  </div>
-                  <div className="rounded-xl bg-[#090F0B] px-2.5 py-1.5">
-                    <span className="block text-[#94A3B8]">เติม/โอนเข้า</span>
-                    <b className="font-mono text-white">
-                      +{baht(pockets.workingCapital.manualFunded + pockets.workingCapital.sweepIn)}
-                    </b>
-                  </div>
-                  <div className="rounded-xl bg-[#090F0B] px-2.5 py-1.5">
-                    <span className="block text-[#94A3B8]">จ่ายออกแล้ว</span>
-                    <b className="font-mono text-rose-300">−{baht(pockets.workingCapital.totalSpent)}</b>
-                  </div>
-                </div>
-                {pockets.workingCapital.transferSince && (
-                  <p className="mt-2 text-[10px] text-[#94A3B8]">
-                    เริ่มนับยอดโอนลูกค้าตั้งแต่: {fmtTime(pockets.workingCapital.transferSince)}
-                  </p>
-                )}
-              </div>
 
-              {/* Counter Cash + Advance (นอต / หนอน) */}
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                <div className="rounded-2xl border border-[#00A651]/35 bg-[#0D1E13] p-3.5">
-                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#A6FF00]">
-                    <BadgeIcon name="ui-cash" size="xs" /> สดหน้าเคาน์เตอร์ (กะนี้)
+                  {/* Working Capital Reserve Card */}
+                  <div className="rounded-2xl border border-emerald-500/35 bg-[#F6FAF7] p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <span className="inline-flex items-center gap-1.5 text-xs font-black text-emerald-900">
+                          <BadgeIcon name="fin-reserve" size="xs" /> สำรองทุน / เงินโอนคงเหลือจริง
+                        </span>
+                        <p
+                          className="mt-1 font-mono text-3xl font-black tabular-nums text-[#00A651]"
+                          id="quick-wc-available"
+                        >
+                          {baht(pockets.workingCapital.available)}
+                        </p>
+                      </div>
+                      <div className="rounded-xl border border-sky-300 bg-sky-50 px-3 py-1.5 text-right">
+                        <span className="block text-[10px] font-bold text-sky-800">ลูกค้าโอนวันนี้</span>
+                        <b className="font-mono text-sm font-black text-sky-700">
+                          +{baht(pockets.workingCapital.transferInToday)}
+                        </b>
+                      </div>
+                    </div>
+                    <div className="mt-3 grid grid-cols-3 gap-2 border-t border-emerald-600/15 pt-2.5 text-[11px]">
+                      <div className="rounded-xl bg-white px-2.5 py-1.5 border border-slate-200">
+                        <span className="block font-semibold text-slate-500">ยอดโอนสะสม</span>
+                        <b className="font-mono text-sky-700">+{baht(pockets.workingCapital.transferInTotal)}</b>
+                      </div>
+                      <div className="rounded-xl bg-white px-2.5 py-1.5 border border-slate-200">
+                        <span className="block font-semibold text-slate-500">เติม/ปรับยอด</span>
+                        <b className="font-mono text-[#0A1F14]">
+                          {pockets.workingCapital.manualFunded + pockets.workingCapital.sweepIn >= 0 ? "+" : ""}
+                          {baht(pockets.workingCapital.manualFunded + pockets.workingCapital.sweepIn)}
+                        </b>
+                      </div>
+                      <div className="rounded-xl bg-white px-2.5 py-1.5 border border-slate-200">
+                        <span className="block font-semibold text-slate-500">จ่ายออกแล้ว</span>
+                        <b className="font-mono text-rose-600">−{baht(pockets.workingCapital.totalSpent)}</b>
+                      </div>
+                    </div>
+                    {pockets.workingCapital.transferSince && (
+                      <p className="mt-2 text-[10px] font-semibold text-slate-500">
+                        เริ่มนับยอดโอนลูกค้าตั้งแต่: {fmtTime(pockets.workingCapital.transferSince)}
+                      </p>
+                    )}
                   </div>
-                  <p className="mt-1 font-mono text-2xl font-black text-[#00A651]">
-                    {baht(pockets.counterCash.available)}
-                  </p>
-                  <p className="mt-1 text-[11px] text-[#94A3B8]">
-                    เปิดเก๊ะ {baht(pockets.counterCash.openingFloat)} · รับสด +{baht(pockets.counterCash.todayCashIn)} · จ่าย −{baht(pockets.counterCash.todaySpent)}
-                  </p>
-                </div>
 
-                <div className="rounded-2xl border border-[#38BDF8]/35 bg-[#0B1722] p-3.5">
-                  <div className="flex items-center justify-between gap-1 text-xs font-extrabold text-[#7DD3FC]">
-                    <span className="inline-flex items-center gap-1.5">
-                      <BadgeIcon name="ui-verify" size="xs" /> สำรองจ่าย (รอคืน)
-                    </span>
-                    <span className="font-mono text-sm font-black text-white">
-                      {baht(pockets.advance.pendingReimburse)}
-                    </span>
-                  </div>
-                  <div className="mt-2 grid grid-cols-2 gap-1.5">
-                    {(pockets.advance.byPayer ?? []).slice(0, 2).map((p) => {
-                      const st = advancePayerStyle(p.payer);
-                      return (
-                        <div key={p.payer} className={`rounded-xl border px-2.5 py-1.5 ${st.cardCls}`}>
-                          <span className={`block text-[10px] font-bold ${st.accentText}`}>โดย {p.payer}</span>
-                          <b className="font-mono text-sm font-black text-white">{baht(p.pending)}</b>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
+                  {/* Cashier Drawer + Advance (นอต / หนอน) */}
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    <div className="rounded-2xl border border-sky-300 bg-sky-50/50 p-3.5">
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-black text-sky-900">
+                          <BadgeIcon name="fin-cashier" size="xs" /> แคชเชียร์หน้าเก๊ะ (กะนี้)
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setFinanceTab("cashier")}
+                          className="rounded-lg border border-sky-400 bg-white px-2 py-0.5 text-[10px] font-black text-sky-800"
+                        >
+                          แก้ยอด
+                        </button>
+                      </div>
+                      <p className="mt-1 font-mono text-2xl font-black text-sky-900">
+                        {baht(pockets.counterCash.available)}
+                      </p>
+                      <p className="mt-1 text-[11px] font-semibold text-slate-600">
+                        เปิดเก๊ะ {baht(pockets.counterCash.openingFloat)} · รับสด +{baht(pockets.counterCash.todayCashIn)} · จ่าย −{baht(pockets.counterCash.todaySpent)}
+                      </p>
+                    </div>
 
-              {/* Recent 6 Working Capital Movements */}
-              <div className="rounded-2xl border border-white/10 bg-[#0C1510] p-3">
-                <div className="mb-2 flex items-center justify-between text-xs font-extrabold text-white">
-                  <span>ความเคลื่อนไหวเงินพักทุนล่าสุด (7 วัน)</span>
-                  <span className="text-[11px] font-bold text-[#94A3B8]">{audit?.items.length ?? 0} รายการ</span>
-                </div>
-                {!audit?.items.length ? (
-                  <p className="py-4 text-center text-xs text-[#94A3B8]">
-                    ยังไม่มีรายการโอนเข้าหรือจ่ายออกจากเงินพักทุนในช่วงนี้
-                  </p>
-                ) : (
-                  <ul className="grid max-h-52 gap-1.5 overflow-y-auto pr-1">
-                    {audit.items.slice(0, 6).map((it) => (
-                      <li
-                        key={it.key}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-white/8 bg-[#070E0A] px-2.5 py-2 text-xs"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate font-bold text-white">{it.label}</p>
-                          <p className="truncate text-[10px] text-[#94A3B8]">
-                            {it.sub} · {fmtTime(it.at)}
-                          </p>
-                        </div>
-                        <div className="shrink-0 text-right font-mono">
-                          <span
-                            className={`inline-flex items-center gap-0.5 text-xs font-extrabold ${
-                              it.direction === "in" ? "text-[#38BDF8]" : "text-rose-400"
-                            }`}
+                    <div className="rounded-2xl border border-purple-200 bg-purple-50/40 p-3.5">
+                      <div className="flex items-center justify-between gap-1 text-xs font-black text-purple-900">
+                        <span className="inline-flex items-center gap-1.5">
+                          <BadgeIcon name="ui-verify" size="xs" /> สำรองจ่าย (รอคืน)
+                        </span>
+                        <span className="font-mono text-sm font-black text-purple-900">
+                          {baht(pockets.advance.pendingReimburse)}
+                        </span>
+                      </div>
+                      <div className="mt-2 grid grid-cols-2 gap-1.5">
+                        {(pockets.advance.byPayer ?? []).slice(0, 2).map((p) => {
+                          const st = advancePayerStyle(p.payer);
+                          return (
+                            <div key={p.payer} className={`rounded-xl border px-2.5 py-1.5 ${st.cardCls}`}>
+                              <span className={`block text-[10px] font-bold ${st.accentText}`}>โดย {p.payer}</span>
+                              <b className="font-mono text-sm font-black text-[#0A1F14]">{baht(p.pending)}</b>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Recent 6 Working Capital Movements */}
+                  <div className="rounded-2xl border border-slate-200 bg-white p-3">
+                    <div className="mb-2 flex items-center justify-between text-xs font-black text-[#0A1F14]">
+                      <span>ความเคลื่อนไหวสำรองทุนล่าสุด (7 วัน)</span>
+                      <span className="text-[11px] font-bold text-slate-500">{audit?.items.length ?? 0} รายการ</span>
+                    </div>
+                    {!audit?.items.length ? (
+                      <p className="py-4 text-center text-xs font-semibold text-slate-500">
+                        ยังไม่มีรายการโอนเข้าหรือจ่ายออกจากสำรองทุนในช่วงนี้
+                      </p>
+                    ) : (
+                      <ul className="grid max-h-48 gap-1.5 overflow-y-auto pr-1">
+                        {audit.items.slice(0, 6).map((it) => (
+                          <li
+                            key={it.key}
+                            className="flex items-center justify-between gap-2 rounded-xl border border-slate-100 bg-[#F6FAF7] px-2.5 py-2 text-xs"
                           >
-                            {it.direction === "in" ? <ArrowDownLeft size={11} /> : <ArrowUpRight size={11} />}
-                            {it.direction === "in" ? "+" : "−"}
-                            {baht(it.amount)}
-                          </span>
-                          <span className="block text-[10px] text-[#FFC400]">คงเหลือ {baht(it.runningBalance)}</span>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </>
-          ) : null}
-        </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate font-bold text-[#0A1F14]">{it.label}</p>
+                              <p className="truncate text-[10px] text-slate-500">
+                                {it.sub} · {fmtTime(it.at)}
+                              </p>
+                            </div>
+                            <div className="shrink-0 text-right font-mono">
+                              <span
+                                className={`inline-flex items-center gap-0.5 text-xs font-extrabold ${
+                                  it.direction === "in" ? "text-[#00A651]" : "text-rose-600"
+                                }`}
+                              >
+                                {it.direction === "in" ? <ArrowDownLeft size={11} /> : <ArrowUpRight size={11} />}
+                                {it.direction === "in" ? "+" : "−"}
+                                {baht(it.amount)}
+                              </span>
+                              <span className="block text-[10px] font-bold text-slate-600">
+                                คงเหลือ {baht(it.runningBalance)}
+                              </span>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </>
+              ) : null}
+            </div>
 
-        {/* Footer 1-Tap Shortcuts */}
-        <div className="grid grid-cols-3 gap-2 border-t border-white/10 bg-[#0C1712] p-3">
-          <button
-            type="button"
-            id="quick-wc-goto-ledger"
-            onClick={() => jump("ledger")}
-            className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-[#FFC400]/40 bg-[#1B2214] px-2 text-xs font-extrabold text-[#FFC400] transition hover:bg-[#26301B] active:scale-95"
-          >
-            <BadgeIcon name="ui-ledger" size="xs" />
-            <span>เปิดบัญชีเต็ม</span>
-          </button>
-          <button
-            type="button"
-            id="quick-wc-goto-shift"
-            onClick={() => jump("shift")}
-            className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-[#A6FF00] bg-[#A6FF00] px-2 text-xs font-extrabold text-[#050816] transition hover:brightness-105 active:scale-95"
-          >
-            <BadgeIcon name="staff-cashbox" size="xs" />
-            <span>ไปปิดกะ</span>
-          </button>
-          <button
-            type="button"
-            id="quick-wc-goto-boil"
-            onClick={() => jump("boil")}
-            className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-[#00A651]/45 bg-[#14231A] px-2 text-xs font-extrabold text-white transition hover:bg-[#1B3024] active:scale-95"
-          >
-            <BadgeIcon name="pot-boil" size="xs" />
-            <span>คำนวณต้นทุน</span>
-          </button>
-        </div>
-      </div>
-    </div>,
-    document.body,
+            {/* Footer 1-Tap Shortcuts */}
+            <div className="grid grid-cols-3 gap-2 border-t border-emerald-600/15 bg-[#F6FAF7] p-3">
+              <button
+                type="button"
+                id="quick-wc-goto-ledger"
+                onClick={() => jump("ledger")}
+                className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-2 text-xs font-extrabold text-[#0A1F14] transition hover:border-emerald-500 active:scale-95"
+              >
+                <BadgeIcon name="ui-ledger" size="xs" />
+                <span>เปิดบัญชีเต็ม</span>
+              </button>
+              <button
+                type="button"
+                id="quick-wc-goto-shift"
+                onClick={() => jump("shift")}
+                className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-[#00A651] bg-[#A6FF00] px-2 text-xs font-extrabold text-[#0A1F14] transition hover:brightness-105 active:scale-95"
+              >
+                <BadgeIcon name="staff-cashbox" size="xs" />
+                <span>ไปปิดกะ</span>
+              </button>
+              <button
+                type="button"
+                id="quick-wc-goto-boil"
+                onClick={() => jump("boil")}
+                className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-2 text-xs font-extrabold text-[#0A1F14] transition hover:border-emerald-500 active:scale-95"
+              >
+                <BadgeIcon name="pot-boil" size="xs" />
+                <span>คำนวณต้นทุน</span>
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body,
+      )}
+
+      {financeTab && (
+        <FinanceControlModal
+          open={Boolean(financeTab)}
+          initialTab={financeTab}
+          onClose={() => setFinanceTab(null)}
+          token={token}
+          isOwner={isOwner}
+          staffName={staffName}
+          pockets={pockets}
+          onUpdated={(next) => {
+            setPockets(next);
+            onPocketsLoaded?.(next);
+          }}
+        />
+      )}
+    </>
   );
 }

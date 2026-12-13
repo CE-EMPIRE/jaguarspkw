@@ -16,6 +16,7 @@ import {
 import { FintechAmountKeypad } from "@/components/ui/fintech-keypad";
 import { MedallionSectionHeader } from "@/components/ui/medallion-section-header";
 import { BadgeIcon, productBadgeIconName } from "@/components/ui/badge-icon";
+import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/finance-control-modal";
 import { staffTelegramTest } from "@/lib/admin-api";
 
 function fmtDateTime(iso: string) {
@@ -54,6 +55,7 @@ export function JaguarShiftClose({
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [lastClosed, setLastClosed] = useState<ShiftCloseRecord | null>(null);
+  const [financeTab, setFinanceTab] = useState<FinanceControlTab | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -140,7 +142,7 @@ export function JaguarShiftClose({
           orderCount: rec.orderCount,
           stampCount: rec.stampCount,
           redeemCount: rec.redeemCount,
-          staff: rec.staffLabel || staffName || "พนักงานกะดึก",
+          staff: rec.staffLabel || staffName || "พนักงานหน้าร้าน",
           when: fmtDateTime(rec.createdAt),
           note: rec.note,
         }
@@ -160,7 +162,7 @@ export function JaguarShiftClose({
           orderCount: summary?.orderCount ?? 0,
           stampCount: summary?.stampCount ?? 0,
           redeemCount: summary?.redeemCount ?? 0,
-          staff: staffName || "พนักงานกะดึก",
+          staff: staffName || "พนักงานหน้าร้าน",
           when: fmtDateTime(new Date().toISOString()),
           note: note.trim() || null,
         };
@@ -168,23 +170,23 @@ export function JaguarShiftClose({
     const us = summary?.unitSummary;
     const unitLine =
       !rec && us
-        ? `จำนวนขายออก: ${us.bottles} ขวด · ${us.grams} กรัม · ${us.packs} ซอง${us.pieces > 0 ? ` · ${us.pieces} ชุด/ชิ้น` : ""}`
+        ? `จำนวนขายออก: ${us.bottles} ขวด · ${us.grams} กรัม · ${us.packs} ซอง${us.pieces > 0 ? ` · ${us.pieces} ชุด/แผง` : ""}`
         : null;
     return [
-      `สรุปปิดกะ JAGUAR SPK`,
+      `สรุปปิดกะหน้าร้าน JAGUAR SPK`,
       `เวลา: ${s.when}`,
       `พนักงาน: ${s.staff}`,
       `----------------`,
       `ยอดเปิดเก๊ะ: ฿${s.openingFloat}`,
-      `+ รับเงินสด POS: ฿${s.cashSalesIn}`,
+      `+ รับเงินสดหน้าร้าน: ฿${s.cashSalesIn}`,
       `- รายจ่ายเงินสด: ฿${s.cashExpensesOut}`,
       `- เบิกเงินสดเคาน์เตอร์: ฿${s.counterWithdrawalsOut}`,
       `= เงินสดตามระบบควรมี: ฿${s.cashExpected}`,
       `เงินสด (นับจริง): ฿${s.cashCounted} [${diffLabel}]`,
       `ตัดยอดเข้าเซฟเจ้าของ: ฿${s.safeTransferAmount}`,
       `เงินทอนตั้งต้นกะถัดไป: ฿${s.nextOpeningFloat}`,
-      `โอน / QR: ฿${s.qrTotal}`,
-      `เดลิเวอรี่: ฿${s.deliveryTotal}`,
+      `เงินโอน / QR หน้าร้าน: ฿${s.qrTotal}`,
+      ...(s.deliveryTotal > 0 ? [`เดลิเวอรี่เดิม: ฿${s.deliveryTotal}`] : []),
       `ยอดขายรวมทั้งหมด: ฿${s.grandTotal} (${s.orderCount} บิล)`,
       ...(unitLine ? [unitLine] : []),
       `ปั๊มแต้ม: +${s.stampCount} · แลกฟรี: ${s.redeemCount}`,
@@ -455,10 +457,23 @@ export function JaguarShiftClose({
       <MedallionSectionHeader
         domain="finance"
         icon="/icons/3d/staff-cashbox.webp"
-        title="สรุปปิดกะ · นับเงินเคาน์เตอร์ & ตัดยอดเข้าเซฟเจ้าของ"
-        subtitle={`นับยอดตั้งแต่ ${summary ? fmtDateTime(summary.sinceAt) : "—"} · ${summary?.orderCount ?? 0} บิล${summary && summary.cancelledCount > 0 ? ` (ยกเลิก ${summary.cancelledCount})` : ""}`}
+        title="สรุปปิดกะหน้าร้าน · นับเงินสด & ตัดยอดเข้าเซฟเจ้าของ"
+        subtitle={`นับยอดตั้งแต่ ${summary ? fmtDateTime(summary.sinceAt) : "—"} · ${summary?.orderCount ?? 0} บิลหน้าร้าน${summary && summary.cancelledCount > 0 ? ` (ยกเลิก ${summary.cancelledCount})` : ""}`}
         actions={
           <>
+            <button
+              type="button"
+              id="shift-open-finance-cashier"
+              onClick={() => {
+                unlockSfx();
+                playSfx("drawerOpen");
+                setFinanceTab("cashier");
+              }}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#00A651] bg-[#A6FF00] px-3 text-xs font-black text-[#0A1F14] transition hover:brightness-105 active:scale-95"
+            >
+              <BadgeIcon name="fin-cashier" size="2xs" />
+              <span>ตั้งค่าเก๊ะ / เซฟ</span>
+            </button>
             <button
               type="button"
               className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#00A651]/25 bg-[#112615] px-3 text-xs font-bold text-white transition hover:border-[#00A651]/55 active:scale-95"
@@ -526,31 +541,28 @@ export function JaguarShiftClose({
         <div className="relative overflow-hidden rounded-2xl border border-[#00A651]/28 bg-[#0D1F10] p-3.5">
           <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[2px] bg-[#00A651]" />
           <div className="flex items-center justify-between gap-2 text-[#94A3B8]">
-            <span className="text-[11px] font-bold">รับเงินสด POS กะนี้</span>
-            <BadgeIcon name="ui-cash" size="xs" />
+            <span className="text-[11px] font-bold">รับเงินสดหน้าร้านกะนี้</span>
+            <BadgeIcon name="fin-cashier" size="xs" />
           </div>
           <p className="mt-1.5 font-mono text-2xl font-black tabular-nums text-[#00A651]">
             ฿{activeCashIn.toLocaleString("th-TH")}
           </p>
           <p className="mt-1 text-[10px] text-[#94A3B8]">
-            พนักงาน: <b className="text-white">{lastClosed?.staffLabel || staffName || "กะดึก"}</b>
+            พนักงาน: <b className="text-white">{lastClosed?.staffLabel || staffName || "หน้าร้าน"}</b>
           </p>
         </div>
 
         <div className="relative overflow-hidden rounded-2xl border border-[#38BDF8]/25 bg-[#0D1F10] p-3.5">
           <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[2px] bg-[#38BDF8]" />
           <div className="flex items-center justify-between gap-2 text-[#94A3B8]">
-            <span className="text-[11px] font-bold">โอน / QR (เข้าพักทุน)</span>
-            <BadgeIcon name="ui-qr-scan" size="xs" />
+            <span className="text-[11px] font-bold">เงินโอน / QR (เข้าสำรองทุน)</span>
+            <BadgeIcon name="fin-reserve" size="xs" />
           </div>
           <p className="mt-1.5 font-mono text-2xl font-black tabular-nums text-[#38BDF8]" id="shift-qr-total">
             ฿{(lastClosed?.qrTotal ?? summary?.qrTotal ?? 0).toLocaleString("th-TH")}
           </p>
           <p className="mt-1 text-[10px] text-[#94A3B8]">
-            เดลิเวอรี่{" "}
-            <b className="font-mono text-[#FFC400]" id="shift-delivery-total">
-              ฿{(lastClosed?.deliveryTotal ?? summary?.deliveryTotal ?? 0).toLocaleString("th-TH")}
-            </b>
+            ซิงก์เข้าสำรองทุนหน้าร้านอัตโนมัติ
           </p>
         </div>
 
@@ -1129,6 +1141,20 @@ export function JaguarShiftClose({
           </div>
         )}
       </section>
+
+      {financeTab && (
+        <FinanceControlModal
+          open={Boolean(financeTab)}
+          initialTab={financeTab}
+          onClose={() => setFinanceTab(null)}
+          token={token}
+          staffName={staffName}
+          setToast={setToast}
+          onUpdated={() => {
+            void load();
+          }}
+        />
+      )}
     </div>
   );
 }

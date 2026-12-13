@@ -1,13 +1,30 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { EcosystemFilterBar } from "@/components/ui/ecosystem-filter-bar";
-import { BadgeIcon, productBadgeIconName } from "@/components/ui/badge-icon";
+import { BadgeIcon, GreenYellowChips, productBadgeIconName } from "@/components/ui/badge-icon";
 import { useEcosystemFilter } from "@/lib/ecosystem-filter";
-import { staffDeletePerk, staffPerksList, staffRecordPerk, type PerksListResult } from "@/lib/perks-api";
+import {
+  staffDeletePerk,
+  staffPerksList,
+  staffRecordPerk,
+  staffUpdatePerk,
+  type PerkItem,
+  type PerksListResult,
+} from "@/lib/perks-api";
 import { staffStockOverview } from "@/lib/stock-api";
 import type { StockRow } from "@/lib/stock.server";
 import { playSfx, unlockSfx } from "@/lib/sfx";
+import type { BadgeIconName } from "@/lib/badge-icons";
 
 type Toast = { msg: string; error?: boolean } | null;
+
+const STAFF_BUY_CATS: { key: string; label: string; icon: BadgeIconName; gy?: boolean }[] = [
+  { key: "all", label: "ทุกหมวด", icon: "ui-list" },
+  { key: "bottle", label: "สมุนไพร 1L", icon: "krt-red" },
+  { key: "promo_gy", label: "โปรเขียว-เหลือง", icon: "pro-cat-gy", gy: true },
+  { key: "flower", label: "ดอกกัญชา", icon: "cnb-cat" },
+  { key: "smoke", label: "บุหรี่", icon: "smk-vess-red" },
+  { key: "extra", label: "ชุดคอมโบ", icon: "set-combo150" },
+];
 
 export function StaffBuyPanel({
   token,
@@ -25,12 +42,24 @@ export function StaffBuyPanel({
   const eco = useEcosystemFilter();
   const [data, setData] = useState<PerksListResult | null>(null);
   const [stock, setStock] = useState<StockRow[]>([]);
+  const [catFilter, setCatFilter] = useState("all");
   const [itemId, setItemId] = useState("red");
   const [qty, setQty] = useState("1");
+  const [unitPriceInput, setUnitPriceInput] = useState("");
+  const [totalPriceInput, setTotalPriceInput] = useState("");
+  const [manualPriceMode, setManualPriceMode] = useState<"auto" | "unit" | "total">("auto");
   const [emp, setEmp] = useState("นอต");
   const [payMethod, setPayMethod] = useState<"cash" | "qr" | "deduct">("cash");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+
+  // Inline edit state
+  const [editId, setEditId] = useState<number | null>(null);
+  const [editQty, setEditQty] = useState("1");
+  const [editTotal, setEditTotal] = useState("0");
+  const [editEmp, setEditEmp] = useState("");
+  const [editPay, setEditPay] = useState<"cash" | "qr" | "deduct">("cash");
+  const [editNote, setEditNote] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -60,10 +89,83 @@ export function StaffBuyPanel({
     void load();
   }, [load]);
 
+  const filteredStock = useMemo(() => {
+    if (catFilter === "all") return stock;
+    return stock.filter((s) => s.cat === catFilter);
+  }, [stock, catFilter]);
+
+  const selectedItem = useMemo(
+    () => stock.find((s) => s.id === itemId) ?? filteredStock[0] ?? stock[0] ?? null,
+    [stock, filteredStock, itemId],
+  );
+
+  // Keep unit & total inputs synced when item or qty changes (unless user typed custom total)
+  useEffect(() => {
+    if (!selectedItem) return;
+    const q = Math.max(1, Math.floor(Number(qty) || 1));
+    const baseUnit = Math.max(0, Math.round(selectedItem.packCost * 100) / 100);
+    if (manualPriceMode === "auto") {
+      setUnitPriceInput(String(baseUnit));
+      setTotalPriceInput(String(Math.round(baseUnit * q * 100) / 100));
+    } else if (manualPriceMode === "unit") {
+      const u = Math.max(0, Number(unitPriceInput) || 0);
+      setTotalPriceInput(String(Math.round(u * q * 100) / 100));
+    } else if (manualPriceMode === "total") {
+      const t = Math.max(0, Number(totalPriceInput) || 0);
+      setUnitPriceInput(String(Math.round((t / q) * 100) / 100));
+    }
+  }, [selectedItem, qty, manualPriceMode, unitPriceInput, totalPriceInput]);
+
+  const selectProduct = (nextId: string) => {
+    setItemId(nextId);
+    const found = stock.find((s) => s.id === nextId);
+    if (found) {
+      const q = Math.max(1, Math.floor(Number(qty) || 1));
+      const baseUnit = Math.max(0, Math.round(found.packCost * 100) / 100);
+      setManualPriceMode("auto");
+      setUnitPriceInput(String(baseUnit));
+      setTotalPriceInput(String(Math.round(baseUnit * q * 100) / 100));
+    }
+  };
+
+  const handleUnitPriceChange = (val: string) => {
+    setManualPriceMode("unit");
+    setUnitPriceInput(val);
+    const q = Math.max(1, Math.floor(Number(qty) || 1));
+    const u = Math.max(0, Number(val) || 0);
+    setTotalPriceInput(String(Math.round(u * q * 100) / 100));
+  };
+
+  const handleTotalPriceChange = (val: string) => {
+    setManualPriceMode("total");
+    setTotalPriceInput(val);
+    const q = Math.max(1, Math.floor(Number(qty) || 1));
+    const t = Math.max(0, Number(val) || 0);
+    setUnitPriceInput(String(Math.round((t / q) * 100) / 100));
+  };
+
+  const resetToStandardCost = () => {
+    if (!selectedItem) return;
+    const q = Math.max(1, Math.floor(Number(qty) || 1));
+    const baseUnit = Math.max(0, Math.round(selectedItem.packCost * 100) / 100);
+    setManualPriceMode("auto");
+    setUnitPriceInput(String(baseUnit));
+    setTotalPriceInput(String(Math.round(baseUnit * q * 100) / 100));
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (busy) return;
+    if (busy || !selectedItem) return;
     const q = Math.max(1, Math.floor(Number(qty) || 0));
+    const parsedTotal =
+      totalPriceInput.trim() !== "" && Number.isFinite(Number(totalPriceInput))
+        ? Math.max(0, Number(totalPriceInput))
+        : null;
+    const parsedUnit =
+      unitPriceInput.trim() !== "" && Number.isFinite(Number(unitPriceInput))
+        ? Math.max(0, Number(unitPriceInput))
+        : null;
+
     setBusy(true);
     try {
       unlockSfx();
@@ -71,18 +173,60 @@ export function StaffBuyPanel({
         data: {
           token,
           kind: "staff_buy",
-          itemId,
+          itemId: selectedItem.id,
           qty: q,
           employeeName: emp.trim() || staffName,
           payMethod,
+          customTotalCost: parsedTotal,
+          customUnitCost: parsedUnit,
           note: note.trim() || null,
           staffLabel: staffName,
         },
       });
       playSfx(payMethod === "cash" ? "cash" : "qr");
-      setToast({ msg: `บันทึกพนงซื้อราคาทุนแล้ว · ยอด ฿${Math.round(res.totalCost)}` });
+      setToast({
+        msg: `บันทึกพนงซื้อราคาทุนแล้ว (${selectedItem.name} ×${q}) · ยอด ฿${Math.round(res.totalCost).toLocaleString("th-TH")}`,
+      });
       setQty("1");
+      setManualPriceMode("auto");
       setNote("");
+      await load();
+    } catch (err) {
+      onError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const startEdit = (r: PerkItem) => {
+    setEditId(r.id);
+    setEditQty(String(r.qty));
+    setEditTotal(String(Math.round(r.totalCost * 100) / 100));
+    setEditEmp(r.employeeName);
+    setEditPay(r.payMethod ?? "cash");
+    setEditNote(r.note ?? "");
+  };
+
+  const saveEdit = async (id: number) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      unlockSfx();
+      await staffUpdatePerk({
+        data: {
+          token,
+          id,
+          qty: Math.max(1, Math.floor(Number(editQty) || 1)),
+          totalCost: Math.max(0, Number(editTotal) || 0),
+          employeeName: editEmp.trim() || staffName,
+          payMethod: editPay,
+          note: editNote.trim() || null,
+          staffLabel: staffName,
+        },
+      });
+      playSfx("save");
+      setToast({ msg: "อัปเดตยอดพนงซื้อราคาทุนและซิงก์บัญชีแล้ว" });
+      setEditId(null);
       await load();
     } catch (err) {
       onError(err);
@@ -117,45 +261,81 @@ export function StaffBuyPanel({
     <div className="grid grid-cols-1 min-w-0 gap-4" data-panel="staffbuy">
       <EcosystemFilterBar employees={employees} showEmployee showCategory showBranch />
 
-      <div className="rounded-2xl border border-[rgba(0,166,81,0.28)] bg-[#0C1510] p-4">
+      <div className="rounded-2xl border border-emerald-600/20 bg-white p-4 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h3 className="text-sm font-black text-white">พนงซื้อราคาทุน</h3>
-            <p className="text-xs text-[#94A3B8]">
-              บันทึกการซื้อสินค้าในราคาทุนของพนักงาน แยกหมวดหมู่และยอดรวมตามช่วงเวลา (ตัดสต็อก + ลงบัญชีอัตโนมัติ · โอน QR เข้าเงินพักทุนด้วย)
-            </p>
+          <div className="flex items-start gap-2.5">
+            <BadgeIcon name="staff-cashbox" size="md" />
+            <div>
+              <h3 className="text-base font-black text-[#0A1F14]">พนงซื้อราคาทุน (กำหนดจำนวน & ยอดเงินเองได้)</h3>
+              <p className="text-xs text-slate-600">
+                เลือกสินค้า กรอกจำนวน และพิมพ์ราคาทุนหรือยอดเงินที่จ่ายจริงได้ทันที — ตัดสต็อกและซิงก์เงินสด/เงินโอนเข้าบัญชีอัตโนมัติ
+              </p>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-emerald-600/15 bg-[#F6FAF7] px-3.5 py-2">
             <div className="text-right">
-              <span className="flex items-center justify-end gap-1 text-[11px] text-[#94A3B8]">
-                <BadgeIcon name="ui-cash" size="2xs" />
-                <span>รับเงินสด</span>
+              <span className="flex items-center justify-end gap-1 text-[11px] font-bold text-slate-600">
+                <BadgeIcon name="fin-cashier" size="2xs" />
+                <span>เงินสดเข้าเก๊ะ</span>
               </span>
               <p className="font-mono text-base font-black tabular-nums text-[#00A651]">
                 ฿{Math.round(cashTotal).toLocaleString("th-TH")}
               </p>
             </div>
+            <div className="h-7 w-px bg-emerald-600/15" />
             <div className="text-right">
-              <span className="flex items-center justify-end gap-1 text-[11px] text-[#94A3B8]">
-                <BadgeIcon name="ui-qr-scan" size="2xs" />
-                <span>โอน QR</span>
+              <span className="flex items-center justify-end gap-1 text-[11px] font-bold text-slate-600">
+                <BadgeIcon name="fin-reserve" size="2xs" />
+                <span>เงินโอนเข้าพักทุน</span>
               </span>
-              <p className="font-mono text-base font-black tabular-nums text-[#38BDF8]">
+              <p className="font-mono text-base font-black tabular-nums text-sky-700">
                 ฿{Math.round(qrTotal).toLocaleString("th-TH")}
               </p>
             </div>
+            <div className="h-7 w-px bg-emerald-600/15" />
             <div className="text-right">
-              <span className="text-[11px] text-[#94A3B8]">ยอดรวมทั้งหมด</span>
-              <p className="font-mono text-lg font-black tabular-nums text-[#FFC400]">
+              <span className="text-[11px] font-bold text-slate-600">ยอดรวมทั้งหมด</span>
+              <p className="font-mono text-lg font-black tabular-nums text-amber-700">
                 ฿{Math.round(totalBuy).toLocaleString("th-TH")}
               </p>
             </div>
           </div>
         </div>
 
+        {/* Category Filter Strip with Mini Icons */}
+        <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
+          {STAFF_BUY_CATS.map((c) => {
+            const active = catFilter === c.key;
+            return (
+              <button
+                key={c.key}
+                type="button"
+                onClick={() => {
+                  unlockSfx();
+                  playSfx("tap");
+                  setCatFilter(c.key);
+                  const nextList = c.key === "all" ? stock : stock.filter((s) => s.cat === c.key);
+                  if (nextList.length > 0 && !nextList.some((s) => s.id === itemId)) {
+                    selectProduct(nextList[0].id);
+                  }
+                }}
+                className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3 text-xs font-extrabold transition active:scale-95 ${
+                  active
+                    ? "border-[#00A651] bg-[#A6FF00] text-[#0A1F14] shadow-xs"
+                    : "border-slate-200 bg-[#F6FAF7] text-slate-700 hover:border-emerald-500/40"
+                }`}
+              >
+                <BadgeIcon name={c.icon} size="2xs" />
+                <span>{c.label}</span>
+                {c.gy && <GreenYellowChips size="xs" />}
+              </button>
+            );
+          })}
+        </div>
+
         {/* 1-tap staff selector */}
-        <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-bold text-[#94A3B8]">พนักงาน:</span>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <span className="text-xs font-extrabold text-slate-600">พนักงานผู้ซื้อ:</span>
           {["นอต", "หนอน"].map((name) => (
             <button
               key={name}
@@ -165,128 +345,298 @@ export function StaffBuyPanel({
                 playSfx("tap");
                 setEmp(name);
               }}
-              className={`min-h-[34px] rounded-full border px-3 text-xs font-extrabold transition active:scale-95 ${
+              className={`min-h-[36px] rounded-full border px-3.5 text-xs font-extrabold transition active:scale-95 ${
                 emp === name
                   ? name === "นอต"
-                    ? "border-[#38BDF8] bg-[#38BDF8] text-[#050816]"
-                    : "border-[#C084FC] bg-[#C084FC] text-[#050816]"
-                  : "border-white/15 bg-[#14231A] text-white hover:border-white/35"
+                    ? "border-sky-600 bg-sky-600 text-white"
+                    : "border-purple-600 bg-purple-600 text-white"
+                  : "border-slate-200 bg-[#F6FAF7] text-slate-700 hover:border-slate-400"
               }`}
             >
               {name}
             </button>
           ))}
-        </div>
-
-        <form onSubmit={submit} className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-6">
-          <select
-            value={itemId}
-            onChange={(e) => setItemId(e.target.value)}
-            className="min-h-[44px] rounded-xl border border-white/15 bg-[#060B08] px-3 text-xs font-bold text-white"
-          >
-            {stock.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name} (ทุน ฿{Math.round(s.packCost)})
-              </option>
-            ))}
-          </select>
-
-          <input
-            type="number"
-            min={1}
-            value={qty}
-            onChange={(e) => setQty(e.target.value)}
-            placeholder="จำนวน"
-            className="min-h-[44px] rounded-xl border border-white/15 bg-[#060B08] px-3 text-xs font-bold text-white"
-          />
-
           <input
             type="text"
             list="staffbuy-emp-list"
             value={emp}
             onChange={(e) => setEmp(e.target.value)}
-            placeholder="ชื่อพนักงาน"
-            className="min-h-[44px] rounded-xl border border-white/15 bg-[#060B08] px-3 text-xs font-bold text-white"
+            placeholder="หรือพิมพ์ชื่อพนักงาน..."
+            className="min-h-[38px] rounded-xl border border-slate-300 bg-white px-3 text-base sm:text-xs font-bold text-[#0A1F14]"
           />
           <datalist id="staffbuy-emp-list">
             {employees.map((n) => (
               <option key={n} value={n} />
             ))}
           </datalist>
+        </div>
 
-          <select
-            value={payMethod}
-            onChange={(e) => setPayMethod(e.target.value as "cash" | "qr" | "deduct")}
-            className="min-h-[44px] rounded-xl border border-white/15 bg-[#060B08] px-3 text-xs font-bold text-white"
-          >
-            <option value="cash">จ่ายเงินสด</option>
-            <option value="qr">โอน QR (เข้าพักทุน)</option>
-            <option value="deduct">หักบัญชี/เบิก</option>
-          </select>
+        <form onSubmit={submit} className="mt-3.5 grid grid-cols-1 gap-3 rounded-2xl border border-emerald-600/15 bg-[#F6FAF7] p-3.5 sm:grid-cols-2 lg:grid-cols-12">
+          {/* 1. Product Select */}
+          <label className="flex flex-col gap-1 lg:col-span-3">
+            <span className="flex items-center gap-1 text-[11px] font-extrabold text-slate-700">
+              {selectedItem && <BadgeIcon name={productBadgeIconName(selectedItem.id, selectedItem.cat)} size="2xs" />}
+              <span>รายการสินค้า</span>
+            </span>
+            <select
+              value={selectedItem?.id ?? itemId}
+              onChange={(e) => selectProduct(e.target.value)}
+              className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-base sm:text-xs font-bold text-[#0A1F14]"
+            >
+              {filteredStock.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name} (ทุนตั้งต้น ฿{Math.round(s.packCost)}/{s.packGrams > 1 ? "แพ็ก" : s.unit})
+                </option>
+              ))}
+            </select>
+          </label>
 
-          <input
-            type="text"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder="หมายเหตุ (ถ้ามี)"
-            className="min-h-[44px] rounded-xl border border-white/15 bg-[#060B08] px-3 text-xs font-bold text-white"
-          />
+          {/* 2. Quantity Input + Quick Pills */}
+          <div className="flex flex-col gap-1 lg:col-span-2">
+            <span className="flex items-center justify-between text-[11px] font-extrabold text-slate-700">
+              <span>จำนวน ({selectedItem?.packGrams && selectedItem.packGrams > 1 ? "แพ็ก" : selectedItem?.unit ?? "ชิ้น"})</span>
+              <span className="flex gap-1">
+                {[1, 2, 3, 5].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => setQty(String(n))}
+                    className={`rounded px-1.5 py-0.5 text-[10px] font-black ${
+                      Number(qty) === n ? "bg-[#00A651] text-white" : "bg-white text-slate-600 border border-slate-200"
+                    }`}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </span>
+            </span>
+            <input
+              type="number"
+              min={1}
+              max={500}
+              value={qty}
+              onChange={(e) => setQty(e.target.value)}
+              placeholder="จำนวน"
+              aria-label="จำนวนที่ซื้อ"
+              className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 font-mono text-base sm:text-sm font-black text-[#0A1F14]"
+            />
+          </div>
 
-          <button
-            type="submit"
-            disabled={busy}
-            className="min-h-[44px] rounded-xl bg-[#A6FF00] px-4 text-xs font-black text-[#050816] transition hover:brightness-105 active:scale-95 disabled:opacity-50"
-          >
-            {busy ? "กำลังบันทึก..." : "+ บันทึกซื้อราคาทุน"}
-          </button>
+          {/* 3. Custom Unit Cost Input */}
+          <label className="flex flex-col gap-1 lg:col-span-2">
+            <span className="flex items-center justify-between text-[11px] font-extrabold text-slate-700">
+              <span>ราคาทุน/หน่วย (฿)</span>
+              {manualPriceMode !== "auto" && (
+                <button
+                  type="button"
+                  onClick={resetToStandardCost}
+                  className="text-[10px] font-bold text-[#00A651] underline"
+                >
+                  ใช้ทุนตั้งต้น
+                </button>
+              )}
+            </span>
+            <input
+              type="number"
+              min={0}
+              step="0.01"
+              value={unitPriceInput}
+              onChange={(e) => handleUnitPriceChange(e.target.value)}
+              placeholder="กรอกราคาต่อหน่วย"
+              aria-label="ราคาต่อหน่วย"
+              className="min-h-[44px] rounded-xl border border-emerald-600/35 bg-white px-3 font-mono text-base sm:text-sm font-black text-[#0A1F14]"
+            />
+          </label>
+
+          {/* 4. Custom Total Amount Paid Input */}
+          <label className="flex flex-col gap-1 lg:col-span-2">
+            <span className="text-[11px] font-extrabold text-amber-800">
+              ยอดเงินรวมที่จ่ายจริง (฿) *กรอกเองได้
+            </span>
+            <input
+              type="number"
+              min={0}
+              step="0.01"
+              value={totalPriceInput}
+              onChange={(e) => handleTotalPriceChange(e.target.value)}
+              placeholder="กรอกยอดเงินรวม (฿)"
+              aria-label="ยอดเงินรวมที่จ่ายจริง"
+              data-testid="staffbuy-custom-total"
+              className="min-h-[44px] rounded-xl border-2 border-amber-500/60 bg-amber-50/70 px-3 font-mono text-base sm:text-sm font-black text-[#0A1F14]"
+            />
+          </label>
+
+          {/* 5. Payment Method (Cash vs Transfer vs Deduct) */}
+          <label className="flex flex-col gap-1 lg:col-span-3">
+            <span className="text-[11px] font-extrabold text-slate-700">วิธีชำระเงิน</span>
+            <select
+              value={payMethod}
+              onChange={(e) => setPayMethod(e.target.value as "cash" | "qr" | "deduct")}
+              className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-base sm:text-xs font-bold text-[#0A1F14]"
+            >
+              <option value="cash">เงินสด (เข้าเก๊ะแคชเชียร์)</option>
+              <option value="qr">เงินโอน / QR (เข้าสำรองทุน)</option>
+              <option value="deduct">หักบัญชี / เบิกพนักงาน</option>
+            </select>
+          </label>
+
+          {/* 6. Note & Submit */}
+          <div className="lg:col-span-8">
+            <input
+              type="text"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="หมายเหตุเพิ่มเติม (เช่น ซื้อกลับบ้าน / ราคาพิเศษพนักงาน)"
+              className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-base sm:text-xs font-bold text-[#0A1F14]"
+            />
+          </div>
+
+          <div className="lg:col-span-4">
+            <button
+              type="submit"
+              disabled={busy || !selectedItem}
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#00A651] bg-[#A6FF00] px-4 text-xs font-black text-[#0A1F14] shadow-xs transition hover:brightness-105 active:scale-95 disabled:opacity-50"
+            >
+              <BadgeIcon name="ui-plus" size="xs" />
+              <span>
+                {busy
+                  ? "กำลังบันทึก..."
+                  : `บันทึกซื้อราคาทุน (฿${Math.round(Number(totalPriceInput) || 0).toLocaleString("th-TH")})`}
+              </span>
+            </button>
+          </div>
         </form>
       </div>
 
-      <section className="rounded-2xl border border-[rgba(0,166,81,0.22)] bg-[#0C1510] p-4">
-        <h4 className="mb-2.5 text-xs font-extrabold text-[#94A3B8]">
-          ประวัติพนงซื้อราคาทุน ({data?.rows.length ?? 0})
-        </h4>
+      <section className="rounded-2xl border border-emerald-600/20 bg-white p-4 shadow-sm">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <h4 className="flex items-center gap-2 text-sm font-black text-[#0A1F14]">
+            <BadgeIcon name="ui-ledger" size="xs" />
+            <span>ประวัติพนงซื้อราคาทุน ({data?.rows.length ?? 0} รายการ)</span>
+          </h4>
+        </div>
         <div className="grid gap-2">
-          {(data?.rows ?? []).map((r) => (
-            <div
-              key={r.id}
-              className="flex items-center justify-between gap-3 rounded-xl border border-white/8 bg-[#060B08] px-3 py-2.5"
-            >
-              <div className="flex min-w-0 items-center gap-2.5">
-                <BadgeIcon name={productBadgeIconName(r.itemId, r.cat)} size="sm" />
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-extrabold text-white">
-                    {r.itemName} ×{r.qty}
-                  </p>
-                  <p className="truncate text-[11px] text-[#94A3B8]">
-                    โดย {r.employeeName} · {r.payMethod === "cash" ? "เงินสด" : r.payMethod === "qr" ? "โอน QR" : "หักบัญชี"}
-                    {r.note ? ` · ${r.note}` : ""}
-                  </p>
-                </div>
-              </div>
-              <div className="flex shrink-0 items-center gap-2">
-                {r.payMethod === "cash" && <BadgeIcon name="ui-cash" size="xs" />}
-                {r.payMethod === "qr" && <BadgeIcon name="ui-qr-scan" size="xs" />}
-                <span className="font-mono text-xs font-black tabular-nums text-[#FFC400]">
-                  ฿{Math.round(r.totalCost).toLocaleString("th-TH")}
-                </span>
-                {canEdit && (
-                  <button
-                    type="button"
-                    onClick={() => void remove(r.id)}
-                    aria-label="ลบรายการ"
-                    className="flex h-10 w-10 items-center justify-center rounded-xl border border-rose-500/35 bg-[#1F0D0D] active:scale-95"
-                  >
-                    <BadgeIcon name="ui-trash-red" size="xs" />
-                  </button>
+          {(data?.rows ?? []).map((r) => {
+            const isEditing = editId === r.id;
+            return (
+              <div
+                key={r.id}
+                className="rounded-xl border border-slate-200 bg-[#F6FAF7] px-3.5 py-2.5"
+              >
+                {!isEditing ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <BadgeIcon name={productBadgeIconName(r.itemId, r.cat)} size="sm" />
+                      <div className="min-w-0">
+                        <p className="flex items-center gap-1.5 truncate text-xs font-black text-[#0A1F14]">
+                          <span>{r.itemName} ×{r.qty}</span>
+                          {r.cat === "promo_gy" && <GreenYellowChips size="xs" />}
+                          <span className="rounded-full bg-white px-2 py-0.5 font-mono text-[10px] font-bold text-slate-600 border border-slate-200">
+                            ฿{Math.round(r.unitCost * 100) / 100}/หน่วย
+                          </span>
+                        </p>
+                        <p className="truncate text-[11px] font-semibold text-slate-600">
+                          โดย {r.employeeName} · {r.payMethod === "cash" ? "เงินสดเข้าเก๊ะ" : r.payMethod === "qr" ? "เงินโอนเข้าสำรองทุน" : "หักบัญชี"}
+                          {r.note ? ` · ${r.note}` : ""}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      {r.payMethod === "cash" && <BadgeIcon name="fin-cashier" size="xs" />}
+                      {r.payMethod === "qr" && <BadgeIcon name="fin-reserve" size="xs" />}
+                      <span className="font-mono text-sm font-black tabular-nums text-[#00A651]">
+                        ฿{Math.round(r.totalCost).toLocaleString("th-TH")}
+                      </span>
+                      {canEdit && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => startEdit(r)}
+                            aria-label="แก้ไขรายการ"
+                            className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white active:scale-95"
+                          >
+                            <BadgeIcon name="ui-edit" size="xs" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void remove(r.id)}
+                            aria-label="ลบรายการ"
+                            className="flex h-10 w-10 items-center justify-center rounded-xl border border-rose-300 bg-rose-50 active:scale-95"
+                          >
+                            <BadgeIcon name="ui-trash-red" size="xs" />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-6">
+                    <input
+                      type="number"
+                      min={1}
+                      value={editQty}
+                      onChange={(e) => setEditQty(e.target.value)}
+                      aria-label="แก้ไขจำนวน"
+                      className="min-h-[40px] rounded-xl border border-slate-300 bg-white px-2.5 text-base sm:text-xs font-bold text-[#0A1F14]"
+                    />
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      value={editTotal}
+                      onChange={(e) => setEditTotal(e.target.value)}
+                      aria-label="แก้ไขยอดเงินรวม"
+                      className="min-h-[40px] rounded-xl border-2 border-amber-500 bg-amber-50 px-2.5 font-mono text-base sm:text-xs font-black text-[#0A1F14]"
+                    />
+                    <input
+                      type="text"
+                      value={editEmp}
+                      onChange={(e) => setEditEmp(e.target.value)}
+                      placeholder="พนักงาน"
+                      className="min-h-[40px] rounded-xl border border-slate-300 bg-white px-2.5 text-base sm:text-xs font-bold text-[#0A1F14]"
+                    />
+                    <select
+                      value={editPay}
+                      onChange={(e) => setEditPay(e.target.value as "cash" | "qr" | "deduct")}
+                      className="min-h-[40px] rounded-xl border border-slate-300 bg-white px-2.5 text-base sm:text-xs font-bold text-[#0A1F14]"
+                    >
+                      <option value="cash">เงินสด</option>
+                      <option value="qr">เงินโอน</option>
+                      <option value="deduct">หักบัญชี</option>
+                    </select>
+                    <input
+                      type="text"
+                      value={editNote}
+                      onChange={(e) => setEditNote(e.target.value)}
+                      placeholder="หมายเหตุ"
+                      className="min-h-[40px] rounded-xl border border-slate-300 bg-white px-2.5 text-base sm:text-xs font-bold text-[#0A1F14]"
+                    />
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void saveEdit(r.id)}
+                        className="min-h-[40px] flex-1 rounded-xl bg-[#00A651] px-3 text-xs font-black text-white"
+                      >
+                        บันทึก
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditId(null)}
+                        className="min-h-[40px] rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-700"
+                      >
+                        ยกเลิก
+                      </button>
+                    </div>
+                  </div>
                 )}
               </div>
-            </div>
-          ))}
+            );
+          })}
           {(!data || data.rows.length === 0) && (
             <div className="flex flex-col items-center justify-center gap-2 py-6 text-center">
               <img src="/brand/mascot/3064.png" alt="ยังไม่มีรายการ" className="h-16 w-16 object-contain" />
-              <p className="text-xs text-[#94A3B8]">ยังไม่มีรายการในช่วงเวลาที่เลือก</p>
+              <p className="text-xs font-semibold text-slate-500">ยังไม่มีรายการพนงซื้อราคาทุนในช่วงเวลาที่เลือก</p>
             </div>
           )}
         </div>

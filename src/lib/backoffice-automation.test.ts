@@ -22,8 +22,13 @@ import {
   getWorkingCapitalAudit,
   recordBoilBatch,
   recordMixerPresetExpense,
+  saveFinanceConfig,
+  setExactPocketBalance,
   setWorkingCapitalTransferSince,
+  setupInitialFinanceBalances,
+  transferBetweenPockets,
 } from "./batch.server.ts";
+import { recordStaffPerkInDb } from "./perks.server.ts";
 
 function wrapPgliteSql(pg: PGlite): Sql {
   const run = async <T>(text: string, params: unknown[]): Promise<T[]> => {
@@ -59,12 +64,13 @@ async function makeFreshSql(): Promise<{ db: PGlite; sql: Sql }> {
 }
 
 describe("Backoffice Automation & 2026 3D Asset Integrity", () => {
-  it("maps every 3D BadgeIcon name to an existing public/icons/3d/*.webp file and covers all catalog SKUs & expense categories", () => {
-    assert.equal(BADGE_ICON_NAMES.length, 70);
+  it("maps every 3D BadgeIcon name to an existing public/icons/3d/*.webp file and covers all 18 catalog SKUs & expense categories", () => {
+    assert.equal(BADGE_ICON_NAMES.length, 82);
     for (const name of BADGE_ICON_NAMES) {
       const diskPath = path.resolve(process.cwd(), "public", badgeIconSrc(name).replace(/^\//, ""));
       assert.equal(fs.existsSync(diskPath), true, `Missing 3D icon file: ${diskPath}`);
     }
+    assert.equal(MENU.length, 18);
     for (const item of MENU) {
       assert.ok(PRODUCT_BADGE_ICON[item.id], `Missing 3D icon mapping for SKU ${item.id}`);
     }
@@ -128,13 +134,44 @@ describe("Backoffice Automation & 2026 3D Asset Integrity", () => {
     );
   });
 
-  it("links all 14 active SKUs (without retired ice-cup & roll-kit), deducts 3G flower pack from shared gram pool, avoids double-counting cost value, and imports boil batch cost + stock + ledger", async () => {
+  it("links all 18 active SKUs (including 4 promo_gy items), deducts 3G flower & promo_gy bundles accurately without double-counting cost value, and imports boil batch cost + stock + ledger", async () => {
     const { db, sql } = await makeFreshSql();
     try {
       const initialRows = await listStock(sql);
-      assert.equal(initialRows.length, 14);
+      assert.equal(initialRows.length, 18);
       assert.equal(initialRows.some((r) => r.id === "ice-cup" || r.id === "roll-kit"), false);
       assert.equal(initialRows.every((r) => r.tracked), true);
+
+      // Verify promo_gy units and bundle cost computation
+      await moveStock(sql, { itemId: "cap-gy", kind: "adjust", amount: 20, mode: "set", cost: 25, staff: "บอส" });
+      await moveStock(sql, { itemId: "fatech-syrup", kind: "adjust", amount: 10, mode: "set", cost: 40, staff: "บอส" });
+      const promoStock = await listStock(sql);
+      const capRow = promoStock.find((r) => r.id === "cap-gy")!;
+      const faRow = promoStock.find((r) => r.id === "fatech-syrup")!;
+      const set150Row = promoStock.find((r) => r.id === "set-150-cap2fa1")!;
+      const set200Row = promoStock.find((r) => r.id === "set-200-cap3fa1")!;
+      assert.equal(capRow.unit, "แผง");
+      assert.equal(faRow.unit, "ขวด");
+      assert.equal(set150Row.unit, "ชุด");
+      assert.equal(set150Row.packCost, 90); // 2*25 + 1*40 = 90
+      assert.equal(set200Row.packCost, 115); // 3*25 + 1*40 = 115
+
+      // Sell 1x set-150-cap2fa1 and 1x set-200-cap3fa1 -> must deduct 5x cap-gy + 2x fatech-syrup
+      const costBeforeBundle = computeTotalStockCostValue(promoStock);
+      await deductForOrder(
+        sql,
+        [
+          { id: "set-150-cap2fa1", qty: 1 },
+          { id: "set-200-cap3fa1", qty: 1 },
+        ],
+        "SPK-PROMO-GY",
+        "บอส",
+        false,
+      );
+      const afterBundleSale = await listStock(sql);
+      assert.equal(afterBundleSale.find((r) => r.id === "cap-gy")!.qty, 15);
+      assert.equal(afterBundleSale.find((r) => r.id === "fatech-syrup")!.qty, 8);
+      assert.equal(computeTotalStockCostValue(afterBundleSale), costBeforeBundle - (90 + 115));
 
       // Set shared Superboof gram pool (`superboof1`) to 10G at 12 THB/G cost
       await moveStock(sql, {
@@ -230,14 +267,14 @@ describe("Backoffice Automation & 2026 3D Asset Integrity", () => {
         values ('income', 200, 'transfer', 'โอนจากสลิป', 'สลิปจับคู่สินค้า', false, 'SPK-SLIP1', '2026-06-02T11:00:05.000Z')
       `;
 
-      // 3) Delivery order (area = บางเมือง, NOT matching โอน/QR) paid via slip (+150) -> MUST count via ledger_entries!
+      // 3) Pre-order paid via slip (+150) -> MUST count via ledger_entries!
       await sql`
         insert into orders (order_code, items_json, total, area, status, created_at)
-        values ('SPK-DEL1', '[]', 150, 'บางเมือง', 'delivered', '2026-06-02T12:00:00.000Z')
+        values ('SPK-DEL1', '[]', 150, 'รับหน้าร้าน', 'delivered', '2026-06-02T12:00:00.000Z')
       `;
       await sql`
         insert into ledger_entries (kind, amount, method, category, note, counts, order_code, created_at)
-        values ('income', 150, 'transfer', 'โอนจากสลิป', 'สลิปส่งบางเมือง', false, 'SPK-DEL1', '2026-06-02T12:01:00.000Z')
+        values ('income', 150, 'transfer', 'โอนจากสลิป', 'สลิปโอนหน้าร้าน', false, 'SPK-DEL1', '2026-06-02T12:01:00.000Z')
       `;
 
       // 4) Expense paid from Working Capital (-120)
@@ -352,6 +389,117 @@ describe("Backoffice Automation & 2026 3D Asset Integrity", () => {
       assert.equal(pockets.counterCash.openingFloat, 200);
       assert.equal(pockets.counterCash.lastSafeTransfer, 800);
       assert.equal(pockets.counterCash.available, 200);
+      assert.equal(pockets.safe?.sweptIn, 800);
+      assert.equal(pockets.safe?.available, 800);
+    } finally {
+      await db.close();
+    }
+  });
+
+  it("supports full self-service financial setup, exact balance editing, inter-pocket transfers (Safe / Reserve / Cashier), and mid-shift drawer pulls", async () => {
+    const { db, sql } = await makeFreshSql();
+    try {
+      await ensureBatchAndWithdrawalTables(sql);
+
+      // 1) Initial 1-click setup across all 3 pockets + default rules
+      await setupInitialFinanceBalances(sql, {
+        safeBalance: 5000,
+        reserveBalance: 2500,
+        cashierBalance: 500,
+        defaultOpeningFloat: 300,
+        reserveTarget: 4000,
+        staff: "บอส",
+      });
+
+      const p1 = await getPocketBalances(sql);
+      assert.equal(p1.safe?.available, 5000);
+      assert.equal(p1.workingCapital.available, 2500);
+      assert.equal(p1.counterCash.available, 500);
+      assert.equal(p1.config?.defaultOpeningFloat, 300);
+      assert.equal(p1.config?.reserveTarget, 4000);
+
+      // 2) Add a 700 THB walk-in cash sale -> Cashier becomes 500 + 700 = 1200
+      await sql`
+        insert into orders (order_code, items_json, total, area, status)
+        values ('SPK-CASH1', '[]', 700, 'หน้าร้าน · เงินสด', 'delivered')
+      `;
+      const p2 = await getPocketBalances(sql);
+      assert.equal(p2.counterCash.available, 1200);
+
+      // 3) Mid-shift transfer 900 THB from Cashier Drawer -> Owner Safe (pull exceeds initial 500 float -> must reconcile to 300, NOT clamp at 700!)
+      await transferBetweenPockets(sql, {
+        fromPocket: "counter_cash",
+        toPocket: "safe",
+        amount: 900,
+        note: "นำเงินสดระหว่างวันเก็บเข้าเซฟ",
+        staff: "นอต",
+      });
+      const p3 = await getPocketBalances(sql);
+      assert.equal(p3.counterCash.available, 300);
+      assert.equal(p3.safe?.available, 5900);
+
+      // 4) Direct exact balance override on Safe & Reserve + config update
+      await setExactPocketBalance(sql, {
+        pocket: "safe",
+        targetAmount: 6000,
+        note: "ตรวจนับเงินสดในเซฟจริง",
+        staff: "บอส",
+      });
+      await saveFinanceConfig(sql, {
+        defaultOpeningFloat: 250,
+        staffCanManageFinance: true,
+      });
+      const p4 = await getPocketBalances(sql);
+      assert.equal(p4.safe?.available, 6000);
+      assert.equal(p4.config?.defaultOpeningFloat, 250);
+      assert.ok((p4.recentAdjustments?.length ?? 0) >= 4);
+    } finally {
+      await db.close();
+    }
+  });
+
+  it("allows custom baht amount override in staff_buy (พนงซื้อราคาทุน), deducts bundle stock, and logs exact custom income to ledger", async () => {
+    const { db, sql } = await makeFreshSql();
+    try {
+      await moveStock(sql, { itemId: "cap-gy", kind: "adjust", amount: 10, mode: "set", cost: 25, staff: "บอส" });
+      await moveStock(sql, { itemId: "fatech-syrup", kind: "adjust", amount: 5, mode: "set", cost: 40, staff: "บอส" });
+
+      // Staff buys 2x cap-gy with a custom total price entered at transaction time (e.g. 70 THB instead of 50 THB)
+      const res = await recordStaffPerkInDb(sql, {
+        kind: "staff_buy",
+        itemId: "cap-gy",
+        qty: 2,
+        employeeName: "นอต",
+        payMethod: "cash",
+        customTotalCost: 70,
+        note: "พนงกรอกยอดเอง",
+        staffLabel: "นอต",
+      });
+      assert.equal(res.totalCost, 70);
+      assert.equal(res.unitCost, 35);
+      assert.ok(res.ledgerId, "Expected cash staff_buy to create an income ledger row");
+
+      const [ledgerRow] = await sql<{ amount: number; category: string }>`
+        select amount::float8 as amount, category from ledger_entries where id = ${res.ledgerId}
+      `;
+      assert.equal(ledgerRow?.amount, 70);
+      assert.equal(ledgerRow?.category, "พนงซื้อราคาทุน");
+
+      // Staff buys 1x set-150-cap2fa1 with customUnitCost = 100 -> deducts 2x cap-gy + 1x fatech-syrup
+      const bundleBuy = await recordStaffPerkInDb(sql, {
+        kind: "staff_buy",
+        itemId: "set-150-cap2fa1",
+        qty: 1,
+        employeeName: "หนอน",
+        payMethod: "qr",
+        customUnitCost: 100,
+        staffLabel: "หนอน",
+      });
+      assert.equal(bundleBuy.totalCost, 100);
+
+      const stockAfter = await listStock(sql);
+      assert.equal(stockAfter.find((s) => s.id === "cap-gy")!.qty, 6); // 10 - 2 - 2 = 6
+      assert.equal(stockAfter.find((s) => s.id === "fatech-syrup")!.qty, 4); // 5 - 1 = 4
     } finally {
       await db.close();
     }

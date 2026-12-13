@@ -32,14 +32,14 @@ import {
 import type { MoveKind, StockRow } from "@/lib/stock.server";
 import { ThaiCashBreakdownStrip } from "@/components/ui/thai-cash";
 import { JaguarDataTable } from "@/components/ui/jaguar-data-table";
-import { BadgeIcon, productBadgeIconName, type BadgeIconName } from "@/components/ui/badge-icon";
+import { BadgeIcon, GreenYellowChips, productBadgeIconName, type BadgeIconName } from "@/components/ui/badge-icon";
 import { BrandStatusBadge } from "@/components/ui/brand-locked-assets";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import { PRODUCT_CAT_COLORS } from "@/lib/domain-colors";
 
 type Toast = { msg: string; error?: boolean } | null;
 type Mode = "receive" | "adjust" | "waste";
-type StockCatFilter = "all" | "bottle" | "flower" | "smoke" | "addon" | "low" | "out" | "untracked";
+type StockCatFilter = "all" | "bottle" | "promo_gy" | "flower" | "smoke" | "addon" | "low" | "out" | "untracked";
 type StockSort = "urgency" | "qty_asc" | "value_desc" | "name";
 type StockViewMode = "cards" | "table";
 type MoveFilter = "all" | MoveKind;
@@ -319,6 +319,7 @@ export function StaffStockPanel({
   const filteredItems = useMemo(() => {
     const list = items.filter((it) => {
       if (catFilter === "bottle" && it.cat !== "bottle") return false;
+      if (catFilter === "promo_gy" && it.cat !== "promo_gy") return false;
       if (catFilter === "flower" && it.cat !== "flower") return false;
       if (catFilter === "smoke" && it.cat !== "smoke") return false;
       if (catFilter === "addon" && it.cat !== "addon") return false;
@@ -511,9 +512,10 @@ export function StaffStockPanel({
     setToast({ msg: `ส่งออกประวัติเคลื่อนไหว ${filteredMoves.length} รายการเรียบร้อย` });
   };
 
-  const CAT_TABS: { id: StockCatFilter; label: string; count: number; warn?: boolean; icon: BadgeIconName }[] = [
+  const CAT_TABS: { id: StockCatFilter; label: string; count: number; warn?: boolean; icon: BadgeIconName; gy?: boolean }[] = [
     { id: "all", label: "ทั้งหมด", count: items.length, icon: "ui-list" },
     { id: "bottle", label: "น้ำสมุนไพร 1L", count: items.filter((i) => i.cat === "bottle").length, icon: "krt-red" },
+    { id: "promo_gy", label: "โปรเขียว-เหลือง", count: items.filter((i) => i.cat === "promo_gy").length, icon: "pro-cat-gy", gy: true },
     { id: "flower", label: "ดอกกัญชา (G)", count: items.filter((i) => i.cat === "flower").length, icon: "cnb-top-bud" },
     { id: "smoke", label: "บุหรี่ซอง", count: items.filter((i) => i.cat === "smoke").length, icon: "smk-krongthip" },
     { id: "addon", label: "มิกเซอร์ & เสริม", count: items.filter((i) => i.cat === "addon").length, icon: "raw-syrup" },
@@ -799,6 +801,7 @@ export function StaffStockPanel({
                 >
                   <BadgeIcon name={t.icon} size="xs" />
                   <span>{t.label}</span>
+                  {t.gy && <GreenYellowChips size="xs" />}
                   <span
                     className={`rounded-full px-1.5 font-mono text-[10px] font-black tabular-nums ${
                       on ? "bg-[#050816]/20 text-[#050816]" : "bg-black/30 opacity-90"

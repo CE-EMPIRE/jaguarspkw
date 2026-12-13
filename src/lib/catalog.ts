@@ -5,7 +5,7 @@ export const MAPS_URL =
 export const FREE_SHIP = 150;
 export const STAMP_GOAL = 10;
 
-export type MenuCat = "bottle" | "flower" | "smoke" | "addon";
+export type MenuCat = "bottle" | "flower" | "smoke" | "addon" | "promo_gy";
 
 export type MenuItem = {
   id: string;
@@ -44,6 +44,42 @@ export const MENU: MenuItem[] = [
     cat: "bottle",
     image: "/brand/menu/kratom-kai.webp",
     note: "เข้มข้นที่สุด สำหรับสายจัดเต็ม",
+  },
+  {
+    id: "cap-gy",
+    name: "แคปซูลเขียว-เหลือง",
+    tag: "แผงละ 50",
+    price: 50,
+    cat: "promo_gy",
+    image: "/brand/menu/pro-cap-gy.webp",
+    note: "หมวดโปรเขียว-เหลือง · แผงละ 50 บาท (รับหน้าร้าน)",
+  },
+  {
+    id: "fatech-syrup",
+    name: "ยาน้ำฟาเทค",
+    tag: "ขวดละ 70",
+    price: 70,
+    cat: "promo_gy",
+    image: "/brand/menu/pro-fatech.webp",
+    note: "หมวดโปรเขียว-เหลือง · ขวดละ 70 บาท (รับหน้าร้าน)",
+  },
+  {
+    id: "set-150-cap2fa1",
+    name: "เซต 150 (แคป 2 + ฟา 1)",
+    tag: "โปรเซต 150",
+    price: 150,
+    cat: "promo_gy",
+    image: "/brand/menu/pro-set-150.webp",
+    note: "แคปซูลเขียว-เหลือง 2 แผง + ยาน้ำฟาเทค 1 ขวด ชุดคุ้ม 150 บาท",
+  },
+  {
+    id: "set-200-cap3fa1",
+    name: "เซต 200 (แคป 3 + ฟา 1)",
+    tag: "โปรเซต 200",
+    price: 200,
+    cat: "promo_gy",
+    image: "/brand/menu/pro-set-200.webp",
+    note: "แคปซูลเขียว-เหลือง 3 แผง + ยาน้ำฟาเทค 1 ขวด ชุดใหญ่สุดคุ้ม 200 บาท",
   },
   {
     id: "king",
@@ -176,15 +212,10 @@ export function findProduct(id: string): Priced | undefined {
 export function lineMessage(lines: { name: string; qty: number; price: number }[], total: number) {
   const body =
     lines.length === 0
-      ? "สนใจสั่ง JAGUAR SPK"
+      ? "สนใจสินค้าหน้าร้าน JAGUAR SPK"
       : lines.map((line) => `- ${line.name} x${line.qty} = ${line.price * line.qty}฿`).join("\n");
-  const ship =
-    total >= FREE_SHIP
-      ? "ส่งฟรีบางเมือง–ปากน้ำ"
-      : total === 0
-        ? "ยังไม่เลือกสินค้า"
-        : `ขาดอีก ${FREE_SHIP - total}฿ ถึงส่งฟรี`;
-  return `สั่ง JAGUAR SPK\n${body}\nรวม ${total}฿\n${ship}\nซอยบุญศิริ 6`;
+  const pickup = total === 0 ? "ยังไม่เลือกสินค้า" : "รับสินค้าหน้าร้าน (ชำระเงินสด หรือ โอน/สแกน QR)";
+  return `สั่งจองรับหน้าร้าน JAGUAR SPK\n${body}\nรวม ${total}฿\n${pickup}\nซอยบุญศิริ 6 สมุทรปราการ`;
 }
 
 export function lineOrderUrl(text: string) {

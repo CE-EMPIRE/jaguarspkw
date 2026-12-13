@@ -44,11 +44,12 @@ import { MedallionSectionHeader } from "@/components/ui/medallion-section-header
 import { THAI_DENOMS, ThaiCashBreakdownStrip, ThaiMoneyIcon } from "@/components/ui/thai-cash";
 import { VipSlipModal } from "@/components/ui/vip-slip-modal";
 import { BrandStatusBadge } from "@/components/ui/brand-locked-assets";
-import { BadgeIcon, badgeIconSrc, productBadgeIconName } from "@/components/ui/badge-icon";
+import { BadgeIcon, GreenYellowChips, badgeIconSrc, productBadgeIconName } from "@/components/ui/badge-icon";
+import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/finance-control-modal";
 import { computePosEarnedStamps } from "@/lib/member-helpers";
 import { DOMAIN_STYLES, PRODUCT_CAT_COLORS } from "@/lib/domain-colors";
 
-type PosCat = "all" | "bottle" | "flower" | "smoke" | "addon" | "combo";
+type PosCat = "all" | "bottle" | "promo_gy" | "flower" | "smoke" | "addon" | "combo";
 
 type PosProduct = {
   id: string;
@@ -74,6 +75,7 @@ const CAT_TABS: {
   label: string;
   cue: string;
   icon: string;
+  gy?: boolean;
 }[] = [
   {
     id: "all",
@@ -86,6 +88,13 @@ const CAT_TABS: {
     label: "น้ำสมุนไพร",
     cue: "เขียวสดชื่น · ดับกระหาย",
     icon: "/icons/3d/krt-red.webp",
+  },
+  {
+    id: "promo_gy",
+    label: "โปรเขียว-เหลือง",
+    cue: "แคปซูล 50 · ฟาเทค 70 · เซต 150/200",
+    icon: "/icons/3d/pro-cat-gy.webp",
+    gy: true,
   },
   {
     id: "flower",
@@ -119,12 +128,19 @@ const SECTION_META: Record<
     title: string;
     icon: string;
     badge: string;
+    gy?: boolean;
   }
 > = {
   bottle: {
     title: "หมวดน้ำสมุนไพร 1 ลิตร",
     icon: "/icons/3d/krt-red.webp",
     badge: "สมุนไพร 1 ลิตร · สดชื่นธรรมชาติ",
+  },
+  promo_gy: {
+    title: "หมวดโปรเขียว-เหลือง (แคปซูล · ฟาเทค · เซตคุ้ม)",
+    icon: "/icons/3d/pro-cat-gy.webp",
+    badge: "แคปซูล ฿50 · ยาน้ำฟาเทค ฿70 · เซต 150/200",
+    gy: true,
   },
   flower: {
     title: "หมวดดอกกัญชาคัดเกรด",
@@ -225,6 +241,7 @@ export function JaguarPosCounter({
   const [recentOpen, setRecentOpen] = useState(true);
   const [vipSlipData, setVipSlipData] = useState<VipSlipCardData | null>(null);
   const [flashId, setFlashId] = useState<string | null>(null);
+  const [financeTab, setFinanceTab] = useState<FinanceControlTab | null>(null);
 
   const memberBoxRef = useRef<HTMLDivElement | null>(null);
   const memberSeqRef = useRef(0);
@@ -383,7 +400,7 @@ export function JaguarPosCounter({
 
   const grouped = useMemo(() => {
     const order: Exclude<PosCat, "all">[] =
-      cat === "all" ? ["bottle", "flower", "smoke", "addon", "combo"] : [cat];
+      cat === "all" ? ["bottle", "promo_gy", "flower", "smoke", "addon", "combo"] : [cat];
     return order
       .map((section) => ({
         key: section,
@@ -620,8 +637,8 @@ export function JaguarPosCounter({
       <MedallionSectionHeader
         domain="sales"
         icon="/icons/3d/staff-pos.webp"
-        title="แคชเชียร์หน้าร้าน POS"
-        subtitle="แตะเลือกสินค้า คิดเงินทอนอัตโนมัติ ปั๊มแต้มแยกหมวดน้ำ/ดอก และออกสลิป VIP"
+        title="แคชเชียร์หน้าร้าน POS (เงินสด & เงินโอน)"
+        subtitle="ขายหน้าร้านล้วน คิดเงินทอนอัตโนมัติ ปั๊มแต้มแยกหมวดน้ำ/ดอก และจัดการเงินเก๊ะ·เซฟได้ทันที"
         badge={
           totalCount > 0
             ? `${totalCount} ชิ้น · ฿${total.toLocaleString("th-TH")}`
@@ -629,6 +646,18 @@ export function JaguarPosCounter({
         }
         actions={
           <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              id="pos-shortcut-finance"
+              onClick={() => {
+                playSfx("drawerOpen");
+                setFinanceTab("cashier");
+              }}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#00A651] bg-[#A6FF00] px-3 text-xs font-black text-[#0A1F14] transition hover:brightness-105 active:scale-95"
+            >
+              <BadgeIcon name="fin-cashier" size="2xs" />
+              <span>จัดการเก๊ะ / เซฟ</span>
+            </button>
             {onOpenQuickWorkingCapital && (
               <button
                 type="button"
@@ -639,9 +668,9 @@ export function JaguarPosCounter({
                 }}
                 className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3 text-xs font-extrabold tabular-nums transition active:scale-95 ${DOMAIN_STYLES.finance.idleChipCls}`}
               >
-                <BadgeIcon name="ui-qr-scan" size="2xs" />
+                <BadgeIcon name="fin-reserve" size="2xs" />
                 <span>
-                  พักทุน
+                  สำรองทุน
                   {typeof workingCapitalBalance === "number"
                     ? ` ฿${Math.round(workingCapitalBalance).toLocaleString("th-TH")}`
                     : ""}
@@ -763,6 +792,7 @@ export function JaguarPosCounter({
                 >
                   <img src={t.icon} alt="" className="size-5 shrink-0 object-contain" />
                   <span>{t.label}</span>
+                  {t.gy && <GreenYellowChips size="xs" />}
                   <span
                     className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] tabular-nums ${
                       on ? "bg-[#050816]/20 font-extrabold text-[#050816]" : "bg-black/25 opacity-85"
@@ -801,8 +831,9 @@ export function JaguarPosCounter({
                       className={`h-4 w-1 shrink-0 rounded-full ${gc.sectionBarCls}`}
                     />
                     <img src={group.meta.icon} alt="" className="size-6 shrink-0 object-contain" />
-                    <h2 className={`truncate text-xs font-extrabold ${gc.sectionTextCls}`}>
-                      {group.meta.title}
+                    <h2 className={`flex items-center gap-1.5 truncate text-xs font-extrabold ${gc.sectionTextCls}`}>
+                      <span>{group.meta.title}</span>
+                      {group.meta.gy && <GreenYellowChips size="xs" />}
                     </h2>
                   </div>
                   <span className={`shrink-0 rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums ${gc.badgeCls}`}>
@@ -1557,6 +1588,20 @@ export function JaguarPosCounter({
         onClose={() => setVipSlipData(null)}
         setToast={setToast}
       />
+
+      {financeTab && (
+        <FinanceControlModal
+          open={Boolean(financeTab)}
+          initialTab={financeTab}
+          onClose={() => setFinanceTab(null)}
+          token={token}
+          staffName={staffName || "พนักงานหน้าร้าน"}
+          setToast={setToast}
+          onUpdated={() => {
+            onSaleRecorded();
+          }}
+        />
+      )}
     </div>
   );
 }

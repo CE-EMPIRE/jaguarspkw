@@ -9,22 +9,21 @@ import {
   Plus,
   RotateCcw,
   Trash2,
-  Truck,
   X,
 } from "lucide-react";
-import { COMBO, FREE_SHIP, LINE_ID, lineMessage, lineOrderUrl } from "@/lib/catalog";
+import { COMBO, LINE_ID, lineMessage, lineOrderUrl } from "@/lib/catalog";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
-import { shipCopy, useShop, type CartLine } from "@/lib/loyalty";
+import { useShop, type CartLine } from "@/lib/loyalty";
 import { cleanReferralCode } from "@/lib/marketing-api";
 import { createGuestOrder, createMemberOrder, type OrderView } from "@/lib/ops-api";
 import { LAST_ORDER_KEY } from "@/routes/track";
 import { playSfx, unlockSfx } from "@/lib/sfx";
-import { DeliveryPinPicker, type SelectedDeliveryPin } from "@/components/delivery-pin-picker";
 import {
   ACTIVE_PROMO_STORAGE_KEY,
   REFERRAL_STORAGE_KEY,
 } from "@/components/tesla-marketing-showcase";
 import { Steps } from "@/components/ui/step-indicator";
+import { BadgeIcon } from "@/components/ui/badge-icon";
 
 const LAST_CART_KEY = "jg-last-cart";
 
@@ -35,9 +34,7 @@ export function CartSheet() {
   const [created, setCreated] = useState<OrderView | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [lastCart, setLastCart] = useState<CartLine[]>([]);
-
-  // Google Maps Delivery Pin + ETA
-  const [deliveryPin, setDeliveryPin] = useState<SelectedDeliveryPin | null>(null);
+  const [payChoice, setPayChoice] = useState<"cash" | "qr">("cash");
   const [referralCode, setReferralCode] = useState<string | null>(null);
 
   useEffect(() => {
@@ -58,27 +55,19 @@ export function CartSheet() {
   });
 
   const netTotal = shop.total;
-  const fill = Math.min(100, Math.round((shop.total / FREE_SHIP) * 100));
-  const freeShip = shop.total >= FREE_SHIP;
 
-  // Build full LINE checkout message including Google Maps delivery pin & ETA
-  const extraLineNotes: string[] = [];
-  if (deliveryPin) {
-    const etaTxt = deliveryPin.eta
-      ? ` (${deliveryPin.eta.distanceKm} กม. ~${deliveryPin.eta.etaMinutes} นาที)`
-      : "";
-    extraLineNotes.push(
-      `หมุดจัดส่ง: ${deliveryPin.label}${etaTxt}\nhttps://maps.google.com/?q=${deliveryPin.lat},${deliveryPin.lng}`,
-    );
-  }
+  // Build LINE pre-order message for Walk-In Storefront Pickup (Cash or Transfer/QR only)
+  const extraLineNotes: string[] = [
+    `วิธีชำระหน้าร้าน: ${payChoice === "qr" ? "โอน / สแกน QR" : "เงินสดหน้าร้าน"}`,
+  ];
   if (referralCode) {
     extraLineNotes.push(`เพื่อนชวน: ${referralCode}`);
   }
   if (created) {
-    extraLineNotes.push(`รหัสติดตาม: ${created.orderCode}`);
+    extraLineNotes.push(`รหัสรับของหน้าร้าน: ${created.orderCode}`);
   }
   const baseMsg = lineMessage(lines, shop.total);
-  const fullLineMsg = extraLineNotes.length > 0 ? `${baseMsg}\n${extraLineNotes.join("\n")}` : baseMsg;
+  const fullLineMsg = `${baseMsg}\n${extraLineNotes.join("\n")}`;
   const orderUrl = lineOrderUrl(fullLineMsg);
 
   const reorderLast = () => {
@@ -94,24 +83,11 @@ export function CartSheet() {
     setCreating(true);
     setErr(null);
     try {
-      const areaLabel = deliveryPin
-        ? `${deliveryPin.label}${freeShip ? " (ส่งฟรี)" : ""}`
-        : freeShip
-          ? "บางเมือง–ปากน้ำ (ส่งฟรี)"
-          : undefined;
+      const areaLabel = payChoice === "qr" ? "หน้าร้าน · โอน/QR" : "หน้าร้าน · เงินสด";
       const payload = {
         items: lines.map((l) => ({ id: l.id, name: l.name, qty: l.qty, price: l.price })),
         area: areaLabel,
         referralCode: referralCode ?? undefined,
-        deliveryPin: deliveryPin
-          ? {
-              lat: deliveryPin.lat,
-              lng: deliveryPin.lng,
-              distanceKm: deliveryPin.eta?.distanceKm ?? null,
-              etaMinutes: deliveryPin.eta?.etaMinutes ?? null,
-              label: deliveryPin.label,
-            }
-          : undefined,
       };
       const o = user
         ? await createMemberOrder({ data: payload })
@@ -146,8 +122,8 @@ export function CartSheet() {
           <div className="sheet-handle" />
           <div className="flex items-center justify-between px-5 pt-3 pb-2">
             <div>
-              <p className="kicker">รายการสั่งซื้อของคุณ</p>
-              <Drawer.Title className="font-display text-2xl font-semibold">ตะกร้าของคุณ</Drawer.Title>
+              <p className="kicker">สั่งจองล่วงหน้า · รับของที่หน้าร้าน</p>
+              <Drawer.Title className="font-display text-2xl font-semibold text-ink">ตะกร้าของคุณ</Drawer.Title>
             </div>
             <button
               type="button"
@@ -162,87 +138,83 @@ export function CartSheet() {
 
           <div className="flex-1 overflow-y-auto pb-2">
             {lines.length > 0 && (
-              <div className="mx-5 mt-1 rounded-2xl border border-emerald-400/20 bg-black/35 px-3 py-2">
+              <div className="mx-5 mt-1 rounded-2xl border border-[#00A651]/25 bg-[#F2F8F4] px-3 py-2">
                 <Steps
                   id="cart-checkout-steps"
                   orientation="horizontal"
                   activeStep={created ? 2 : 1}
                   items={[
-                    { id: "pick", label: "เลือกเมนู & หมุดส่ง" },
-                    { id: "code", label: "ออกรหัส SPK" },
-                    { id: "line", label: "ส่งเข้า LINE" },
+                    { id: "pick", label: "เลือกรายการ & วิธีชำระ" },
+                    { id: "code", label: "ออกรหัสรับของ" },
+                    { id: "line", label: "รับที่หน้าร้าน" },
                   ]}
                 />
               </div>
             )}
 
-            {/* Free Shipping Progress + Upsell Strip */}
-            <div className="mx-5 mt-2 rounded-2xl bg-bg/60 p-3 ring-1 ring-line">
-              <div className="flex items-center justify-between gap-2 text-sm">
-                <div className="flex items-center gap-2">
-                  <Truck size={16} className={freeShip ? "text-em-hi" : "text-gold"} />
-                  <span className="font-medium">{shipCopy(shop.total)}</span>
+            {/* Walk-In Storefront Pickup & Payment Method Selector (Cash vs Transfer/QR only) */}
+            <div className="mx-5 mt-2.5 rounded-2xl border border-[#00A651]/25 bg-[#F6FAF7] p-3.5">
+              <div className="flex items-center gap-2.5">
+                <BadgeIcon name="staff-pos" size="sm" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-extrabold text-[#0A1F14]">
+                    รับสินค้าที่หน้าร้าน ซอยบุญศิริ 6 (เปิด 24 ชม.)
+                  </p>
+                  <p className="text-[11px] font-medium text-[#475569]">
+                    ยังไม่มีบริการจัดส่ง · รับชำระเฉพาะ เงินสด และ เงินโอน / สแกน QR เท่านั้น
+                  </p>
                 </div>
-                {!freeShip && lines.length > 0 && (
-                  <span className="rounded-full border border-amber-400/50 bg-amber-500/15 px-2 py-0.5 font-mono text-[11px] font-black text-amber-300">
-                    อีก ฿{FREE_SHIP - shop.total}
-                  </span>
-                )}
-              </div>
-              <div className="meter mt-2">
-                <div style={{ width: `${fill}%` }} />
               </div>
 
-              {!freeShip &&
-                lines.length > 0 &&
-                (() => {
-                  const gap = FREE_SHIP - shop.total;
-                  const candidates = shop.menu
-                    .filter((m) => m.inStock)
-                    .sort((a, b) => {
-                      const aCovers = a.price >= gap ? 0 : 1;
-                      const bCovers = b.price >= gap ? 0 : 1;
-                      if (aCovers !== bCovers) return aCovers - bCovers;
-                      return Math.abs(a.price - gap) - Math.abs(b.price - gap);
-                    })
-                    .slice(0, 2);
-                  if (candidates.length === 0) return null;
-                  return (
-                    <div className="mt-2.5 border-t border-white/10 pt-2.5" id="cart-upsell-strip">
-                      <p className="mb-1.5 text-[11px] font-bold text-amber-300/90">
-                        แตะเพิ่มอีกชิ้น ปลดล็อกส่งฟรีทันที:
-                      </p>
-                      <div className="grid grid-cols-2 gap-2">
-                        {candidates.map((item) => (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => shop.add(item.id)}
-                            className="flex min-h-11 items-center gap-2 rounded-xl border border-amber-400/40 bg-gradient-to-r from-emerald-950/80 to-amber-950/40 px-2.5 py-2 text-left transition hover:border-amber-400 active:scale-95"
-                          >
-                            <img
-                              src={item.image}
-                              alt=""
-                              width={28}
-                              height={28}
-                              loading="lazy"
-                              decoding="async"
-                              className="size-7 shrink-0 rounded-md object-contain"
-                            />
-                            <div className="min-w-0 flex-1">
-                              <p className="truncate text-[11px] font-bold text-white">{item.name}</p>
-                              <p className="font-mono text-[11px] font-black text-amber-300">+฿{item.price}</p>
-                            </div>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })()}
+              {lines.length > 0 && (
+                <div className="mt-3 grid grid-cols-2 gap-2" role="radiogroup" aria-label="เลือกวิธีชำระที่หน้าร้าน">
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={payChoice === "cash"}
+                    onClick={() => {
+                      unlockSfx();
+                      playSfx("tap");
+                      setPayChoice("cash");
+                    }}
+                    className={`flex min-h-11 items-center gap-2 rounded-xl border px-3 py-2 text-left transition active:scale-95 ${
+                      payChoice === "cash"
+                        ? "border-[#00A651] bg-[#E8F8EE] text-[#0A1F14] shadow-xs"
+                        : "border-[#00A651]/20 bg-white text-[#475569] hover:border-[#00A651]/45"
+                    }`}
+                    id="cart-pay-cash"
+                  >
+                    <BadgeIcon name="fin-cashier" size="sm" />
+                    <span className="min-w-0">
+                      <span className="block text-xs font-extrabold text-[#0A1F14]">เงินสดหน้าร้าน</span>
+                      <span className="block text-[10px] font-semibold text-[#007A3D]">จ่ายที่เคาน์เตอร์</span>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={payChoice === "qr"}
+                    onClick={() => {
+                      unlockSfx();
+                      playSfx("tap");
+                      setPayChoice("qr");
+                    }}
+                    className={`flex min-h-11 items-center gap-2 rounded-xl border px-3 py-2 text-left transition active:scale-95 ${
+                      payChoice === "qr"
+                        ? "border-[#0284C7] bg-[#E0F2FE] text-[#0A1F14] shadow-xs"
+                        : "border-[#00A651]/20 bg-white text-[#475569] hover:border-[#0284C7]/45"
+                    }`}
+                    id="cart-pay-qr"
+                  >
+                    <BadgeIcon name="fin-reserve" size="sm" />
+                    <span className="min-w-0">
+                      <span className="block text-xs font-extrabold text-[#0A1F14]">เงินโอน / QR</span>
+                      <span className="block text-[10px] font-semibold text-[#0369A1]">สแกนพร้อมเพย์ร้าน</span>
+                    </span>
+                  </button>
+                </div>
+              )}
             </div>
-
-            {/* Google Maps Delivery Pin-Drop & Live Rider ETA */}
-            {lines.length > 0 && <DeliveryPinPicker value={deliveryPin} onChange={setDeliveryPin} />}
 
             {/* Cart Line Items */}
             <div className="px-5 py-2">
@@ -255,10 +227,10 @@ export function CartSheet() {
                     height={80}
                     loading="lazy"
                     decoding="async"
-                    className="mx-auto size-20 object-contain opacity-80"
+                    className="mx-auto size-20 object-contain opacity-90"
                   />
-                  <p className="mt-3 font-display text-lg">ยังไม่มีสินค้า</p>
-                  <p className="lede mt-1 text-sm">เลือกเมนูที่ชอบ แล้วเราจะรีบไปส่งคืนนี้</p>
+                  <p className="mt-3 font-display text-lg font-bold text-ink">ยังไม่มีสินค้าในตะกร้า</p>
+                  <p className="lede mt-1 text-sm">เลือกรายการไว้ล่วงหน้า แล้วแวะรับที่หน้าร้านซอยบุญศิริ 6 ได้ตลอด 24 ชม.</p>
                   <div className="mt-5 flex flex-col items-center gap-2.5">
                     {lastCart.length > 0 && (
                       <button
@@ -276,7 +248,7 @@ export function CartSheet() {
                       onClick={() => shop.add(COMBO.id)}
                       id="cart-add-combo"
                     >
-                      ใส่ชุดคอมโบ ฿{COMBO.price}
+                      ใส่ชุดคอมโบหน้าร้าน ฿{COMBO.price}
                     </button>
                   </div>
                 </div>
@@ -293,7 +265,7 @@ export function CartSheet() {
                         decoding="async"
                       />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate font-display font-medium">{line.name}</p>
+                        <p className="truncate font-display font-semibold text-ink">{line.name}</p>
                         <p className="price text-sm text-gold">฿{line.price * line.qty}</p>
                       </div>
                       <div className="stepper" style={{ animation: "none" }}>
@@ -313,15 +285,17 @@ export function CartSheet() {
           </div>
 
           {lines.length > 0 && (
-            <div className="border-t border-line px-5 pt-3.5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+            <div className="border-t border-line bg-white px-5 pt-3.5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
               <div className="flex items-baseline justify-between">
-                <span className="text-sm text-muted">
-                  ค่าส่ง{deliveryPin?.eta ? ` (~${deliveryPin.eta.etaMinutes} นาที)` : ""}
+                <span className="text-xs font-semibold text-sub">
+                  รับของที่หน้าร้าน · {payChoice === "qr" ? "ชำระแบบโอน / QR" : "ชำระเงินสดหน้าเคาน์เตอร์"}
                 </span>
-                <span className="text-sm font-medium">{freeShip ? "ฟรี" : "คิดตามระยะ"}</span>
+                <span className="rounded-full bg-[#E8F8EE] px-2 py-0.5 text-[11px] font-extrabold text-[#007A3D]">
+                  ไม่มีค่าบริการเพิ่ม
+                </span>
               </div>
-              <div className="mt-1 flex items-baseline justify-between">
-                <span className="font-display text-lg">รวมสุทธิ</span>
+              <div className="mt-1.5 flex items-baseline justify-between">
+                <span className="font-display text-lg font-bold text-ink">ยอดชำระหน้าร้าน</span>
                 <div className="flex items-baseline gap-2">
                   <span className="price text-3xl text-ink">฿{netTotal}</span>
                 </div>
@@ -329,12 +303,12 @@ export function CartSheet() {
 
               {created && (
                 <div
-                  className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-em/15 px-3.5 py-2.5 text-sm ring-1 ring-em/40"
+                  className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-[#00A651]/35 bg-[#E8F8EE] px-3.5 py-2.5 text-sm"
                   id="cart-order-created"
                 >
                   <div className="min-w-0">
-                    <p className="text-xs text-em-hi">สร้างออเดอร์แล้ว</p>
-                    <p className="order-code font-mono text-base font-extrabold text-gold" data-selectable="true">
+                    <p className="text-xs font-bold text-[#007A3D]">ออกรหัสรับของหน้าร้านแล้ว</p>
+                    <p className="order-code font-mono text-base font-extrabold text-[#0A1F14]" data-selectable="true">
                       {created.orderCode}
                     </p>
                   </div>
@@ -345,12 +319,12 @@ export function CartSheet() {
                     className="btn btn-primary min-h-11 px-3.5 text-xs"
                     id="cart-goto-track"
                   >
-                    ติดตาม <ArrowRight size={14} />
+                    ดูสถานะ <ArrowRight size={14} />
                   </Link>
                 </div>
               )}
 
-              {err && <p className="mt-2 text-xs text-gold">{err}</p>}
+              {err && <p className="mt-2 text-xs font-bold text-rose-600">{err}</p>}
 
               <a
                 href={orderUrl}
@@ -368,7 +342,7 @@ export function CartSheet() {
                   decoding="async"
                   className="size-8 object-contain"
                 />
-                ยืนยันสั่งผ่าน LINE {LINE_ID}
+                ส่งรายการสั่งจองเข้า LINE {LINE_ID}
               </a>
 
               <div className="mt-2.5 flex items-center justify-between gap-2">
@@ -380,11 +354,11 @@ export function CartSheet() {
                   id="cart-create-order"
                 >
                   {creating ? <Loader2 size={14} className="animate-spin" /> : <PackageCheck size={15} />}
-                  {created ? "สร้างรหัสใหม่" : "บันทึก & ติดตามสถานะ"}
+                  {created ? "ออกรหัสใหม่" : "ออกรหัสรับของหน้าร้าน"}
                 </button>
                 <button
                   type="button"
-                  className="min-h-11 px-3 text-xs text-muted hover:text-ink"
+                  className="min-h-11 px-3 text-xs font-semibold text-sub hover:text-ink"
                   onClick={() => {
                     shop.clear();
                     setCreated(null);

@@ -19,7 +19,7 @@ export const FLAVOR_META: Record<
     syrupLabel: "Syrup (แดง)",
     emoji: "สูตรแดง",
     price: 50,
-    badgeCls: "border-rose-500/40 bg-rose-500/12 text-rose-200",
+    badgeCls: "border-rose-400/50 bg-rose-50 text-rose-800",
   },
   silver: {
     id: "silver",
@@ -28,7 +28,7 @@ export const FLAVOR_META: Record<
     syrupLabel: "Syrup (เงิน)",
     emoji: "สูตรเงิน",
     price: 50,
-    badgeCls: "border-slate-400/50 bg-slate-500/12 text-slate-200",
+    badgeCls: "border-slate-300 bg-slate-100 text-slate-800",
   },
   kai: {
     id: "kai",
@@ -37,7 +37,7 @@ export const FLAVOR_META: Record<
     syrupLabel: "Syrup (ไก่)",
     emoji: "สูตรไก่",
     price: 50,
-    badgeCls: "border-amber-500/40 bg-amber-500/12 text-amber-200",
+    badgeCls: "border-amber-400/60 bg-amber-50 text-amber-900",
   },
 };
 
@@ -160,6 +160,8 @@ export type SaleReceiptData = {
 };
 
 export type ExpensePocket = "counter_cash" | "working_capital" | "advance";
+export type AdjustablePocket = ExpensePocket | "safe";
+export type ManagedPocket = "safe" | "working_capital" | "counter_cash";
 
 export const ADVANCE_PAYERS = ["นอต", "หนอน"] as const;
 export type AdvancePayerPreset = (typeof ADVANCE_PAYERS)[number];
@@ -174,24 +176,24 @@ export function advancePayerStyle(payer?: string | null): {
   if (clean === "นอต") {
     return {
       label: "นอต",
-      badgeCls: "border-[#38BDF8]/45 bg-[#38BDF8]/18 text-[#7DD3FC]",
-      cardCls: "border-[#38BDF8]/40 bg-[#081924]",
-      accentText: "text-[#38BDF8]",
+      badgeCls: "border-sky-500/40 bg-sky-50 text-sky-800",
+      cardCls: "border-sky-400/50 bg-sky-50/70",
+      accentText: "text-sky-700",
     };
   }
   if (clean === "หนอน") {
     return {
       label: "หนอน",
-      badgeCls: "border-[#C084FC]/45 bg-[#C084FC]/18 text-[#E9D5FF]",
-      cardCls: "border-[#C084FC]/40 bg-[#1A1026]",
-      accentText: "text-[#C084FC]",
+      badgeCls: "border-purple-500/40 bg-purple-50 text-purple-800",
+      cardCls: "border-purple-400/50 bg-purple-50/70",
+      accentText: "text-purple-700",
     };
   }
   return {
     label: clean || "ไม่ระบุผู้สำรอง",
-    badgeCls: "border-slate-400/35 bg-slate-500/15 text-slate-200",
-    cardCls: "border-white/15 bg-[#0C1510]",
-    accentText: "text-slate-200",
+    badgeCls: "border-slate-300 bg-slate-100 text-slate-700",
+    cardCls: "border-slate-200 bg-white",
+    accentText: "text-slate-700",
   };
 }
 
@@ -208,19 +210,19 @@ export const EXPENSE_POCKETS: {
     key: "counter_cash",
     label: "สดหน้าเคาน์เตอร์",
     short: "สดเคาน์เตอร์",
-    icon: "ui-cash",
+    icon: "fin-cashier",
     hint: "หักจากเงินสดในเก๊ะหน้าร้านกะนี้",
-    activeCls: "border-[#00A651] bg-[#00A651]/25 text-[#FFFFFF]",
-    badgeCls: "border-[#00A651]/40 bg-[#00A651]/15 text-[#A6FF00]",
+    activeCls: "border-[#00A651] bg-[#E8F8EE] text-[#064E2B]",
+    badgeCls: "border-[#00A651]/35 bg-[#E8F8EE] text-[#047857]",
   },
   {
     key: "working_capital",
-    label: "เงินพักทุน",
-    short: "เงินพักทุน",
-    icon: "ui-qr-scan",
-    hint: "ขึ้นอัตโนมัติตามยอดโอนลูกค้า · หักรายจ่ายพักทุน",
-    activeCls: "border-[#FFC400] bg-[#FFC400]/20 text-[#FFC400]",
-    badgeCls: "border-[#FFC400]/40 bg-[#FFC400]/15 text-[#FFC400]",
+    label: "สำรองทุน / พักทุน",
+    short: "สำรองทุน",
+    icon: "fin-reserve",
+    hint: "ขึ้นอัตโนมัติตามยอดโอนลูกค้า · แก้ไขตั้งต้นได้เอง",
+    activeCls: "border-[#D99B00] bg-[#FFF8E1] text-[#7A4F00]",
+    badgeCls: "border-[#D99B00]/40 bg-[#FFF8E1] text-[#925E00]",
   },
   {
     key: "advance",
@@ -228,8 +230,8 @@ export const EXPENSE_POCKETS: {
     short: "สำรองจ่าย",
     icon: "ui-verify",
     hint: "เลือกผู้สำรองจ่าย (นอต / หนอน) เพื่อตามคืนทีหลัง",
-    activeCls: "border-[#38BDF8] bg-[#38BDF8]/20 text-[#38BDF8]",
-    badgeCls: "border-[#38BDF8]/40 bg-[#38BDF8]/15 text-[#38BDF8]",
+    activeCls: "border-sky-500 bg-sky-50 text-sky-900",
+    badgeCls: "border-sky-400/45 bg-sky-50 text-sky-800",
   },
 ];
 
@@ -243,6 +245,30 @@ export type AdvancePayerSummary = {
   today: number;
   cleared: number;
   count: number;
+};
+
+export type PocketAdjustmentLogItem = {
+  id: number;
+  pocket: AdjustablePocket;
+  delta: number;
+  note: string | null;
+  staffLabel: string | null;
+  at: string;
+};
+
+export type FinanceConfigData = {
+  defaultOpeningFloat: number;
+  reserveTarget: number;
+  staffCanManageFinance: boolean;
+  transferSince: string;
+};
+
+export type SafePocketSummary = {
+  available: number;
+  sweptIn: number;
+  manualAdjust: number;
+  cashSafeSwept: number;
+  bankSwept: number;
 };
 
 export type PocketBalances = {
@@ -271,6 +297,9 @@ export type PocketBalances = {
     clearedTotal: number;
     byPayer: AdvancePayerSummary[];
   };
+  safe?: SafePocketSummary;
+  config?: FinanceConfigData;
+  recentAdjustments?: PocketAdjustmentLogItem[];
 };
 
 export type WorkingCapitalFlowItem = {

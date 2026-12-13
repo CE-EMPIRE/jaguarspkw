@@ -40,7 +40,7 @@ export function BadgeIcon({
   size = "md",
   alt = "",
   className,
-  loading = "lazy",
+  loading = "eager",
   decoding = "async",
   ...rest
 }: BadgeIconProps) {
@@ -65,8 +65,49 @@ export function BadgeIcon({
 }
 
 /**
- * Clean 2026 Brand Wordmark ("JAGUAR" #A6FF00 -> #00A651 + "SPK" #FFC400 + 24K Gold Crown, zero leaves)
- * paired optionally with the circular 3067 mascot avatar.
+ * Crisp CSS Green-Yellow dual color blocks (replaces Unicode emoji squares with sharp UI chips).
+ */
+export function GreenYellowChips({
+  reverse = false,
+  size = "sm",
+  className,
+}: {
+  reverse?: boolean;
+  size?: "xs" | "sm" | "md";
+  className?: string;
+}) {
+  const boxCls =
+    size === "xs"
+      ? "size-2 rounded-[2.5px]"
+      : size === "md"
+        ? "size-3 rounded-[3.5px]"
+        : "size-2.5 rounded-[3px]";
+  return (
+    <span
+      aria-hidden="true"
+      className={cn("inline-flex shrink-0 items-center gap-0.5 align-middle", className)}
+    >
+      <span
+        className={cn(
+          "inline-block border border-black/15 shadow-2xs",
+          boxCls,
+          reverse ? "bg-[#FFC400]" : "bg-[#00A651]",
+        )}
+      />
+      <span
+        className={cn(
+          "inline-block border border-black/15 shadow-2xs",
+          boxCls,
+          reverse ? "bg-[#00A651]" : "bg-[#FFC400]",
+        )}
+      />
+    </span>
+  );
+}
+
+/**
+ * Clean 2026 Brand Wordmark ("JAGUAR" Emerald + "SPK" Royal Gold + 24K Gold Crown, zero leaves)
+ * paired optionally with the circular crowned jaguar medallion avatar.
  */
 export function CleanWordmark({
   showAvatar = false,
@@ -85,19 +126,19 @@ export function CleanWordmark({
     <span className={cn("inline-flex items-center gap-2.5 select-none", className)}>
       {showAvatar && (
         <img
-          src="/brand/mascot/3067.png"
+          src="/brand/mascot/avatar-medallion-2026.webp"
           alt="JAGUAR SPK"
           width={avatarSize}
           height={avatarSize}
           decoding="async"
-          className="shrink-0 rounded-full border border-[#FFC400]/55 bg-[#060B08] object-cover"
+          className="shrink-0 rounded-full object-contain drop-shadow-[0_2px_4px_rgba(10,31,20,0.18)]"
           style={{ width: avatarSize, height: avatarSize }}
         />
       )}
       <span className="inline-flex items-center gap-1.5 leading-none">
         <span
           className={cn(
-            "font-display font-black italic tracking-wider bg-gradient-to-b from-[#A6FF00] to-[#00A651] bg-clip-text text-transparent",
+            "font-display font-black italic tracking-wider bg-gradient-to-b from-[#00B858] to-[#007538] bg-clip-text text-transparent",
             compact ? "text-base sm:text-lg" : "text-lg sm:text-xl",
           )}
         >
@@ -105,7 +146,7 @@ export function CleanWordmark({
         </span>
         <span
           className={cn(
-            "font-display font-black italic tracking-wider text-[#FFC400]",
+            "font-display font-black italic tracking-wider text-[#C88700]",
             compact ? "text-base sm:text-lg" : "text-lg sm:text-xl",
           )}
         >

@@ -228,11 +228,18 @@ export const PRODUCT_CAT_COLORS: Record<
     badgeCls: "border-[#FFC400]/30 bg-[#FFC400]/10 text-[#FFC400]",
   },
   bottle: {
-    activeCls: "border-emerald-400 bg-emerald-400 text-[#050816]",
-    idleCls: "border-white/10 bg-[#112615] text-emerald-100 hover:border-emerald-400/50",
-    sectionBarCls: "bg-emerald-400",
-    sectionTextCls: "text-emerald-300",
-    badgeCls: "border-emerald-400/30 bg-emerald-500/10 text-emerald-300",
+    activeCls: "border-emerald-500 bg-[#00A651] text-white",
+    idleCls: "border-[#00A651]/25 bg-white text-[#0A1F14] hover:border-[#00A651]/60",
+    sectionBarCls: "bg-[#00A651]",
+    sectionTextCls: "text-[#007A3B]",
+    badgeCls: "border-[#00A651]/30 bg-[#00A651]/10 text-[#007A3B]",
+  },
+  promo_gy: {
+    activeCls: "border-[#C88700] bg-gradient-to-r from-[#00A651] to-[#FFC400] text-[#050816]",
+    idleCls: "border-[#FFC400]/45 bg-[#FFFBEB] text-[#0A1F14] hover:border-[#00A651]/60",
+    sectionBarCls: "bg-gradient-to-b from-[#00A651] to-[#FFC400]",
+    sectionTextCls: "text-[#007A3B]",
+    badgeCls: "border-[#FFC400]/45 bg-[#FEF3C7] text-[#92400E]",
   },
   flower: {
     activeCls: "border-violet-400 bg-violet-400 text-[#050816]",

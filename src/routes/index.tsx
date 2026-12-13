@@ -6,7 +6,7 @@ import { useShopCart, useShopMenu, type CartLine, type LiveMenuItem } from "@/li
 import { useMyCard } from "@/lib/use-my-card";
 import { getBackofficeHref, getConfiguredBackofficeHost, isBackofficeHost, isMemberCardHost } from "@/lib/domain-mode";
 import { JaguarMascot } from "@/components/jaguar-mascot";
-import { CleanWordmark } from "@/components/ui/badge-icon";
+import { CleanWordmark, GreenYellowChips } from "@/components/ui/badge-icon";
 import { BrandDisplay, BrandEyebrow, BrandPrice } from "@/components/ui/brand-typography";
 import { MenuSubcatChips } from "@/components/menu-subcat-chips";
 import { filterItemsBySubcat, subcatChipsForCat, validSubcatSelection } from "@/lib/menu-subcats";
@@ -32,9 +32,9 @@ const STORE_JSON_LD = JSON.stringify({
   "@id": "https://jaguarspk.vercel.app/#store",
   name: "JAGUAR SPK น้ำกระท่อม สมุทรปราการ",
   alternateName: ["JAGUAR SPK", "JSPK", "จาร์ กัวร์ เอสพีเค"],
-  slogan: "BREAK ALL LIMIT · อร่อยถึงที่ พรีเมี่ยมทุกหยด",
+  slogan: "BREAK ALL LIMIT · สดชื่นเต็มร้อย พรีเมี่ยมทุกหยด",
   description:
-    "ร้านน้ำกระท่อมแช่เย็น 1 ลิตร สูตรแดง สูตรเงิน สูตรไก่ เปิดบริการตลอด 24 ชม. ซอยบุญศิริ 6 สมุทรปราการ ส่งไวถึงหน้าบ้าน ครบ 150 บาท หรือ 3 ขวดขึ้นไปส่งฟรี (สำหรับผู้มีอายุ 20 ปีบริบูรณ์ขึ้นไปเท่านั้น)",
+    "ร้านน้ำกระท่อมแช่เย็น 1 ลิตร สูตรแดง สูตรเงิน สูตรไก่ และโปรเขียว-เหลือง เปิดบริการหน้าร้านตลอด 24 ชม. ซอยบุญศิริ 6 สมุทรปราการ รับชำระเงินสดและโอนสแกน QR (สำหรับผู้มีอายุ 20 ปีบริบูรณ์ขึ้นไปเท่านั้น)",
   url: "https://jaguarspk.vercel.app/",
   image: "https://jaguarspk.vercel.app/og.jpg",
   logo: "https://jaguarspk.vercel.app/icons/icon-512.png",
@@ -86,11 +86,11 @@ const STORE_JSON_LD = JSON.stringify({
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "JAGUAR SPK · ร้านน้ำกระท่อม สมุทรปราการ ปากน้ำ-บางเมือง ส่งดึก 24 ชม." },
+      { title: "JAGUAR SPK · หน้าร้านสมุทรปราการ ซอยบุญศิริ 6 เปิด 24 ชม." },
       {
         name: "description",
         content:
-          "ร้านน้ำกระท่อมแช่เย็น 1 ลิตร สูตรแดง สูตรเงิน สูตรไก่ เปิด 24 ชม. ซอยบุญศิริ 6 สมุทรปราการ ส่งไวถึงหน้าบ้าน ครบ 150 บาท หรือ 3 ขวดขึ้นไปส่งฟรี (20+ เท่านั้น)",
+          "หน้าร้านน้ำกระท่อมแช่เย็น 1 ลิตร สูตรแดง สูตรเงิน สูตรไก่ โปรเขียว-เหลือง และดอกคัดเกรด เปิด 24 ชม. ซอยบุญศิริ 6 สมุทรปราการ รับเงินสดและเงินโอน (20+ เท่านั้น)",
       },
     ],
     links: [{ rel: "canonical", href: "https://jaguarspk.vercel.app/" }],
@@ -101,14 +101,15 @@ export const Route = createFileRoute("/")({
 
 type Filter = "all" | "hot" | MenuCat;
 
-const TAPE = ["เปิด 24 ชม.", "ส่งฟรีครบ ฿150", "10 แถม 1", "ส่งดึกสมุทรปราการ", "บุญศิริ ซอย 6", "เฉพาะ 20+"];
+const TAPE = ["หน้าร้านเปิด 24 ชม.", "รับเงินสด & โอน QR", "สะสม 10 แถม 1", "โปรเขียว-เหลือง", "ซอยบุญศิริ 6", "เฉพาะ 20+"];
 
-const FILTERS: { id: Filter; label: string; sub: string; icon: string }[] = [
-  { id: "all", label: "ทั้งหมด", sub: "เมนูครบทั้งคืน", icon: "/brand/pos/pos-cat-all.webp" },
+const FILTERS: { id: Filter; label: string; sub: string; icon: string; gy?: boolean }[] = [
+  { id: "all", label: "ทั้งหมด", sub: "เมนูครบหน้าร้าน", icon: "/icons/3d/ui-crown.webp" },
   { id: "hot", label: "ขายดีอันดับ 1", sub: "ยอดนิยมประจำร้าน", icon: "/brand/pos/pos-total-2026.webp" },
-  { id: "bottle", label: "น้ำสมุนไพร", sub: "แช่เย็นจัด 1L", icon: "/brand/menu-icons/png_128/01-kratom-red-1l.png" },
-  { id: "flower", label: "ดอกกัญชา", sub: "คัดเกรดพรีเมียม", icon: "/brand/menu-icons/png_128/10-topshelf-flower-bud.png" },
-  { id: "smoke", label: "บุหรี่", sub: "ซองพร้อมส่ง", icon: "/icons/3d/smk-vess-red.webp" },
+  { id: "bottle", label: "น้ำสมุนไพร", sub: "แช่เย็นจัด 1L", icon: "/icons/3d/krt-red.webp" },
+  { id: "promo_gy", label: "โปรเขียว-เหลือง", sub: "แคปซูล · ฟาเทค · เซต", icon: "/icons/3d/pro-cat-gy.webp", gy: true },
+  { id: "flower", label: "ดอกกัญชา", sub: "คัดเกรดพรีเมียม", icon: "/icons/3d/cnb-cat.webp" },
+  { id: "smoke", label: "บุหรี่", sub: "ซองพร้อมหยิบ", icon: "/icons/3d/smk-vess-red.webp" },
   { id: "addon", label: "มิกเซอร์", sub: "น้ำตาลสดแท้แช่เย็น", icon: "/icons/3d/raw-syrup.webp" },
 ];
 
@@ -231,6 +232,7 @@ function Home() {
     all: dedupedMenu.length + 1,
     hot: hotItems.length,
     bottle: dedupedMenu.filter((m) => m.cat === "bottle").length,
+    promo_gy: dedupedMenu.filter((m) => m.cat === "promo_gy").length,
     flower: dedupedMenu.filter((m) => m.cat === "flower").length,
     smoke: dedupedMenu.filter((m) => m.cat === "smoke").length,
     addon: dedupedMenu.filter((m) => m.cat === "addon").length,
@@ -281,33 +283,23 @@ function Home() {
       {/* ── Hero ── */}
       <section className="hero-street" aria-labelledby="hero-title">
         <img
-          src="/brand/fx/03_brand_fx_webp/fx-03-gold-neon-bokeh-dust.webp"
+          src="/brand/fx/clean-2026/fx-clean-header-ribbon.webp"
           alt=""
           aria-hidden="true"
-          width={720}
-          height={408}
+          width={1440}
+          height={810}
           loading="lazy"
           decoding="async"
-          className="pointer-events-none absolute right-2 top-6 z-0 w-56 select-none object-contain opacity-35 mix-blend-screen"
-        />
-        <img
-          src="/brand/fx/03_brand_fx_webp/fx-04-laser-horizon-flare.webp"
-          alt=""
-          aria-hidden="true"
-          width={720}
-          height={405}
-          loading="lazy"
-          decoding="async"
-          className="pointer-events-none absolute inset-x-0 -bottom-3 z-0 mx-auto h-10 w-full max-w-3xl select-none object-contain opacity-65 mix-blend-screen"
+          className="pointer-events-none absolute inset-x-0 top-0 z-0 h-full w-full select-none object-cover opacity-55"
         />
         <div className="wrap hero-grid relative z-10">
           <div className="hero-art">
             <img
-              src="/brand/logo-hd-2026/logo-hero.webp"
-              alt="JAGUAR SPK · สมุทรปราการ · บุญศิริ ซอย 6"
+              src="/brand/logo-hd-2026/logo-clean-2026.webp"
+              alt="JAGUAR SPK · สมุทรปราการ · ซอยบุญศิริ 6"
               className="hero-logo"
               width={720}
-              height={318}
+              height={360}
               fetchPriority="high"
               decoding="async"
             />
@@ -316,24 +308,24 @@ function Home() {
               pose="celebrate"
               eager
               autoWink
-              tapLine="เย็นเจี๊ยบ พร้อมส่ง!"
+              tapLine="แช่เย็นเจี๊ยบ พร้อมรับที่หน้าร้าน!"
             />
-            <span className="bubble">ดึกแค่ไหนก็ส่ง!</span>
+            <span className="bubble">แวะรับหน้าร้าน 24 ชม.!</span>
           </div>
 
           <div>
-            <p className="eyebrow rise">ส่งดึก 24 ชม. · สมุทรปราการ</p>
+            <p className="eyebrow rise">หน้าร้านเปิด 24 ชม. · ซอยบุญศิริ 6 สมุทรปราการ</p>
             <h1 id="hero-title" className="street-title rise rise-1 mt-3">
-              <span className="tilt">ส่งดึก</span> <span className="hl">ส่งไว</span>
+              <span className="tilt">ต้มสด</span> <span className="hl">เย็นเจี๊ยบ</span>
               <br />
-              <span className="gold">ถึงหน้าบ้าน</span>
+              <span className="gold">แวะรับหน้าร้าน</span>
             </h1>
             <p className="lede rise rise-2 mt-4 max-w-md text-ink/85">
-              น้ำกระท่อมแช่เย็น 1 ลิตร และดอกกัญชาคัดเกรด ส่งตรงจากซอยบุญศิริ 6 ทุกคืน ไม่มีวันหยุด
+              น้ำสมุนไพรแช่เย็น 1 ลิตร โปรเขียว-เหลือง และดอกคัดเกรด เปิดบริการหน้าร้านซอยบุญศิริ 6 ตลอด 24 ชม. รับชำระเงินสดและโอนสแกน QR
             </p>
             <div className="rise rise-3 mt-6 flex flex-col gap-3.5 sm:flex-row">
               <Link to="/" hash="menu" className="btn btn-primary" id="hero-cta-menu">
-                เลือกเมนูคืนนี้ <ArrowRight size={18} />
+                เลือกเมนูหน้าร้าน <ArrowRight size={18} />
               </Link>
               <button
                 type="button"
@@ -344,25 +336,25 @@ function Home() {
                 }}
                 id="hero-cta-combo"
               >
-                คอมโบ ฿{COMBO.price} ส่งฟรี
+                ชุดคอมโบหน้าร้าน ฿{COMBO.price}
               </button>
             </div>
 
             <div
               id="hero-status-pill"
-              className="rise rise-3 mt-5 inline-flex flex-wrap items-center gap-2 rounded-full border border-[#5cf29f]/40 bg-gradient-to-b from-[#112d21]/95 to-[#07150f]/95 px-3.5 py-1.5 text-xs font-semibold text-[#d7ffe7] shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_8px_20px_rgba(0,0,0,0.45)]"
+              className="rise rise-3 mt-5 inline-flex flex-wrap items-center gap-2 rounded-full border border-emerald-600/30 bg-white/95 px-3.5 py-1.5 text-xs font-bold text-[#0A1F14] shadow-sm"
             >
-              <span className="inline-block size-2 rounded-full bg-[#A6FF00] shadow-[0_0_8px_#A6FF00]" aria-hidden />
-              <span>เปิด 24 ชม. · ถึงใน ~30 นาที · ครบ ฿{FREE_SHIP} ส่งฟรี</span>
+              <span className="inline-block size-2 rounded-full bg-[#00A651] shadow-[0_0_6px_#00A651]" aria-hidden />
+              <span>เปิดบริการหน้าร้าน 24 ชม. · รับเงินสด &amp; เงินโอน QR · สะสม {STAMP_GOAL} แถม 1</span>
             </div>
             <div>
               <Link
                 to="/track"
-                className="jg-glass-pill rise rise-3 mt-2.5 inline-flex min-h-9 items-center gap-2 rounded-full border border-white/15 bg-black/60 px-3.5 py-1 text-xs font-semibold text-[#FFF0A8] shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md transition hover:border-[#D4AF37]/55 hover:bg-black/75"
+                className="jg-glass-pill rise rise-3 mt-2.5 inline-flex min-h-9 items-center gap-2 rounded-full border border-emerald-600/25 bg-white/90 px-3.5 py-1 text-xs font-bold text-[#0A1F14] shadow-xs backdrop-blur-md transition hover:border-emerald-600/60"
                 id="hero-track-link"
               >
-                <Package size={14} className="shrink-0 text-gold" />
-                <span>สั่งแล้ว? ติดตามสถานะออเดอร์</span>
+                <Package size={14} className="shrink-0 text-[#00A651]" />
+                <span>จองคิวรับหน้าร้านแล้ว? ตรวจรหัสออเดอร์</span>
                 <ArrowRight size={13} className="shrink-0" />
               </Link>
             </div>
@@ -380,13 +372,13 @@ function Home() {
         <section id="menu" className="section wall wall-menu !mt-5" aria-labelledby="menu-title">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <BrandEyebrow>ส่งไว 30 นาที · ครบ ฿{FREE_SHIP} ส่งฟรี · {STAMP_GOAL} แถม 1</BrandEyebrow>
+              <BrandEyebrow>รับที่หน้าร้าน ซอยบุญศิริ 6 · เงินสด &amp; โอน QR · {STAMP_GOAL} แถม 1</BrandEyebrow>
               <BrandDisplay as="h2" id="menu-title" className="mt-1 text-2xl sm:text-3xl">
-                เมนูพร้อมส่งคืนนี้
+                เมนูหน้าร้านพร้อมหยิบวันนี้
               </BrandDisplay>
             </div>
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-black/55 px-2.5 py-1 text-[11px] font-semibold text-emerald-200 backdrop-blur-md">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-600/25 bg-white px-2.5 py-1 text-[11px] font-bold text-emerald-900 shadow-2xs">
                 <img
                   src="/brand/master-2026/02_mascots_and_props/prop-ice-herbal-leaves-splash.webp"
                   alt=""
@@ -418,13 +410,13 @@ function Home() {
             return (
               <div
                 id="home-reorder-bar"
-                className="mt-3 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-white/12 bg-[#0b1811] px-3.5 py-2.5 text-white"
+                className="mt-3 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-emerald-600/25 bg-white px-3.5 py-2.5 text-[#0A1F14] shadow-2xs"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-bold text-amber-300">
-                    สั่งซ้ำบิลเดิม · {totalUnits} ชิ้น
+                  <p className="text-[11px] font-extrabold text-amber-800">
+                    สั่งซ้ำรายการเดิม · {totalUnits} ชิ้น
                   </p>
-                  <p className="truncate text-xs text-emerald-100/85">
+                  <p className="truncate text-xs font-semibold text-slate-600">
                     {previewNames}
                     {validLines.length > 2 ? ` +อีก ${validLines.length - 2}` : ""} · ฿{totalAmt.toLocaleString("th-TH")}
                   </p>
@@ -437,7 +429,7 @@ function Home() {
                     }
                     cart.setCartOpen(true);
                   }}
-                  className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-amber-400 px-3.5 text-xs font-bold text-zinc-950 transition active:scale-95"
+                  className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-[#A6FF00] border border-[#00A651] px-3.5 text-xs font-black text-[#0A1F14] transition active:scale-95"
                   id="home-reorder-btn"
                 >
                   <RotateCcw size={13} /> สั่งซ้ำ
@@ -473,6 +465,7 @@ function Home() {
                     className="size-5 shrink-0 object-contain"
                   />
                   <span>{f.label}</span>
+                  {f.gy && <GreenYellowChips size="xs" />}
                   <span className="seg-count">{counts[f.id]}</span>
                 </button>
               ))}
@@ -552,7 +545,7 @@ function Home() {
                     />
                   </div>
                   <div className="min-w-0">
-                    <BrandEyebrow tone="gold">ชุดคอมโบส่งดึก</BrandEyebrow>
+                    <BrandEyebrow tone="gold">ชุดคอมโบคุ้มสุดหน้าร้าน</BrandEyebrow>
                     <BrandDisplay as="h2" id="combo-title" gradient="gold" className="mt-0.5 text-3xl sm:text-4xl">
                       ชุดคอมโบ ฿{COMBO.price}
                     </BrandDisplay>
@@ -565,24 +558,24 @@ function Home() {
                   height={900}
                   loading="lazy"
                   decoding="async"
-                  className="pointer-events-none size-16 shrink-0 select-none object-contain drop-shadow-[0_10px_20px_rgba(0,0,0,0.65)] sm:size-24"
+                  className="pointer-events-none size-16 shrink-0 select-none object-contain drop-shadow-[0_6px_14px_rgba(0,0,0,0.18)] sm:size-24"
                 />
               </div>
               <p className="lede mt-2">
-                ครบยอดส่งฟรีในกดเดียว — เลือกสูตรน้ำและดอกที่ชอบได้ทันที
+                จับคู่คุ้มสุดที่หน้าร้าน — เลือกสูตรน้ำ 1 ลิตร และดอกคัดเกรดที่ชอบได้ทันที
               </p>
               <div className="mt-3 space-y-2" id="combo-options">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[11px] font-bold text-amber-200/90">สูตรน้ำ:</span>
+                  <span className="text-[11px] font-extrabold text-amber-900">สูตรน้ำ:</span>
                   {(["สูตรแดง", "สูตรเงิน", "สูตรไก่"] as const).map((f) => (
                     <button
                       key={f}
                       type="button"
                       onClick={() => setComboFormula(f)}
-                      className={`rounded-full border px-2.5 py-1 text-xs font-semibold transition ${
+                      className={`rounded-full border px-2.5 py-1 text-xs font-extrabold transition ${
                         comboFormula === f
-                          ? "border-[#A6FF00] bg-[#A6FF00] text-[#050816]"
-                          : "border-white/15 bg-black/45 text-white/80 hover:border-white/30"
+                          ? "border-[#00A651] bg-[#A6FF00] text-[#050816]"
+                          : "border-slate-300 bg-white text-slate-700 hover:border-emerald-500"
                       }`}
                     >
                       {f.replace("สูตร", "")}
@@ -590,16 +583,16 @@ function Home() {
                   ))}
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[11px] font-bold text-amber-200/90">ดอก:</span>
+                  <span className="text-[11px] font-extrabold text-amber-900">ดอก:</span>
                   {(["Superboof", "Mochi", "King Cream", "Trim"] as const).map((fl) => (
                     <button
                       key={fl}
                       type="button"
                       onClick={() => setComboFlower(fl)}
-                      className={`rounded-full border px-2.5 py-1 text-xs font-semibold transition ${
+                      className={`rounded-full border px-2.5 py-1 text-xs font-extrabold transition ${
                         comboFlower === fl
-                          ? "border-[#FFC400] bg-[#FFC400] text-[#050816]"
-                          : "border-white/15 bg-black/45 text-white/80 hover:border-white/30"
+                          ? "border-amber-500 bg-[#FFC400] text-[#050816]"
+                          : "border-slate-300 bg-white text-slate-700 hover:border-amber-500"
                       }`}
                     >
                       {fl}
@@ -629,54 +622,44 @@ function Home() {
                 )}
                 <a
                   href={`https://line.me/R/oaMessage/@880beqva/?${encodeURIComponent(
-                    `สั่งชุดคอมโบ ฿${COMBO.price} (${comboFormula} + ดอก ${comboFlower}) ส่งฟรีครับ`,
+                    `แวะรับหน้าร้าน ชุดคอมโบ ฿${COMBO.price} (${comboFormula} + ดอก ${comboFlower}) ครับ`,
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn btn-primary h-10 px-4 text-xs"
                   id="combo-line-direct"
                 >
-                  <MessageCircle size={15} /> สั่งเข้า LINE {LINE_ID}
+                  <MessageCircle size={15} /> ทักจองรับหน้าร้าน {LINE_ID}
                 </a>
               </div>
             </div>
           </div>
         </section>
 
-        {/* ── How it works ── */}
+        {/* ── How it works (Walk-In Storefront) ── */}
         <section className="section" aria-labelledby="how-title">
           <div className="panel rider">
             <div className="rider-art">
               <img
-                src="/brand/fx/03_brand_fx_webp/fx-02-emerald-gold-aura-ring.webp"
-                alt=""
-                aria-hidden="true"
-                width={720}
-                height={657}
+                src="/brand/mascot/3062.png"
+                alt="มาสคอตเสือจากัวร์ JAGUAR SPK ต้อนรับหน้าร้าน"
                 loading="lazy"
                 decoding="async"
-                className="jg-rider-aura select-none"
-              />
-              <img
-                src="/brand/master-2026/02_mascots_and_props/mascot-delivery-scooter.webp"
-                alt="มาสคอตเสือจากัวร์ขี่มอเตอร์ไซค์ส่งของตอนกลางคืน"
-                loading="lazy"
-                decoding="async"
-                width={731}
-                height={760}
-                className="jg-rider-scooter pointer-events-none select-none"
+                width={900}
+                height={900}
+                className="jg-rider-scooter pointer-events-none select-none object-contain"
               />
             </div>
             <div className="p-5 md:p-8">
-              <p className="eyebrow">ขั้นตอนการสั่งซื้อ</p>
+              <p className="eyebrow">แวะซื้อหน้าร้านซอยบุญศิริ 6</p>
               <h2 id="how-title" className="h-section mt-2">
-                สั่งง่าย 3 สเต็ป
+                รับของง่าย 3 ขั้นตอน
               </h2>
               <ol className="mt-5 grid gap-3">
                 {[
-                  { n: "01", icon: "/brand/v4/png/128/kratom-bottle.png", t: "เลือกเมนู", d: "ใส่ตะกร้า ครบ ฿150 ส่งฟรี" },
-                  { n: "02", icon: "/brand/v4/png/128/line-chat.png", t: "ยืนยันทาง LINE", d: `รายการส่งเข้า ${LINE_ID} อัตโนมัติ` },
-                  { n: "03", icon: "/brand/v4/png/128/delivery-24h.png", t: "รับหน้าบ้าน", d: "แสดงบัตรประชาชน รับของ จ่ายได้เลย" },
+                  { n: "01", icon: "/icons/3d/krt-red.webp", t: "เลือกเมนูที่ชอบ", d: "ดูเมนูสดใหม่หรือกดจองคิวไว้ล่วงหน้า" },
+                  { n: "02", icon: "/icons/3d/pro-cat-gy.webp", t: "แวะรับที่หน้าร้าน", d: "ซอยบุญศิริ 6 เปิดต้อนรับ 24 ชม. ทุกวัน" },
+                  { n: "03", icon: "/icons/3d/fin-cashier.webp", t: "ชำระเงินสด หรือ โอน QR", d: "สะสมแต้ม 10 แถม 1 ทันทีทุกขวดและทุกถุง" },
                 ].map((s) => (
                   <li key={s.n} className="step">
                     <img src={s.icon} alt="" width={128} height={128} loading="lazy" decoding="async" />
@@ -704,7 +687,7 @@ function Home() {
         <footer className="section pb-6">
           <div className="flex flex-wrap items-center gap-3">
             <CleanWordmark showAvatar showCrown />
-            <p className="text-xs text-muted">ส่งดึก 24 ชม. · ตั้งแต่ปี 2026</p>
+            <p className="text-xs text-muted">หน้าร้านเปิด 24 ชม. · ซอยบุญศิริ 6 สมุทรปราการ</p>
           </div>
           <div className="mt-5 grid gap-2 text-sm sm:grid-cols-3">
             <a href={MAPS_URL} target="_blank" rel="noopener noreferrer" className="btn btn-ghost justify-start" id="footer-map">
@@ -714,7 +697,7 @@ function Home() {
               <MessageCircle size={16} className="text-em-hi" /> LINE {LINE_ID}
             </a>
             <span className="btn btn-ghost justify-start">
-              <Clock3 size={16} className="text-gold" /> เปิด 24 ชม. ทุกวัน
+              <Clock3 size={16} className="text-gold" /> เปิดหน้าร้าน 24 ชม. (เงินสด &amp; โอน QR)
             </span>
           </div>
           <p className="footer-legal mt-4">
@@ -749,18 +732,6 @@ function ClubSection() {
   const points = my.card?.balances ?? { kratom: 0, cannabis: 0 };
   return (
     <section className="section wall wall-club" aria-labelledby="club-title">
-      <div className="pointer-events-none absolute inset-0 -z-[1] overflow-hidden">
-        <img
-          src="/brand/fx/03_brand_fx_webp/fx-08-aurora-silk-ribbon.webp"
-          alt=""
-          aria-hidden="true"
-          width={720}
-          height={425}
-          loading="lazy"
-          decoding="async"
-          className="absolute -top-6 right-0 w-72 select-none object-contain opacity-35 mix-blend-screen"
-        />
-      </div>
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="mb-1.5 flex items-center gap-2">
@@ -791,15 +762,15 @@ function ClubSection() {
               บัตรสะสมแต้ม
             </BrandDisplay>
             <p
-              className="jg-glass-pill inline-flex shrink-0 items-center rounded-full border border-white/15 bg-black/60 px-3 py-1 text-xs font-semibold text-[#F3EFE6] backdrop-blur-md"
+              className="jg-glass-pill inline-flex shrink-0 items-center rounded-full border border-emerald-600/25 bg-white px-3 py-1 text-xs font-bold text-[#0A1F14] shadow-2xs"
               id="club-member"
               data-selectable="true"
             >
               {my.card ? `สมาชิก ${my.card.memberCode}` : my.signedOut ? "ยังไม่เป็นสมาชิก" : "····"}
             </p>
           </div>
-          <p className="jg-glass-pill jg-glass-pill-multi mt-2.5 inline-block max-w-2xl rounded-full border border-white/15 bg-black/60 px-4 py-1.5 text-xs leading-relaxed text-[#F3EFE6] shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md sm:text-sm">
-            น้ำ 1 ขวด = 1 แต้ม · กัญชา 1 ถุง (ทุกพันธุ์) = 1 แต้ม · ครบ {STAMP_GOAL} แต้มรับฟรี 1 · แต้มเก็บในบัญชี ใช้ได้ทุกเครื่อง พนักงานเป็นคนปั๊มให้ตอนรับของ
+          <p className="jg-glass-pill jg-glass-pill-multi mt-2.5 inline-block max-w-2xl rounded-2xl border border-emerald-600/20 bg-white/95 px-4 py-2 text-xs font-semibold leading-relaxed text-[#0A1F14] shadow-2xs sm:text-sm">
+            น้ำ 1 ขวด = 1 แต้ม · กัญชา 1 ถุง (ทุกพันธุ์) = 1 แต้ม · ครบ {STAMP_GOAL} แต้มรับฟรี 1 · แต้มเก็บในบัญชี ใช้ได้ทุกเครื่อง พนักงานปั๊มให้ทันทีที่หน้าร้าน
           </p>
         </div>
         <JaguarMascot
@@ -903,11 +874,13 @@ const ProductCard = memo(function ProductCard({
   const kindLabel =
     activeItem.cat === "bottle"
       ? "น้ำสมุนไพร · 1L"
-      : activeItem.cat === "smoke"
-        ? "บุหรี่ซอง"
-        : activeItem.cat === "addon"
-          ? "มิกเซอร์ & เสริม"
-          : "ดอกกัญชา";
+      : activeItem.cat === "promo_gy"
+        ? "โปรเขียว-เหลือง"
+        : activeItem.cat === "smoke"
+          ? "บุหรี่ซอง"
+          : activeItem.cat === "addon"
+            ? "มิกเซอร์ & เสริม"
+            : "ดอกกัญชา";
 
   return (
     <article
@@ -927,6 +900,12 @@ const ProductCard = memo(function ProductCard({
           >
             {tagLabel}
           </span>
+          {activeItem.cat === "promo_gy" && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-white/95 px-2 py-0.5 text-[10px] font-black text-[#0A1F14] shadow-2xs">
+              <GreenYellowChips size="xs" />
+              <span>โปรคุ้ม</span>
+            </span>
+          )}
           {isSuperboof3g && (
             <span className="p-gold-3g-badge" id="badge-superboof-3g">
               <Sparkles size={11} aria-hidden="true" />
@@ -946,24 +925,27 @@ const ProductCard = memo(function ProductCard({
       </div>
       <div className="p-body">
         <div className="flex items-center justify-between gap-2">
-          <p className="p-kind">{kindLabel}</p>
+          <p className="p-kind inline-flex items-center gap-1.5">
+            <span>{kindLabel}</span>
+            {activeItem.cat === "promo_gy" && <GreenYellowChips size="xs" />}
+          </p>
           {activeItem.stockQty !== undefined && activeItem.inStock && (
             <span className={`p-stock ${activeItem.stockQty <= (activeItem.stockLow ?? 5) ? "is-low" : ""}`}>
               <i aria-hidden />
-              {activeItem.stockQty <= (activeItem.stockLow ?? 5) ? `เหลือ ${activeItem.stockQty} ชิ้น` : "พร้อมส่ง"}
+              {activeItem.stockQty <= (activeItem.stockLow ?? 5) ? `เหลือ ${activeItem.stockQty} ชิ้น` : "พร้อมหยิบ"}
             </span>
           )}
         </div>
         <h3 className="p-name">{altVariant ? "ซุปเปอร์บูฟ (Superboof)" : activeItem.name}</h3>
         {altVariant ? (
-          <div className="mt-1 grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-black/40 p-0.5">
+          <div className="mt-1 grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-[#F6FAF7] p-0.5">
             <button
               type="button"
               onClick={() => setUseAlt(false)}
               className={`min-h-[30px] rounded-lg px-2 text-[11px] font-extrabold transition ${
                 !useAlt
                   ? "bg-gradient-to-r from-amber-400 to-yellow-300 text-zinc-950 shadow-xs"
-                  : "text-white/70 hover:text-white"
+                  : "text-slate-600 hover:text-[#0A1F14]"
               }`}
             >
               โปร 3G · ฿{item.price}
@@ -973,8 +955,8 @@ const ProductCard = memo(function ProductCard({
               onClick={() => setUseAlt(true)}
               className={`min-h-[30px] rounded-lg px-2 text-[11px] font-extrabold transition ${
                 useAlt
-                  ? "bg-gradient-to-r from-emerald-500 to-teal-400 text-zinc-950 shadow-xs"
-                  : "text-white/70 hover:text-white"
+                  ? "bg-[#A6FF00] text-[#0A1F14] shadow-xs"
+                  : "text-slate-600 hover:text-[#0A1F14]"
               }`}
             >
               1G · ฿{altVariant.price}
@@ -984,7 +966,7 @@ const ProductCard = memo(function ProductCard({
           <p className="p-note">{activeItem.note}</p>
         )}
         <div className="p-foot relative">
-          <span className="inline-flex items-center rounded-lg border border-amber-400/60 bg-gradient-to-r from-amber-500/15 via-yellow-400/12 to-emerald-500/15 px-2.5 py-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]">
+          <span className="inline-flex items-center rounded-lg border border-amber-400/60 bg-gradient-to-r from-amber-500/15 via-yellow-400/12 to-emerald-500/15 px-2.5 py-0.5">
             <BrandPrice amount={activeItem.price} size="md" />
           </span>
           <div className="relative">
@@ -1063,10 +1045,10 @@ const ComboMenuCard = memo(function ComboMenuCard({ index, existingCount }: { in
       <span className="p-spotlight" aria-hidden="true" />
       <div className="p-media p-combo-media">
         <div className="p-media-badges">
-          <span className="p-tag is-hot">ส่งฟรีทันที</span>
+          <span className="p-tag is-hot">ชุดคุ้มหน้าร้าน</span>
           <span className="p-gold-3g-badge">
             <Sparkles size={11} aria-hidden="true" />
-            คุ้มสุดคืนนี้
+            คุ้มสุดวันนี้
           </span>
         </div>
         <div className="p-combo-pair">
@@ -1093,15 +1075,15 @@ const ComboMenuCard = memo(function ComboMenuCard({ index, existingCount }: { in
       </div>
       <div className="p-body p-combo-body">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="p-kind">Midnight Combo · 1L + Flower</p>
+          <p className="p-kind">ชุดคอมโบหน้าร้าน · 1L + ดอกคัดเกรด</p>
           <span className="p-stock">
             <i aria-hidden />
-            ส่งฟรีทันที
+            พร้อมหยิบหน้าร้าน
           </span>
         </div>
-        <h3 className="p-name">ชุดคอมโบ ฿{COMBO.price} ส่งฟรี</h3>
+        <h3 className="p-name">ชุดคอมโบหน้าร้าน ฿{COMBO.price}</h3>
         <p className="p-note">
-          น้ำสมุนไพร 1 ลิตร + ดอกคัดเกรด เลือกสูตรที่ชอบได้ ทักแชทแจ้งหลังสั่ง ส่งฟรีบางเมือง–ปากน้ำ
+          น้ำสมุนไพร 1 ลิตร + ดอกคัดเกรด เลือกสูตรที่ชอบได้ แวะรับที่หน้าร้านซอยบุญศิริ 6 (เงินสด / โอน QR)
         </p>
         <div className="p-foot relative">
           <span className="inline-flex items-center rounded-lg border border-amber-400/60 bg-gradient-to-r from-amber-500/15 via-yellow-400/12 to-emerald-500/15 px-2.5 py-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]">

@@ -32,6 +32,7 @@ export interface VaultSummaryData {
     expenses: number;
     netProfit: number;
     sweptTotal: number;
+    safeManualAdjust?: number;
     unsweptAvailable: number; // Net profit earned minus already swept into vault
     byDestination: { destination: string; amount: number; count: number }[];
     byChannel: { bank: number; cash_safe: number; promptpay: number };
@@ -111,8 +112,10 @@ export const staffVaultSummary = createServerFn({ method: "POST" })
     const { assertStaff } = await import("@/lib/staff.server");
     assertStaff(data.token);
     const { resolveRange } = await import("@/lib/date-range");
+    const { ensureBatchAndWithdrawalTables } = await import("@/lib/batch.server");
+    const { BUNDLE_COMPONENTS_MAP, FLOWER_POOL_MAP } = await import("@/lib/stock.server");
     const sql = await getSql();
-    await ensureSweepTable(sql);
+    await Promise.all([ensureSweepTable(sql), ensureBatchAndWithdrawalTables(sql)]);
 
     let startIso: string | null = null;
     let endIso: string | null = null;
@@ -130,6 +133,7 @@ export const staffVaultSummary = createServerFn({ method: "POST" })
       [allLedger],
       periodLedgerRows,
       [sweepTotals],
+      [safeAdjRow],
       periodSweptRows,
       byDestination,
       sweepsRows,
@@ -169,6 +173,10 @@ export const staffVaultSummary = createServerFn({ method: "POST" })
           coalesce(sum(amount) filter (where channel = 'cash_safe'), 0)::float8 as cash_safe,
           coalesce(sum(amount) filter (where channel = 'promptpay'), 0)::float8 as promptpay
         from profit_sweeps`,
+      sql<{ adj: number }>`
+        select coalesce(sum(delta), 0)::float8 as adj
+        from pocket_adjustments
+        where pocket = 'safe'`,
       startIso
         ? sql<{ total: number }>`
             select coalesce(sum(amount), 0)::float8 as total
@@ -229,6 +237,17 @@ export const staffVaultSummary = createServerFn({ method: "POST" })
     ]);
 
     const costMap = new Map<string, number>(stockRows.map((r) => [r.item_id, Number(r.cost) || 0]));
+    const resolveLineUnitCost = (itemId: string): number => {
+      const bundle = BUNDLE_COMPONENTS_MAP[itemId];
+      if (bundle) {
+        return bundle.reduce((sum, c) => sum + (costMap.get(c.itemId) ?? 0) * c.qty, 0);
+      }
+      const flower = FLOWER_POOL_MAP[itemId];
+      if (flower) {
+        return (costMap.get(flower.poolId) ?? costMap.get(itemId) ?? 0) * flower.gramsPerPack;
+      }
+      return costMap.get(itemId) ?? 0;
+    };
 
     let allOrderRev = 0;
     let allCogs = 0;
@@ -241,7 +260,7 @@ export const staffVaultSummary = createServerFn({ method: "POST" })
       const lines = parseOrderItems(o.items_json);
       let orderCost = 0;
       for (const l of lines) {
-        const unitCost = costMap.get(l.id) ?? 0;
+        const unitCost = resolveLineUnitCost(l.id);
         orderCost += unitCost * l.qty;
       }
       allOrderRev += o.total;
@@ -272,6 +291,8 @@ export const staffVaultSummary = createServerFn({ method: "POST" })
     const periodGrossProfit = periodRevenue - effectivePeriodStockCost;
     const periodNetProfit = periodGrossProfit - periodLedger.exp_ops;
 
+    const safeManualAdjust = Math.round(safeAdjRow?.adj ?? 0);
+    const effectiveSweptTotal = Math.max(0, Math.round(sweepTotals.total + safeManualAdjust));
     const periodSwept = periodSweptRows ? periodSweptRows[0].total : sweepTotals.total;
 
     const days = last7.map((row) => {
@@ -290,7 +311,8 @@ export const staffVaultSummary = createServerFn({ method: "POST" })
         cogs: Math.round(effectiveAllStockCost),
         expenses: Math.round(allLedger.exp_ops),
         netProfit: Math.round(allNetProfit),
-        sweptTotal: Math.round(sweepTotals.total),
+        sweptTotal: effectiveSweptTotal,
+        safeManualAdjust,
         unsweptAvailable: Math.round(allNetProfit - sweepTotals.total),
         byDestination: byDestination.map((d) => ({
           destination: d.destination,
@@ -299,7 +321,7 @@ export const staffVaultSummary = createServerFn({ method: "POST" })
         })),
         byChannel: {
           bank: Math.round(sweepTotals.bank),
-          cash_safe: Math.round(sweepTotals.cash_safe),
+          cash_safe: Math.max(0, Math.round(sweepTotals.cash_safe + safeManualAdjust)),
           promptpay: Math.round(sweepTotals.promptpay),
         },
       },

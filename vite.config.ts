@@ -157,9 +157,9 @@ export default defineConfig(({ command, isPreview }) => ({
     strictPort: true,
   },
   resolve: { tsconfigPaths: true },
-  // Server-only PNG renderer (native .node binding) must never be pre-bundled for the browser.
-  optimizeDeps: { exclude: ["@resvg/resvg-js", "satori"] },
-  ssr: { external: ["@resvg/resvg-js"] },
+  // Server-only PNG renderer (native .node binding) & embedded PGLite WASM/data assets must stay unbundled on SSR.
+  optimizeDeps: { exclude: ["@resvg/resvg-js", "satori", "@electric-sql/pglite"] },
+  ssr: { external: ["@resvg/resvg-js", "@electric-sql/pglite"] },
   plugins: [
     pgliteBootstrapPlugin(),
     // Before tanstackStart so /auth/popup never falls through to the SPA.
@@ -178,6 +178,10 @@ export default defineConfig(({ command, isPreview }) => ({
             // manifest + head-tag middleware). Nitro v3 defaults serverDir to
             // false, so removing this silently unwires /?install=1 on deploys.
             serverDir: "./server",
+            rollupConfig: {
+              external: ["@electric-sql/pglite"],
+            },
+            traceDeps: ["@electric-sql/pglite*"],
           }),
         ]
       : []),

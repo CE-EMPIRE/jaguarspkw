@@ -8,7 +8,7 @@ import {
   BrandPngButton,
   BrandStatusBadge,
 } from "@/components/ui/brand-locked-assets";
-import { BadgeIcon, type BadgeIconName } from "@/components/ui/badge-icon";
+import { BadgeIcon, GreenYellowChips, type BadgeIconName } from "@/components/ui/badge-icon";
 import { MenuSubcatChips } from "@/components/menu-subcat-chips";
 import {
   effectiveSubcatId,
@@ -41,8 +41,10 @@ const MENU_CAT_ZONES: {
   id: MenuCat;
   title: string;
   icon: BadgeIconName;
+  gy?: boolean;
 }[] = [
   { id: "bottle", title: "หมวดน้ำสมุนไพร 1 ลิตร", icon: "krt-red" },
+  { id: "promo_gy", title: "หมวดโปรเขียว-เหลือง (แคปซูล · ฟาเทค · เซต 150/200)", icon: "pro-cat-gy", gy: true },
   { id: "flower", title: "หมวดดอกกัญชาคัดเกรด", icon: "cnb-top-bud" },
   { id: "smoke", title: "หมวดบุหรี่ซอง (20+)", icon: "smk-krongthip" },
   { id: "addon", title: "หมวดมิกเซอร์ & อุปกรณ์เสริม", icon: "raw-syrup" },
@@ -381,6 +383,7 @@ export function StaffMenuPanel({
                 id="menu-edit-cat"
               >
                 <option value="bottle">น้ำสมุนไพร 1 ลิตร</option>
+                <option value="promo_gy">โปรเขียว-เหลือง (แคปซูล / ฟาเทค / เซต)</option>
                 <option value="flower">ดอกกัญชา</option>
                 <option value="smoke">บุหรี่ซอง</option>
                 <option value="addon">มิกเซอร์ & อุปกรณ์เสริม</option>
@@ -630,7 +633,10 @@ function MenuZoneSection({
         <div className="flex min-w-0 items-center gap-2">
           <BadgeIcon name={zone.icon} size="md" />
           <div className="min-w-0">
-            <h2 className="truncate text-xs font-bold text-white sm:text-sm">{zone.title}</h2>
+            <h2 className="flex items-center gap-1.5 truncate text-xs font-bold text-white sm:text-sm">
+              <span>{zone.title}</span>
+              {zone.gy && <GreenYellowChips size="xs" />}
+            </h2>
             <p className="font-mono text-[11px] tabular-nums text-[#94A3B8]">
               {items.length} รายการ · {subcats.length} หมวดย่อย
             </p>

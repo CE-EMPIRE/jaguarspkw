@@ -190,6 +190,7 @@ const TH_MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.�
 
 const CAT_LABELS: Record<AnalysisCategory, string> = {
   bottle: "น้ำสมุนไพร 1L",
+  promo_gy: "โปรเขียว-เหลือง",
   flower: "ดอกกัญชา",
   smoke: "บุหรี่",
   addon: "มิกเซอร์",
@@ -352,6 +353,26 @@ export function resolveProductUnitMeta(
       unitLabel: "ชุด",
       packGrams: 0,
       comboBottles,
+    };
+  }
+
+  if (
+    catalogCat === "promo_gy" ||
+    cleanId === "cap-gy" ||
+    cleanId === "fatech-syrup" ||
+    cleanId === "set-150-cap2fa1" ||
+    cleanId === "set-200-cap3fa1" ||
+    /แคปซูล|ฟาเทค|แคป\s*\d+\s*\+?\s*ฟา/i.test(name)
+  ) {
+    const isCapsule = cleanId === "cap-gy" || (/แคปซูล/i.test(name) && !/เซต|set|ฟาเทค/i.test(name));
+    const isFatech = cleanId === "fatech-syrup" || (/ฟาเทค/i.test(name) && !/เซต|set|แคป/i.test(name));
+    return {
+      cat: "promo_gy",
+      catLabel: CAT_LABELS.promo_gy,
+      unitKind: isFatech ? "bottle" : "piece",
+      unitLabel: isCapsule ? "แผง" : isFatech ? "ขวด" : "ชุด",
+      packGrams: 0,
+      comboBottles: 0,
     };
   }
 

@@ -7,9 +7,9 @@
  */
 import { BADGE_ICON_NAMES, type BadgeIconName } from "./badge-icons.ts";
 
-export type SubcatParentCat = "bottle" | "flower" | "smoke" | "addon";
+export type SubcatParentCat = "bottle" | "promo_gy" | "flower" | "smoke" | "addon";
 
-export const SUBCAT_PARENT_CATS: readonly SubcatParentCat[] = ["bottle", "flower", "smoke", "addon"];
+export const SUBCAT_PARENT_CATS: readonly SubcatParentCat[] = ["bottle", "promo_gy", "flower", "smoke", "addon"];
 
 export type MenuSubcat = {
   id: string;
@@ -30,9 +30,10 @@ export const EMPTY_SUBCAT_SNAPSHOT: MenuSubcatSnapshot = { subcats: [], assignme
 export const SUBCAT_NAME_MAX = 32;
 export const SUBCATS_PER_CAT_MAX = 24;
 
-/** Thai labels for the 4 fixed parent categories. */
+/** Thai labels for the 5 fixed parent categories. */
 export const SUBCAT_PARENT_LABEL: Record<SubcatParentCat, string> = {
   bottle: "น้ำสมุนไพร 1L",
+  promo_gy: "โปรเขียว-เหลือง",
   flower: "ดอกกัญชา",
   smoke: "บุหรี่",
   addon: "เสริม",
@@ -41,6 +42,7 @@ export const SUBCAT_PARENT_LABEL: Record<SubcatParentCat, string> = {
 /** Default 3D medallion per parent category. */
 export const SUBCAT_DEFAULT_ICON: Record<SubcatParentCat, BadgeIconName> = {
   bottle: "krt-red",
+  promo_gy: "pro-cat-gy",
   flower: "cnb-top-bud",
   smoke: "smk-krongthip",
   addon: "raw-syrup",
@@ -49,6 +51,7 @@ export const SUBCAT_DEFAULT_ICON: Record<SubcatParentCat, BadgeIconName> = {
 /** Curated icon choices offered when creating/renaming a subcat in each category. */
 export const SUBCAT_ICON_CHOICES: Record<SubcatParentCat, BadgeIconName[]> = {
   bottle: ["krt-red", "krt-silver", "krt-gold-fire", "raw-leaf", "pot-boil", "raw-bottles", "raw-ice"],
+  promo_gy: ["pro-cat-gy", "pro-cap-gy", "pro-fatech", "pro-set-150", "pro-set-200", "ui-crown"],
   flower: ["cnb-top-bud", "cnb-3g-jar", "cnb-trim-tray", "cnb-preroll", "cnb-scale", "cnb-cat"],
   smoke: ["smk-krongthip", "smk-vess-red", "smk-vess-green", "smk-texas-blue"],
   addon: ["raw-syrup", "raw-ice", "cnb-preroll", "set-combo150", "ui-crown"],
@@ -57,7 +60,7 @@ export const SUBCAT_ICON_CHOICES: Record<SubcatParentCat, BadgeIconName[]> = {
 const ICON_SET = new Set<string>(BADGE_ICON_NAMES);
 
 export function isSubcatParentCat(v: unknown): v is SubcatParentCat {
-  return v === "bottle" || v === "flower" || v === "smoke" || v === "addon";
+  return v === "bottle" || v === "promo_gy" || v === "flower" || v === "smoke" || v === "addon";
 }
 
 /** Coerce any stored/submitted icon into a known 3D medallion (fallback: category default). */

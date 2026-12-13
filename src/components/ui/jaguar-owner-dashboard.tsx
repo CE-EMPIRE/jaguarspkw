@@ -17,31 +17,22 @@ import {
   type ReactNode,
 } from "react";
 import {
-  Bike,
   Bot,
   CheckCircle2,
   ClipboardList,
-  Clock,
-  Eye,
   Loader2,
-  Moon,
-  Pencil,
   RefreshCw,
   Save,
   ScrollText,
   Search,
-  ShieldAlert,
   Stamp,
   Store,
-  Sun,
   TriangleAlert,
   UserRound,
   Volume2,
   VolumeX,
   Wallet,
   Warehouse,
-  X,
-  XCircle,
   type LucideIcon,
 } from "lucide-react";
 import {
@@ -66,20 +57,13 @@ import {
   type SettingsSubTab,
 } from "@/lib/staff-views";
 import { SFX_CATALOG, playSfx, unlockSfx, useSfxMuted } from "@/lib/sfx";
-import {
-  EYE_STORAGE_KEY,
-  EYE_TEMPLATES,
-  LEGACY_THEME_KEY,
-  readEyePreference,
-  resolveEyeTemplate,
-  type EyePreference,
-} from "@/lib/backoffice-eye";
 import { formatDateTime, formatNumber, relativeTime } from "@/components/admin/admin-ui";
 import { StaffLayout } from "@/components/staff-layout";
 import { MedallionSectionHeader } from "@/components/ui/medallion-section-header";
 import { BrandPngButton, BrandStatusBadge } from "@/components/ui/brand-locked-assets";
 import { BadgeIcon, badgeIconSrc, productBadgeIconName, type BadgeIconName } from "@/components/ui/badge-icon";
 import { QuickWorkingCapitalDrawer } from "@/components/ui/quick-working-capital-drawer";
+import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/finance-control-modal";
 import { staffQuickPocketsSnapshot } from "@/lib/batch-api";
 import type { PocketBalances } from "@/lib/batch-constants";
 import { MENU } from "@/lib/catalog";
@@ -154,19 +138,19 @@ export interface JaguarOwnerDashboardProps {
 const FY_ACCENT = "#2a67e8";
 
 const STATUS_LABEL: Record<OrderStatus, string> = {
-  received: "รับออเดอร์",
-  delivering: "กำลังส่ง",
-  delivered: "ส่งถึงแล้ว",
+  received: "รับออเดอร์หน้าร้าน",
+  delivering: "กำลังเตรียมของ",
+  delivered: "รับของแล้ว",
   cancelled: "ยกเลิก",
 };
 
 const LOG_TYPE_META: Record<LogType, { label: string; icon: LucideIcon; cls: string }> = {
-  order: { label: "ออเดอร์", icon: ClipboardList, cls: "bg-amber-500/15 text-amber-300" },
-  stock: { label: "สต๊อก", icon: Warehouse, cls: "bg-sky-500/15 text-sky-300" },
-  stamp: { label: "แต้ม", icon: Stamp, cls: "bg-emerald-500/15 text-emerald-300" },
-  ledger: { label: "บัญชี", icon: Wallet, cls: "bg-emerald-500/15 text-emerald-300" },
-  shift: { label: "ปิดกะ", icon: Store, cls: "bg-amber-500/15 text-amber-300" },
-  bot: { label: "บอท", icon: Bot, cls: "bg-cyan-500/15 text-cyan-300" },
+  order: { label: "บิลขาย", icon: ClipboardList, cls: "bg-amber-500/15 text-amber-800" },
+  stock: { label: "สต๊อก", icon: Warehouse, cls: "bg-sky-500/15 text-sky-800" },
+  stamp: { label: "แต้ม", icon: Stamp, cls: "bg-emerald-500/15 text-emerald-800" },
+  ledger: { label: "บัญชี", icon: Wallet, cls: "bg-emerald-500/15 text-emerald-800" },
+  shift: { label: "ปิดกะ", icon: Store, cls: "bg-amber-500/15 text-amber-800" },
+  bot: { label: "บอท", icon: Bot, cls: "bg-cyan-500/15 text-cyan-800" },
 };
 
 function fmtTime(iso: string) {
@@ -196,7 +180,7 @@ function SubTabBar<T extends string>({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className="inline-flex w-fit max-w-full flex-wrap items-center gap-1 rounded-2xl border border-[var(--fy-border)] bg-[#0C1510] p-1"
+      className="inline-flex w-fit max-w-full flex-wrap items-center gap-1 rounded-2xl border border-[#00A651]/22 bg-white p-1 shadow-2xs"
     >
       {options.map((opt) => {
         const active = value === opt.id;
@@ -211,10 +195,10 @@ function SubTabBar<T extends string>({
               playSfx("filter");
               onChange(opt.id);
             }}
-            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-4 text-xs font-bold transition active:scale-[0.98] ${
+            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-4 text-xs font-extrabold transition active:scale-[0.98] ${
               active
-                ? "bg-[#A6FF00] text-[#050816]"
-                : "text-[#94A3B8] hover:text-white"
+                ? "border border-[#00A651]/40 bg-[#A6FF00] text-[#0A1F14]"
+                : "text-[#475569] hover:bg-[#F2F8F4] hover:text-[#0A1F14]"
             }`}
           >
             {opt.icon && <BadgeIcon name={opt.icon} size="xs" />}
@@ -551,29 +535,9 @@ export function JaguarOwnerDashboard({
     });
   }, [sfxMuted, toggleSfxMuted, setToast]);
 
-  const [eyePref, setEyePref] = useState<EyePreference>(() =>
-    typeof window === "undefined" ? "jaguar" : readEyePreference(window.localStorage),
-  );
-  const [clockHour, setClockHour] = useState(() => new Date().getHours());
-  useEffect(() => {
-    if (eyePref !== "auto") return;
-    const id = window.setInterval(() => setClockHour(new Date().getHours()), 60_000);
-    return () => window.clearInterval(id);
-  }, [eyePref]);
-  const eye = resolveEyeTemplate(eyePref, clockHour);
-  const theme: Theme = eye.mode;
-  const applyEye = useCallback((next: EyePreference) => {
-    setEyePref(next);
-    try {
-      localStorage.setItem(EYE_STORAGE_KEY, next);
-      localStorage.setItem(
-        LEGACY_THEME_KEY,
-        resolveEyeTemplate(next, new Date().getHours()).mode,
-      );
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, []);
+  // JAGUAR Clean Light Brand Mode (Dark Mode removed per 2026 brand spec)
+  const theme: Theme = "light";
+  const [financeModalTab, setFinanceModalTab] = useState<FinanceControlTab | null>(null);
   const [orderFilter, setOrderFilter] = useState<
     "all" | "received" | "delivering" | "delivered" | "cancelled" | "cash" | "qr"
   >("all");
@@ -596,6 +560,8 @@ export function JaguarOwnerDashboard({
   const lastFetchRef = useRef<number>(0);
   const inFlightRef = useRef(false);
   const reqSeqRef = useRef(0);
+
+  const canManageFinance = isOwner || (quickPockets?.config?.staffCanManageFinance ?? true);
 
   const requestOwnerUnlock = useCallback(() => {
     unlockSfx();
@@ -623,7 +589,7 @@ export function JaguarOwnerDashboard({
           const fresh = incoming.filter((x) => !seenOrderIds.current!.has(x.orderCode));
           if (fresh.length > 0) {
             playSfx("newOrder");
-            setToast({ msg: `ออเดอร์ใหม่เข้า! ${fresh[0].orderCode} (฿${fresh[0].total})` });
+            setToast({ msg: `บิลสั่งจองหน้าร้านใหม่! ${fresh[0].orderCode} (฿${fresh[0].total})` });
           }
         }
         seenOrderIds.current = new Set(incoming.map((x) => x.orderCode));
@@ -673,12 +639,12 @@ export function JaguarOwnerDashboard({
   const exportSalesCsv = () => {
     unlockSfx();
     const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const header = ["รหัสออเดอร์", "เวลา", "สถานะ", "ช่องทาง/ชำระเงิน", "รายการสินค้า", "ยอดรวม (บาท)", "พนักงาน"];
+    const header = ["รหัสบิล", "เวลา", "สถานะ", "วิธีชำระหน้าร้าน", "รายการสินค้า", "ยอดรวม (บาท)", "พนักงาน"];
     const rows = orders.map((o) => [
       o.orderCode,
       o.createdAt,
       STATUS_LABEL[o.status],
-      o.area ?? "เดลิเวอรี่",
+      o.area ?? "หน้าร้าน · เงินสด",
       o.items.map((i) => `${i.name} x${i.qty}`).join(" | "),
       o.total,
       o.staffLabel ?? "",
@@ -693,7 +659,6 @@ export function JaguarOwnerDashboard({
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    // Caller (JaguarOwnerExecutive #dash-export-csv) already triggers playSfx("save")
     setToast({ msg: `ส่งออกไฟล์ CSV (${orders.length} รายการ) แล้ว` });
   };
 
@@ -749,10 +714,9 @@ export function JaguarOwnerDashboard({
 
   return (
     <div
-      className={`fy-root ${theme === "dark" ? "fy-dark" : ""} min-h-dvh overflow-x-clip`}
+      className="fy-root min-h-dvh overflow-x-clip"
       style={{ "--fy-a": FY_ACCENT } as CSSProperties}
-      data-eye={eye.id}
-      data-eye-remap={eye.mode === "dark" && eye.id !== "jaguar" ? "" : undefined}
+      data-eye="jaguar"
       id="owner-dashboard"
     >
       <StaffLayout
@@ -768,11 +732,11 @@ export function JaguarOwnerDashboard({
         soundOn={!sfxMuted}
         onToggleSound={handleToggleSound}
         theme={theme}
-        onToggleTheme={() => applyEye(theme === "dark" ? "paper" : "jaguar")}
         activeOrders={activeOrders}
         todayRevenue={dash?.todayRevenue}
         todayStamps={dash?.todayStamps}
         workingCapitalBalance={quickPockets?.workingCapital.available}
+        safeBalance={quickPockets?.safe?.available}
         onOpenQuickWorkingCapital={() => setQuickWcOpen(true)}
         onLogout={onLogout}
       >
@@ -864,9 +828,9 @@ export function JaguarOwnerDashboard({
               <div className="grid min-w-0 grid-cols-1 gap-4" id="staff-orders-panel">
                 <MedallionSectionHeader
                   domain="ops"
-                  icon="/icons/3d/staff-delivery.webp"
-                  title="คิวออเดอร์ & จัดส่ง"
-                  subtitle="ตรวจสอบบิลสด กระทบยอดเงินสด/QR และอัปเดตสถานะไรเดอร์"
+                  icon="/icons/3d/ui-list.webp"
+                  title="รายการบิลขายหน้าร้าน & สั่งจอง"
+                  subtitle="ตรวจสอบบิลขายหน้าร้าน กระทบยอดเงินสด / โอน QR และจัดการคิวรับสินค้า"
                   badge={`${filteredOrders.filter((o) => o.status !== "cancelled").length} บิล`}
                   actions={
                     <button
@@ -876,7 +840,7 @@ export function JaguarOwnerDashboard({
                         playSfx("tap");
                         onViewChange("shift");
                       }}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#FFC400]/45 bg-[#FFC400]/12 px-3.5 text-xs font-extrabold text-[#FFC400] transition hover:border-[#FFC400] hover:bg-[#FFC400]/20 active:scale-95"
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-amber-500/45 bg-amber-50 px-3.5 text-xs font-extrabold text-amber-900 transition hover:border-amber-500 hover:bg-amber-100 active:scale-95"
                     >
                       <BadgeIcon name="staff-cashbox" size="xs" />
                       <span>สรุปปิดกะ</span>
@@ -1392,7 +1356,7 @@ export function JaguarOwnerDashboard({
             {/* 3. Stamp / Members — rendered directly (StaffMemberConsole renders its own MedallionSectionHeader) */}
             {canonicalView === "stamp" && stampConsole}
 
-            {/* 4. Dashboard / Executive Analytics (M4 wired with token, setToast, onError) */}
+            {/* 4. Dashboard / Executive Analytics (M4 wired with token, staffName, onPocketsUpdated) */}
             {canonicalView === "dash" && (
               <JaguarOwnerExecutive
                 isOwner={isOwner}
@@ -1403,11 +1367,13 @@ export function JaguarOwnerDashboard({
                 maxBar={maxBar}
                 pockets={quickPockets}
                 onOpenQuickWorkingCapital={() => setQuickWcOpen(true)}
+                onPocketsUpdated={() => void loadData(true)}
                 onViewChange={onViewChange}
                 onPickMember={onPickMember}
                 onExportCsv={exportSalesCsv}
                 onRequestOwnerUnlock={requestOwnerUnlock}
                 token={token}
+                staffName={staffName}
                 setToast={setToast}
                 onError={onError}
                 onEditOrder={
@@ -1458,9 +1424,9 @@ export function JaguarOwnerDashboard({
               <div className="grid min-w-0 grid-cols-1 gap-3.5" id="staff-menu-panel">
                 <MedallionSectionHeader
                   domain="ops"
-                  icon="/icons/3d/ui-list.webp"
+                  icon="/icons/3d/pro-cat-gy.webp"
                   title="จัดการเมนู & ราคา"
-                  subtitle="JAGUAR SPK · เพิ่มสินค้า แก้ราคา และเปิด/ปิดของหน้าร้าน"
+                  subtitle="JAGUAR SPK · เพิ่มสินค้า แก้ราคา และเปิด/ปิดของหน้าร้าน (รวมหมวด โปรเขียว-เหลือง)"
                   badge={isOwner ? "เจ้าของแก้ไขได้" : "ดูอย่างเดียว"}
                 />
                 <StaffMenuPanel
@@ -1479,9 +1445,9 @@ export function JaguarOwnerDashboard({
                 <MedallionSectionHeader
                   domain="ops"
                   icon="/icons/3d/ui-box-in.webp"
-                  title="คลังสต็อก"
-                  subtitle="JAGUAR SPK · ผูกสต็อกครบ 100% ตัดกรัมกัญชาอัตโนมัติ และเช็กนับจริง"
-                  badge="สต็อกสด 14 SKU"
+                  title="คลังสต็อก (18 SKU)"
+                  subtitle="JAGUAR SPK · ผูกสต็อกครบ 100% ตัดกรัมกัญชาและเซตโปรเขียว-เหลืองอัตโนมัติ"
+                  badge="สต็อกสด 18 SKU"
                 />
                 <StaffStockPanel
                   token={token}
@@ -1544,8 +1510,8 @@ export function JaguarOwnerDashboard({
                   domain="people"
                   icon="/icons/3d/ui-store.webp"
                   title="พนงซื้อราคาทุน"
-                  subtitle="JAGUAR SPK · ประวัติและยอดรวมพนักงานซื้อสินค้าในราคาทุน แยกตามพนักงานและหมวดสินค้า"
-                  badge="ราคาทุน"
+                  subtitle="JAGUAR SPK · กรอกจำนวนและยอดเงินเองได้ตอนทำรายการ พร้อมแก้ไขย้อนหลัง"
+                  badge="กรอกยอดเองได้"
                 />
                 <StaffBuyPanel
                   token={token}
@@ -1563,14 +1529,14 @@ export function JaguarOwnerDashboard({
                 <MedallionSectionHeader
                   domain="finance"
                   icon="/icons/3d/ui-ledger.webp"
-                  title="บัญชีรายรับ-รายจ่าย & เงินพักทุน"
-                  subtitle="JAGUAR SPK · เงินพักทุนเชื่อมยอดโอนลูกค้าอัตโนมัติ รายจ่ายแยกหมวด และสำรองจ่าย นอต/หนอน"
+                  title="บัญชีรายรับ-รายจ่าย & สำรองทุน"
+                  subtitle="JAGUAR SPK · สำรองทุนเชื่อมยอดโอนลูกค้าอัตโนมัติ รายจ่ายแยกหมวด และสำรองจ่าย นอต/หนอน"
                   badge="อัปเดตสด"
                 />
                 <StaffLedgerPanel
                   token={token}
                   staffName={staffName}
-                  canEdit={isOwner}
+                  canEdit={canManageFinance}
                   onOpenBoil={() => onViewChange("boil")}
                   onOpenShift={() => onViewChange("shift")}
                   onRequestOwnerUnlock={requestOwnerUnlock}
@@ -1585,15 +1551,15 @@ export function JaguarOwnerDashboard({
               <div className="grid min-w-0 grid-cols-1 gap-3.5" id="staff-vault-panel">
                 <MedallionSectionHeader
                   domain="finance"
-                  icon="/icons/3d/exp-safe.webp"
-                  title="ตู้เซฟ & โอนเก็บกำไร"
-                  subtitle="JAGUAR SPK · เงินเก็บกำไรเจ้าของร้าน และยอดตัดส่งเซฟจากปิดกะ"
-                  badge="เฉพาะเจ้าของ"
+                  icon="/icons/3d/fin-safe-edit.webp"
+                  title="ตู้เซฟ & บริหารการเงินร้าน"
+                  subtitle="JAGUAR SPK · แก้ไขยอดเงินในเซฟ เติม/เบิกเซฟ โยกเงินกับเก๊ะ และตัดยอดจากปิดกะ"
+                  badge={canManageFinance ? "จัดการได้ทันที" : "ดูอย่างเดียว"}
                 />
                 <StaffVaultPanel
                   token={token}
                   staffName={staffName}
-                  canEdit={isOwner}
+                  canEdit={canManageFinance}
                   onRequestOwnerUnlock={requestOwnerUnlock}
                   onError={onError}
                   setToast={setToast}
@@ -1611,134 +1577,154 @@ export function JaguarOwnerDashboard({
               <div className="grid min-w-0 grid-cols-1 gap-4" id="staff-settings-panel">
                 <MedallionSectionHeader
                   domain="system"
-                  icon="/icons/3d/ui-gear.webp"
-                  title="ตั้งค่าระบบ & โทนสี"
-                  subtitle="JAGUAR SPK · โทนสี เสียงแจ้งเตือน พนักงานกะนี้ และบันทึกระบบ"
-                  badge="บันทึกอัตโนมัติ"
+                  icon="/icons/3d/fin-setup.webp"
+                  title="ตั้งค่าระบบ & ศูนย์ตั้งต้นการเงิน"
+                  subtitle="JAGUAR SPK · ตั้งต้นยอดเซฟ สำรองทุน แคชเชียร์ เสียงแจ้งเตือน และบันทึกระบบ"
+                  badge="Clean Brand 2026"
                 />
                 <SubTabBar<SettingsSubTab>
                   ariaLabel="หมวดตั้งค่าระบบ"
                   value={settingsTab}
                   onChange={setSettingsTab}
                   options={[
-                    { id: "general", label: "ทั่วไป / โทนสี", icon: "ui-gear" },
+                    { id: "general", label: "การเงิน / ทั่วไป", icon: "fin-setup" },
                     { id: "logs", label: "บันทึกระบบ", icon: "ui-ledger" },
                   ]}
                 />
 
                 {settingsTab === "general" && (
                   <div className="grid grid-cols-1 min-w-0 gap-4 lg:grid-cols-[1.25fr_1fr]">
-                    <section className="fy-card p-4 sm:p-5" id="settings-eye-templates">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="flex items-center gap-1.5 font-display text-sm font-extrabold text-[var(--fy-fg)]">
-                          <Eye size={16} className="text-[var(--fintech-cobalt)]" /> เทมเพลตสีถนอมสายตา
-                        </p>
-                        <span className="rounded-full bg-[var(--fintech-cobalt)]/12 px-2.5 py-0.5 text-[11px] font-bold text-[var(--fintech-cobalt)]">
-                          บันทึกอัตโนมัติ
+                    {/* Self-Service Financial Setup & Clean Brand Status Card */}
+                    <section className="fy-card p-4 sm:p-5" id="settings-finance-center">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <BadgeIcon name="fin-setup" size="md" />
+                          <div>
+                            <p className="font-display text-sm font-extrabold text-[#0A1F14]">
+                              ศูนย์ตั้งต้น &amp; จัดการระบบการเงินด้วยตัวเอง
+                            </p>
+                            <p className="text-[11px] font-medium text-[#475569]">
+                              แก้ไขยอดเซฟ สำรองทุน แคชเชียร์ และกฎตั้งต้นได้เองตลอดเวลา ไม่ต้องพึ่งโปรแกรมเมอร์
+                            </p>
+                          </div>
+                        </div>
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[#00A651]/35 bg-[#E8F8EE] px-2.5 py-0.5 text-[11px] font-extrabold text-[#007A3D]">
+                          <CheckCircle2 size={13} /> โทนสว่างคลีนแบรนด์ 2026
                         </span>
                       </div>
-                      <p className="mt-1 text-xs text-[var(--fy-fg-m)]">
-                        เลือกโทนที่สบายตาที่สุดสำหรับกะของคุณ — ใช้กับทุกหน้าในระบบหลังบ้านทันที
-                      </p>
+
+                      {/* Live 3-Pocket Snapshot */}
+                      <div className="mt-3.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                        <div className="rounded-2xl border border-amber-500/30 bg-amber-50/75 p-3">
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-[11px] font-bold text-amber-900">เงินในเซฟเจ้าของ</span>
+                            <BadgeIcon name="fin-safe-edit" size="xs" />
+                          </div>
+                          <p className="mt-1 font-mono text-lg font-black tabular-nums text-amber-900">
+                            ฿{Math.round(quickPockets?.safe?.available ?? 0).toLocaleString("th-TH")}
+                          </p>
+                        </div>
+                        <div className="rounded-2xl border border-sky-500/30 bg-sky-50/75 p-3">
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-[11px] font-bold text-sky-900">สำรองทุน / พักทุนโอน</span>
+                            <BadgeIcon name="fin-reserve" size="xs" />
+                          </div>
+                          <p className="mt-1 font-mono text-lg font-black tabular-nums text-sky-900">
+                            ฿{Math.round(quickPockets?.workingCapital?.available ?? 0).toLocaleString("th-TH")}
+                          </p>
+                        </div>
+                        <div className="rounded-2xl border border-[#00A651]/30 bg-[#E8F8EE]/80 p-3">
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-[11px] font-bold text-[#007A3D]">เงินสดแคชเชียร์ (เก๊ะ)</span>
+                            <BadgeIcon name="fin-cashier" size="xs" />
+                          </div>
+                          <p className="mt-1 font-mono text-lg font-black tabular-nums text-[#007A3D]">
+                            ฿{Math.round(quickPockets?.counterCash?.available ?? 0).toLocaleString("th-TH")}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Direct Action Buttons for All 5 Financial Controls */}
+                      <div className="mt-3.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        <button
+                          type="button"
+                          id="settings-open-safe"
+                          onClick={() => {
+                            unlockSfx();
+                            playSfx("tap");
+                            setFinanceModalTab("safe");
+                          }}
+                          className="flex min-h-[52px] items-center gap-2.5 rounded-2xl border border-amber-500/35 bg-white px-3.5 py-2 text-left transition hover:border-amber-500 hover:bg-amber-50/60 active:scale-[0.99]"
+                        >
+                          <BadgeIcon name="fin-safe-edit" size="md" />
+                          <span className="min-w-0">
+                            <span className="block truncate text-xs font-extrabold text-[#0A1F14]">แก้ไขยอดเงินในเซฟ</span>
+                            <span className="block truncate text-[11px] text-[#475569]">ตั้งยอดตรง · เติมเข้าเซฟ · เบิกออกเซฟ</span>
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          id="settings-open-reserve"
+                          onClick={() => {
+                            unlockSfx();
+                            playSfx("tap");
+                            setFinanceModalTab("reserve");
+                          }}
+                          className="flex min-h-[52px] items-center gap-2.5 rounded-2xl border border-sky-500/35 bg-white px-3.5 py-2 text-left transition hover:border-sky-500 hover:bg-sky-50/60 active:scale-[0.99]"
+                        >
+                          <BadgeIcon name="fin-reserve" size="md" />
+                          <span className="min-w-0">
+                            <span className="block truncate text-xs font-extrabold text-[#0A1F14]">จัดการสำรองทุน / พักทุน</span>
+                            <span className="block truncate text-[11px] text-[#475569]">ตั้งเป้าสำรองทุน · ปรับยอดเงินโอนร้าน</span>
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          id="settings-open-cashier"
+                          onClick={() => {
+                            unlockSfx();
+                            playSfx("tap");
+                            setFinanceModalTab("cashier");
+                          }}
+                          className="flex min-h-[52px] items-center gap-2.5 rounded-2xl border border-[#00A651]/35 bg-white px-3.5 py-2 text-left transition hover:border-[#00A651] hover:bg-[#E8F8EE]/60 active:scale-[0.99]"
+                        >
+                          <BadgeIcon name="fin-cashier" size="md" />
+                          <span className="min-w-0">
+                            <span className="block truncate text-xs font-extrabold text-[#0A1F14]">จัดการแคชเชียร์ &amp; เงินทอน</span>
+                            <span className="block truncate text-[11px] text-[#475569]">แก้ไขเงินสดในเก๊ะ · ตั้งเงินทอนเปิดกะ</span>
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          id="settings-open-transfer"
+                          onClick={() => {
+                            unlockSfx();
+                            playSfx("tap");
+                            setFinanceModalTab("transfer");
+                          }}
+                          className="flex min-h-[52px] items-center gap-2.5 rounded-2xl border border-[#00A651]/25 bg-white px-3.5 py-2 text-left transition hover:border-[#00A651] hover:bg-[#F2F8F4] active:scale-[0.99]"
+                        >
+                          <BadgeIcon name="fin-transfer" size="md" />
+                          <span className="min-w-0">
+                            <span className="block truncate text-xs font-extrabold text-[#0A1F14]">โยกเงินระหว่างกอง</span>
+                            <span className="block truncate text-[11px] text-[#475569]">แคชเชียร์ ↔ สำรองทุน ↔ ตู้เซฟ</span>
+                          </span>
+                        </button>
+                      </div>
 
                       <button
                         type="button"
-                        id="eye-template-auto"
-                        role="switch"
-                        aria-checked={eyePref === "auto"}
+                        id="settings-open-initial-setup"
                         onClick={() => {
                           unlockSfx();
-                          playSfx(eyePref === "auto" ? "toggleOff" : "toggleOn");
-                          applyEye(eyePref === "auto" ? eye.id : "auto");
-                          setToast({
-                            msg:
-                              eyePref === "auto"
-                                ? "ปิดโหมดอัตโนมัติ · ล็อกเทมเพลตปัจจุบัน"
-                                : "เปิดอัตโนมัติ: Night Amber 22:00–06:00 · Jaguar Obsidian ช่วงกลางวัน",
-                          });
+                          playSfx("tap");
+                          setFinanceModalTab("setup");
                         }}
-                        className={`mt-3.5 flex min-h-[48px] w-full items-center justify-between gap-3 rounded-2xl border px-3.5 py-2.5 text-left transition ${
-                          eyePref === "auto"
-                            ? "border-[var(--fintech-cobalt)] bg-[var(--fintech-cobalt)]/10"
-                            : "border-[var(--fy-border)] bg-[var(--fy-card)] hover:bg-[var(--fy-muted)]"
-                        }`}
+                        className="mt-2.5 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border border-[#00A651]/45 bg-[#A6FF00] px-4 text-xs font-extrabold text-[#0A1F14] transition hover:brightness-105 active:scale-[0.99]"
                       >
-                        <span className="flex min-w-0 items-center gap-2.5">
-                          <Clock size={16} className="shrink-0 text-[var(--fintech-cobalt)]" />
-                          <span className="min-w-0">
-                            <span className="block truncate text-xs font-extrabold text-[var(--fy-fg)] sm:text-sm">
-                              อัตโนมัติตามกะ (กะบอส / กะดึก)
-                            </span>
-                            <span className="block truncate text-[11px] text-[var(--fy-fg-m)]">
-                              {eyePref === "auto" ? `ตอนนี้ใช้: ${eye.name}` : "สลับเป็นโทนอุ่นถนอมตาเองตอน 22:00"}
-                            </span>
-                          </span>
-                        </span>
-                        <span
-                          aria-hidden
-                          className={`relative h-6 w-11 shrink-0 rounded-full transition ${
-                            eyePref === "auto" ? "bg-[var(--fintech-cobalt)]" : "bg-[var(--fy-muted)]"
-                          }`}
-                        >
-                          <span
-                            className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ${
-                              eyePref === "auto" ? "left-[22px]" : "left-0.5"
-                            }`}
-                          />
-                        </span>
+                        <BadgeIcon name="fin-setup" size="sm" />
+                        <span>ตั้งต้นระบบการเงินครั้งแรก / รีเซ็ตยอดเริ่มต้นทั้ง 3 กองในคลิกเดียว</span>
                       </button>
-
-                      <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                        {EYE_TEMPLATES.map((t) => {
-                          const on = eye.id === t.id;
-                          return (
-                            <button
-                              key={t.id}
-                              type="button"
-                              id={`eye-template-${t.id}`}
-                              aria-pressed={on}
-                              onClick={() => {
-                                unlockSfx();
-                                playSfx("filter");
-                                applyEye(t.id);
-                                setToast({ msg: `เปลี่ยนเทมเพลตสี: ${t.name}` });
-                              }}
-                              className={`flex min-h-[56px] items-center gap-3 rounded-2xl border p-2.5 text-left transition active:scale-[0.99] ${
-                                on
-                                  ? "border-[var(--fintech-cobalt)] bg-[var(--fintech-cobalt)]/10 ring-1 ring-[var(--fintech-cobalt)]/40"
-                                  : "border-[var(--fy-border)] bg-[var(--fy-card)] hover:bg-[var(--fy-muted)]"
-                              }`}
-                            >
-                              <span className="eye-swatch" aria-hidden>
-                                <i style={{ background: t.swatch[0] }} />
-                                <i style={{ background: t.swatch[1] }} />
-                                <i
-                                  style={{
-                                    background: `linear-gradient(90deg, ${t.swatch[2]} 50%, ${t.swatch[3]} 50%)`,
-                                  }}
-                                />
-                              </span>
-                              <span className="min-w-0 flex-1">
-                                <span className="flex items-center gap-1.5">
-                                  {t.mode === "dark" ? (
-                                    <Moon size={12} className="shrink-0 text-[var(--fy-fg-m)]" />
-                                  ) : (
-                                    <Sun size={12} className="shrink-0 text-[var(--fy-fg-m)]" />
-                                  )}
-                                  <span className="truncate font-display text-xs font-extrabold text-[var(--fy-fg)]">
-                                    {t.name}
-                                  </span>
-                                </span>
-                                <span className="mt-0.5 line-clamp-2 block text-[11px] leading-snug text-[var(--fy-fg-m)]">
-                                  {t.hint}
-                                </span>
-                              </span>
-                              {on && <CheckCircle2 size={16} className="shrink-0 text-[var(--fintech-cobalt)]" />}
-                            </button>
-                          );
-                        })}
-                      </div>
-
                     </section>
 
                     <div className="grid grid-cols-1 min-w-0 content-start gap-4">
@@ -1748,7 +1734,7 @@ export function JaguarOwnerDashboard({
                           {sfxMuted ? (
                             <VolumeX size={16} className="text-rose-500" />
                           ) : (
-                            <Volume2 size={16} className="text-[var(--fintech-cobalt)]" />
+                            <Volume2 size={16} className="text-[#00A651]" />
                           )}
                           เสียงเอฟเฟกต์ &amp; แจ้งเตือนทำรายการ
                         </p>
@@ -1765,7 +1751,7 @@ export function JaguarOwnerDashboard({
                             className={`flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-left text-xs font-extrabold transition ${
                               sfxMuted
                                 ? "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg-m)]"
-                                : "border-[var(--fintech-cobalt)]/40 bg-[var(--fintech-cobalt)]/12 text-[var(--fintech-cobalt)]"
+                                : "border-[#00A651]/40 bg-[#E8F8EE] text-[#007A3D]"
                             }`}
                           >
                             <span className="inline-flex items-center gap-2">
@@ -1778,7 +1764,7 @@ export function JaguarOwnerDashboard({
                             </span>
                             <span
                               className={`inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition ${
-                                sfxMuted ? "bg-slate-400/50" : "bg-[var(--fintech-cobalt)]"
+                                sfxMuted ? "bg-slate-400/50" : "bg-[#00A651]"
                               }`}
                             >
                               <span
@@ -1788,7 +1774,6 @@ export function JaguarOwnerDashboard({
                               />
                             </span>
                           </button>
-
                         </div>
                         <div id="settings-sfx-preview" className="mt-3">
                           <p className="text-[11px] font-bold text-[var(--fy-fg-m)]">
@@ -1820,17 +1805,17 @@ export function JaguarOwnerDashboard({
 
                       <section className="fy-card p-4 sm:p-5">
                         <p className="flex items-center gap-1.5 font-display text-sm font-extrabold text-[var(--fy-fg)]">
-                          <UserRound size={16} className="text-[var(--fintech-cobalt)]" /> ข้อมูลพนักงานกะนี้
+                          <UserRound size={16} className="text-[#00A651]" /> ข้อมูลพนักงานกะนี้
                         </p>
                         <label className="mt-3 grid gap-1.5 text-xs text-[var(--fy-fg-m)]">
-                          ชื่อพนักงาน (บันทึกในประวัติปั๊มแต้ม, ขาย POS และออเดอร์)
+                          ชื่อพนักงาน (บันทึกในประวัติปั๊มแต้ม, ขาย POS และจัดการการเงิน)
                           <input
                             type="text"
                             value={staffName}
                             maxLength={40}
                             onChange={(e) => onStaffNameChange(e.target.value)}
                             placeholder="เช่น บอส, แบงค์..."
-                            className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-base text-[var(--fy-fg)] focus:border-[var(--fintech-cobalt)] focus:outline-none md:text-sm"
+                            className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-base text-[var(--fy-fg)] focus:border-[#00A651] focus:outline-none md:text-sm"
                           />
                         </label>
                       </section>
@@ -1849,12 +1834,31 @@ export function JaguarOwnerDashboard({
         open={quickWcOpen}
         onClose={() => setQuickWcOpen(false)}
         token={token}
+        staffName={staffName}
+        isOwner={isOwner}
         onNavigate={(v) => {
           setQuickWcOpen(false);
           onViewChange(v);
         }}
         onPocketsLoaded={setQuickPockets}
       />
+
+      {financeModalTab !== null && (
+        <FinanceControlModal
+          open
+          onClose={() => setFinanceModalTab(null)}
+          token={token}
+          staffName={staffName}
+          isOwner={isOwner}
+          initialTab={financeModalTab}
+          pockets={quickPockets}
+          onUpdated={(next) => {
+            setQuickPockets(next);
+            void loadData(true);
+          }}
+          setToast={setToast}
+        />
+      )}
     </div>
   );
 }

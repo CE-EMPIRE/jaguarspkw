@@ -3,26 +3,26 @@
 @custom-variant dark (&:where(.fy-dark, .fy-dark *));
 
 /* ─────────────────────────────────────────────────────────────
-   JAGUAR SPK · Midnight Atelier design system
-   Palette: midnight neutrals + one emerald primary + gold accent
+   JAGUAR SPK · Clean Light Brand 2026 Design System
+   Palette: crisp white-mint surfaces + deep forest ink + emerald & royal gold
    ───────────────────────────────────────────────────────────── */
 @theme {
   --font-sans: "Prompt", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Kanit", "Prompt", ui-sans-serif, sans-serif;
   --font-mono: "JetBrains Mono", "Prompt", ui-monospace, SFMono-Regular, monospace;
 
-  --color-bg: #050816;
-  --color-surface: #0d1f10;
-  --color-raise: #0b1220;
-  --color-ink: #ffffff;
+  --color-bg: #f6faf7;
+  --color-surface: #ffffff;
+  --color-raise: #edf5f0;
+  --color-ink: #0a1f14;
   --color-muted: #98a39d;
-  --color-sub: #94a3b8;
+  --color-sub: #475569;
   --color-em: #00a651;
-  --color-em-hi: #a6ff00;
-  --color-gold: #ffc400;
-  --color-line: rgba(0, 166, 81, 0.35);
+  --color-em-hi: #007a3d;
+  --color-gold: #b47800;
+  --color-line: rgba(0, 166, 81, 0.24);
   --color-scan: #ffffff;
-  --color-scan-ink: #050816;
+  --color-scan-ink: #0a1f14;
 
   --radius-card: 1.25rem;
   --radius: 0.875rem;
@@ -32,24 +32,24 @@
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* shadcn/ui Tailwind v4 semantic tokens bridged to 2026 Brand Guidelines */
-  --color-background: #050816;
-  --color-foreground: #ffffff;
-  --color-card: #0d1f10;
-  --color-card-foreground: #ffffff;
-  --color-popover: #0b1220;
-  --color-popover-foreground: #ffffff;
-  --color-primary: #a6ff00;
-  --color-primary-foreground: #050816;
-  --color-secondary: #0b1220;
-  --color-secondary-foreground: #ffffff;
-  --color-muted-foreground: #94a3b8;
-  --color-accent: #111d16;
-  --color-accent-foreground: #ffffff;
-  --color-destructive: #ef4444;
+  /* shadcn/ui Tailwind v4 semantic tokens bridged to 2026 Clean Light Brand */
+  --color-background: #f6faf7;
+  --color-foreground: #0a1f14;
+  --color-card: #ffffff;
+  --color-card-foreground: #0a1f14;
+  --color-popover: #ffffff;
+  --color-popover-foreground: #0a1f14;
+  --color-primary: #00a651;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #edf5f0;
+  --color-secondary-foreground: #0a1f14;
+  --color-muted-foreground: #475569;
+  --color-accent: #e8f8ee;
+  --color-accent-foreground: #0a1f14;
+  --color-destructive: #dc2626;
   --color-destructive-foreground: #ffffff;
-  --color-border: rgba(0, 166, 81, 0.35);
-  --color-input: rgba(0, 166, 81, 0.35);
+  --color-border: rgba(0, 166, 81, 0.24);
+  --color-input: rgba(0, 166, 81, 0.28);
   --color-ring: #00a651;
 }
 
@@ -79,7 +79,7 @@
     overflow-x: clip;
   }
 
-  /* Storefront background stage (disabled on backoffice routes to save GPU memory & compositing) */
+  /* Storefront Clean Light Brand background stage (generated 2026 assets) */
   body::before {
     content: "";
     position: fixed;
@@ -87,18 +87,16 @@
     z-index: -1;
     pointer-events: none;
     background:
-      radial-gradient(ellipse 70% 55% at 50% 35%, rgb(4 12 10 / 0.56), rgb(4 10 9 / 0.84)),
-      linear-gradient(180deg, rgb(4 10 10 / 0.45), rgb(4 10 10 / 0.3) 55%, rgb(4 10 10 / 0.78)),
-      url("/brand/fx/01_storefront_backgrounds/bg-storefront-mobile-rosette-9x16.webp") center top / cover no-repeat,
+      linear-gradient(180deg, rgb(246 250 247 / 0.55) 0%, rgb(246 250 247 / 0.72) 55%, rgb(246 250 247 / 0.88) 100%),
+      url("/brand/fx/clean-2026/bg-clean-mobile-9x16.webp") center top / cover no-repeat,
       var(--color-bg);
   }
 
   @media (min-width: 768px) {
     body::before {
       background:
-        radial-gradient(ellipse 70% 55% at 50% 35%, rgb(4 12 10 / 0.56), rgb(4 10 9 / 0.84)),
-        linear-gradient(180deg, rgb(4 10 10 / 0.45), rgb(4 10 10 / 0.3) 55%, rgb(4 10 10 / 0.78)),
-        url("/brand/fx/01_storefront_backgrounds/bg-storefront-desktop-16x9.webp") center top / cover no-repeat,
+        linear-gradient(180deg, rgb(246 250 247 / 0.52) 0%, rgb(246 250 247 / 0.7) 55%, rgb(246 250 247 / 0.86) 100%),
+        url("/brand/fx/clean-2026/bg-clean-desktop-16x9.webp") center top / cover no-repeat,
         var(--color-bg);
     }
   }
@@ -3788,20 +3786,20 @@ p, .lede, .p-note {
   padding-top: 0.08em;
 }
 .jg-type-display.is-emerald-gold {
-  background: linear-gradient(135deg, #86efac 0%, #ffffff 48%, #fde047 100%);
+  background: linear-gradient(135deg, #062818 0%, #008744 52%, #b47800 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  filter: drop-shadow(0 3px 10px rgb(0 0 0 / 0.7));
+  filter: none;
 }
 .jg-type-display.is-gold {
-  background: linear-gradient(180deg, #fef9c3 0%, #facc15 55%, #ca8a04 100%);
+  background: linear-gradient(180deg, #92400e 0%, #b47800 55%, #ca8a04 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 .jg-type-display.is-white {
-  color: #f8fafc;
+  color: #0a1f14;
 }
 
 .jg-type-eyebrow {
@@ -3817,14 +3815,14 @@ p, .lede, .p-note {
   text-transform: uppercase;
 }
 .jg-type-eyebrow.is-emerald {
-  background: rgb(6 40 20 / 0.9);
-  border: 1px solid rgb(52 211 153 / 0.55);
-  color: #a7f3d0;
+  background: #e8f8ee;
+  border: 1px solid rgb(0 166 81 / 0.35);
+  color: #064e3b;
 }
 .jg-type-eyebrow.is-gold {
-  background: rgb(66 32 6 / 0.75);
-  border: 1px solid rgb(250 204 21 / 0.55);
-  color: #fef08a;
+  background: #fef9e7;
+  border: 1px solid rgb(180 120 0 / 0.38);
+  color: #78350f;
 }
 
 .jg-type-price {
@@ -3834,7 +3832,7 @@ p, .lede, .p-note {
   font-family: var(--font-display);
   font-weight: 900;
   font-variant-numeric: tabular-nums;
-  color: #fde047;
+  color: #92400e;
 }
 .jg-type-price .jg-baht {
   font-size: 0.78em;
@@ -3843,7 +3841,7 @@ p, .lede, .p-note {
 .jg-type-price .jg-price-unit {
   font-size: 0.62em;
   font-weight: 700;
-  color: #a7f3d0;
+  color: #047857;
 }
 .jg-type-price.is-sm { font-size: 1rem; }
 .jg-type-price.is-md { font-size: 1.35rem; }
@@ -4983,10 +4981,260 @@ p, .lede, .p-note {
   }
 }
 
-/* ─────────────────────────────────────────────────────────────
-   JAGUAR 3D Glossy Obsidian-Glass Harmony (All Pages)
-   Matches btn-primary-neon / btn-emerald-accent / btn-gold-vip
-   ───────────────────────────────────────────────────────────── */
+/* ═════════════════════════════════════════════════════════════
+   2026 JAGUAR CLEAN LIGHT BRAND MASTER SYSTEM (ALL PAGES)
+   Crisp White-Mint Surfaces · Emerald & Royal Gold Trim · Zero Dark Mode
+   ═════════════════════════════════════════════════════════════ */
+
+/* 1. Clean Light Header, Drawer Trigger & Icon Buttons */
+.topbar {
+  background: rgba(255, 255, 255, 0.76);
+  border-bottom: 1px solid rgba(0, 166, 81, 0.16);
+  backdrop-filter: blur(16px) saturate(140%);
+}
+.topbar.is-scrolled {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-bottom-color: rgba(0, 166, 81, 0.25) !important;
+  box-shadow: 0 8px 24px -14px rgba(10, 31, 20, 0.14);
+}
+.icon-btn {
+  background: #ffffff;
+  color: #0a1f14;
+  border: 1px solid rgba(0, 166, 81, 0.28);
+  box-shadow: 0 3px 10px -4px rgba(10, 31, 20, 0.12);
+}
+.icon-btn:hover {
+  background: #e8f8ee;
+  border-color: rgba(0, 166, 81, 0.5);
+}
+.badge-count {
+  background: #00a651;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 166, 81, 0.35);
+}
+.jg-drawer-btn {
+  background:
+    radial-gradient(110% 90% at 50% 0%, rgb(0 166 81 / 0.16), transparent 70%) padding-box,
+    linear-gradient(180deg, #ffffff, #edf5f0) padding-box,
+    linear-gradient(135deg, #00a651, #ffc400) border-box;
+  color: #0a1f14;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    0 4px 12px -4px rgb(10 31 20 / 0.16);
+}
+.jg-drawer-btn:hover,
+.jg-drawer-btn[aria-expanded="true"] {
+  color: #007a3d;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.95),
+    0 6px 16px -4px rgb(0 166 81 / 0.26);
+}
+
+/* 2. Storefront Hero & Typography in Clean Light Brand */
+.hero-street::before {
+  background: url("/brand/fx/clean-2026/bg-clean-mobile-9x16.webp") center 20% / cover no-repeat;
+}
+@media (min-width: 768px) {
+  .hero-street::before {
+    background: url("/brand/fx/clean-2026/bg-clean-desktop-16x9.webp") center 28% / cover no-repeat;
+  }
+}
+.hero-street::after {
+  background:
+    radial-gradient(60% 45% at 15% 12%, rgb(166 255 0 / 0.22), transparent 65%),
+    radial-gradient(50% 40% at 85% 15%, rgb(255 196 0 / 0.16), transparent 65%),
+    linear-gradient(180deg, rgb(255 255 255 / 0.38) 0%, rgb(246 250 247 / 0.52) 48%, rgb(246 250 247 / 0.96) 100%);
+}
+.street-title {
+  color: #0a1f14 !important;
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.9), 0 8px 20px rgba(0, 166, 81, 0.12) !important;
+}
+.street-title .hl {
+  color: #008741 !important;
+}
+.street-title .gold {
+  color: #b47800 !important;
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.9) !important;
+}
+.h-section {
+  color: #0a1f14 !important;
+  text-shadow: none !important;
+  transform: none;
+}
+.lede,
+.hero-street .lede {
+  color: #475569 !important;
+  text-shadow: none !important;
+}
+.eyebrow,
+.hero-street .eyebrow,
+.kicker {
+  color: #007a3d !important;
+  text-shadow: none !important;
+}
+.hero-logo {
+  filter: drop-shadow(0 12px 24px rgb(10 31 20 / 0.18));
+}
+.hero-mascot {
+  filter: drop-shadow(0 14px 24px rgb(10 31 20 / 0.22));
+}
+
+/* 3. Clean Light Section Walls & Segmented Category Filter Bar */
+.wall-menu::before,
+.wall-club::before {
+  background-image: url("/brand/fx/clean-2026/bg-clean-mobile-9x16.webp");
+  background-position: center top;
+  background-size: cover;
+  opacity: 0.55;
+}
+@media (min-width: 768px) {
+  .wall-menu::before,
+  .wall-club::before {
+    background-image: url("/brand/fx/clean-2026/bg-clean-desktop-16x9.webp");
+    background-position: center center;
+    opacity: 0.6;
+  }
+}
+.seg-wrap,
+.wall .seg-wrap {
+  background: linear-gradient(180deg, rgba(246, 250, 247, 0.96) 72%, rgba(246, 250, 247, 0)) !important;
+}
+.seg,
+.wall .seg {
+  background: #ffffff !important;
+  border: 1px solid rgba(0, 166, 81, 0.24) !important;
+  box-shadow: 0 8px 22px -12px rgba(10, 31, 20, 0.14) !important;
+  filter: none !important;
+}
+.seg button {
+  color: #334155 !important;
+  background: transparent;
+}
+.seg button:hover:not([aria-selected="true"]) {
+  background: #edf5f0 !important;
+  color: #0a1f14 !important;
+}
+.seg button[aria-selected="true"] {
+  background: #a6ff00 !important;
+  border: 1px solid rgba(0, 166, 81, 0.45) !important;
+  color: #0a1f14 !important;
+  box-shadow: 0 4px 12px -4px rgba(0, 166, 81, 0.32) !important;
+}
+.seg button[data-cat="promo_gy"][aria-selected="true"] {
+  background: linear-gradient(135deg, #00a651 0%, #ffc400 100%) !important;
+  border-color: #008741 !important;
+  color: #0a1f14 !important;
+  box-shadow: 0 4px 14px -4px rgba(0, 166, 81, 0.4) !important;
+}
+.seg button[data-cat="hot"][aria-selected="true"] {
+  background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%) !important;
+  color: #ffffff !important;
+}
+.seg button[data-cat="bottle"][aria-selected="true"] {
+  background: linear-gradient(135deg, #00a651 0%, #059669 100%) !important;
+  color: #ffffff !important;
+}
+.seg button[data-cat="flower"][aria-selected="true"] {
+  background: linear-gradient(135deg, #9333ea 0%, #c026d3 100%) !important;
+  color: #ffffff !important;
+}
+.seg button[data-cat="smoke"][aria-selected="true"] {
+  background: linear-gradient(135deg, #0284c7 0%, #0891b2 100%) !important;
+  color: #ffffff !important;
+}
+
+/* 4. Clean Light Product Cards, Panels, Steps & Footer */
+.p-card,
+.panel,
+.step,
+.trust,
+.eta,
+.footer-legal {
+  background: #ffffff !important;
+  color: #0a1f14 !important;
+  border: 1px solid rgba(0, 166, 81, 0.22) !important;
+  box-shadow: 0 10px 26px -16px rgba(10, 31, 20, 0.14) !important;
+}
+@media (hover: hover) {
+  .p-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(0, 166, 81, 0.48) !important;
+    box-shadow: 0 16px 32px -18px rgba(0, 166, 81, 0.24) !important;
+  }
+}
+.p-media {
+  background: radial-gradient(circle at 50% 45%, #ffffff 0%, #eef7f1 100%);
+}
+.p-card[data-cat="smoke"] .p-media {
+  background: radial-gradient(circle at 50% 48%, #ffffff 0%, #f0f9ff 68%, #e0f2fe 100%) !important;
+}
+.p-card[data-cat="smoke"] .p-img {
+  filter: drop-shadow(0 8px 16px rgba(10, 31, 20, 0.18)) !important;
+}
+.p-card[data-cat="promo_gy"]::before {
+  background: linear-gradient(90deg, #00a651 0%, #a6ff00 50%, #ffc400 100%);
+}
+.p-card[data-cat="promo_gy"] .p-media {
+  background: radial-gradient(circle at 50% 45%, #ffffff 0%, #f1fcf4 60%, #fef9c3 100%);
+}
+.p-card[data-cat="promo_gy"] .p-img {
+  object-fit: contain;
+  padding: 0.65rem;
+}
+.p-media::after {
+  background: linear-gradient(180deg, transparent 60%, rgba(255, 255, 255, 0.92)) !important;
+}
+.p-card[data-cat="bottle"] .p-kind {
+  color: #007a3d !important;
+}
+.p-card[data-cat="flower"] .p-kind {
+  color: #7e22ce !important;
+}
+.p-card[data-cat="smoke"] .p-kind {
+  color: #0369a1 !important;
+}
+.p-card[data-cat="promo_gy"] .p-kind {
+  color: #007a3d !important;
+}
+.p-name {
+  color: #0a1f14 !important;
+}
+.p-note {
+  color: #475569 !important;
+}
+.p-foot .price {
+  color: #0a1f14 !important;
+}
+.p-tag {
+  background: rgba(255, 255, 255, 0.94) !important;
+  color: #0a1f14 !important;
+  border: 1px solid rgba(0, 166, 81, 0.3) !important;
+  box-shadow: 0 3px 10px rgba(10, 31, 20, 0.12) !important;
+}
+.p-tag.is-hot {
+  background: linear-gradient(135deg, #fef08a, #ffc400) !important;
+  color: #451a03 !important;
+  border-color: rgba(180, 120, 0, 0.45) !important;
+}
+.p-tag.is-out {
+  background: #fee2e2 !important;
+  color: #991b1b !important;
+  border-color: rgba(220, 38, 38, 0.35) !important;
+}
+.panel.combo {
+  border: 1.5px solid rgba(0, 166, 81, 0.32) !important;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.94) 0%, rgba(236, 253, 245, 0.9) 55%, rgba(254, 252, 232, 0.94) 100%),
+    url("/brand/fx/clean-2026/bg-clean-desktop-16x9.webp") center / cover no-repeat !important;
+}
+.rider-art .jg-rider-scooter {
+  filter: drop-shadow(0 14px 24px rgb(10 31 20 / 0.22));
+}
+.step img {
+  filter: drop-shadow(0 6px 12px rgb(10 31 20 / 0.16));
+}
+
+/* 5. Clean Light Brand Buttons (Storefront & Customer Portal) */
 .btn,
 .btn-primary,
 .btn-gold,
@@ -4996,101 +5244,207 @@ p, .lede, .p-note {
   border-radius: 9999px;
   position: relative;
   overflow: hidden;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.22),
-    0 8px 20px -8px rgb(0 0 0 / 0.55);
+  font-style: normal;
+  transform: none;
 }
-
 .btn-primary,
 .btn-checkout {
-  border: 1px solid #A6FF00;
-  background: #A6FF00;
-  color: #050816 !important;
-  text-shadow: none;
+  border: 1px solid rgba(0, 166, 81, 0.48) !important;
+  background: #A6FF00 !important;
+  color: #0A1F14 !important;
+  text-shadow: none !important;
   font-weight: 800;
-  box-shadow: 0 8px 20px -10px rgb(0 0 0 / 0.72);
+  box-shadow: 0 6px 18px -6px rgba(0, 166, 81, 0.35) !important;
 }
-
 .btn.btn-gold,
 .btn-gold {
-  border: 1px solid rgb(255 196 0 / 0.65);
-  background: #0D1F10 !important;
-  color: #FFC400 !important;
-  box-shadow: 0 8px 20px -10px rgb(0 0 0 / 0.72);
+  border: 1px solid rgba(200, 135, 0, 0.5) !important;
+  background: linear-gradient(180deg, #FFE57F 0%, #FFC400 100%) !important;
+  color: #0A1F14 !important;
+  text-shadow: none !important;
+  font-weight: 800;
+  box-shadow: 0 6px 18px -6px rgba(200, 135, 0, 0.35) !important;
+}
+.btn-ghost,
+.plate-cream {
+  border: 1px solid rgba(0, 166, 81, 0.3) !important;
+  background: #ffffff !important;
+  color: #0A1F14 !important;
+  box-shadow: 0 2px 8px rgba(10, 31, 20, 0.06) !important;
+}
+.btn-ghost:hover,
+.plate-cream:hover {
+  background: #e8f8ee !important;
+  border-color: rgba(0, 166, 81, 0.55) !important;
+}
+.add-btn,
+.add-btn:hover {
+  border: 1px solid rgba(0, 166, 81, 0.42) !important;
+  background: linear-gradient(160deg, #00c462, #009448) !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 14px -6px rgba(0, 166, 81, 0.45) !important;
+  transform: none;
+}
+.stepper {
+  border: 1px solid rgba(0, 166, 81, 0.5) !important;
+  background: #00a651 !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px -4px rgba(0, 166, 81, 0.4) !important;
+  transform: none;
 }
 
-.btn-ghost {
-  border: 1px solid rgb(0 166 81 / 0.35);
-  background: #0B1220;
-  color: #FFFFFF;
-}
-
-.p-card,
-.panel {
-  background: #0D1F10;
-  border: 1px solid rgba(0, 166, 81, 0.35);
-  box-shadow: 0 16px 32px -20px rgb(0 0 0 / 0.85);
-}
-
-.card-glass,
-.shop-header,
-.bottom-nav,
-.cartbar {
-  border-color: rgba(0, 166, 81, 0.35);
-  box-shadow: 0 14px 30px -16px rgb(0 0 0 / 0.8);
-}
-
-.shop-header,
-.bottom-nav {
-  background: rgba(11, 18, 32, 0.94);
-}
-
-.nav-pill,
-.chip {
-  border: 1px solid rgba(0, 166, 81, 0.35);
-  background: #0B1220;
-  box-shadow: none;
-}
-
-.nav-pill[aria-current="page"],
-.nav-pill.active,
-.chip.active {
-  border-color: #A6FF00;
-  background: #A6FF00;
-  color: #050816;
-  box-shadow: none;
-}
-
-/* Backoffice 3D Glass Harmony (Dark + Light Safe) */
-.fy-dark .fy-card,
-.fy-dark .fy-panel,
-.fy-dark .fy-header,
-.fy-dark .fy-sidebar,
-.fy-dark .fy-bottom-nav {
-  border-color: rgb(216 183 94 / 0.18);
+/* 6. Clean Light Floating Bottom Dock & Bottom Sheet */
+.nav,
+.nav-crown-dock {
+  background: rgba(255, 255, 255, 0.96) !important;
+  border: 1.5px solid rgba(0, 166, 81, 0.28) !important;
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.1),
-    0 12px 30px -14px rgb(0 0 0 / 0.7);
+    0 14px 32px -10px rgba(10, 31, 20, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+}
+.nav-link {
+  color: #475569 !important;
+  font-weight: 700;
+}
+.nav-link:hover:not(.is-on) {
+  background: #f2f8f4 !important;
+  color: #0a1f14 !important;
+}
+.nav-link.is-on {
+  background: #e8f8ee !important;
+  color: #007a3d !important;
+  box-shadow: inset 0 0 0 1px rgba(0, 166, 81, 0.28) !important;
+}
+.nav-ic {
+  filter: drop-shadow(0 2px 3px rgba(10, 31, 20, 0.16)) !important;
+}
+.sheet-overlay,
+.gate {
+  background: rgba(10, 31, 20, 0.42) !important;
+  backdrop-filter: blur(6px);
+}
+.sheet {
+  background: #ffffff !important;
+  color: #0a1f14 !important;
+  border-top: 1px solid rgba(0, 166, 81, 0.25);
+  box-shadow: 0 -20px 50px -16px rgba(10, 31, 20, 0.22) !important;
+}
+.sheet-handle {
+  background: rgba(10, 31, 20, 0.18) !important;
 }
 
-.fy-root:not(.fy-dark) .fy-card,
-.fy-root:not(.fy-dark) .fy-panel {
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.85),
-    0 10px 26px -14px rgb(6 40 24 / 0.16);
+/* 7. Signature Metallic VIP Loyalty Passes (Rich Card Art with High-Contrast White Card Ink) */
+.pass-kratom {
+  padding: 1.35rem;
+  border: 1.5px solid rgb(212 175 55 / 0.6);
+  border-radius: 1.15rem;
+  color: #ffffff !important;
+  background:
+    linear-gradient(95deg, rgb(6 26 16 / 0.86) 0%, rgb(8 32 20 / 0.62) 54%, rgb(6 24 15 / 0.42) 100%),
+    url("/brand/master-2026/03_backgrounds/bg-spk-03-erawan-chedi-vip-card-16x9.webp") center / cover no-repeat,
+    #0b2215 !important;
+  box-shadow: 0 16px 34px -16px rgba(10, 31, 20, 0.35) !important;
+}
+.pass-flower {
+  padding: 1.35rem;
+  border: 1.5px solid rgb(0 166 81 / 0.55);
+  border-radius: 1.15rem;
+  color: #ffffff !important;
+  background:
+    linear-gradient(95deg, rgb(6 26 16 / 0.84) 0%, rgb(8 34 22 / 0.6) 56%, rgb(6 24 15 / 0.4) 100%),
+    url("/brand/master-2026/03_backgrounds/bg-03-vip-pass-hero-card-16x9.webp") center / cover no-repeat,
+    #082014 !important;
+  box-shadow: 0 16px 34px -16px rgba(10, 31, 20, 0.35) !important;
+}
+.pass-kratom .kicker,
+.pass-flower .kicker {
+  color: #fde047 !important;
+}
+.pass-kratom .lede,
+.pass-flower .lede {
+  color: #e2e8f0 !important;
+}
+.pass-kratom .pass-icon,
+.pass-flower .pass-icon {
+  right: 0.45rem;
+  bottom: 0.45rem;
+  width: 4.5rem;
+  opacity: 0.88;
+}
+.vip-stage {
+  color: #ffffff;
+}
+.vip-stage.skin-kratom {
+  background-image: url("/brand/master-2026/03_backgrounds/bg-spk-03-erawan-chedi-vip-card-16x9.webp");
+  background-size: cover;
+  background-position: center;
+}
+.vip-stage.skin-flower {
+  background-image: url("/brand/master-2026/03_backgrounds/bg-03-vip-pass-hero-card-16x9.webp");
+  background-size: cover;
+  background-position: center;
+}
+.vip-scrim {
+  background: linear-gradient(165deg, rgb(6 22 14 / 0.82) 0%, rgb(6 24 16 / 0.58) 48%, rgb(6 20 13 / 0.86) 100%);
+}
+.gate-card,
+#card-signin {
+  border: 1px solid rgba(0, 166, 81, 0.28) !important;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(242, 248, 244, 0.96) 100%),
+    url("/brand/fx/clean-2026/bg-clean-mobile-9x16.webp") center / cover no-repeat !important;
+  color: #0a1f14 !important;
+  box-shadow: 0 18px 42px -18px rgba(10, 31, 20, 0.18) !important;
 }
 
+/* 8. Clean Light PIN Gate, Backoffice Capsule Buttons, Shimmer FX & Toast */
+#staff-gate {
+  background-image:
+    linear-gradient(180deg, rgba(246, 250, 247, 0.62), rgba(246, 250, 247, 0.86)),
+    url("/brand/fx/clean-2026/bg-clean-mobile-9x16.webp");
+  background-size: cover;
+  background-position: center;
+}
+@media (min-width: 768px) {
+  #staff-gate {
+    background-image:
+      linear-gradient(180deg, rgba(246, 250, 247, 0.58), rgba(246, 250, 247, 0.84)),
+      url("/brand/fx/clean-2026/bg-clean-desktop-16x9.webp");
+  }
+}
+.pinpad button,
 .fy-root .pinpad button {
-  border-color: rgb(63 214 138 / 0.24);
-  background: linear-gradient(180deg, #162620 0%, #0b1511 100%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.12),
-    0 6px 14px -8px rgb(0 0 0 / 0.65);
+  border: 1px solid rgba(0, 166, 81, 0.25) !important;
+  border-radius: 0.9rem;
+  background: #f6faf7 !important;
+  color: #0a1f14 !important;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 2px 6px rgba(10, 31, 20, 0.06) !important;
 }
-
-.fy-root .pinpad button:hover:not(:disabled) {
-  border-color: rgb(118 245 173 / 0.6);
-  background: linear-gradient(180deg, #1b4332 0%, #0e261c 100%);
+@media (hover: hover) {
+  .pinpad button:hover:not(:disabled),
+  .fy-root .pinpad button:hover:not(:disabled) {
+    background: #e8f8ee !important;
+    border-color: rgba(0, 166, 81, 0.55) !important;
+    color: #007a3d !important;
+  }
+  .pinpad button#pin-del:hover:not(:disabled) {
+    background: #fef2f2 !important;
+    border-color: rgba(239, 68, 68, 0.45) !important;
+    color: #b91c1c !important;
+  }
+}
+.toast {
+  background: #ffffff !important;
+  color: #0a1f14 !important;
+  border: 1.5px solid rgba(0, 166, 81, 0.45) !important;
+  box-shadow: 0 14px 32px -10px rgba(10, 31, 20, 0.22) !important;
+}
+.toast.is-error {
+  background: #fef2f2 !important;
+  color: #991b1b !important;
+  border-color: rgba(220, 38, 38, 0.48) !important;
 }
 
 /* Lightweight CSS Holographic VIP Card Shimmer & Micro-FX */
@@ -5105,9 +5459,9 @@ p, .lede, .p-note {
   background: linear-gradient(
     115deg,
     transparent 38%,
-    rgba(166, 255, 0, 0.14) 46%,
-    rgba(255, 196, 0, 0.2) 50%,
-    rgba(0, 166, 81, 0.12) 54%,
+    rgba(166, 255, 0, 0.16) 46%,
+    rgba(255, 196, 0, 0.22) 50%,
+    rgba(0, 166, 81, 0.14) 54%,
     transparent 62%
   );
   transform: translateX(-70%) rotate(8deg);
@@ -5119,7 +5473,7 @@ p, .lede, .p-note {
   100% { transform: translateX(75%) rotate(8deg); }
 }
 .jg-fx-neon-glow {
-  box-shadow: 0 0 18px rgba(166, 255, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  box-shadow: 0 0 16px rgba(0, 166, 81, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.65);
 }
 @keyframes jgStampPop {
   0% { transform: scale(0.82); }
@@ -5130,247 +5484,36 @@ p, .lede, .p-note {
   animation: jgStampPop 0.28s ease-out;
 }
 
-/* ─────────────────────────────────────────────────────────────
-   Backoffice 3D Glossy Capsule Buttons (All .fy-root Screens)
-   ───────────────────────────────────────────────────────────── */
+/* Backoffice Clean Light Capsule Buttons */
 .fy-root .fy-primary-btn,
 .fy-root .fy-btn-primary {
   border-radius: 9999px;
-  border: 1px solid rgb(118 245 173 / 0.62);
-  background: linear-gradient(180deg, #49e88f 0%, #10b981 52%, #05875a 100%);
-  color: #03140b;
-  font-weight: 700;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.55),
-    inset 0 -2px 0 rgb(0 0 0 / 0.25),
-    0 8px 20px -6px rgb(16 185 129 / 0.6);
-  transition: transform 140ms ease, filter 140ms ease, box-shadow 140ms ease;
+  border: 1px solid rgba(0, 166, 81, 0.5);
+  background: #A6FF00;
+  color: #0A1F14;
+  font-weight: 800;
+  box-shadow: 0 6px 16px -6px rgba(0, 166, 81, 0.35);
+  transition: transform 140ms ease, filter 140ms ease;
 }
-.fy-root .fy-primary-btn:hover:not(:disabled),
-.fy-root .fy-btn-primary:hover:not(:disabled) {
-  filter: brightness(1.06);
-  transform: translateY(-1px);
-}
-.fy-root .fy-primary-btn:active:not(:disabled),
-.fy-root .fy-btn-primary:active:not(:disabled) {
-  transform: scale(0.97);
-}
-
-.fy-root.fy-dark .fy-ghost-btn,
-.fy-root.fy-dark .fy-btn-ghost {
-  border-radius: 9999px;
-  border: 1px solid rgb(63 214 138 / 0.28);
-  background: linear-gradient(180deg, #13251d 0%, #09140f 100%);
-  color: #e4fff0;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.14),
-    0 6px 14px -8px rgb(0 0 0 / 0.65);
-  transition: transform 140ms ease, border-color 140ms ease, filter 140ms ease;
-}
-.fy-root.fy-dark .fy-ghost-btn:hover:not(:disabled),
-.fy-root.fy-dark .fy-btn-ghost:hover:not(:disabled) {
-  border-color: rgb(118 245 173 / 0.52);
-  filter: brightness(1.08);
-}
-
 .fy-root:not(.fy-dark) .fy-ghost-btn,
 .fy-root:not(.fy-dark) .fy-btn-ghost {
   border-radius: 9999px;
-  border: 1px solid rgb(16 185 129 / 0.26);
-  background: linear-gradient(180deg, #ffffff 0%, #eef5f1 100%);
-  color: #0b2419;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.9),
-    0 6px 14px -8px rgb(6 40 24 / 0.18);
+  border: 1px solid rgba(0, 166, 81, 0.26);
+  background: #ffffff;
+  color: #0a1f14;
+  box-shadow: 0 2px 8px rgba(10, 31, 20, 0.06);
 }
-
 .fy-root .fy-danger-btn {
   border-radius: 9999px;
-  border: 1px solid rgb(251 113 133 / 0.5);
-  background: linear-gradient(180deg, #5e1620 0%, #3a0c13 55%, #23060b 100%);
-  color: #ffe4e7;
-  box-shadow:
-    inset 0 1px 0 rgb(255 200 205 / 0.25),
-    0 8px 18px -6px rgb(244 63 94 / 0.48);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  background: #fef2f2;
+  color: #b91c1c;
+  font-weight: 700;
 }
-
 .fy-root .fy-gold-btn {
   border-radius: 9999px;
-  border: 1px solid rgb(216 183 94 / 0.72);
-  background: linear-gradient(180deg, #2b2416 0%, #17130c 55%, #0d0b07 100%);
-  color: #f7e5b0;
-  box-shadow:
-    inset 0 1px 0 rgb(255 236 179 / 0.35),
-    0 8px 18px -6px rgb(216 183 94 / 0.4);
-}
-
-/* ═════════════════════════════════════════════════════════════
-   2026 MASTER BRAND SURFACES, BACKDROPS & VIP CARD SKINS
-   ═════════════════════════════════════════════════════════════ */
-
-/* 1. Responsive Samut Prakan Midnight Skyline Hero */
-.hero-street::before {
-  background: url("/brand/fx/01_storefront_backgrounds/bg-storefront-mobile-paknam-9x16.webp") center 24% / cover no-repeat;
-}
-@media (min-width: 768px) {
-  .hero-street::before {
-    background: url("/brand/fx/01_storefront_backgrounds/bg-storefront-hero-paknam-16x9.webp") center 32% / cover no-repeat;
-  }
-}
-.hero-street::after {
-  background:
-    radial-gradient(60% 45% at 12% 8%, rgb(16 185 129 / 0.22), transparent 65%),
-    radial-gradient(50% 40% at 88% 14%, rgb(212 175 55 / 0.16), transparent 65%),
-    linear-gradient(180deg, rgb(4 9 7 / 0.68) 0%, rgb(4 9 7 / 0.42) 38%, rgb(4 9 7 / 0.78) 76%, var(--color-bg) 100%);
-}
-
-/* 2. Responsive Botanical Chill & Paknam Skyline Section Walls */
-.wall-menu::before {
-  background-image: url("/brand/master-2026/03_backgrounds/bg-04-midnight-botanical-chill-9x16.webp");
-  background-position: center top;
-  background-size: cover;
-  opacity: 0.44;
-}
-.wall-club::before {
-  background-image: url("/brand/master-2026/03_backgrounds/bg-spk-01-paknam-skyline-2026-9x16.webp");
-  background-position: center center;
-  background-size: cover;
-  opacity: 0.48;
-}
-@media (min-width: 768px) {
-  .wall-menu::before {
-    background-image: url("/brand/fx/01_storefront_backgrounds/bg-storefront-desktop-16x9.webp");
-    background-position: center center;
-    opacity: 0.42;
-  }
-  .wall-club::before {
-    background-image: url("/brand/fx/01_storefront_backgrounds/bg-storefront-desktop-16x9.webp");
-    background-position: center center;
-    opacity: 0.52;
-  }
-}
-
-/* 3. 2026 Signature VIP Pass Skins (Storefront & Wallet Cards) */
-.pass-kratom {
-  padding: 1.35rem;
-  border: 1.5px solid rgb(212 175 55 / 0.52);
-  border-radius: 1.15rem;
-  background:
-    linear-gradient(95deg, rgb(4 10 8 / 0.84) 0%, rgb(5 14 10 / 0.56) 54%, rgb(4 10 8 / 0.34) 100%),
-    url("/brand/master-2026/03_backgrounds/bg-spk-03-erawan-chedi-vip-card-16x9.webp") center / cover no-repeat,
-    #0b130e;
-  box-shadow:
-    inset 0 1px 0 rgb(255 240 168 / 0.22),
-    0 18px 42px -18px rgb(0 0 0 / 0.88);
-}
-.pass-flower {
-  padding: 1.35rem;
-  border: 1.5px solid rgb(63 214 138 / 0.45);
-  border-radius: 1.15rem;
-  background:
-    linear-gradient(95deg, rgb(4 10 8 / 0.82) 0%, rgb(5 15 11 / 0.54) 56%, rgb(4 10 8 / 0.32) 100%),
-    url("/brand/master-2026/03_backgrounds/bg-03-vip-pass-hero-card-16x9.webp") center / cover no-repeat,
-    #08120d;
-  box-shadow:
-    inset 0 1px 0 rgb(166 255 0 / 0.18),
-    0 18px 42px -18px rgb(0 0 0 / 0.88);
-}
-.pass-kratom .pass-icon,
-.pass-flower .pass-icon {
-  right: 0.45rem;
-  bottom: 0.45rem;
-  width: 4.5rem;
-  opacity: 0.82;
-}
-
-.vip-stage.skin-kratom {
-  background-image: url("/brand/master-2026/03_backgrounds/bg-spk-03-erawan-chedi-vip-card-16x9.webp");
-  background-size: cover;
-  background-position: center;
-}
-.vip-stage.skin-flower {
-  background-image: url("/brand/master-2026/03_backgrounds/bg-03-vip-pass-hero-card-16x9.webp");
-  background-size: cover;
-  background-position: center;
-}
-.vip-scrim {
-  background: linear-gradient(165deg, rgb(4 9 7 / 0.82) 0%, rgb(4 10 8 / 0.58) 48%, rgb(4 9 7 / 0.86) 100%);
-}
-
-/* 4. Royal Neo-Thai Kanok Frame (.gate-card & #card-signin) */
-.gate-card,
-#card-signin {
-  border: 1px solid rgb(212 175 55 / 0.45);
-  background:
-    linear-gradient(180deg, rgb(5 12 9 / 0.78) 0%, rgb(5 11 9 / 0.72) 50%, rgb(4 9 7 / 0.86) 100%),
-    url("/brand/master-2026/03_backgrounds/bg-spk-02-neothai-kranok-jaguar-9x16.webp") center / cover no-repeat;
-  box-shadow:
-    inset 0 1px 0 rgb(255 240 168 / 0.18),
-    0 28px 64px -24px rgb(0 0 0 / 0.92);
-}
-@media print {
-  .gate-card {
-    background: #ffffff !important;
-    border: 1px solid #d4d4d8 !important;
-    box-shadow: none !important;
-  }
-}
-
-/* 5. Midnight Combo Botanical Stage & Transparent 3D Delivery Rider */
-.panel.combo {
-  border: 1px solid rgb(212 175 55 / 0.4);
-  background:
-    linear-gradient(135deg, rgb(6 14 11 / 0.9) 0%, rgb(8 20 14 / 0.82) 55%, rgb(12 18 10 / 0.9) 100%),
-    url("/brand/master-2026/03_backgrounds/bg-04-midnight-botanical-chill-9x16.webp") center / cover no-repeat;
-}
-.rider-art {
-  background: radial-gradient(ellipse at center, rgb(0 166 81 / 0.16) 0%, transparent 72%);
-  display: grid;
-  place-items: center;
-}
-.rider-art img {
-  -webkit-mask-image: none;
-  mask-image: none;
-  animation: none;
-  object-fit: contain;
-}
-.rider-art .jg-rider-aura {
-  grid-area: 1 / 1;
-  width: 84%;
-  height: 84%;
-  object-fit: contain;
-  opacity: 0.7;
-  mix-blend-mode: screen;
-  pointer-events: none;
-}
-.rider-art .jg-rider-scooter {
-  grid-area: 1 / 1;
-  position: relative;
-  z-index: 1;
-  width: 88%;
-  height: 88%;
-  object-fit: contain;
-  filter: drop-shadow(0 18px 32px rgb(0 0 0 / 0.78));
-  animation: rideBob 2.4s ease-in-out infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .rider-art .jg-rider-scooter {
-    animation: none;
-  }
-}
-
-/* 6. Responsive Staff Gate Tactical Console Backdrop (Mobile 9:16 / Desktop 16:9) */
-#staff-gate {
-  background-image:
-    linear-gradient(180deg, rgba(5, 10, 8, 0.58), rgba(5, 10, 8, 0.84)),
-    url("/brand/fx/02_backoffice_backgrounds/bg-backoffice-mobile-console-9x16.webp");
-  background-size: cover;
-  background-position: center;
-}
-@media (min-width: 768px) {
-  #staff-gate {
-    background-image:
-      linear-gradient(180deg, rgba(5, 10, 8, 0.62), rgba(5, 10, 8, 0.86)),
-      url("/brand/fx/02_backoffice_backgrounds/bg-backoffice-desktop-grid-16x9.webp");
-  }
+  border: 1px solid rgba(200, 135, 0, 0.5);
+  background: #fffbeb;
+  color: #92400e;
+  font-weight: 800;
 }

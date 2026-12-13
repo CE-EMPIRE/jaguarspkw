@@ -45,12 +45,12 @@ export function Steps({
               aria-current={current ? "step" : undefined}
               className="relative flex items-start gap-3.5 pb-5 last:pb-0"
             >
-              {/* Connector rail */}
+                {/* Connector rail */}
               {!isLast && (
                 <span
                   aria-hidden="true"
                   className={`absolute left-[17px] top-9 bottom-0 w-0.5 transition-colors ${
-                    completed ? "bg-emerald-400 shadow-[0_0_8px_rgb(52_211_153/0.6)]" : "bg-white/15"
+                    completed ? "bg-[#00A651]" : "bg-slate-200"
                   }`}
                 />
               )}
@@ -60,10 +60,10 @@ export function Steps({
                 aria-hidden="true"
                 className={`relative z-10 grid size-9 shrink-0 place-items-center rounded-full border-2 font-mono text-xs font-black transition ${
                   completed
-                    ? "border-emerald-400 bg-emerald-500 text-[#042111] shadow-[0_0_12px_rgb(16_185_129/0.5)]"
+                    ? "border-[#00A651] bg-[#00A651] text-white"
                     : current
-                      ? "border-amber-300 bg-amber-400/20 text-amber-200 ring-4 ring-amber-400/15"
-                      : "border-white/15 bg-black/50 text-white/45"
+                      ? "border-amber-500 bg-amber-100 text-amber-950 ring-4 ring-amber-400/20"
+                      : "border-slate-300 bg-white text-slate-500"
                 }`}
               >
                 {completed ? <Check size={16} strokeWidth={3} /> : Icon ? <Icon size={16} /> : idx + 1}
@@ -73,14 +73,14 @@ export function Steps({
               <div className="min-w-0 pt-0.5">
                 <p
                   className={`font-display text-sm font-extrabold ${
-                    completed ? "text-emerald-300" : current ? "text-amber-300" : "text-white/50"
+                    completed ? "text-[#007A3D]" : current ? "text-amber-900" : "text-slate-500"
                   }`}
                 >
                   <span className="sr-only">ขั้นตอนที่ {idx + 1}: </span>
                   {step.label}
                 </p>
                 {step.sub && (
-                  <p className={`mt-0.5 text-xs ${current ? "text-white/85" : "text-white/50"}`}>{step.sub}</p>
+                  <p className={`mt-0.5 text-xs ${current ? "text-slate-700" : "text-slate-500"}`}>{step.sub}</p>
                 )}
               </div>
             </li>
@@ -113,7 +113,7 @@ export function Steps({
               <span
                 aria-hidden="true"
                 className={`absolute left-[calc(50%+16px)] right-[calc(-50%+16px)] top-3.5 h-0.5 transition-colors ${
-                  completed ? "bg-emerald-400" : "bg-white/15"
+                  completed ? "bg-[#00A651]" : "bg-slate-200"
                 }`}
               />
             )}
@@ -122,10 +122,10 @@ export function Steps({
               aria-hidden="true"
               className={`relative z-10 grid size-7 place-items-center rounded-full border-2 font-mono text-[11px] font-black transition ${
                 completed
-                  ? "border-emerald-400 bg-emerald-500 text-[#042111]"
+                  ? "border-[#00A651] bg-[#00A651] text-white"
                   : current
-                    ? "border-amber-300 bg-amber-400/20 text-amber-200 ring-3 ring-amber-400/20"
-                    : "border-white/15 bg-black/50 text-white/45"
+                    ? "border-amber-500 bg-amber-100 text-amber-950 ring-3 ring-amber-400/20"
+                    : "border-slate-300 bg-white text-slate-500"
               }`}
             >
               {completed ? <Check size={13} strokeWidth={3} /> : idx + 1}
@@ -133,7 +133,7 @@ export function Steps({
 
             <span
               className={`mt-1.5 line-clamp-1 text-[11px] font-bold ${
-                completed ? "text-emerald-300" : current ? "text-amber-200" : "text-white/45"
+                completed ? "text-[#007A3D]" : current ? "text-amber-900" : "text-slate-500"
               }`}
             >
               {step.label}

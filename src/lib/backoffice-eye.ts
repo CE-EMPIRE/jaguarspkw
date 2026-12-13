@@ -26,10 +26,10 @@ export const LEGACY_THEME_KEY = "jg-pos-theme-v2";
 export const EYE_TEMPLATES: readonly EyeTemplate[] = [
   {
     id: "jaguar",
-    mode: "dark",
-    name: "Jaguar Obsidian (ค่าเริ่มต้น)",
-    hint: "โทนแบรนด์ 2026 · พื้นดำเขียวด้าน ตัวเลขคมชัด ใช้ได้ทั้งวัน",
-    swatch: ["#060B08", "#0C1510", "#FFFFFF", "#A6FF00"],
+    mode: "light",
+    name: "Jaguar Clean Brand (ค่าเริ่มต้น)",
+    hint: "โทนสว่างคลีนแบรนด์ 2026 · พื้นขาวมิ้นต์ ตัวเลขคมชัด สบายตาตลอดวัน",
+    swatch: ["#F6FAF7", "#FFFFFF", "#0A1F14", "#00A651"],
   },
   {
     id: "night",

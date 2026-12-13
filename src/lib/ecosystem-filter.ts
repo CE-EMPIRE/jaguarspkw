@@ -13,7 +13,7 @@ import {
  * ONE back-office filter shared by every page (ledger, vault, perks, staff-buy, boil).
  * Persisted to localStorage and synced across tabs, so switching pages never loses context.
  */
-export type EcoCategory = "all" | "bottle" | "flower" | "smoke" | "addon";
+export type EcoCategory = "all" | "bottle" | "promo_gy" | "flower" | "smoke" | "addon";
 export type EcoBranch = "main";
 
 export type EcosystemFilter = {
@@ -30,7 +30,8 @@ export const BRANCHES: { id: EcoBranch; label: string }[] = [{ id: "main", label
 
 export const ECO_CATEGORIES: { id: EcoCategory; label: string }[] = [
   { id: "all", label: "ทุกหมวด" },
-  { id: "bottle", label: "น้ำท่อม" },
+  { id: "bottle", label: "น้ำสมุนไพร" },
+  { id: "promo_gy", label: "โปรเขียว-เหลือง" },
   { id: "flower", label: "ดอกกัญชา" },
   { id: "smoke", label: "บุหรี่" },
   { id: "addon", label: "ของเสริม" },

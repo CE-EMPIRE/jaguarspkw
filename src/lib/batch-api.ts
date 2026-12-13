@@ -2,9 +2,12 @@ import { createServerFn } from "@tanstack/react-start";
 import { getSql } from "@/lib/db";
 import { parseRangeInput, resolveRange } from "@/lib/date-range";
 import type {
+  AdjustablePocket,
   BatchOverviewData,
   ExpensePocket,
+  FinanceConfigData,
   FlavorKey,
+  ManagedPocket,
   MixerPresetKey,
   PocketBalances,
   WorkingCapitalAuditData,
@@ -16,9 +19,33 @@ function cleanPocket(p?: string | null): ExpensePocket | undefined {
   return undefined;
 }
 
+function cleanAdjustablePocket(p?: string | null): AdjustablePocket | undefined {
+  if (p === "counter_cash" || p === "working_capital" || p === "advance" || p === "safe") return p;
+  return undefined;
+}
+
+function cleanManagedPocket(p?: string | null): ManagedPocket {
+  if (p === "safe" || p === "working_capital" || p === "counter_cash") return p;
+  return "working_capital";
+}
+
 function cleanAdvPayer(p?: string | null): string | null {
   const s = String(p ?? "").trim().slice(0, 40);
   return s || null;
+}
+
+async function assertFinanceManager(token: string) {
+  const { assertStaff } = await import("@/lib/staff.server");
+  const role = assertStaff(token);
+  const sql = await getSql();
+  if (role !== "owner") {
+    const { getFinanceConfig } = await import("@/lib/batch.server");
+    const cfg = await getFinanceConfig(sql);
+    if (!cfg.staffCanManageFinance) {
+      throw new Error("ฟังก์ชันจัดการการเงินนี้จำกัดเฉพาะเจ้าของร้าน (Owner)");
+    }
+  }
+  return { role, sql };
 }
 
 export const staffBatchOverview = createServerFn({ method: "POST" })
@@ -31,7 +58,7 @@ export const staffBatchOverview = createServerFn({ method: "POST" })
     return listBatchAndWithdrawalOverview(sql);
   });
 
-/** Fast 1-tap snapshot of all 3 pockets + recent working-capital movements for the Quick Drawer & POS header. */
+/** Fast 1-tap snapshot of all pockets (Safe, Reserve, Cashier, Advance) + recent working-capital movements. */
 export const staffQuickPocketsSnapshot = createServerFn({ method: "POST" })
   .validator((i: { token: string; preset?: string | null; from?: string | null; to?: string | null }) => ({
     token: String(i?.token ?? ""),
@@ -50,17 +77,15 @@ export const staffQuickPocketsSnapshot = createServerFn({ method: "POST" })
     return { pockets, audit };
   });
 
-/** Owner can adjust the transfer start cutoff date ("เริ่มนับยอดโอนเข้าเงินพักทุนตั้งแต่..."). */
+/** Owner or authorized store manager can adjust the transfer start cutoff date ("เริ่มนับยอดโอนเข้าเงินพักทุนตั้งแต่..."). */
 export const staffSetWorkingCapitalStart = createServerFn({ method: "POST" })
   .validator((i: { token: string; sinceIsoOrDate: string }) => ({
     token: String(i?.token ?? ""),
     sinceIsoOrDate: String(i?.sinceIsoOrDate ?? "").trim(),
   }))
   .handler(async ({ data }): Promise<{ transferSince: string; pockets: PocketBalances }> => {
-    const { assertOwner } = await import("@/lib/staff.server");
-    assertOwner(data.token);
+    const { sql } = await assertFinanceManager(data.token);
     const { setWorkingCapitalTransferSince, getPocketBalances } = await import("@/lib/batch.server");
-    const sql = await getSql();
     const transferSince = await setWorkingCapitalTransferSince(sql, data.sinceIsoOrDate);
     return { transferSince, pockets: await getPocketBalances(sql) };
   });
@@ -82,23 +107,172 @@ export const staffBoilPlan = createServerFn({ method: "POST" })
   });
 
 export const staffAdjustPocket = createServerFn({ method: "POST" })
-  .validator((i: { token: string; pocket: ExpensePocket; delta: number; note?: string; staffLabel?: string }) => ({
+  .validator((i: { token: string; pocket: AdjustablePocket; delta: number; note?: string; staffLabel?: string }) => ({
     token: String(i?.token ?? ""),
-    pocket: cleanPocket(i?.pocket) ?? "working_capital",
+    pocket: cleanAdjustablePocket(i?.pocket) ?? "working_capital",
     delta: Math.round(Number(i?.delta) * 100) / 100,
     note: i?.note ? String(i.note).trim().slice(0, 120) : undefined,
     staffLabel: i?.staffLabel ? String(i.staffLabel).trim().slice(0, 40) : undefined,
   }))
   .handler(async ({ data }) => {
-    const { assertOwner } = await import("@/lib/staff.server");
-    assertOwner(data.token);
+    const { role, sql } = await assertFinanceManager(data.token);
     const { adjustPocketBalance } = await import("@/lib/batch.server");
-    const sql = await getSql();
     return adjustPocketBalance(sql, {
       pocket: data.pocket,
       delta: data.delta,
       note: data.note,
-      staff: data.staffLabel,
+      staff: data.staffLabel || (role === "owner" ? "เจ้าของร้าน" : "พนักงานกะ"),
+    });
+  });
+
+/** Set exact target baht balance on Safe, Working Capital Reserve, or Cashier Drawer. */
+export const staffSetExactPocketBalance = createServerFn({ method: "POST" })
+  .validator(
+    (i: {
+      token: string;
+      pocket: ManagedPocket;
+      targetAmount: number;
+      note?: string | null;
+      staffLabel?: string | null;
+    }) => ({
+      token: String(i?.token ?? ""),
+      pocket: cleanManagedPocket(i?.pocket),
+      targetAmount: Math.round(Number(i?.targetAmount) * 100) / 100,
+      note: i?.note ? String(i.note).trim().slice(0, 120) : undefined,
+      staffLabel: i?.staffLabel ? String(i.staffLabel).trim().slice(0, 40) : undefined,
+    }),
+  )
+  .handler(async ({ data }): Promise<PocketBalances> => {
+    const { role, sql } = await assertFinanceManager(data.token);
+    const { setExactPocketBalance } = await import("@/lib/batch.server");
+    return setExactPocketBalance(sql, {
+      pocket: data.pocket,
+      targetAmount: data.targetAmount,
+      note: data.note,
+      staff: data.staffLabel || (role === "owner" ? "เจ้าของร้าน" : "พนักงานกะ"),
+    });
+  });
+
+/** Move money between Cashier Drawer, Working Capital Reserve, and Owner Safe in 1 tap. */
+export const staffTransferBetweenPockets = createServerFn({ method: "POST" })
+  .validator(
+    (i: {
+      token: string;
+      fromPocket: ManagedPocket;
+      toPocket: ManagedPocket;
+      amount: number;
+      note?: string | null;
+      staffLabel?: string | null;
+    }) => ({
+      token: String(i?.token ?? ""),
+      fromPocket: cleanManagedPocket(i?.fromPocket),
+      toPocket: cleanManagedPocket(i?.toPocket),
+      amount: Math.round(Number(i?.amount) * 100) / 100,
+      note: i?.note ? String(i.note).trim().slice(0, 120) : undefined,
+      staffLabel: i?.staffLabel ? String(i.staffLabel).trim().slice(0, 40) : undefined,
+    }),
+  )
+  .handler(async ({ data }): Promise<PocketBalances> => {
+    const { role, sql } = await assertFinanceManager(data.token);
+    const { transferBetweenPockets } = await import("@/lib/batch.server");
+    return transferBetweenPockets(sql, {
+      fromPocket: data.fromPocket,
+      toPocket: data.toPocket,
+      amount: data.amount,
+      note: data.note,
+      staff: data.staffLabel || (role === "owner" ? "เจ้าของร้าน" : "พนักงานกะ"),
+    });
+  });
+
+/** Save standard financial config (default shift opening float, reserve target, staff finance permission, transfer cutoff). */
+export const staffSaveFinanceConfig = createServerFn({ method: "POST" })
+  .validator(
+    (i: {
+      token: string;
+      defaultOpeningFloat?: number | null;
+      reserveTarget?: number | null;
+      staffCanManageFinance?: boolean | null;
+      transferSince?: string | null;
+    }) => ({
+      token: String(i?.token ?? ""),
+      defaultOpeningFloat:
+        i?.defaultOpeningFloat != null && Number.isFinite(Number(i.defaultOpeningFloat))
+          ? Math.max(0, Math.round(Number(i.defaultOpeningFloat)))
+          : undefined,
+      reserveTarget:
+        i?.reserveTarget != null && Number.isFinite(Number(i.reserveTarget))
+          ? Math.max(0, Math.round(Number(i.reserveTarget)))
+          : undefined,
+      staffCanManageFinance:
+        typeof i?.staffCanManageFinance === "boolean" ? i.staffCanManageFinance : undefined,
+      transferSince: i?.transferSince ? String(i.transferSince).trim() : undefined,
+    }),
+  )
+  .handler(async ({ data }): Promise<{ config: FinanceConfigData; pockets: PocketBalances }> => {
+    const { role, sql } = await assertFinanceManager(data.token);
+    const { saveFinanceConfig, getPocketBalances } = await import("@/lib/batch.server");
+    const config = await saveFinanceConfig(sql, {
+      defaultOpeningFloat: data.defaultOpeningFloat,
+      reserveTarget: data.reserveTarget,
+      // Only owner can toggle staff permission itself
+      staffCanManageFinance: role === "owner" ? data.staffCanManageFinance : undefined,
+      transferSince: data.transferSince,
+    });
+    return { config, pockets: await getPocketBalances(sql) };
+  });
+
+/** 1-Click Initial Finance Setup: set Safe, Reserve, Cashier Drawer, and standard float/target in one submit. */
+export const staffSetupInitialFinance = createServerFn({ method: "POST" })
+  .validator(
+    (i: {
+      token: string;
+      safeBalance?: number | null;
+      reserveBalance?: number | null;
+      cashierBalance?: number | null;
+      defaultOpeningFloat?: number | null;
+      reserveTarget?: number | null;
+      resetTransferSinceNow?: boolean;
+      note?: string | null;
+      staffLabel?: string | null;
+    }) => ({
+      token: String(i?.token ?? ""),
+      safeBalance:
+        i?.safeBalance != null && String(i.safeBalance).trim() !== "" && Number.isFinite(Number(i.safeBalance))
+          ? Math.max(0, Math.round(Number(i.safeBalance)))
+          : null,
+      reserveBalance:
+        i?.reserveBalance != null && String(i.reserveBalance).trim() !== "" && Number.isFinite(Number(i.reserveBalance))
+          ? Math.max(0, Math.round(Number(i.reserveBalance)))
+          : null,
+      cashierBalance:
+        i?.cashierBalance != null && String(i.cashierBalance).trim() !== "" && Number.isFinite(Number(i.cashierBalance))
+          ? Math.max(0, Math.round(Number(i.cashierBalance)))
+          : null,
+      defaultOpeningFloat:
+        i?.defaultOpeningFloat != null && Number.isFinite(Number(i.defaultOpeningFloat))
+          ? Math.max(0, Math.round(Number(i.defaultOpeningFloat)))
+          : null,
+      reserveTarget:
+        i?.reserveTarget != null && Number.isFinite(Number(i.reserveTarget))
+          ? Math.max(0, Math.round(Number(i.reserveTarget)))
+          : null,
+      resetTransferSinceNow: Boolean(i?.resetTransferSinceNow),
+      note: i?.note ? String(i.note).trim().slice(0, 120) : undefined,
+      staffLabel: i?.staffLabel ? String(i.staffLabel).trim().slice(0, 40) : undefined,
+    }),
+  )
+  .handler(async ({ data }): Promise<PocketBalances> => {
+    const { role, sql } = await assertFinanceManager(data.token);
+    const { setupInitialFinanceBalances } = await import("@/lib/batch.server");
+    return setupInitialFinanceBalances(sql, {
+      safeBalance: data.safeBalance,
+      reserveBalance: data.reserveBalance,
+      cashierBalance: data.cashierBalance,
+      defaultOpeningFloat: data.defaultOpeningFloat,
+      reserveTarget: data.reserveTarget,
+      resetTransferSinceNow: data.resetTransferSinceNow,
+      note: data.note,
+      staff: data.staffLabel || (role === "owner" ? "เจ้าของร้าน" : "พนักงานกะ"),
     });
   });
 
@@ -119,14 +293,12 @@ export const staffClearAdvance = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data }) => {
-    const { assertOwner } = await import("@/lib/staff.server");
-    assertOwner(data.token);
+    const { role, sql } = await assertFinanceManager(data.token);
     const { clearAdvanceReimbursements } = await import("@/lib/batch.server");
-    const sql = await getSql();
     return clearAdvanceReimbursements(sql, {
       payFromPocket: data.payFromPocket,
       payer: data.payer,
-      staff: data.staffLabel,
+      staff: data.staffLabel || (role === "owner" ? "เจ้าของร้าน" : "พนักงานกะ"),
     });
   });
 

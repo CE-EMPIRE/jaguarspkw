@@ -7,13 +7,17 @@ import {
   MIXER_PRESETS,
   computePocketSplit,
   pocketMeta,
+  type AdjustablePocket,
   type AdvancePayerSummary,
   type BatchOverviewData,
   type BoilBatchItem,
   type EmployeeWithdrawalSummary,
   type ExpensePocket,
+  type FinanceConfigData,
   type FlavorKey,
+  type ManagedPocket,
   type MixerPresetKey,
+  type PocketAdjustmentLogItem,
   type PocketBalances,
   type StaffWithdrawalItem,
   type WorkingCapitalAuditData,
@@ -88,12 +92,18 @@ export async function ensureBatchAndWithdrawalTables(sql: Sql) {
   await sql`
     create table if not exists pocket_adjustments (
       id          bigserial primary key,
-      pocket      text not null check (pocket in ('counter_cash','working_capital','advance')),
+      pocket      text not null check (pocket in ('counter_cash','working_capital','advance','safe')),
       delta       numeric(12,2) not null,
       note        text,
       staff_label text,
       created_at  timestamptz not null default now()
     )`;
+  await sql`alter table pocket_adjustments drop constraint if exists pocket_adjustments_pocket_check`.catch(() => {});
+  await sql`
+    alter table pocket_adjustments
+      add constraint pocket_adjustments_pocket_check
+      check (pocket in ('counter_cash','working_capital','advance','safe'))
+  `.catch(() => {});
   await sql`create index if not exists pocket_adjustments_time_idx on pocket_adjustments (created_at desc)`;
   await sql`
     create table if not exists profit_sweeps (
@@ -115,7 +125,11 @@ export async function ensureBatchAndWithdrawalTables(sql: Sql) {
     )`;
   await sql`
     insert into accounting_config (key, value)
-    values ('working_capital_transfer_since', now()::text)
+    values
+      ('working_capital_transfer_since', now()::text),
+      ('default_opening_float', '200'),
+      ('working_capital_target', '3000'),
+      ('staff_can_manage_finance', 'true')
     on conflict (key) do nothing`;
   await sql`alter table shift_closes add column if not exists safe_transfer_amount numeric(12,2) not null default 0`.catch(() => {});
   await sql`alter table shift_closes add column if not exists next_opening_float numeric(12,2) not null default 0`.catch(() => {});
@@ -154,10 +168,70 @@ export async function setWorkingCapitalTransferSince(sql: Sql, isoOrDate: string
   return iso;
 }
 
-/** Live balances across the 3 expense pockets: สดหน้าเคาน์เตอร์ (ซิงก์ปิดกะ), เงินพักทุน (ขึ้นตามโอนลูกค้าอัตโนมัติ), สำรองจ่าย (แยก นอต/หนอน). */
+export async function getFinanceConfig(sql: Sql): Promise<FinanceConfigData> {
+  await ensureBatchAndWithdrawalTables(sql);
+  const rows = await sql<{ key: string; value: string }>`
+    select key, value from accounting_config
+    where key in ('default_opening_float', 'working_capital_target', 'staff_can_manage_finance', 'working_capital_transfer_since')`;
+  const map = new Map(rows.map((r) => [r.key, r.value]));
+  const rawFloat = Number(map.get("default_opening_float") ?? 200);
+  const rawTarget = Number(map.get("working_capital_target") ?? 3000);
+  const rawStaffFlag = (map.get("staff_can_manage_finance") ?? "true").trim().toLowerCase();
+  const rawSince = map.get("working_capital_transfer_since") ?? "";
+  const transferSince =
+    rawSince && !Number.isNaN(Date.parse(rawSince))
+      ? new Date(rawSince).toISOString()
+      : await getWorkingCapitalTransferSince(sql);
+  return {
+    defaultOpeningFloat: Number.isFinite(rawFloat) && rawFloat >= 0 ? Math.round(rawFloat) : 200,
+    reserveTarget: Number.isFinite(rawTarget) && rawTarget >= 0 ? Math.round(rawTarget) : 3000,
+    staffCanManageFinance: rawStaffFlag !== "false" && rawStaffFlag !== "0",
+    transferSince,
+  };
+}
+
+export async function saveFinanceConfig(
+  sql: Sql,
+  input: {
+    defaultOpeningFloat?: number;
+    reserveTarget?: number;
+    staffCanManageFinance?: boolean;
+    transferSince?: string;
+  },
+): Promise<FinanceConfigData> {
+  await ensureBatchAndWithdrawalTables(sql);
+  if (input.defaultOpeningFloat !== undefined && Number.isFinite(input.defaultOpeningFloat)) {
+    const val = String(Math.max(0, Math.min(5_000_000, Math.round(input.defaultOpeningFloat))));
+    await sql`
+      insert into accounting_config (key, value, updated_at)
+      values ('default_opening_float', ${val}, now())
+      on conflict (key) do update set value = excluded.value, updated_at = now()`;
+  }
+  if (input.reserveTarget !== undefined && Number.isFinite(input.reserveTarget)) {
+    const val = String(Math.max(0, Math.min(50_000_000, Math.round(input.reserveTarget))));
+    await sql`
+      insert into accounting_config (key, value, updated_at)
+      values ('working_capital_target', ${val}, now())
+      on conflict (key) do update set value = excluded.value, updated_at = now()`;
+  }
+  if (input.staffCanManageFinance !== undefined) {
+    const val = input.staffCanManageFinance ? "true" : "false";
+    await sql`
+      insert into accounting_config (key, value, updated_at)
+      values ('staff_can_manage_finance', ${val}, now())
+      on conflict (key) do update set value = excluded.value, updated_at = now()`;
+  }
+  if (input.transferSince && input.transferSince.trim()) {
+    await setWorkingCapitalTransferSince(sql, input.transferSince.trim());
+  }
+  return getFinanceConfig(sql);
+}
+
+/** Live balances across Cashier Drawer, Working Capital Reserve, Safe, and Advance Reimbursements. */
 export async function getPocketBalances(sql: Sql): Promise<PocketBalances> {
   await ensureBatchAndWithdrawalTables(sql);
-  const transferSince = await getWorkingCapitalTransferSince(sql);
+  const config = await getFinanceConfig(sql);
+  const transferSince = config.transferSince;
 
   const [lastShift] = await sql<{
     created_at: string;
@@ -184,7 +258,7 @@ export async function getPocketBalances(sql: Sql): Promise<PocketBalances> {
     : 0;
   const lastSafeTransfer = Math.max(0, Math.round(lastShift?.safe_transfer_amount ?? 0));
 
-  const [[row], payerRows] = await Promise.all([
+  const [[row], payerRows, recentRows] = await Promise.all([
     sql<{
       cash_ord: number;
       cash_led: number;
@@ -201,6 +275,10 @@ export async function getPocketBalances(sql: Sql): Promise<PocketBalances> {
       adv_pending: number;
       adv_today: number;
       adv_cleared: number;
+      safe_swept: number;
+      safe_cash_swept: number;
+      safe_bank_swept: number;
+      adj_safe: number;
     }>`
       with bkk as (
         select (now() at time zone 'Asia/Bangkok')::date as today
@@ -322,6 +400,28 @@ export async function getPocketBalances(sql: Sql): Promise<PocketBalances> {
               )
             )
         ), 0)::float8 as transfer_led_today,
+        (coalesce((
+          select sum(amount) from profit_sweeps
+          where destination <> 'บัญชีสำรองทุนหมุนเวียน'
+        ), 0) + coalesce((
+          select sum(safe_transfer_amount) from shift_closes
+          where profit_sweep_id is null and coalesce(safe_transfer_amount, 0) > 0
+        ), 0))::float8 as safe_swept,
+        (coalesce((
+          select sum(amount) from profit_sweeps
+          where destination <> 'บัญชีสำรองทุนหมุนเวียน' and channel = 'cash_safe'
+        ), 0) + coalesce((
+          select sum(safe_transfer_amount) from shift_closes
+          where profit_sweep_id is null and coalesce(safe_transfer_amount, 0) > 0
+        ), 0))::float8 as safe_cash_swept,
+        coalesce((
+          select sum(amount) from profit_sweeps
+          where destination <> 'บัญชีสำรองทุนหมุนเวียน' and channel <> 'cash_safe'
+        ), 0)::float8 as safe_bank_swept,
+        coalesce((
+          select sum(delta) from pocket_adjustments
+          where pocket = 'safe'
+        ), 0)::float8 as adj_safe,
         exp.spent_counter,
         exp.spent_work,
         exp.adv_pending,
@@ -361,12 +461,18 @@ export async function getPocketBalances(sql: Sql): Promise<PocketBalances> {
       where l.kind = 'expense'
         and (l.pocket = 'advance' or l.pocket2 = 'advance')
       group by 1`,
+    sql<{ id: number; pocket: AdjustablePocket; delta: number; note: string | null; staff_label: string | null; at: string }>`
+      select id::int as id, pocket, delta::float8 as delta, note, staff_label, created_at::text as at
+      from pocket_adjustments
+      order by created_at desc, id desc
+      limit 20`,
   ]);
 
   const todayCashIn = Math.round((row?.cash_ord ?? 0) + (row?.cash_led ?? 0));
-  const openingFloat = Math.max(0, Math.round(prevShiftFloat + (row?.adj_counter ?? 0)));
+  const netCounterFloat = Math.round(prevShiftFloat + (row?.adj_counter ?? 0));
+  const openingFloat = Math.max(0, netCounterFloat);
   const todayCounterSpent = Math.round(row?.spent_counter ?? 0);
-  const counterAvail = Math.max(0, todayCashIn + openingFloat - todayCounterSpent);
+  const counterAvail = Math.max(0, todayCashIn + netCounterFloat - todayCounterSpent);
 
   const transferInTotal = Math.round((row?.transfer_ord ?? 0) + (row?.transfer_led ?? 0));
   const transferInToday = Math.round((row?.transfer_ord_today ?? 0) + (row?.transfer_led_today ?? 0));
@@ -376,6 +482,10 @@ export async function getPocketBalances(sql: Sql): Promise<PocketBalances> {
   const totalFunded = manualFunded + sweepIn + transferInTotal;
   const totalWorkSpent = Math.round(row?.spent_work ?? 0);
   const workAvail = Math.max(0, totalFunded - totalWorkSpent - sweepDeducted);
+
+  const safeSwept = Math.round(row?.safe_swept ?? 0);
+  const safeManual = Math.round(row?.adj_safe ?? 0);
+  const safeAvail = Math.max(0, safeSwept + safeManual);
 
   const payerMap = new Map<string, AdvancePayerSummary>();
   for (const preset of ADVANCE_PAYERS) {
@@ -394,6 +504,15 @@ export async function getPocketBalances(sql: Sql): Promise<PocketBalances> {
     ...ADVANCE_PAYERS.map((p) => payerMap.get(p)!),
     ...Array.from(payerMap.values()).filter((p) => !(ADVANCE_PAYERS as readonly string[]).includes(p.payer)),
   ];
+
+  const recentAdjustments: PocketAdjustmentLogItem[] = recentRows.map((r) => ({
+    id: r.id,
+    pocket: r.pocket,
+    delta: Math.round(r.delta),
+    note: r.note,
+    staffLabel: r.staff_label,
+    at: r.at,
+  }));
 
   return {
     counterCash: {
@@ -421,6 +540,15 @@ export async function getPocketBalances(sql: Sql): Promise<PocketBalances> {
       clearedTotal: Math.round(row?.adv_cleared ?? 0),
       byPayer,
     },
+    safe: {
+      available: safeAvail,
+      sweptIn: safeSwept,
+      manualAdjust: safeManual,
+      cashSafeSwept: Math.round(row?.safe_cash_swept ?? 0),
+      bankSwept: Math.round(row?.safe_bank_swept ?? 0),
+    },
+    config,
+    recentAdjustments,
   };
 }
 
@@ -745,9 +873,53 @@ export async function resolveExpensePockets(
   };
 }
 
+const MANAGED_POCKET_LABEL: Record<ManagedPocket, string> = {
+  safe: "ตู้เซฟเจ้าของ",
+  working_capital: "สำรองทุน / พักทุน",
+  counter_cash: "แคชเชียร์หน้าเก๊ะ",
+};
+
+async function getRawManagedPocketBalance(sql: Sql, pocket: ManagedPocket): Promise<number> {
+  const b = await getPocketBalances(sql);
+  if (pocket === "safe") {
+    return Math.round((b.safe?.sweptIn ?? 0) + (b.safe?.manualAdjust ?? 0));
+  }
+  if (pocket === "working_capital") {
+    return Math.round(b.workingCapital.totalFunded - b.workingCapital.totalSpent);
+  }
+  const [lastShift] = await sql<{
+    created_at: string;
+    cash_counted: number;
+    next_opening_float: number;
+    float_configured: boolean;
+  }>`
+    select created_at::text as created_at,
+           coalesce(cash_counted, 0)::float8 as cash_counted,
+           coalesce(next_opening_float, 0)::float8 as next_opening_float,
+           coalesce(float_configured, false) as float_configured
+    from shift_closes
+    order by created_at desc, id desc
+    limit 1`;
+  const hasShift = Boolean(lastShift);
+  const shiftSince = lastShift?.created_at ?? bangkokTodayStartIso();
+  const prevShiftFloat = lastShift
+    ? lastShift.float_configured
+      ? Math.max(0, Math.round(lastShift.next_opening_float))
+      : Math.max(0, Math.round(lastShift.cash_counted))
+    : 0;
+  const [adjRow] = await sql<{ adj: number }>`
+    select coalesce(sum(delta), 0)::float8 as adj
+    from pocket_adjustments
+    where pocket = 'counter_cash'
+      and ((${hasShift}::boolean and created_at > ${shiftSince}::timestamptz)
+           or (not ${hasShift}::boolean and created_at >= ${shiftSince}::timestamptz))`;
+  const netCounterFloat = Math.round(prevShiftFloat + (adjRow?.adj ?? 0));
+  return Math.round(b.counterCash.todayCashIn + netCounterFloat - b.counterCash.todaySpent);
+}
+
 export async function adjustPocketBalance(
   sql: Sql,
-  input: { pocket: ExpensePocket; delta: number; note?: string | null; staff?: string | null },
+  input: { pocket: AdjustablePocket; delta: number; note?: string | null; staff?: string | null },
 ) {
   await ensureBatchAndWithdrawalTables(sql);
   const delta = Math.round(Number(input.delta) * 100) / 100;
@@ -755,6 +927,130 @@ export async function adjustPocketBalance(
   await sql`
     insert into pocket_adjustments (pocket, delta, note, staff_label)
     values (${input.pocket}, ${delta}, ${input.note ? input.note.trim().slice(0, 120) : null}, ${input.staff ? input.staff.slice(0, 40) : null})`;
+  return getPocketBalances(sql);
+}
+
+/** Set exact target baht balance on Safe, Working Capital Reserve, or Cashier Drawer with full audit trail. */
+export async function setExactPocketBalance(
+  sql: Sql,
+  input: { pocket: ManagedPocket; targetAmount: number; note?: string | null; staff?: string | null },
+): Promise<PocketBalances> {
+  await ensureBatchAndWithdrawalTables(sql);
+  const target = Math.round(Number(input.targetAmount) * 100) / 100;
+  if (!Number.isFinite(target) || target < 0 || target > 100_000_000) {
+    throw new Error("ยอดเงินตั้งต้น/แก้ไขต้องตั้งแต่ ฿0 ขึ้นไป");
+  }
+  const currentRaw = await getRawManagedPocketBalance(sql, input.pocket);
+  const delta = Math.round((target - currentRaw) * 100) / 100;
+  if (delta !== 0) {
+    const label = MANAGED_POCKET_LABEL[input.pocket];
+    const autoNote = `ตั้งยอด${label}เป็น ฿${Math.round(target).toLocaleString("th-TH")} (เดิม ฿${Math.max(0, currentRaw).toLocaleString("th-TH")})`;
+    const finalNote = input.note?.trim()
+      ? `${input.note.trim()} · ${autoNote}`.slice(0, 120)
+      : autoNote.slice(0, 120);
+    await sql`
+      insert into pocket_adjustments (pocket, delta, note, staff_label)
+      values (${input.pocket}, ${delta}, ${finalNote}, ${input.staff ? input.staff.slice(0, 40) : null})`;
+  }
+  return getPocketBalances(sql);
+}
+
+/** Move funds atomically between Cashier Drawer, Working Capital Reserve, and Owner Safe. */
+export async function transferBetweenPockets(
+  sql: Sql,
+  input: {
+    fromPocket: ManagedPocket;
+    toPocket: ManagedPocket;
+    amount: number;
+    note?: string | null;
+    staff?: string | null;
+  },
+): Promise<PocketBalances> {
+  await ensureBatchAndWithdrawalTables(sql);
+  if (input.fromPocket === input.toPocket) {
+    throw new Error("กรุณาเลือกต้นทางและปลายทางให้ต่างกองกัน");
+  }
+  const amount = Math.round(Number(input.amount) * 100) / 100;
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 50_000_000) {
+    throw new Error("จำนวนเงินที่โยกต้องมากกว่า ฿0");
+  }
+  const balances = await getPocketBalances(sql);
+  const availFrom =
+    input.fromPocket === "safe"
+      ? balances.safe?.available ?? 0
+      : input.fromPocket === "working_capital"
+        ? balances.workingCapital.available
+        : balances.counterCash.available;
+  if (availFrom < amount) {
+    throw new Error(
+      `ยอดใน "${MANAGED_POCKET_LABEL[input.fromPocket]}" มีไม่พอโยก (มี ฿${availFrom.toLocaleString("th-TH")} / ต้องการ ฿${amount.toLocaleString("th-TH")})`,
+    );
+  }
+  const fromLabel = MANAGED_POCKET_LABEL[input.fromPocket];
+  const toLabel = MANAGED_POCKET_LABEL[input.toPocket];
+  const suffix = input.note?.trim() ? ` · ${input.note.trim()}` : "";
+  const staff = input.staff ? input.staff.slice(0, 40) : null;
+
+  await sql`
+    insert into pocket_adjustments (pocket, delta, note, staff_label)
+    values
+      (${input.fromPocket}, ${-amount}, ${`โยกไป${toLabel} ฿${Math.round(amount).toLocaleString("th-TH")}${suffix}`.slice(0, 120)}, ${staff}),
+      (${input.toPocket}, ${amount}, ${`รับโยกจาก${fromLabel} ฿${Math.round(amount).toLocaleString("th-TH")}${suffix}`.slice(0, 120)}, ${staff})`;
+
+  return getPocketBalances(sql);
+}
+
+/** 1-Click Initial System Setup: configure Safe, Reserve, Cashier Drawer, and standard rules all at once. */
+export async function setupInitialFinanceBalances(
+  sql: Sql,
+  input: {
+    safeBalance?: number | null;
+    reserveBalance?: number | null;
+    cashierBalance?: number | null;
+    defaultOpeningFloat?: number | null;
+    reserveTarget?: number | null;
+    resetTransferSinceNow?: boolean;
+    note?: string | null;
+    staff?: string | null;
+  },
+): Promise<PocketBalances> {
+  await ensureBatchAndWithdrawalTables(sql);
+  await saveFinanceConfig(sql, {
+    defaultOpeningFloat:
+      input.defaultOpeningFloat != null && Number.isFinite(input.defaultOpeningFloat)
+        ? input.defaultOpeningFloat
+        : undefined,
+    reserveTarget:
+      input.reserveTarget != null && Number.isFinite(input.reserveTarget)
+        ? input.reserveTarget
+        : undefined,
+    transferSince: input.resetTransferSinceNow ? new Date().toISOString() : undefined,
+  });
+  const tag = input.note?.trim() || "ตั้งต้นระบบการเงิน";
+  if (input.safeBalance != null && Number.isFinite(input.safeBalance) && input.safeBalance >= 0) {
+    await setExactPocketBalance(sql, {
+      pocket: "safe",
+      targetAmount: input.safeBalance,
+      note: tag,
+      staff: input.staff,
+    });
+  }
+  if (input.reserveBalance != null && Number.isFinite(input.reserveBalance) && input.reserveBalance >= 0) {
+    await setExactPocketBalance(sql, {
+      pocket: "working_capital",
+      targetAmount: input.reserveBalance,
+      note: tag,
+      staff: input.staff,
+    });
+  }
+  if (input.cashierBalance != null && Number.isFinite(input.cashierBalance) && input.cashierBalance >= 0) {
+    await setExactPocketBalance(sql, {
+      pocket: "counter_cash",
+      targetAmount: input.cashierBalance,
+      note: tag,
+      staff: input.staff,
+    });
+  }
   return getPocketBalances(sql);
 }
 

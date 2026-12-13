@@ -1055,7 +1055,7 @@ export const staffSaveMenuItem = createServerFn({ method: "POST" })
       const image = String(input?.image ?? "").trim().slice(0, 140);
       const note = String(input?.note ?? "").trim().slice(0, 120);
       if (!id || !name) throw new Error("กรุณากรอกรหัสและชื่อสินค้า");
-      if (cat !== "bottle" && cat !== "flower" && cat !== "smoke" && cat !== "addon") {
+      if (cat !== "bottle" && cat !== "promo_gy" && cat !== "flower" && cat !== "smoke" && cat !== "addon") {
         throw new Error("หมวดหมู่ไม่ถูกต้อง");
       }
       if (!(price >= 1 && price <= 9999)) throw new Error("ราคาต้องอยู่ระหว่าง 1–9,999 บาท");
@@ -1078,9 +1078,9 @@ export const staffSaveMenuItem = createServerFn({ method: "POST" })
     assertOwner(data.token);
     const sql = await getSql();
     const key = sql as unknown as object;
-    if (data.cat === "addon" && !ensuredMenuCatSql.has(key)) {
+    if ((data.cat === "addon" || data.cat === "promo_gy") && !ensuredMenuCatSql.has(key)) {
       await sql`alter table menu_items_custom drop constraint if exists menu_items_custom_cat_check`.catch(() => {});
-      await sql`alter table menu_items_custom add constraint menu_items_custom_cat_check check (cat in ('bottle', 'flower', 'smoke', 'addon'))`.catch(
+      await sql`alter table menu_items_custom add constraint menu_items_custom_cat_check check (cat in ('bottle', 'flower', 'smoke', 'addon', 'promo_gy'))`.catch(
         () => {},
       );
       ensuredMenuCatSql.add(key);
@@ -1203,6 +1203,7 @@ export type ShiftSummary = {
     revenue: number;
   }[];
   cashMovements: ShiftCashMovement[];
+  defaultOpeningFloat?: number;
   recentCloses: ShiftCloseRecord[];
 };
 
@@ -1290,8 +1291,9 @@ function bangkokMidnightIso(): string {
 }
 
 async function computeShiftWindow(sql: Sql, preloadedSinceAt?: string): Promise<Omit<ShiftSummary, "recentCloses">> {
-  const { ensureBatchAndWithdrawalTables } = await import("@/lib/batch.server");
+  const { ensureBatchAndWithdrawalTables, getFinanceConfig } = await import("@/lib/batch.server");
   await Promise.all([ensureShiftCloseCols(sql), ensureBatchAndWithdrawalTables(sql)]);
+  const financeCfg = await getFinanceConfig(sql);
 
   const lastClose = await sql<{
     created_at: string;
@@ -1468,12 +1470,13 @@ async function computeShiftWindow(sql: Sql, preloadedSinceAt?: string): Promise<
     }
   }
 
-  const openingFloat = Math.max(0, Math.round(prevCloseFloat + (drawerRow?.adj_counter ?? 0)));
+  const netFloat = Math.round(prevCloseFloat + (drawerRow?.adj_counter ?? 0));
+  const openingFloat = Math.max(0, netFloat);
   const cashSalesIn = Math.round(posCashSales + (drawerRow?.cash_led_in ?? 0));
   const cashExpensesOut = Math.round(drawerRow?.cash_exp_out ?? 0);
   const counterWithdrawalsOut = Math.round(drawerRow?.withdraw_counter_out ?? 0);
-  // Exact Cash Drawer Formula: (Opening Float + Cash Sales In) - (Cash Expenses + Counter Cash Withdrawals)
-  const cashExpected = Math.max(0, openingFloat + cashSalesIn - (cashExpensesOut + counterWithdrawalsOut));
+  // Exact Cash Drawer Formula: (Net Float + Cash Sales In) - (Cash Expenses + Counter Cash Withdrawals)
+  const cashExpected = Math.max(0, netFloat + cashSalesIn - (cashExpensesOut + counterWithdrawalsOut));
 
   const topItems = Array.from(itemAgg.values())
     .sort((a, b) => b.displayQty - a.displayQty || b.revenue - a.revenue)
@@ -1510,6 +1513,7 @@ async function computeShiftWindow(sql: Sql, preloadedSinceAt?: string): Promise<
     unitSummary,
     topItems,
     cashMovements,
+    defaultOpeningFloat: financeCfg.defaultOpeningFloat,
   };
 }
 
@@ -1654,7 +1658,7 @@ export const staffCloseShift = createServerFn({ method: "POST" })
           `นับเงินสดได้จริง: <b>฿${rec.cashCounted.toLocaleString("th-TH")}</b> (${diffLabel})`,
           `🔐 ตัดเข้าเซฟเจ้าของ: <b>฿${rec.safeTransferAmount.toLocaleString("th-TH")}</b>`,
           `💵 เงินทอนตั้งต้นกะถัดไป: <b>฿${rec.nextOpeningFloat.toLocaleString("th-TH")}</b>`,
-          `โอน/QR: <b>฿${rec.qrTotal.toLocaleString("th-TH")}</b> · เดลิเวอรี่: <b>฿${rec.deliveryTotal.toLocaleString("th-TH")}</b>`,
+          `เงินโอน/QR หน้าร้าน: <b>฿${rec.qrTotal.toLocaleString("th-TH")}</b>${rec.deliveryTotal > 0 ? ` · เดลิเวอรี่เดิม: <b>฿${rec.deliveryTotal.toLocaleString("th-TH")}</b>` : ""}`,
           `ยอดขายรวมกะนี้: <b>฿${rec.grandTotal.toLocaleString("th-TH")}</b> (${rec.orderCount} บิล)`,
           `ปั๊มแต้ม: +${rec.stampCount} · แลกฟรี: ${rec.redeemCount}`,
           ...(rec.note ? [`หมายเหตุ: ${esc(rec.note)}`] : []),

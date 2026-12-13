@@ -27,12 +27,14 @@ async function ensureSubcatTables(sql: Sql): Promise<void> {
   if (ensuredSql.has(key)) return;
   await sql`create table if not exists menu_subcats (
     id text primary key,
-    cat text not null check (cat in ('bottle', 'flower', 'smoke', 'addon')),
+    cat text not null check (cat in ('bottle', 'flower', 'smoke', 'addon', 'promo_gy')),
     name text not null,
     icon text not null default '',
     sort integer not null default 0,
     created_at timestamptz not null default now()
   )`;
+  await sql`alter table menu_subcats drop constraint if exists menu_subcats_cat_check`.catch(() => {});
+  await sql`alter table menu_subcats add constraint menu_subcats_cat_check check (cat in ('bottle', 'flower', 'smoke', 'addon', 'promo_gy'))`.catch(() => {});
   await sql`create table if not exists menu_item_subcat (
     item_id text primary key,
     subcat_id text not null,

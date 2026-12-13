@@ -77,6 +77,19 @@ export const BADGE_ICON_NAMES = [
   "exp-marketing",
   "exp-misc",
   "exp-safe",
+  // 2026-12 clean brand promo_gy & self-service financial control medallions
+  "pro-cap-gy",
+  "pro-fatech",
+  "pro-set-150",
+  "pro-set-200",
+  "pro-cat-gy",
+  "fin-safe-edit",
+  "fin-safe-in",
+  "fin-safe-out",
+  "fin-reserve",
+  "fin-cashier",
+  "fin-transfer",
+  "fin-setup",
 ] as const;
 
 export type BadgeIconName = (typeof BADGE_ICON_NAMES)[number];
@@ -100,6 +113,10 @@ export const PRODUCT_BADGE_ICON: Record<string, BadgeIconName> = {
   "ice-cup": "raw-ice",
   "palm-fresh": "raw-syrup",
   "roll-kit": "cnb-preroll",
+  "cap-gy": "pro-cap-gy",
+  "fatech-syrup": "pro-fatech",
+  "set-150-cap2fa1": "pro-set-150",
+  "set-200-cap3fa1": "pro-set-200",
   "combo-150": "set-combo150",
   "pos-trio-mix": "raw-bottles",
   "combo-120": "set-combo150",
@@ -111,6 +128,7 @@ export function badgeIconSrc(name: BadgeIconName): string {
 
 export function productBadgeIconName(itemId: string, cat?: string): BadgeIconName {
   if (PRODUCT_BADGE_ICON[itemId]) return PRODUCT_BADGE_ICON[itemId];
+  if (cat === "promo_gy") return "pro-cat-gy";
   if (cat === "bottle") return "krt-red";
   if (cat === "flower") return "cnb-top-bud";
   if (cat === "smoke") return "smk-vess-red";
@@ -124,6 +142,11 @@ export function expenseCategoryIcon(category?: string | null, note?: string | nu
   if (s.includes("น้ำแข็ง")) return "raw-ice";
   if (s.includes("ใบ") || s.includes("แก๊ส") || s.includes("ท่อม")) return "raw-leaf";
   if (s.includes("มิกเซอร์") || s.includes("ไซรัป") || s.includes("น้ำตาล") || s.includes("ติ่งฟง") || s.includes("syrup")) return "raw-syrup";
+  if (s.includes("ฟาเทค")) return "pro-fatech";
+  if (s.includes("แคปซูล")) return "pro-cap-gy";
+  if (s.includes("เซฟ")) return "fin-safe-edit";
+  if (s.includes("สำรองทุน") || s.includes("พักทุน")) return "fin-reserve";
+  if (s.includes("แคชเชียร์") || s.includes("เงินทอน")) return "fin-cashier";
   if (s.includes("หม้อ") || s.includes("ต้ม")) return "pot-boil";
   if (s.includes("ขวด")) return "raw-bottles";
   if (s.includes("ค่าของ") || s.includes("สต๊อก") || s.includes("สต็อก") || s.includes("วัตถุดิบ") || s.includes("บรรจุภัณฑ์")) return "ui-box-in";

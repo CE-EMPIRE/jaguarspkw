@@ -56,6 +56,7 @@ import { ThaiCashBreakdownStrip } from "@/components/ui/thai-cash";
 import { JaguarDonutChart } from "@/components/ui/jaguar-donut-chart";
 import { BrandPngButton, BrandStatusBadge } from "@/components/ui/brand-locked-assets";
 import { BadgeIcon, type BadgeIconName } from "@/components/ui/badge-icon";
+import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/finance-control-modal";
 import { DOMAIN_STYLES, LEDGER_TAB_COLORS } from "@/lib/domain-colors";
 
 type Toast = { msg: string; error?: boolean } | null;
@@ -125,6 +126,7 @@ export function StaffLedgerPanel({
   const reqSeqRef = useRef(0);
   const ocrInputRef = useRef<HTMLInputElement | null>(null);
   const [live, setLive] = useState(true);
+  const [financeTab, setFinanceTab] = useState<FinanceControlTab | null>(null);
 
   // expense form
   const [exAmt, setExAmt] = useState("");
@@ -765,6 +767,19 @@ export function StaffLedgerPanel({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            id="ledger-open-finance-controls"
+            onClick={() => {
+              unlockSfx();
+              playSfx("drawerOpen");
+              setFinanceTab("safe");
+            }}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#00A651] bg-[#A6FF00] px-3 text-xs font-black text-[#0A1F14] transition hover:brightness-105 active:scale-95"
+          >
+            <BadgeIcon name="fin-setup" size="xs" />
+            <span>เซฟ · สำรองทุน · แคชเชียร์</span>
+          </button>
           {onOpenBoil && (
             <button
               type="button"
@@ -1993,6 +2008,22 @@ export function StaffLedgerPanel({
             onDelete={handleDeleteTx}
           />
         </div>
+      )}
+
+      {financeTab && (
+        <FinanceControlModal
+          open={Boolean(financeTab)}
+          initialTab={financeTab}
+          onClose={() => setFinanceTab(null)}
+          token={token}
+          isOwner={canEdit}
+          staffName={staffName || "พนักงานหน้าร้าน"}
+          pockets={pockets}
+          setToast={setToast}
+          onUpdated={() => {
+            void load(true);
+          }}
+        />
       )}
     </div>
   );

@@ -46,6 +46,7 @@ import {
   brandCardStyle,
 } from "@/components/ui/brand-locked-assets";
 import { BadgeIcon } from "@/components/ui/badge-icon";
+import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/finance-control-modal";
 import { EcosystemFilterBar } from "@/components/ui/ecosystem-filter-bar";
 import { useEcosystemFilter } from "@/lib/ecosystem-filter";
 import { playSfx, unlockSfx } from "@/lib/sfx";
@@ -154,6 +155,7 @@ export function StaffVaultPanel({
   const [showCashCalc, setShowCashCalc] = useState(false);
   const [showKeypad, setShowKeypad] = useState(true);
   const [denomCounts, setDenomCounts] = useState<DenomCounts>({});
+  const [financeTab, setFinanceTab] = useState<FinanceControlTab | null>(null);
 
   // Inline Edit State
   const [editing, setEditing] = useState<{
@@ -383,6 +385,43 @@ export function StaffVaultPanel({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            id="vault-edit-safe-btn"
+            onClick={() => {
+              unlockSfx();
+              playSfx("drawerOpen");
+              setFinanceTab("safe");
+            }}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#00A651] bg-[#A6FF00] px-3.5 text-xs font-black text-[#0A1F14] shadow-xs transition hover:brightness-105 active:scale-95"
+          >
+            <BadgeIcon name="fin-safe-edit" size="2xs" />
+            <span>แก้ไขยอดเงินในเซฟ</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              unlockSfx();
+              playSfx("drawerOpen");
+              setFinanceTab("reserve");
+            }}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-emerald-600/30 bg-white px-3 text-xs font-extrabold text-[#0A1F14] transition hover:border-emerald-600 active:scale-95"
+          >
+            <BadgeIcon name="fin-reserve" size="2xs" />
+            <span>สำรองทุน</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              unlockSfx();
+              playSfx("drawerOpen");
+              setFinanceTab("setup");
+            }}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-extrabold text-slate-700 transition hover:border-emerald-600 active:scale-95"
+          >
+            <BadgeIcon name="fin-setup" size="2xs" />
+            <span>ตั้งต้นระบบ</span>
+          </button>
           <BrandPngButton
             id="vault-export-csv"
             asset="export-csv"
@@ -415,11 +454,10 @@ export function StaffVaultPanel({
           className="fy-card flex flex-wrap items-center justify-between gap-2 border-amber-500/35 bg-amber-500/10 px-4 py-2.5 text-xs"
           id="vault-readonly-banner"
         >
-          <span className="inline-flex items-center gap-1.5 font-extrabold text-amber-800 dark:text-amber-200">
-            <Lock size={14} /> โหมดพนักงาน: ดูยอดกำไรสะสมและประวัติตัดโอนเก็บได้ครบทุกส่วน
+          <span className="inline-flex items-center gap-1.5 font-extrabold text-amber-800">
+            <Lock size={14} /> โหมดพนักงาน: ปรับยอดเซฟ/สำรองทุน/แคชเชียร์ได้จากปุ่มด้านบน
           </span>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[var(--fy-fg-m)]">ตัดยอดโอนเก็บเฉพาะเจ้าของร้าน</span>
             {onRequestOwnerUnlock && (
               <BrandPngButton
                 id="vault-enable-write-btn"
@@ -445,7 +483,13 @@ export function StaffVaultPanel({
             <span className="inline-flex min-w-0 items-center gap-1.5 truncate text-[11px] font-bold text-white/85 sm:text-xs">
               <PiggyBank size={15} className="shrink-0" /> <span className="truncate">เงินโอนเก็บสะสมในเซฟ</span>
             </span>
-            <Sparkles size={14} className="shrink-0 text-[#FFC400]" />
+            <button
+              type="button"
+              onClick={() => setFinanceTab("safe")}
+              className="rounded-lg border border-white/30 bg-white/15 px-2 py-0.5 text-[10px] font-black text-white hover:bg-white/25"
+            >
+              แก้ยอด
+            </button>
           </div>
           <div className="mt-2.5">
             <p className="font-mono text-xl font-extrabold tracking-tight tabular-nums text-white sm:text-3xl" id="vault-total-saved">
@@ -1208,6 +1252,21 @@ export function StaffVaultPanel({
           </ul>
         )}
       </section>
+
+      {financeTab && (
+        <FinanceControlModal
+          open={Boolean(financeTab)}
+          initialTab={financeTab}
+          onClose={() => setFinanceTab(null)}
+          token={token}
+          isOwner={canEdit}
+          staffName={staffName}
+          setToast={setToast}
+          onUpdated={() => {
+            void load();
+          }}
+        />
+      )}
     </div>
   );
 }

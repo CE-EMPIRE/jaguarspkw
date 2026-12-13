@@ -42,41 +42,41 @@ const PROMO_SLIDES: readonly PromoSlide[] = [
   {
     id: "combo-150",
     badge: "HOT DEAL",
-    title: "ชุดคอมโบ ฿150",
-    highlight: "น้ำ 1L + ดอกคัดเกรด · ส่งฟรี!",
-    desc: "คละสูตรน้ำสมุนไพร 1L คู่ดอกคัดเกรด ส่งฟรีทันทีบางเมือง–ปากน้ำ",
+    title: "ชุดคอมโบหน้าร้าน ฿150",
+    highlight: "น้ำ 1L + ดอกคัดเกรด · รับที่ร้าน 24 ชม.",
+    desc: "คละสูตรน้ำสมุนไพร 1L คู่ดอกคัดเกรด รับที่หน้าร้านซอยบุญศิริ 6 ชำระเงินสดหรือโอน QR",
     addSku: COMBO.id,
     ctaLabel: "หยิบชุดคอมโบ ฿150",
     image: "/brand/menu-v2/kratom-red.webp",
-    accentCls: "from-[#062b18] via-[#071d12] to-[#1f1605] border-amber-400/55",
+    accentCls: "from-[#f6faf7] via-[#ffffff] to-[#fef9e7] border-emerald-500/35",
   },
   {
-    id: "superboof-3g",
-    badge: "TOP #1",
-    title: "ซุปเปอร์บูฟ 3 กรัม",
-    highlight: "โปรเดือดเพียง ฿100",
-    desc: "ดอกแน่นกลิ่นส้มซิตรัส คัดเกรดท็อปเซลฟ์ แพ็กคุ้มขายดีอันดับ 1",
-    addSku: "superboof",
-    ctaLabel: "หยิบซุปเปอร์บูฟ 3G",
-    image: "/brand/menu-v2/cannabis-superboof.webp",
-    accentCls: "from-[#1b0b2e] via-[#091812] to-[#1a1305] border-purple-400/50",
+    id: "promo-gy-150",
+    badge: "PROMO SET",
+    title: "เซตโปรเขียว-เหลือง ฿150",
+    highlight: "แคป 2 แผง + ฟาเทค 1 ขวด",
+    desc: "หมวดโปรเขียว-เหลืองสุดคุ้ม แวะรับหน้าร้านเปิด 24 ชม.",
+    addSku: "set-150-cap2fa1",
+    ctaLabel: "หยิบเซต 150 (แคป2ฟา1)",
+    image: "/icons/3d/pro-set-150.webp",
+    accentCls: "from-[#f6faf7] via-[#ffffff] to-[#fef9e7] border-amber-400/50",
   },
   {
     id: "party-trio",
     badge: "PARTY PACK",
     title: "เซต 3 ขวดคละสูตร",
-    highlight: "ครบ ฿150 ส่งฟรีถึงหน้าบ้าน",
-    desc: "สั่งยกแก๊งคละสูตรแดง เงิน ไก่ พร้อมส่งด่วนใน 30 นาที ตลอด 24 ชม.",
+    highlight: "ต้มสดแช่เย็น · รับหน้าร้าน 24 ชม.",
+    desc: "จัดยกแก๊งคละสูตรแดง เงิน ไก่ พร้อมหยิบที่หน้าร้านซอยบุญศิริ 6",
     addSku: COMBO_TRIO.id,
     ctaLabel: "หยิบเซต 3 ขวด",
     image: "/icons/3d/krt-gold-fire.webp",
-    accentCls: "from-[#1f1505] via-[#0a2114] to-[#06150e] border-amber-400/60",
+    accentCls: "from-[#f6faf7] via-[#ffffff] to-[#e8f8ee] border-emerald-500/40",
   },
 ] as const;
 
 const CONCIERGE_PRESETS = [
-  "งบ 150 ส่งฟรี คุ้มสุดคืนนี้",
-  "ปาร์ตี้ 3 คน เอาทั้งน้ำทั้งดอก",
+  "งบ 150 คุ้มสุด แวะรับหน้าร้านคืนนี้",
+  "จัดเซตโปรเขียว-เหลือง คุ้มๆ",
   "สายเขียวคัดเกรด เน้นหอมคุ้ม",
   "สายดื่มง่าย ผสมน้ำตาลสดเย็นๆ",
 ] as const;
@@ -177,7 +177,7 @@ export function TeslaMarketingShowcase() {
     playSfx("tap");
     try {
       await navigator.clipboard.writeText(
-        `สั่งน้ำสมุนไพร 1L & ดอกคัดเกรดส่งดึก 24 ชม. JAGUAR SPK ผ่านลิงก์ชวนเพื่อนของฉัน (${derivedRefCode}) ครบ ฿150 ส่งฟรีถึงบ้าน!\n${shareUrl}`,
+        `แวะรับน้ำสมุนไพร 1L โปรเขียว-เหลือง & ดอกคัดเกรด 24 ชม. ที่หน้าร้าน JAGUAR SPK ซอยบุญศิริ 6 (${derivedRefCode}) สะสม 10 แถม 1!\n${shareUrl}`,
       );
       setRefCopied(true);
       window.setTimeout(() => setRefCopied(false), 2000);
@@ -189,16 +189,16 @@ export function TeslaMarketingShowcase() {
   const activeSlide = PROMO_SLIDES[slideIdx] ?? PROMO_SLIDES[0];
 
   return (
-    <section id="tesla-marketing-hub" aria-label="สิทธิพิเศษและเครื่องมือช่วยเลือกคืนนี้" className="mt-4 grid gap-2.5">
+    <section id="tesla-marketing-hub" aria-label="สิทธิพิเศษและเครื่องมือช่วยเลือกหน้าร้าน" className="mt-4 grid gap-2.5">
       {/* Referred-by Welcome Strip (when opened via ?ref=...) */}
       {referredBy && (
         <div
           id="referral-welcome-strip"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-400/40 bg-[#0d1912] px-3.5 py-2 text-xs text-amber-100"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-400/50 bg-amber-50 px-3.5 py-2 text-xs text-amber-950"
         >
           <span className="inline-flex items-center gap-1.5 font-semibold">
-            <Gift size={14} className="text-amber-300" />
-            <span>ลิงก์ชวนเพื่อนจาก <b>{referredBy}</b> · สั่งครบ ฿150 ส่งฟรี + สะสมแต้ม 10 แถม 1</span>
+            <Gift size={14} className="text-amber-700" />
+            <span>ลิงก์ชวนเพื่อนจาก <b>{referredBy}</b> · แวะรับหน้าร้านเปิด 24 ชม. + สะสมแต้ม 10 แถม 1</span>
           </span>
         </div>
       )}
@@ -206,7 +206,7 @@ export function TeslaMarketingShowcase() {
       {/* Slim Single-Strip Bundle Highlight & AI Concierge Bar */}
       <div
         id="promo-banner-slider"
-        className="flex min-w-0 flex-col justify-between gap-2.5 overflow-hidden rounded-2xl border border-white/10 bg-[#0b1510]/90 p-3 backdrop-blur-md sm:flex-row sm:items-center sm:px-4"
+        className="flex min-w-0 flex-col justify-between gap-2.5 overflow-hidden rounded-2xl border border-emerald-600/25 bg-white p-3 shadow-2xs sm:flex-row sm:items-center sm:px-4"
       >
         <div className="flex min-w-0 flex-1 items-center justify-between gap-2 sm:justify-start">
           <button
@@ -215,12 +215,12 @@ export function TeslaMarketingShowcase() {
             id={`promo-slide-cta-${activeSlide.id}`}
             className="flex min-h-[36px] min-w-0 flex-1 items-center gap-2 text-left transition hover:opacity-90 sm:flex-initial"
           >
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-400/15 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-300 sm:px-2.5 sm:text-[11px]">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-400/60 bg-amber-100 px-2 py-0.5 font-mono text-[10px] font-extrabold text-amber-900 sm:px-2.5 sm:text-[11px]">
               <Flame size={11} />
               {activeSlide.badge}
             </span>
-            <span className="min-w-0 truncate text-xs font-semibold text-white sm:text-sm">
-              {activeSlide.title} · <span className="text-emerald-300">{activeSlide.highlight}</span>
+            <span className="min-w-0 truncate text-xs font-extrabold text-[#0A1F14] sm:text-sm">
+              {activeSlide.title} · <span className="text-[#008744]">{activeSlide.highlight}</span>
             </span>
           </button>
         </div>
@@ -237,9 +237,9 @@ export function TeslaMarketingShowcase() {
                 void runAiConcierge(CONCIERGE_PRESETS[0]);
               }
             }}
-            className="inline-flex min-h-[36px] min-w-0 items-center justify-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-500/12 px-2.5 text-[11px] font-semibold text-emerald-200 transition hover:bg-emerald-500/20 active:scale-95 sm:gap-1.5 sm:px-3.5 sm:text-xs"
+            className="inline-flex min-h-[36px] min-w-0 items-center justify-center gap-1 rounded-full border border-emerald-600/35 bg-[#E8F8EE] px-2.5 text-[11px] font-extrabold text-emerald-950 transition hover:bg-emerald-100 active:scale-95 sm:gap-1.5 sm:px-3.5 sm:text-xs"
           >
-            <Sparkles size={13} className="shrink-0 text-emerald-300" />
+            <Sparkles size={13} className="shrink-0 text-[#00A651]" />
             <span className="truncate">AI จัดเซต</span>
           </button>
 
@@ -251,9 +251,9 @@ export function TeslaMarketingShowcase() {
               playSfx("tap");
               setActiveModal("referral");
             }}
-            className="inline-flex min-h-[36px] min-w-0 items-center justify-center gap-1 rounded-full border border-white/10 bg-white/5 px-2.5 text-[11px] font-semibold text-white/85 transition hover:bg-white/10 active:scale-95 sm:gap-1.5 sm:px-3.5 sm:text-xs"
+            className="inline-flex min-h-[36px] min-w-0 items-center justify-center gap-1 rounded-full border border-slate-200 bg-[#F6FAF7] px-2.5 text-[11px] font-bold text-slate-800 transition hover:border-emerald-400 active:scale-95 sm:gap-1.5 sm:px-3.5 sm:text-xs"
           >
-            <Users size={13} className="shrink-0 text-emerald-300" />
+            <Users size={13} className="shrink-0 text-[#00A651]" />
             <span className="truncate">ชวนเพื่อน</span>
           </button>
         </div>

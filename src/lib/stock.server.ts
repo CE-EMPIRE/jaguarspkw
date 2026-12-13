@@ -9,7 +9,7 @@ import { MENU } from "./catalog.ts";
 export type MoveKind =
   | "receive" | "sale" | "adjust" | "waste" | "restore"
   | "giveaway" | "freebie" | "quota" | "staff_buy";
-export type StockUnit = "ขวด" | "กรัม" | "ซอง" | "ชุด";
+export type StockUnit = "ขวด" | "กรัม" | "ซอง" | "แผง" | "ชุด";
 
 export type StockRow = {
   id: string;
@@ -20,17 +20,17 @@ export type StockRow = {
   price: number;
   qty: number;
   low: number;
-  /** Unit cost per stock unit (per bottle / per gram / per pack / per set). */
+  /** Unit cost per stock unit (per bottle / per gram / per pack / per panel / per set). */
   cost: number;
-  /** Total unit cost for 1 sold pack of this SKU (`cost * packGrams`). */
+  /** Total unit cost for 1 sold pack of this SKU (`cost * packGrams` or sum of bundle components). */
   packCost: number;
   /** Gross margin % for selling 1 pack at `price`. */
   marginPct: number;
-  /** Stock unit label: 'ขวด' | 'กรัม' | 'ซอง' | 'ชุด'. */
+  /** Stock unit label: 'ขวด' | 'กรัม' | 'ซอง' | 'แผง' | 'ชุด'. */
   unit: StockUnit;
   /** Grams/units deducted from master pool when 1 SKU pack is sold (e.g. `superboof` = 3G). */
   packGrams: number;
-  /** If this SKU draws from a shared master gram pool (e.g. `superboof` -> `superboof1`). */
+  /** If this SKU draws from a shared master pool or component bundle (excluded from total inventory cost sum to avoid double counting). */
   sharedPoolId: string | null;
   tracked: boolean;
 };
@@ -47,11 +47,15 @@ export type StockMove = {
   at: string;
 };
 
-/** Default initial stock seed so all 16 catalog SKUs are 100% linked out of the box. */
+/** Default initial stock seed so all 18 catalog SKUs are 100% linked out of the box. */
 export const DEFAULT_CATALOG_STOCK: Record<string, { qty: number; low: number; cost: number }> = {
   red: { qty: 30, low: 5, cost: 13 },
   silver: { qty: 30, low: 5, cost: 13 },
   kai: { qty: 30, low: 5, cost: 15 },
+  "cap-gy": { qty: 40, low: 8, cost: 25 },
+  "fatech-syrup": { qty: 30, low: 6, cost: 35 },
+  "set-150-cap2fa1": { qty: 20, low: 4, cost: 85 },
+  "set-200-cap3fa1": { qty: 13, low: 4, cost: 110 },
   king: { qty: 50, low: 5, cost: 25 },
   superboof1: { qty: 100, low: 10, cost: 18 },
   superboof: { qty: 100, low: 10, cost: 18 },
@@ -72,7 +76,22 @@ export const FLOWER_POOL_MAP: Record<string, { poolId: string; gramsPerPack: num
   superboof: { poolId: "superboof1", gramsPerPack: 3 },
 };
 
+/** Maps multi-item promo set SKUs to their underlying component inventory deductions. */
+export const BUNDLE_COMPONENTS_MAP: Record<string, readonly { itemId: string; qty: number }[]> = {
+  "set-150-cap2fa1": [
+    { itemId: "cap-gy", qty: 2 },
+    { itemId: "fatech-syrup", qty: 1 },
+  ],
+  "set-200-cap3fa1": [
+    { itemId: "cap-gy", qty: 3 },
+    { itemId: "fatech-syrup", qty: 1 },
+  ],
+};
+
 export function stockUnitForCat(cat: string, itemId?: string): StockUnit {
+  if (itemId === "cap-gy") return "แผง";
+  if (itemId === "fatech-syrup") return "ขวด";
+  if (cat === "promo_gy") return "ชุด";
   if (cat === "flower") return "กรัม";
   if (cat === "bottle" || itemId === "palm-fresh") return "ขวด";
   if (cat === "smoke") return "ซอง";
@@ -104,7 +123,7 @@ export async function ensureFullCatalogStockLinked(sql: Sql): Promise<void> {
   ensuredStockSeedSql.add(key);
 }
 
-/** Compute total inventory cost value without double-counting shared gram-pool aliases (`superboof`). */
+/** Compute total inventory cost value without double-counting shared gram-pool or multi-item bundle aliases. */
 export function computeTotalStockCostValue(items: Pick<StockRow, "tracked" | "sharedPoolId" | "qty" | "cost">[]): number {
   return items.reduce((sum, r) => {
     if (!r.tracked || r.sharedPoolId) return sum;
@@ -112,7 +131,7 @@ export function computeTotalStockCostValue(items: Pick<StockRow, "tracked" | "sh
   }, 0);
 }
 
-/** Derive storefront/POS pack availability map (`superboof` available packs = `floor(poolGrams / 3)`). */
+/** Derive storefront/POS pack availability map (`superboof` = floor(pool/3), promo sets = min(component availability)). */
 export function toPublicPackStock(rows: { item_id: string; qty: number; low_threshold: number }[]): Record<string, { qty: number; low: number }> {
   const byId = new Map(rows.map((r) => [r.item_id, r]));
   const out: Record<string, { qty: number; low: number }> = {};
@@ -127,6 +146,14 @@ export function toPublicPackStock(rows: { item_id: string; qty: number; low_thre
         qty: Math.max(0, Math.floor(master.qty / spec.gramsPerPack)),
         low: Math.max(1, Math.ceil(master.low_threshold / spec.gramsPerPack)),
       };
+    }
+  }
+  for (const [bundleId, comps] of Object.entries(BUNDLE_COMPONENTS_MAP)) {
+    if (comps.every((c) => byId.has(c.itemId))) {
+      const avail = Math.min(
+        ...comps.map((c) => Math.max(0, Math.floor((byId.get(c.itemId)?.qty ?? 0) / c.qty))),
+      );
+      out[bundleId] = { qty: avail, low: 3 };
     }
   }
   return out;
@@ -148,6 +175,31 @@ export async function listStock(sql?: Sql): Promise<StockRow[]> {
     map.set(c.id, { id: c.id, name: c.name, cat: c.cat, image: c.image, price: c.price });
   }
   return [...map.values()].map((m, idx) => {
+    const bundleComps = BUNDLE_COMPONENTS_MAP[m.id];
+    if (bundleComps) {
+      const unit = stockUnitForCat(m.cat, m.id);
+      const hasAll = bundleComps.every((c) => lv.has(c.itemId));
+      const qty = hasAll
+        ? Math.min(...bundleComps.map((c) => Math.max(0, Math.floor((lv.get(c.itemId)?.qty ?? 0) / c.qty))))
+        : (lv.get(m.id)?.qty ?? 0);
+      const packCost = bundleComps.reduce((s, c) => s + (lv.get(c.itemId)?.cost ?? 0) * c.qty, 0);
+      const low = lv.get(m.id)?.low_threshold ?? 3;
+      const marginPct = m.price > 0 ? Math.round(((m.price - packCost) / m.price) * 1000) / 10 : 0;
+      return {
+        ...m,
+        shortCode: `JSPK-${idx + 1}`,
+        qty,
+        low,
+        cost: packCost,
+        packCost,
+        marginPct,
+        unit,
+        packGrams: 1,
+        sharedPoolId: bundleComps.map((c) => c.itemId).join("+"),
+        tracked: hasAll || lv.has(m.id),
+      };
+    }
+
     const pool = resolvePoolSpec(m.id);
     const l = lv.get(pool.poolId) ?? lv.get(m.id);
     const unit = stockUnitForCat(m.cat, m.id);
@@ -176,6 +228,10 @@ const STOCK_THAI_ALIASES: [RegExp, string][] = [
   [/^(?:น้ำ|น้ำท่อม|ท่อม|สูตร)?แดง$/i, "red"],
   [/^(?:น้ำ|น้ำท่อม|ท่อม|สูตร)?(?:เงิน|ขาว|ซิลเวอร์)$/i, "silver"],
   [/^(?:น้ำ|น้ำท่อม|ท่อม|สูตร)?ไก่$/i, "kai"],
+  [/^(?:แคป|แคปซูล|เขียวเหลือง|แคปเขียวเหลือง)$/i, "cap-gy"],
+  [/^(?:ฟา|ฟาเทค|ยาน้ำฟาเทค|fatech)$/i, "fatech-syrup"],
+  [/^(?:เซต150|set150|แคป2ฟา1)$/i, "set-150-cap2fa1"],
+  [/^(?:เซต200|set200|แคป3ฟา1)$/i, "set-200-cap3fa1"],
   [/^(?:ดอก)?(?:คิง|คิงทาร์|king)$/i, "king"],
   [/^(?:ดอก)?(?:โมชิ|โมจิ|moshi|mochi)$/i, "mochi"],
   [/^(?:ดอก)?(?:ไมอามี่|ไมอามี|miami)$/i, "miami"],
@@ -281,7 +337,8 @@ export async function moveStock(
 
 /**
  * Deduct sold lines for tracked items.
- * Multiplies pack quantity by `packGrams` for flower bundles (`superboof` x1 -> -3G from `superboof1`).
+ * Multiplies pack quantity by `packGrams` for flower bundles (`superboof` x1 -> -3G from `superboof1`),
+ * and automatically deducts all component SKUs for multi-item promo bundles (`set-150-cap2fa1`, `set-200-cap3fa1`).
  */
 export async function deductForOrder(
   sql: Sql,
@@ -294,6 +351,27 @@ export async function deductForOrder(
   for (const l of lines) {
     const qty = Math.floor(Number(l?.qty));
     if (!l?.id || !Number.isFinite(qty) || qty <= 0) continue;
+
+    const bundleComps = BUNDLE_COMPONENTS_MAP[l.id];
+    if (bundleComps) {
+      for (const comp of bundleComps) {
+        const compUnits = qty * comp.qty;
+        const t = await sql<{ low_threshold: number }>`select low_threshold from stock_levels where item_id = ${comp.itemId}`;
+        if (!t[0]) continue;
+        const note = `${restore ? "คืน" : "ตัด"}เซต ${l.id} (×${qty} ชุด -> ${comp.itemId} ${compUnits})`;
+        const r = await moveStock(sql, {
+          itemId: comp.itemId,
+          kind: restore ? "restore" : "sale",
+          amount: restore ? compUnits : -compUnits,
+          ref,
+          staff,
+          note,
+        });
+        if (!restore && r.qty <= t[0].low_threshold) low.push({ id: comp.itemId, qty: r.qty });
+      }
+      continue;
+    }
+
     const pool = resolvePoolSpec(l.id);
     const targetId = pool.poolId;
     const totalUnits = qty * pool.factor;

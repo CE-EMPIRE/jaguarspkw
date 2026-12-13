@@ -17,7 +17,8 @@ import {
   staffSaveAnalysisSchedule,
   staffSendAnalysisTelegram,
 } from "@/lib/analysis-api";
-import { BadgeIcon, productBadgeIconName } from "@/components/ui/badge-icon";
+import { BadgeIcon, GreenYellowChips, productBadgeIconName } from "@/components/ui/badge-icon";
+import type { BadgeIconName } from "@/lib/badge-icons";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 
 export type AnalysisToast = { msg: string; error?: boolean } | null;
@@ -37,13 +38,13 @@ const SHIFT_PRESETS: Array<{ id: string; label: string; start: string; end: stri
   { id: "night-shift", label: "กะดึก 18–06", start: "18:00", end: "06:00" },
 ];
 
-const CAT_FILTER_OPTIONS: Array<{ id: CategoryFilter; label: string }> = [
-  { id: "all", label: "ทั้งหมด" },
-  { id: "bottle", label: "ขวด 1L" },
-  { id: "flower", label: "ดอกกัญชา (G)" },
-  { id: "smoke", label: "บุหรี่ (ซอง)" },
-  { id: "addon", label: "มิกเซอร์" },
-  { id: "combo", label: "ชุดเซต" },
+const CAT_FILTER_OPTIONS: Array<{ id: CategoryFilter; label: string; icon: BadgeIconName; gy?: boolean }> = [
+  { id: "all", label: "ทั้งหมด", icon: "ui-list" },
+  { id: "bottle", label: "ขวด 1L", icon: "krt-red" },
+  { id: "promo_gy", label: "โปรเขียว-เหลือง", icon: "pro-cat-gy", gy: true },
+  { id: "flower", label: "ดอกกัญชา (G)", icon: "cnb-cat" },
+  { id: "smoke", label: "บุหรี่ (ซอง)", icon: "smk-vess-red" },
+  { id: "combo", label: "ชุดเซต", icon: "set-combo150" },
 ];
 
 function todayBkkYmd(): string {
@@ -63,10 +64,10 @@ function fmtQty(n: number): string {
 }
 
 function unitBadgeTone(unitKind: ProductSalesRow["unitKind"]): string {
-  if (unitKind === "bottle") return "border-[#00A651]/40 bg-[#00A651]/15 text-[#A6FF00]";
-  if (unitKind === "gram") return "border-violet-400/35 bg-violet-500/14 text-violet-200";
-  if (unitKind === "pack") return "border-orange-400/35 bg-orange-500/14 text-orange-200";
-  return "border-sky-400/35 bg-sky-500/14 text-sky-200";
+  if (unitKind === "bottle") return "border-emerald-500/40 bg-emerald-50 text-emerald-800";
+  if (unitKind === "gram") return "border-violet-400/45 bg-violet-50 text-violet-800";
+  if (unitKind === "pack") return "border-orange-400/45 bg-orange-50 text-orange-800";
+  return "border-sky-400/45 bg-sky-50 text-sky-800";
 }
 
 export function SalesAnalysisPanel({
@@ -614,10 +615,10 @@ export function SalesAnalysisPanel({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-display text-sm font-extrabold text-white sm:text-base">
-              ยอดขายแยกตามจำนวน (ขวด / กรัม / ซอง / ชิ้น)
+              ยอดขายแยกตามจำนวน (ขวด / แผง / กรัม / ซอง / ชุด)
             </h2>
             <p className="text-[11px] text-[#94A3B8]">
-              แตะรายการเพื่อดูช่องทางชำระเงิน ต้นทุน/กำไร และสต็อกคงเหลือจริง
+              แตะรายการเพื่อดูยอดเงินสดหน้าร้าน เงินโอน ต้นทุน/กำไร และสต็อกคงเหลือจริง
             </p>
           </div>
 
@@ -677,7 +678,7 @@ export function SalesAnalysisPanel({
           </div>
         </div>
 
-        {/* Formula Quick Summary Strip + Category Filter Chips */}
+        {/* Formula Quick Summary Strip + Category Filter Chips with 3D Mini Icons */}
         <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
           {CAT_FILTER_OPTIONS.map((c) => {
             const active = catFilter === c.id;
@@ -691,13 +692,15 @@ export function SalesAnalysisPanel({
                   playSfx("filter");
                   setCatFilter(c.id);
                 }}
-                className={`min-h-[32px] rounded-lg border px-2.5 text-[11px] font-bold transition active:scale-95 ${
+                className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-extrabold transition active:scale-95 ${
                   active
-                    ? "border-[#00A651]/60 bg-[#00A651]/20 text-[#A6FF00]"
+                    ? "border-[#00A651] bg-[#A6FF00] text-[#050816]"
                     : "border-[#00A651]/20 bg-[#050816] text-[#94A3B8] hover:text-white"
                 }`}
               >
-                {c.label}
+                <BadgeIcon name={c.icon} size="2xs" />
+                <span>{c.label}</span>
+                {c.gy && <GreenYellowChips size="xs" />}
               </button>
             );
           })}
@@ -711,16 +714,16 @@ export function SalesAnalysisPanel({
           >
             <div className="grid content-between gap-2.5 lg:col-span-5">
               <div>
-                <p className="text-xs font-extrabold text-white">สัดส่วนช่องทางชำระเงิน</p>
+                <p className="text-xs font-extrabold text-white">สัดส่วนช่องทางชำระเงินหน้าร้าน</p>
                 <div className="mt-2 flex h-2 w-full overflow-hidden rounded-full bg-[#0D1F10]">
                   {cashPct > 0 && <div style={{ width: `${cashPct}%` }} className="h-full bg-[#00A651]" />}
                   {qrPct > 0 && <div style={{ width: `${qrPct}%` }} className="h-full bg-[#38BDF8]" />}
                   {deliveryPct > 0 && <div style={{ width: `${deliveryPct}%` }} className="h-full bg-[#FFC400]" />}
                 </div>
                 <div className="mt-2 flex flex-wrap gap-3 text-[11px] font-bold">
-                  <span className="text-[#00A651]">สด {cashPct}%</span>
-                  <span className="text-[#38BDF8]">โอน/QR {qrPct}%</span>
-                  <span className="text-[#FFC400]">ส่ง {deliveryPct}%</span>
+                  <span className="text-[#00A651]">เงินสดหน้าร้าน {cashPct}%</span>
+                  <span className="text-[#38BDF8]">เงินโอน/QR {qrPct}%</span>
+                  {deliveryPct > 0 && <span className="text-[#FFC400]">บิลเดิม {deliveryPct}%</span>}
                 </div>
               </div>
 
@@ -821,7 +824,7 @@ export function SalesAnalysisPanel({
                 },
                 {
                   key: "qr",
-                  label: "โอน / QR",
+                  label: "หน้าร้าน (โอน / QR)",
                   units: row.channels.qr.units,
                   revenue: row.channels.qr.revenue,
                   orders: row.channels.qr.orders,
@@ -829,16 +832,20 @@ export function SalesAnalysisPanel({
                   textCls: "text-[#38BDF8]",
                   barCls: "bg-[#38BDF8]",
                 },
-                {
-                  key: "delivery",
-                  label: "เดลิเวอรี่",
-                  units: row.channels.delivery.units,
-                  revenue: row.channels.delivery.revenue,
-                  orders: row.channels.delivery.orders,
-                  pct: Math.round((row.channels.delivery.revenue / rowRev) * 100),
-                  textCls: "text-[#FFC400]",
-                  barCls: "bg-[#FFC400]",
-                },
+                ...(row.channels.delivery.revenue > 0
+                  ? [
+                      {
+                        key: "delivery",
+                        label: "บิลเดิม",
+                        units: row.channels.delivery.units,
+                        revenue: row.channels.delivery.revenue,
+                        orders: row.channels.delivery.orders,
+                        pct: Math.round((row.channels.delivery.revenue / rowRev) * 100),
+                        textCls: "text-[#FFC400]",
+                        barCls: "bg-[#FFC400]",
+                      },
+                    ]
+                  : []),
               ];
 
               return (
@@ -851,7 +858,7 @@ export function SalesAnalysisPanel({
                       playSfx("tap");
                       setExpandedId(isOpen ? null : row.id);
                     }}
-                    className="flex min-h-[52px] w-full items-center justify-between gap-2.5 rounded-xl px-1.5 py-1.5 text-left transition hover:bg-[#112615]/70"
+                    className="flex min-h-[52px] w-full items-center justify-between gap-2.5 rounded-xl px-1.5 py-1.5 text-left transition hover:bg-emerald-500/10"
                   >
                     <div className="flex min-w-0 flex-1 items-center gap-2.5">
                       <BadgeIcon name={productBadgeIconName(row.id, row.cat)} size="md" />
@@ -860,6 +867,7 @@ export function SalesAnalysisPanel({
                           <span className="truncate text-xs font-extrabold text-white sm:text-sm">
                             {row.name}
                           </span>
+                          {row.cat === "promo_gy" && <GreenYellowChips size="xs" />}
                           <span
                             className={`rounded-md border px-1.5 py-0.5 font-mono text-[11px] font-extrabold tabular-nums ${unitBadgeTone(row.unitKind)}`}
                           >
@@ -911,7 +919,7 @@ export function SalesAnalysisPanel({
                       data-product-detail={row.id}
                       className="mt-1.5 grid gap-2 rounded-xl border border-[#00A651]/22 bg-[#050816] p-3"
                     >
-                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                      <div className={`grid grid-cols-1 gap-2 ${chList.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3"}`}>
                         {chList.map((ch) => (
                           <div
                             key={ch.key}
