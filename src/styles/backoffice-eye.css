@@ -111,7 +111,7 @@
 }
 
 /* ── Hard-coded dark utilities → palette ──────────────────────────── */
-.fy-root.fy-dark[data-eye-remap] :is(.bg-\[\#060B08\], .bg-\[\#090D0B\], .bg-\[\#050816\]) {
+.fy-root.fy-dark[data-eye-remap] :is(.bg-\[\#060B08\], .bg-\[\#07100B\], .bg-\[\#090D0B\], .bg-\[\#050816\]) {
   background-color: var(--fy-bg);
 }
 .fy-root.fy-dark[data-eye-remap] .bg-\[\#060B08\]\/60 {
@@ -123,10 +123,10 @@
 .fy-root.fy-dark[data-eye-remap] .bg-\[\#0C1510\]\/95 {
   background-color: color-mix(in srgb, var(--fy-card) 95%, transparent);
 }
-.fy-root.fy-dark[data-eye-remap] .bg-\[\#111D16\] {
+.fy-root.fy-dark[data-eye-remap] :is(.bg-\[\#111D16\], .bg-\[\#14231A\]) {
   background-color: var(--fy-muted);
 }
-.fy-root.fy-dark[data-eye-remap] .hover\:bg-\[\#111D16\]:hover {
+.fy-root.fy-dark[data-eye-remap] :is(.hover\:bg-\[\#111D16\]:hover, .hover\:bg-\[\#1B3024\]:hover, .bg-\[\#1B3024\]) {
   background-color: var(--eye-hover);
 }
 .fy-root.fy-dark[data-eye-remap] :is(.from-\[\#091f14\], .to-\[\#1a1507\]) {
@@ -358,7 +358,7 @@
   --eye-ink-sky: #0369a1;
 }
 .fy-root:not(.fy-dark)
-  :is(.bg-\[\#060B08\], .bg-\[\#060B08\]\/60, .bg-\[\#090D0B\], .bg-\[\#111D16\]):not([style*="background"]):not(
+  :is(.bg-\[\#060B08\], .bg-\[\#060B08\]\/60, .bg-\[\#07100B\], .bg-\[\#090D0B\], .bg-\[\#111D16\], .bg-\[\#14231A\], .bg-\[\#1B3024\]):not([style*="background"]):not(
     :is(.fy-hero, .ft-hero-navy, .ft-hero-crypto, .ft-hero-azure, .fy-swirl, .ft-banner-indigo, [data-keep-dark], [style*="background"]) *
   ) {
   background-color: var(--fy-muted);
@@ -369,15 +369,18 @@
   ) {
   background-color: var(--fy-card);
 }
-.fy-root:not(.fy-dark) .hover\:bg-\[\#111D16\]:hover {
+.fy-root:not(.fy-dark) :is(.hover\:bg-\[\#111D16\]:hover, .hover\:bg-\[\#1B3024\]:hover) {
   background-color: var(--fy-muted);
 }
 .fy-root:not(.fy-dark)
   .text-white:is(
     :not([class*="bg-"]),
     [class*="bg-[#060B08]"],
+    [class*="bg-[#07100B]"],
     [class*="bg-[#0C1510]"],
     [class*="bg-[#111D16]"],
+    [class*="bg-[#14231A]"],
+    [class*="bg-[#1B3024]"],
     [class*="bg-[#0D1F10]"]
   ):not([style*="background"]):not(
     :is(.fy-hero, .ft-hero-navy, .ft-hero-crypto, .ft-hero-azure, .fy-swirl, .ft-banner-indigo, [data-keep-dark], [style*="background"], [class*="bg-[#00A651]"], [class*="bg-black"], [class*="bg-emerald"], [class*="bg-rose"], [class*="bg-red"], [class*="bg-[var(--fintech"]) *

@@ -2,11 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import {
   CheckCircle2,
   ClipboardList,
-  Download,
   Lock,
   Stamp,
   Users,
-  Vault,
 } from "lucide-react";
 import { useShop } from "@/lib/loyalty";
 import type { OrderView, StaffDashboardData } from "@/lib/ops-api";
@@ -26,6 +24,7 @@ import {
 import { BrandPngButton } from "@/components/ui/brand-locked-assets";
 import { BadgeIcon, badgeIconSrc, productBadgeIconName } from "@/components/ui/badge-icon";
 import { staffStockOverview, type StockRow } from "@/lib/stock-api";
+import { advancePayerStyle, type PocketBalances } from "@/lib/batch-constants";
 
 export type StaffToast = { msg: string; error?: boolean } | null;
 
@@ -36,6 +35,8 @@ export interface JaguarOwnerExecutiveProps {
   orders: OrderView[];
   completionPct: number;
   maxBar: number;
+  pockets?: PocketBalances | null;
+  onOpenQuickWorkingCapital?: () => void;
   onViewChange: (v: LegacyOwnerView) => void;
   onPickMember: (code: string) => void;
   onExportCsv: () => void;
@@ -59,6 +60,8 @@ export function JaguarOwnerExecutive({
   dash,
   orders,
   completionPct,
+  pockets,
+  onOpenQuickWorkingCapital,
   onViewChange,
   onPickMember,
   onExportCsv,
@@ -283,6 +286,92 @@ export function JaguarOwnerExecutive({
         </div>
       )}
 
+      {/* Readable Daily Pulse Summary Strip (3 Live Pockets: Counter Cash, Working Capital, Advance นอต/หนอน) */}
+      {pockets && (
+        <section
+          id="dash-daily-pulse"
+          aria-label="สรุปกระเป๋าเงินประจำวันแบบด่วน"
+          className="fy-card grid grid-cols-1 gap-2.5 !border-[#FFC400]/28 p-3.5 sm:grid-cols-3 sm:p-4"
+        >
+          <button
+            type="button"
+            id="dash-pulse-cash"
+            onClick={() => navigate("shift")}
+            className="flex items-center justify-between gap-3 rounded-xl border border-[#00A651]/35 bg-[#14231A] p-3 text-left transition hover:border-[#00A651]/70 hover:bg-[#1B3024] active:scale-[0.99]"
+          >
+            <div className="min-w-0">
+              <span className="flex items-center gap-1.5 text-[11px] font-bold text-[#94A3B8]">
+                <BadgeIcon name="ui-cash" size="2xs" />
+                เงินสดในเก๊ะกะนี้
+              </span>
+              <p className="mt-1 font-mono text-xl font-black tabular-nums text-[#00A651]">
+                ฿{Math.round(pockets.counterCash.available).toLocaleString("th-TH")}
+              </p>
+              <span className="text-[10px] text-[#94A3B8]">
+                เปิดเก๊ะ ฿{Math.round(pockets.counterCash.openingFloat).toLocaleString("th-TH")} · แตะเพื่อปิดกะ
+              </span>
+            </div>
+            <BadgeIcon name="staff-cashbox" size="md" />
+          </button>
+
+          <button
+            type="button"
+            id="dash-pulse-wc"
+            onClick={() => {
+              playSfx("drawerOpen");
+              if (onOpenQuickWorkingCapital) onOpenQuickWorkingCapital();
+              else navigate("ledger");
+            }}
+            className="flex items-center justify-between gap-3 rounded-xl border border-[#FFC400]/45 bg-[#14231A] p-3 text-left transition hover:border-[#FFC400]/80 hover:bg-[#1B3024] active:scale-[0.99]"
+          >
+            <div className="min-w-0">
+              <span className="flex items-center gap-1.5 text-[11px] font-bold text-[#FFC400]">
+                <BadgeIcon name="ui-qr-scan" size="2xs" />
+                เงินพักทุน (โอนเข้าอัตโนมัติ)
+              </span>
+              <p className="mt-1 font-mono text-xl font-black tabular-nums text-[#FFC400]">
+                ฿{Math.round(pockets.workingCapital.available).toLocaleString("th-TH")}
+              </p>
+              <span className="text-[10px] text-[#94A3B8]">
+                โอนวันนี้ +฿{Math.round(pockets.workingCapital.transferInToday).toLocaleString("th-TH")} · แตะดูรายการ
+              </span>
+            </div>
+            <BadgeIcon name="ui-qr-scan" size="md" />
+          </button>
+
+          <button
+            type="button"
+            id="dash-pulse-advance"
+            onClick={() => navigate("ledger")}
+            className="flex items-center justify-between gap-3 rounded-xl border border-[#38BDF8]/35 bg-[#14231A] p-3 text-left transition hover:border-[#38BDF8]/70 hover:bg-[#1B3024] active:scale-[0.99]"
+          >
+            <div className="min-w-0">
+              <span className="flex items-center gap-1.5 text-[11px] font-bold text-[#94A3B8]">
+                <BadgeIcon name="ui-ledger" size="2xs" />
+                สำรองจ่ายค้างคืน (นอต / หนอน)
+              </span>
+              <p className="mt-1 font-mono text-xl font-black tabular-nums text-[#38BDF8]">
+                ฿{Math.round(pockets.advance.pendingReimburse).toLocaleString("th-TH")}
+              </p>
+              <div className="mt-0.5 flex flex-wrap items-center gap-1">
+                {pockets.advance.byPayer.slice(0, 2).map((bp) => {
+                  const st = advancePayerStyle(bp.payer);
+                  return (
+                    <span
+                      key={bp.payer}
+                      className={`rounded-full border px-1.5 py-0.5 font-mono text-[10px] font-bold ${st.badgeCls}`}
+                    >
+                      {bp.payer}: ฿{Math.round(bp.pending).toLocaleString("th-TH")}
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+            <BadgeIcon name="ui-shift" size="md" />
+          </button>
+        </section>
+      )}
+
       {/* One KPI row = one source of truth for today's numbers (no repeated hero / Corbel KPI strip) */}
       <section
         className="grid grid-cols-2 gap-3 lg:grid-cols-3"
@@ -292,7 +381,7 @@ export function JaguarOwnerExecutive({
         <div className="fy-card p-4">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-[#94A3B8]">รับเงินสดวันนี้</span>
-            <BadgeIcon name="ui-ledger" size="sm" />
+            <BadgeIcon name="ui-cash" size="sm" />
           </div>
           <p className="mt-1.5 font-mono text-2xl font-extrabold tabular-nums text-[#00A651]">
             ฿{kpiSummary.cashToday.toLocaleString("th-TH")}
@@ -331,7 +420,7 @@ export function JaguarOwnerExecutive({
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-[#94A3B8]">บิลส่งสำเร็จวันนี้</span>
-            <BadgeIcon name="ui-list" size="sm" />
+            <BadgeIcon name="staff-delivery" size="sm" />
           </div>
           <p className="mt-1.5 font-mono text-2xl font-extrabold tabular-nums text-white">
             {dash?.todayDelivered ?? 0}
@@ -354,7 +443,7 @@ export function JaguarOwnerExecutive({
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-[#94A3B8]">มูลค่าต้นทุนในร้าน</span>
-            <BadgeIcon name="pot-boil" size="sm" />
+            <BadgeIcon name="ui-box-in" size="sm" />
           </div>
           <p className="mt-1.5 font-mono text-2xl font-extrabold tabular-nums text-white">
             ฿{kpiSummary.totalStockCost.toLocaleString("th-TH")}
@@ -365,7 +454,7 @@ export function JaguarOwnerExecutive({
         <div className="fy-card !border-[#FFC400]/35 bg-[#0D1F10] p-4">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-[#94A3B8]">{kpiSummary.profitMode}</span>
-            <BadgeIcon name="ui-verify" size="sm" />
+            <BadgeIcon name="staff-chart" size="sm" />
           </div>
           <p className="mt-1.5 font-mono text-2xl font-extrabold tabular-nums text-[#FFC400]">
             ฿{kpiSummary.projectedProfit.toLocaleString("th-TH")}
@@ -376,7 +465,7 @@ export function JaguarOwnerExecutive({
         </div>
       </section>
 
-      {/* Single action bar — only actions NOT already in the dock (POS/ออเดอร์/สมาชิก/ปิดกะ live there) */}
+      {/* Single action bar — quick ecosystem workflow shortcuts */}
       <section
         id="dash-action-bar"
         aria-label="งานหลังบ้านด่วน"
@@ -388,9 +477,23 @@ export function JaguarOwnerExecutive({
           onClick={() => navigate("shift")}
           className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#A6FF00] px-4 text-xs font-extrabold text-[#050816] transition hover:brightness-105 active:scale-95"
         >
-          <BadgeIcon name="ui-shift" size="xs" />
-          <span>สรุปปิดกะ &amp; ส่ง Telegram</span>
+          <BadgeIcon name="staff-cashbox" size="xs" />
+          <span>สรุปปิดกะ &amp; ส่งเซฟ</span>
         </button>
+        {onOpenQuickWorkingCapital && (
+          <button
+            type="button"
+            id="dash-quick-wc"
+            onClick={() => {
+              playSfx("drawerOpen");
+              onOpenQuickWorkingCapital();
+            }}
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#FFC400]/45 bg-[#14231A] px-3.5 text-xs font-extrabold text-[#FFC400] transition hover:border-[#FFC400]/80 hover:bg-[#1B3024] active:scale-95"
+          >
+            <BadgeIcon name="ui-qr-scan" size="xs" />
+            <span>ดูเงินพักทุนด่วน</span>
+          </button>
+        )}
         <button
           type="button"
           id="dash-goto-ledger"
@@ -398,7 +501,34 @@ export function JaguarOwnerExecutive({
           className="jg-clean-btn !min-h-[42px] px-3.5 !text-xs"
         >
           <BadgeIcon name="ui-ledger" size="xs" />
-          <span>บัญชีรายรับ-จ่าย</span>
+          <span>บัญชี &amp; รายจ่าย</span>
+        </button>
+        <button
+          type="button"
+          id="dash-goto-boil"
+          onClick={() => navigate("boil")}
+          className="jg-clean-btn !min-h-[42px] px-3.5 !text-xs"
+        >
+          <BadgeIcon name="pot-boil" size="xs" />
+          <span>คำนวณหม้อต้ม</span>
+        </button>
+        <button
+          type="button"
+          id="dash-goto-perks"
+          onClick={() => navigate("perks")}
+          className="jg-clean-btn !min-h-[42px] px-3.5 !text-xs"
+        >
+          <BadgeIcon name="pt-plus-gold" size="xs" />
+          <span>แจก/แถม/โควต้า</span>
+        </button>
+        <button
+          type="button"
+          id="dash-goto-staffbuy"
+          onClick={() => navigate("staffbuy")}
+          className="jg-clean-btn !min-h-[42px] px-3.5 !text-xs"
+        >
+          <BadgeIcon name="ui-store" size="xs" />
+          <span>พนงซื้อราคาทุน</span>
         </button>
         {isOwner && (
           <button
@@ -407,7 +537,7 @@ export function JaguarOwnerExecutive({
             onClick={() => navigate("vault")}
             className="jg-clean-btn !min-h-[42px] px-3.5 !text-xs"
           >
-            <Vault size={14} />
+            <BadgeIcon name="exp-safe" size="xs" />
             <span>ตู้เซฟ</span>
           </button>
         )}
@@ -420,7 +550,7 @@ export function JaguarOwnerExecutive({
           }}
           className="jg-clean-btn !min-h-[42px] px-3.5 !text-xs sm:ml-auto"
         >
-          <Download size={14} />
+          <BadgeIcon name="ui-export" size="xs" />
           <span>ส่งออก CSV</span>
         </button>
       </section>

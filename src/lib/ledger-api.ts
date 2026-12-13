@@ -1,10 +1,49 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getSql } from "@/lib/db";
 import { parsePositiveIntId } from "./ops-validators.ts";
-import { pocketMeta, type ExpensePocket, type PocketBalances } from "@/lib/batch-constants";
+import {
+  pocketMeta,
+  type ExpensePocket,
+  type PocketBalances,
+  type WorkingCapitalAuditData,
+} from "@/lib/batch-constants";
+import type { BadgeIconName } from "@/lib/badge-icons";
+import {
+  bangkokDate,
+  bucketize,
+  normalizeGranularity,
+  parseRangeInput,
+  resolveRange,
+  type DatePreset,
+  type Granularity,
+} from "@/lib/date-range";
 
 export type Range = "today" | "7d" | "30d";
-export const EXPENSE_CATS = ["ค่าน้ำแข็ง", "มิกเซอร์/ไซรัป", "พนักงานเบิก", "ค่าของ/สต๊อก", "ค่าส่ง", "ค่าแรง", "ค่าเช่า", "ค่าน้ำ-ไฟ", "การตลาด", "อื่นๆ"] as const;
+
+export type ExpenseCatItem = {
+  id: string;
+  label: string;
+  short: string;
+  group: "production" | "supply" | "people" | "overhead";
+  icon: BadgeIconName;
+  tintCls: string;
+};
+
+export const EXPENSE_CAT_ITEMS: readonly ExpenseCatItem[] = [
+  { id: "ค่าน้ำแข็ง", label: "ค่าน้ำแข็ง", short: "น้ำแข็ง", group: "production", icon: "raw-ice", tintCls: "border-sky-400/35 bg-sky-500/12 text-sky-200" },
+  { id: "มิกเซอร์/ไซรัป", label: "มิกเซอร์ / ไซรัป", short: "มิกเซอร์", group: "production", icon: "raw-syrup", tintCls: "border-amber-400/35 bg-amber-500/12 text-amber-200" },
+  { id: "ใบสมุนไพร/แก๊ส", label: "ใบสมุนไพร / แก๊ส", short: "ใบ/แก๊ส", group: "production", icon: "raw-leaf", tintCls: "border-emerald-400/35 bg-emerald-500/12 text-emerald-200" },
+  { id: "ค่าของ/สต๊อก", label: "ค่าของ / เติมสต็อก", short: "ค่าของ", group: "supply", icon: "ui-box-in", tintCls: "border-lime-400/35 bg-lime-500/12 text-lime-200" },
+  { id: "ค่าขนส่ง", label: "ค่าขนส่ง / ค่าน้ำมัน", short: "ค่าขนส่ง", group: "supply", icon: "staff-delivery", tintCls: "border-cyan-400/35 bg-cyan-500/12 text-cyan-200" },
+  { id: "ค่าแรงงาน", label: "ค่าแรงงาน", short: "ค่าแรง", group: "people", icon: "exp-labor", tintCls: "border-orange-400/35 bg-orange-500/12 text-orange-200" },
+  { id: "พนักงานเบิก", label: "พนักงานเบิก", short: "พนง.เบิก", group: "people", icon: "ui-shift", tintCls: "border-violet-400/35 bg-violet-500/12 text-violet-200" },
+  { id: "ค่าเช่า", label: "ค่าเช่าสถานที่", short: "ค่าเช่า", group: "overhead", icon: "exp-rent", tintCls: "border-yellow-400/35 bg-yellow-500/12 text-yellow-200" },
+  { id: "ค่าน้ำ-ไฟ", label: "ค่าน้ำ-ค่าไฟ", short: "น้ำ-ไฟ", group: "overhead", icon: "exp-utility", tintCls: "border-teal-400/35 bg-teal-500/12 text-teal-200" },
+  { id: "การตลาด", label: "การตลาด / โปรโมต", short: "การตลาด", group: "overhead", icon: "exp-marketing", tintCls: "border-pink-400/35 bg-pink-500/12 text-pink-200" },
+  { id: "เบ็ดเตล็ด/อื่นๆ", label: "รายจ่ายเบ็ดเตล็ด", short: "เบ็ดเตล็ด", group: "overhead", icon: "exp-misc", tintCls: "border-slate-400/35 bg-slate-500/12 text-slate-200" },
+] as const;
+
+export const EXPENSE_CATS = EXPENSE_CAT_ITEMS.map((c) => c.id);
 
 export type FeedItem = {
   key: string;
@@ -31,96 +70,224 @@ export type FeedItem = {
 
 export type LedgerSummary = {
   range: Range;
+  rangeLabel: string;
+  granularity: Granularity;
   income: number;
   expense: number;
   net: number;
   orderCount: number;
   incomeByMethod: { cash: number; qr: number; other: number };
   expenseByCat: { cat: string; amount: number }[];
-  days: { date: string; income: number; expense: number }[];
+  days: { date: string; label: string; income: number; expense: number }[];
   feed: FeedItem[];
+  advanceFeed: FeedItem[];
   slipsToday: number;
   pockets: PocketBalances;
+  workingCapitalAudit: WorkingCapitalAuditData;
   /** Changes whenever anything changes — the client polls and re-renders on difference. */
   version: string;
 };
 
-const rangeDays = (r: Range) => (r === "today" ? 1 : r === "7d" ? 7 : 30);
-
-const bkkIsoDateFmt = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "Asia/Bangkok",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
-
-function bangkokWindowStartIso(days: number): string {
-  const bkkToday = bkkIsoDateFmt.format(new Date());
-  const todayStartMs = Date.parse(`${bkkToday}T00:00:00+07:00`);
-  return new Date(todayStartMs - (days - 1) * 86_400_000).toISOString();
+function mapLedgerRowToFeed(e: {
+  id: number;
+  kind: "income" | "expense";
+  amount: number;
+  category: string;
+  method: string;
+  note: string | null;
+  source: "manual" | "slip" | "telegram";
+  slip_bank: string | null;
+  order_code: string | null;
+  counts: boolean;
+  at: string;
+  pocket: string | null;
+  pocket_amount: number | null;
+  pocket2: string | null;
+  pocket2_amount: number | null;
+  advance_cleared: boolean | null;
+  advanced_by: string | null;
+}): FeedItem {
+  const pocketTag =
+    e.kind === "expense"
+      ? (() => {
+          const p1 = pocketMeta(e.pocket);
+          if (e.pocket2 && (e.pocket2_amount ?? 0) > 0) {
+            const p2 = pocketMeta(e.pocket2);
+            const advBy =
+              (e.pocket === "advance" || e.pocket2 === "advance") && e.advanced_by
+                ? ` · โดย ${e.advanced_by}`
+                : "";
+            return `${p1.short} ฿${Math.round(e.pocket_amount ?? 0)} + ${p2.short} ฿${Math.round(e.pocket2_amount ?? 0)}${advBy}`;
+          }
+          const advBy = e.pocket === "advance" && e.advanced_by ? ` โดย ${e.advanced_by}` : "";
+          const advNote = e.pocket === "advance" ? (e.advance_cleared ? " (คืนแล้ว)" : " (รอคืน)") : "";
+          return `${p1.short}${advBy}${advNote}`;
+        })()
+      : null;
+  return {
+    key: `l${e.id}`,
+    id: e.id,
+    kind: e.kind,
+    src: e.source,
+    amount: e.amount,
+    label:
+      e.kind === "expense"
+        ? e.category
+        : e.source === "slip"
+          ? `สลิป${e.slip_bank ? ` ${e.slip_bank}` : ""}`
+          : e.category,
+    sub:
+      [e.note, pocketTag, e.order_code ? `ยืนยัน ${e.order_code}` : null].filter(Boolean).join(" · ") ||
+      (e.method === "cash" ? "เงินสด" : "โอน"),
+    category: e.category,
+    method: e.method,
+    pocket: (e.pocket as ExpensePocket) ?? undefined,
+    pocketAmount: e.pocket_amount,
+    pocket2: (e.pocket2 as ExpensePocket | null) ?? null,
+    pocket2Amount: e.pocket2_amount ?? 0,
+    advanceCleared: Boolean(e.advance_cleared),
+    advancedBy: e.advanced_by ?? null,
+    note: e.note,
+    at: e.at,
+    counted: e.counts,
+  };
 }
 
 export const staffLedgerSummary = createServerFn({ method: "POST" })
-  .validator((i: { token: string; range: Range }) => ({
-    token: String(i?.token ?? ""),
-    range: (["today", "7d", "30d"].includes(i?.range) ? i.range : "today") as Range,
-  }))
+  .validator(
+    (i: {
+      token: string;
+      range?: Range;
+      preset?: DatePreset | string | null;
+      from?: string | null;
+      to?: string | null;
+      granularity?: Granularity | string | null;
+    }) => {
+      const legacyRange = (["today", "7d", "30d"].includes(String(i?.range)) ? i.range : "today") as Range;
+      const parsed = i?.preset ? parseRangeInput(i) : { preset: legacyRange as DatePreset, from: null, to: null };
+      return {
+        token: String(i?.token ?? ""),
+        range: legacyRange,
+        rangeInput: parsed,
+        granularity: normalizeGranularity(i?.granularity),
+      };
+    },
+  )
   .handler(async ({ data }): Promise<LedgerSummary> => {
     const { assertStaff } = await import("@/lib/staff.server");
     assertStaff(data.token);
-    const { ensureBatchAndWithdrawalTables, getPocketBalances } = await import("@/lib/batch.server");
+    const { ensureBatchAndWithdrawalTables, getPocketBalances, getWorkingCapitalAudit } = await import("@/lib/batch.server");
     const sql = await getSql();
     await ensureBatchAndWithdrawalTables(sql);
-    const start = bangkokWindowStartIso(rangeDays(data.range));
 
-    const [pockets, [ord], [li], [ex], cats, series, orders, entries, [sl]] = await Promise.all([
-      getPocketBalances(sql),
-      sql<{ n: number; total: number; cash: number; qr: number }>`
-        select count(*)::int as n, coalesce(sum(total),0)::float8 as total,
-          coalesce(sum(total) filter (where area ilike '%เงินสด%'),0)::float8 as cash,
-          coalesce(sum(total) filter (where area ilike '%QR%'),0)::float8 as qr
-        from orders where status <> 'cancelled' and created_at >= ${start}::timestamptz`,
-      sql<{ total: number; cash: number; qr: number }>`
-        select coalesce(sum(amount),0)::float8 as total,
-          coalesce(sum(amount) filter (where method='cash'),0)::float8 as cash,
-          coalesce(sum(amount) filter (where method<>'cash'),0)::float8 as qr
-        from ledger_entries where kind='income' and counts and created_at >= ${start}::timestamptz`,
-      sql<{ total: number }>`
-        select coalesce(sum(amount),0)::float8 as total from ledger_entries where kind='expense' and created_at >= ${start}::timestamptz`,
-      sql<{ cat: string; amount: number }>`
-        select category as cat, sum(amount)::float8 as amount from ledger_entries
-        where kind='expense' and created_at >= ${start}::timestamptz group by category order by 2 desc`,
-      sql<{ d: string; income: number; expense: number }>`
-        with d as (select generate_series((now() at time zone 'Asia/Bangkok')::date - 6, (now() at time zone 'Asia/Bangkok')::date, interval '1 day')::date as d)
-        select d.d::text as d,
-          (coalesce((select sum(total) from orders o where o.status <> 'cancelled' and (o.created_at at time zone 'Asia/Bangkok')::date = d.d),0)
-           + coalesce((select sum(amount) from ledger_entries l where l.kind='income' and l.counts and (l.created_at at time zone 'Asia/Bangkok')::date = d.d),0))::float8 as income,
-          coalesce((select sum(amount) from ledger_entries l where l.kind='expense' and (l.created_at at time zone 'Asia/Bangkok')::date = d.d),0)::float8 as expense
-        from d order by d.d`,
-      sql<{
-        id: number;
-        order_code: string;
-        items_json: string;
-        total: number;
-        area: string | null;
-        note: string | null;
-        staff_label: string | null;
-        status: string;
-        at: string;
-      }>`
-        select id, order_code, items_json, total::float8 as total, area, note, staff_label, status, created_at::text as at
-        from orders where status <> 'cancelled' and created_at >= ${start}::timestamptz order by created_at desc limit 40`,
-      sql<{
-        id: number; kind: "income" | "expense"; amount: number; category: string; method: string; note: string | null;
-        source: "manual" | "slip" | "telegram"; slip_bank: string | null; order_code: string | null; counts: boolean; at: string;
-        pocket: string | null; pocket_amount: number | null; pocket2: string | null; pocket2_amount: number | null; advance_cleared: boolean | null; advanced_by: string | null;
-      }>`select id::int as id, kind, amount::float8 as amount, category, method, note, source, slip_bank, order_code, counts, created_at::text as at,
-          pocket, pocket_amount::float8 as pocket_amount, pocket2, coalesce(pocket2_amount,0)::float8 as pocket2_amount, advance_cleared, advanced_by
-         from ledger_entries where created_at >= ${start}::timestamptz order by created_at desc limit 40`,
-      sql<{ n: number }>`
-        select count(*)::int as n from ledger_entries where source='slip'
-        and (created_at at time zone 'Asia/Bangkok')::date = (now() at time zone 'Asia/Bangkok')::date`,
-    ]);
+    const resolved = resolveRange(data.rangeInput);
+    const seriesRange =
+      resolved.days === 1 && data.granularity === "day"
+        ? resolveRange({ preset: "7d" })
+        : resolved;
+
+    const [pockets, workingCapitalAudit, [ord], [li], [ex], cats, rawSeriesOrders, rawSeriesLedger, orders, entries, advRows, [sl]] =
+      await Promise.all([
+        getPocketBalances(sql),
+        getWorkingCapitalAudit(sql, { fromIso: resolved.fromIso, toIso: resolved.toIso }),
+        sql<{ n: number; total: number; cash: number; qr: number }>`
+          select count(*)::int as n, coalesce(sum(total),0)::float8 as total,
+            coalesce(sum(total) filter (where area ilike '%เงินสด%'),0)::float8 as cash,
+            coalesce(sum(total) filter (where area ilike '%QR%' or area ilike '%โอน%'),0)::float8 as qr
+          from orders
+          where status <> 'cancelled'
+            and created_at >= ${resolved.fromIso}::timestamptz
+            and created_at < ${resolved.toIso}::timestamptz`,
+        sql<{ total: number; cash: number; qr: number }>`
+          select coalesce(sum(amount),0)::float8 as total,
+            coalesce(sum(amount) filter (where method='cash'),0)::float8 as cash,
+            coalesce(sum(amount) filter (where method<>'cash'),0)::float8 as qr
+          from ledger_entries
+          where kind='income' and counts
+            and created_at >= ${resolved.fromIso}::timestamptz
+            and created_at < ${resolved.toIso}::timestamptz`,
+        sql<{ total: number }>`
+          select coalesce(sum(amount),0)::float8 as total
+          from ledger_entries
+          where kind='expense'
+            and created_at >= ${resolved.fromIso}::timestamptz
+            and created_at < ${resolved.toIso}::timestamptz`,
+        sql<{ cat: string; amount: number }>`
+          select category as cat, sum(amount)::float8 as amount
+          from ledger_entries
+          where kind='expense'
+            and created_at >= ${resolved.fromIso}::timestamptz
+            and created_at < ${resolved.toIso}::timestamptz
+          group by category order by 2 desc`,
+        sql<{ d: string; income: number }>`
+          select (created_at at time zone 'Asia/Bangkok')::date::text as d,
+                 coalesce(sum(total),0)::float8 as income
+          from orders
+          where status <> 'cancelled'
+            and created_at >= ${seriesRange.fromIso}::timestamptz
+            and created_at < ${seriesRange.toIso}::timestamptz
+          group by 1`,
+        sql<{ d: string; income: number; expense: number }>`
+          select (created_at at time zone 'Asia/Bangkok')::date::text as d,
+                 coalesce(sum(amount) filter (where kind='income' and counts),0)::float8 as income,
+                 coalesce(sum(amount) filter (where kind='expense'),0)::float8 as expense
+          from ledger_entries
+          where created_at >= ${seriesRange.fromIso}::timestamptz
+            and created_at < ${seriesRange.toIso}::timestamptz
+          group by 1`,
+        sql<{
+          id: number;
+          order_code: string;
+          items_json: string;
+          total: number;
+          area: string | null;
+          note: string | null;
+          staff_label: string | null;
+          status: string;
+          at: string;
+        }>`
+          select id, order_code, items_json, total::float8 as total, area, note, staff_label, status, created_at::text as at
+          from orders
+          where status <> 'cancelled'
+            and created_at >= ${resolved.fromIso}::timestamptz
+            and created_at < ${resolved.toIso}::timestamptz
+          order by created_at desc limit 60`,
+        sql<{
+          id: number; kind: "income" | "expense"; amount: number; category: string; method: string; note: string | null;
+          source: "manual" | "slip" | "telegram"; slip_bank: string | null; order_code: string | null; counts: boolean; at: string;
+          pocket: string | null; pocket_amount: number | null; pocket2: string | null; pocket2_amount: number | null;
+          advance_cleared: boolean | null; advanced_by: string | null;
+        }>`
+          select id::int as id, kind, amount::float8 as amount, category, method, note, source, slip_bank, order_code, counts, created_at::text as at,
+                 pocket, pocket_amount::float8 as pocket_amount, pocket2, coalesce(pocket2_amount,0)::float8 as pocket2_amount,
+                 advance_cleared, advanced_by
+          from ledger_entries
+          where created_at >= ${resolved.fromIso}::timestamptz
+            and created_at < ${resolved.toIso}::timestamptz
+          order by created_at desc limit 60`,
+        sql<{
+          id: number; kind: "income" | "expense"; amount: number; category: string; method: string; note: string | null;
+          source: "manual" | "slip" | "telegram"; slip_bank: string | null; order_code: string | null; counts: boolean; at: string;
+          pocket: string | null; pocket_amount: number | null; pocket2: string | null; pocket2_amount: number | null;
+          advance_cleared: boolean | null; advanced_by: string | null;
+        }>`
+          select id::int as id, kind, amount::float8 as amount, category, method, note, source, slip_bank, order_code, counts, created_at::text as at,
+                 pocket, pocket_amount::float8 as pocket_amount, pocket2, coalesce(pocket2_amount,0)::float8 as pocket2_amount,
+                 advance_cleared, advanced_by
+          from ledger_entries
+          where kind = 'expense' and (pocket = 'advance' or pocket2 = 'advance')
+          order by coalesce(advance_cleared, false) asc, created_at desc
+          limit 60`,
+        sql<{ n: number }>`
+          select count(*)::int as n from ledger_entries where source='slip'
+          and (created_at at time zone 'Asia/Bangkok')::date = (now() at time zone 'Asia/Bangkok')::date`,
+      ]);
+
+    const combinedSeriesRows = [
+      ...rawSeriesOrders.map((r) => ({ date: r.d || bangkokDate(), income: r.income, expense: 0 })),
+      ...rawSeriesLedger.map((r) => ({ date: r.d || bangkokDate(), income: r.income, expense: r.expense })),
+    ];
+    const bucketed = bucketize(seriesRange, data.granularity, combinedSeriesRows, ["income", "expense"]);
 
     const feed: FeedItem[] = [
       ...orders.map<FeedItem>((o) => {
@@ -159,57 +326,35 @@ export const staffLedgerSummary = createServerFn({ method: "POST" })
           counted: true,
         };
       }),
-      ...entries.map<FeedItem>((e) => {
-        const pocketTag =
-          e.kind === "expense"
-            ? (() => {
-                const p1 = pocketMeta(e.pocket);
-                if (e.pocket2 && (e.pocket2_amount ?? 0) > 0) {
-                  const p2 = pocketMeta(e.pocket2);
-                  return `${p1.icon}${p1.short} ฿${Math.round(e.pocket_amount ?? 0)} + ${p2.icon}${p2.short} ฿${Math.round(e.pocket2_amount ?? 0)}`;
-                }
-                const advBy = e.pocket === "advance" && e.advanced_by ? ` โดย ${e.advanced_by}` : "";
-                const advNote = e.pocket === "advance" ? (e.advance_cleared ? " (คืนแล้ว)" : " (รอคืน)") : "";
-                return `${p1.icon}${p1.short}${advBy}${advNote}`;
-              })()
-            : null;
-        return {
-          key: `l${e.id}`,
-          id: e.id,
-          kind: e.kind,
-          src: e.source,
-          amount: e.amount,
-          label: e.kind === "expense" ? e.category : e.source === "slip" ? `สลิป${e.slip_bank ? ` ${e.slip_bank}` : ""}` : e.category,
-          sub: [e.note, pocketTag, e.order_code ? `ยืนยัน ${e.order_code}` : null].filter(Boolean).join(" · ") || (e.method === "cash" ? "เงินสด" : "โอน"),
-          category: e.category,
-          method: e.method,
-          pocket: (e.pocket as ExpensePocket) ?? undefined,
-          pocketAmount: e.pocket_amount,
-          pocket2: (e.pocket2 as ExpensePocket | null) ?? null,
-          pocket2Amount: e.pocket2_amount ?? 0,
-          advanceCleared: Boolean(e.advance_cleared),
-          advancedBy: e.advanced_by ?? null,
-          note: e.note,
-          at: e.at,
-          counted: e.counts,
-        };
-      }),
-    ].sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 50);
+      ...entries.map(mapLedgerRowToFeed),
+    ]
+      .sort((a, b) => (a.at < b.at ? 1 : -1))
+      .slice(0, 80);
 
+    const advanceFeed = advRows.map(mapLedgerRowToFeed);
     const income = ord.total + li.total;
+
     return {
       range: data.range,
+      rangeLabel: resolved.label,
+      granularity: data.granularity,
       income,
       expense: ex.total,
       net: income - ex.total,
       orderCount: ord.n,
-      incomeByMethod: { cash: ord.cash + li.cash, qr: ord.qr + li.qr, other: Math.max(0, income - ord.cash - li.cash - ord.qr - li.qr) },
+      incomeByMethod: {
+        cash: ord.cash + li.cash,
+        qr: ord.qr + li.qr,
+        other: Math.max(0, income - ord.cash - li.cash - ord.qr - li.qr),
+      },
       expenseByCat: cats.map((c) => ({ cat: c.cat, amount: c.amount })),
-      days: series.map((s) => ({ date: s.d, income: s.income, expense: s.expense })),
+      days: bucketed.map((b) => ({ date: b.key, label: b.label, income: b.income, expense: b.expense })),
       feed,
+      advanceFeed,
       slipsToday: sl.n,
       pockets,
-      version: `${feed[0]?.key ?? "-"}|${feed[0]?.at ?? ""}|${income}|${ex.total}|${pockets.counterCash.available}|${pockets.workingCapital.available}|${pockets.advance.pendingReimburse}|${feed.length}`,
+      workingCapitalAudit,
+      version: `${resolved.fromDate}|${resolved.toDate}|${data.granularity}|${feed[0]?.key ?? "-"}|${income}|${ex.total}|${pockets.counterCash.available}|${pockets.workingCapital.available}|${pockets.advance.pendingReimburse}|${advanceFeed.length}`,
     };
   });
 
@@ -380,7 +525,7 @@ export const staffAddEntry = createServerFn({ method: "POST" })
       token: String(i.token ?? ""),
       kind: i.kind,
       amount,
-      category: String(i.category ?? "").trim().slice(0, 30) || (i.kind === "expense" ? "อื่นๆ" : "รายรับอื่น"),
+      category: String(i.category ?? "").trim().slice(0, 30) || (i.kind === "expense" ? "เบ็ดเตล็ด/อื่นๆ" : "รายรับอื่น"),
       method,
       note: String(i.note ?? "").trim().slice(0, 120) || null,
       staff: String(i.staffLabel ?? "").trim().slice(0, 40) || null,
@@ -414,12 +559,16 @@ export const staffAddEntry = createServerFn({ method: "POST" })
           })
         : { pocket: "counter_cash" as ExpensePocket, pocketAmount: null, pocket2: null, pocket2Amount: 0 };
 
+    const usesAdvance =
+      data.kind === "expense" && (pocketRes.pocket === "advance" || pocketRes.pocket2 === "advance");
+    const advancedBy = usesAdvance ? data.advancedBy || "นอต" : null;
+
     try {
       const r = await sql<{ id: number }>`
         insert into ledger_entries (kind, amount, category, method, note, source, slip_ref, slip_bank, slip_at, order_code, counts, staff_label, pocket, pocket_amount, pocket2, pocket2_amount, advanced_by)
         values (${data.kind}, ${data.amount}, ${data.category}, ${isSlip ? "transfer" : data.method}, ${data.note},
                 ${isSlip ? "slip" : "manual"}, ${data.slipRef}, ${data.slipBank}, ${data.slipAt}, ${data.orderCode}, ${counts}, ${data.staff},
-                ${pocketRes.pocket}, ${pocketRes.pocketAmount}, ${pocketRes.pocket2}, ${pocketRes.pocket2Amount}, ${data.advancedBy})
+                ${pocketRes.pocket}, ${pocketRes.pocketAmount}, ${pocketRes.pocket2}, ${pocketRes.pocket2Amount}, ${advancedBy})
         returning id::int as id`;
       if (process.env.TELEGRAM_BOT_TOKEN?.trim()) {
         const { runInBackground } = await import("@/lib/bg-task.server");
@@ -448,6 +597,7 @@ export const staffUpdateEntry = createServerFn({ method: "POST" })
       note?: string | null;
       pocket?: ExpensePocket;
       advancedBy?: string | null;
+      advanceCleared?: boolean;
     }) => {
       const id = parsePositiveIntId(i?.id);
       const amount = Math.round(Number(i?.amount) * 100) / 100;
@@ -465,14 +615,23 @@ export const staffUpdateEntry = createServerFn({ method: "POST" })
         method,
         note: i?.note == null ? null : String(i.note).trim().slice(0, 120) || null,
         pocket,
-        advancedBy: i?.advancedBy === undefined ? undefined : i.advancedBy ? String(i.advancedBy).trim().slice(0, 40) || null : null,
+        advancedBy:
+          i?.advancedBy === undefined
+            ? undefined
+            : i.advancedBy
+              ? String(i.advancedBy).trim().slice(0, 40) || null
+              : null,
+        advanceCleared: typeof i?.advanceCleared === "boolean" ? i.advanceCleared : undefined,
       };
     },
   )
   .handler(async ({ data }) => {
     const { assertOwner } = await import("@/lib/staff.server");
     assertOwner(data.token);
+    const { ensureBatchAndWithdrawalTables } = await import("@/lib/batch.server");
     const sql = await getSql();
+    await ensureBatchAndWithdrawalTables(sql);
+    const hasPocketChange = data.pocket !== undefined;
     await sql`
       update ledger_entries set
         amount = ${data.amount},
@@ -480,7 +639,11 @@ export const staffUpdateEntry = createServerFn({ method: "POST" })
         method = ${data.method},
         note = ${data.note},
         pocket = coalesce(${data.pocket ?? null}, pocket),
-        advanced_by = case when ${data.advancedBy !== undefined}::boolean then ${data.advancedBy ?? null} else advanced_by end
+        pocket_amount = case when ${hasPocketChange}::boolean or pocket2 is null then ${data.amount} else pocket_amount end,
+        pocket2 = case when ${hasPocketChange}::boolean then null else pocket2 end,
+        pocket2_amount = case when ${hasPocketChange}::boolean then 0 else pocket2_amount end,
+        advanced_by = case when ${data.advancedBy !== undefined}::boolean then ${data.advancedBy ?? null} else advanced_by end,
+        advance_cleared = case when ${data.advanceCleared !== undefined}::boolean then ${data.advanceCleared ?? false} else advance_cleared end
       where id = ${data.id}`;
     if (process.env.TELEGRAM_BOT_TOKEN?.trim()) {
       const { runInBackground } = await import("@/lib/bg-task.server");

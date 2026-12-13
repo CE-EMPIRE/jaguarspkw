@@ -82,6 +82,7 @@ export function BatchBoilCard({
   const [pocket1, setPocket1] = useState<ExpensePocket>("counter_cash");
   const [pocket2, setPocket2] = useState<ExpensePocket | null>(null);
   const [customP1, setCustomP1] = useState("");
+  const [advancedBy, setAdvancedBy] = useState("นอต");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [batches, setBatches] = useState<BoilBatchItem[]>(() => preloadedBatches ?? []);
@@ -213,6 +214,10 @@ export function BatchBoilCard({
           pocketAmount: useSplit ? pocketSplit.pocket1Amount : logExpense ? Math.round(calc.totalCost) : undefined,
           pocket2: useSplit ? pocketSplit.pocket2 : undefined,
           pocket2Amount: useSplit ? pocketSplit.pocket2Amount : undefined,
+          advancedBy:
+            (useSplit && (pocketSplit.pocket1 === "advance" || pocketSplit.pocket2 === "advance")) || (!useSplit && logExpense)
+              ? advancedBy.trim() || "นอต"
+              : undefined,
           note: note.trim() || undefined,
           staffLabel: staffName || undefined,
         },
@@ -671,6 +676,8 @@ export function BatchBoilCard({
             pocket1={pocket1}
             pocket2={pocket2}
             customP1={customP1}
+            advancedBy={advancedBy}
+            onAdvancedByChange={setAdvancedBy}
             onChange={(next) => {
               setPocket1(next.pocket1);
               setPocket2(next.pocket2);

@@ -75,7 +75,7 @@ export const STAFF_NAV_ITEMS: StaffNavItem[] = [
     label: "ตู้เซฟเก็บกำไร",
     short: "ตู้เซฟ",
     drawerHint: "โอนเก็บกำไร · เงินสำรองเจ้าของ",
-    medallion: "/brand/pos-ui/action-vault.png",
+    medallion: "/icons/3d/exp-safe.webp",
   },
   {
     id: "bot",
@@ -89,7 +89,7 @@ export const STAFF_NAV_ITEMS: StaffNavItem[] = [
     label: "ตั้งค่า & บันทึก",
     short: "ตั้งค่า",
     drawerHint: "เทมเพลตสี · เสียง · ชื่อกะ · บันทึกระบบ",
-    medallion: "/brand/staff/nav-png/settings.png",
+    medallion: "/icons/3d/ui-gear.webp",
   },
 ];
 
@@ -121,6 +121,8 @@ interface StaffLayoutProps {
   activeOrders: OrderView[];
   todayRevenue?: number;
   todayStamps?: number;
+  workingCapitalBalance?: number;
+  onOpenQuickWorkingCapital?: () => void;
   onLogout: () => void;
   topStrip?: ReactNode;
   children: ReactNode;
@@ -140,6 +142,8 @@ export function StaffLayout({
   theme,
   onToggleTheme,
   activeOrders,
+  workingCapitalBalance,
+  onOpenQuickWorkingCapital,
   onLogout,
   children,
 }: StaffLayoutProps) {
@@ -322,6 +326,33 @@ export function StaffLayout({
                   }`}
                 />
               </div>
+            )}
+
+            {onOpenQuickWorkingCapital && (
+              <button
+                type="button"
+                id="header-quick-wc-btn"
+                onClick={() => {
+                  unlockSfx();
+                  playSfx("drawerOpen");
+                  onOpenQuickWorkingCapital();
+                }}
+                aria-label="เปิดดูยอดเงินพักทุนและกระเป๋าเงินแบบด่วน"
+                title="เช็กยอดเงินพักทุนแบบด่วน"
+                className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-extrabold tabular-nums transition active:scale-95 sm:px-3 ${
+                  isLight
+                    ? "border-amber-500/45 bg-amber-50 text-amber-800 hover:bg-amber-100"
+                    : "border-[#FFC400]/45 bg-[#14231A] text-[#FFC400] hover:border-[#FFC400]/75 hover:bg-[#1B3024]"
+                }`}
+              >
+                <BadgeIcon name="ui-qr-scan" size="2xs" />
+                <span className="hidden sm:inline">พักทุน</span>
+                <span className="font-mono">
+                  {typeof workingCapitalBalance === "number"
+                    ? `฿${Math.round(workingCapitalBalance).toLocaleString("th-TH")}`
+                    : "ดูยอด"}
+                </span>
+              </button>
             )}
 
             <button

@@ -45,6 +45,9 @@ import {
   BrandPngButton,
   brandCardStyle,
 } from "@/components/ui/brand-locked-assets";
+import { BadgeIcon } from "@/components/ui/badge-icon";
+import { EcosystemFilterBar } from "@/components/ui/ecosystem-filter-bar";
+import { useEcosystemFilter } from "@/lib/ecosystem-filter";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 
 type Toast = { msg: string; error?: boolean } | null;
@@ -134,7 +137,9 @@ export function StaffVaultPanel({
   onError: (e: unknown) => void;
   setToast: (t: Toast) => void;
 }) {
+  const eco = useEcosystemFilter();
   const [range, setRange] = useState<VaultRange>("30d");
+  const [syncEco, setSyncEco] = useState(false);
   const [data, setData] = useState<VaultSummaryData | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -144,6 +149,7 @@ export function StaffVaultPanel({
   const [channel, setChannel] = useState<SweepChannel>("bank");
   const [destination, setDestination] = useState<string>(SWEEP_DESTINATIONS[0]);
   const [customDest, setCustomDest] = useState("");
+  const [deductWorkingCapital, setDeductWorkingCapital] = useState(false);
   const [note, setNote] = useState("");
   const [showCashCalc, setShowCashCalc] = useState(false);
   const [showKeypad, setShowKeypad] = useState(true);
@@ -166,7 +172,17 @@ export function StaffVaultPanel({
       const seq = ++reqSeqRef.current;
       if (!quiet) setLoading(true);
       try {
-        const res = await staffVaultSummary({ data: { token, range } });
+        const res = await staffVaultSummary({
+          data: syncEco
+            ? {
+                token,
+                range,
+                preset: eco.query.preset,
+                from: eco.query.from,
+                to: eco.query.to,
+              }
+            : { token, range },
+        });
         if (seq !== reqSeqRef.current) return;
         setData(res);
       } catch (e) {
@@ -176,7 +192,7 @@ export function StaffVaultPanel({
         if (seq === reqSeqRef.current) setLoading(false);
       }
     },
-    [token, range, onError],
+    [token, range, syncEco, eco.query.preset, eco.query.from, eco.query.to, onError],
   );
 
   useEffect(() => {
@@ -191,6 +207,9 @@ export function StaffVaultPanel({
   const allNetProfit = data?.allTime.netProfit ?? 0;
   const savedPct = allNetProfit > 0 ? Math.min(100, Math.round((sweptTotal / allNetProfit) * 100)) : 0;
 
+  const canDeductFromWorkingCapital =
+    channel !== "cash_safe" && destination !== "บัญชีสำรองทุนหมุนเวียน";
+
   const submitSweep = async (e: FormEvent) => {
     e.preventDefault();
     if (!canEdit || busy || sweepLockRef.current) return;
@@ -202,6 +221,7 @@ export function StaffVaultPanel({
       return;
     }
     const finalDest = (destination === "__custom__" ? customDest.trim() : destination) || SWEEP_DESTINATIONS[0];
+    const shouldDeductWc = canDeductFromWorkingCapital && deductWorkingCapital;
     sweepLockRef.current = true;
     setBusy(true);
     try {
@@ -213,13 +233,19 @@ export function StaffVaultPanel({
           destination: finalDest,
           note: note.trim() || undefined,
           staffLabel: staffName || undefined,
+          deductWorkingCapital: shouldDeductWc,
         },
       });
       playSfx("cashier");
       setAmount("");
       setNote("");
+      setDeductWorkingCapital(false);
       setDenomCounts({});
-      setToast({ msg: `ตัดยอดโอนเก็บ ${baht(num)} เข้า "${finalDest}" เรียบร้อย!` });
+      setToast({
+        msg: shouldDeductWc
+          ? `ตัดยอดโอนเก็บ ${baht(num)} เข้า "${finalDest}" (หักจากเงินพักทุนแล้ว) เรียบร้อย!`
+          : `ตัดยอดโอนเก็บ ${baht(num)} เข้า "${finalDest}" เรียบร้อย!`,
+      });
       await load(true);
     } catch (err) {
       onError(err);
@@ -315,7 +341,7 @@ export function StaffVaultPanel({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap gap-1.5">
           {RANGES.map((r) => {
-            const on = range === r.id;
+            const on = !syncEco && range === r.id;
             return (
               <button
                 key={r.id}
@@ -324,6 +350,7 @@ export function StaffVaultPanel({
                 onClick={() => {
                   unlockSfx();
                   playSfx("tap");
+                  setSyncEco(false);
                   setRange(r.id);
                 }}
                 className={`min-h-[44px] rounded-xl border px-3.5 text-xs font-bold transition ${
@@ -336,6 +363,23 @@ export function StaffVaultPanel({
               </button>
             );
           })}
+          <button
+            type="button"
+            id="vault-range-eco"
+            onClick={() => {
+              unlockSfx();
+              playSfx("filter");
+              setSyncEco((v) => !v);
+            }}
+            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition ${
+              syncEco
+                ? "border-[#FFC400] bg-[#FFC400] text-[#050816]"
+                : "border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
+            }`}
+          >
+            <BadgeIcon name="ui-calendar" size="2xs" />
+            <span>ซิงก์ช่วงวันที่ทั้งระบบ</span>
+          </button>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
@@ -362,6 +406,8 @@ export function StaffVaultPanel({
           </button>
         </div>
       </div>
+
+      {syncEco && <EcosystemFilterBar showGranularity={false} />}
 
       {/* Staff Read-Only Notice */}
       {!canEdit && (
@@ -847,6 +893,38 @@ export function StaffVaultPanel({
               )}
             </div>
 
+            {canDeductFromWorkingCapital && (
+              <label
+                htmlFor="vault-deduct-wc"
+                className={`flex min-h-[46px] cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-xs transition ${
+                  deductWorkingCapital
+                    ? "border-[#FFC400]/60 bg-[#FFC400]/12 text-[#FFC400]"
+                    : "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg)]"
+                }`}
+              >
+                <span className="flex min-w-0 items-center gap-2">
+                  <BadgeIcon name="ui-qr-scan" size="xs" />
+                  <span className="min-w-0">
+                    <span className="block font-extrabold">หักออกจากยอดเงินพักทุนด้วย</span>
+                    <span className="block text-[11px] text-[var(--fy-fg-m)]">
+                      ติ๊กเมื่อดึงเงินจากบัญชีโอน/พักทุนไปเก็บเข้าเซฟเจ้าของ เพื่อให้ยอดเงินพักทุนคงเหลือตรงตามจริง
+                    </span>
+                  </span>
+                </span>
+                <input
+                  id="vault-deduct-wc"
+                  type="checkbox"
+                  checked={deductWorkingCapital}
+                  onChange={(e) => {
+                    unlockSfx();
+                    playSfx(e.target.checked ? "toggleOn" : "toggleOff");
+                    setDeductWorkingCapital(e.target.checked);
+                  }}
+                  className="size-5 shrink-0 accent-[#FFC400]"
+                />
+              </label>
+            )}
+
             <label className="grid gap-1 text-xs font-bold text-[var(--fy-fg-m)]">
               หมายเหตุช่วยจำ (ถ้ามี)
               <input
@@ -997,6 +1075,11 @@ export function StaffVaultPanel({
                           <span className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${ch.badgeCls}`}>
                             {ch.short}
                           </span>
+                          {item.deductWorkingCapital && (
+                            <span className="rounded-full border border-[#FFC400]/40 bg-[#FFC400]/12 px-2 py-0.5 text-[10px] font-extrabold text-[#FFC400]">
+                              หักจากเงินพักทุน
+                            </span>
+                          )}
                         </div>
                         {item.note && <p className="mt-0.5 text-xs text-[var(--fy-fg-m)]">หมายเหตุ: {item.note}</p>}
                         <p className="mt-1 inline-flex items-center gap-1.5 font-mono text-[11px] text-[var(--fy-fg-m)]">

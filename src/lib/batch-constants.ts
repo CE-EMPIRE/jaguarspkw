@@ -143,6 +143,7 @@ export type BatchOverviewData = {
   batches: BoilBatchItem[];
   withdrawals: StaffWithdrawalItem[];
   employeeTotals: EmployeeWithdrawalSummary[];
+  pockets?: PocketBalances;
 };
 
 export type SaleReceiptData = {
@@ -160,6 +161,40 @@ export type SaleReceiptData = {
 
 export type ExpensePocket = "counter_cash" | "working_capital" | "advance";
 
+export const ADVANCE_PAYERS = ["นอต", "หนอน"] as const;
+export type AdvancePayerPreset = (typeof ADVANCE_PAYERS)[number];
+
+export function advancePayerStyle(payer?: string | null): {
+  label: string;
+  badgeCls: string;
+  cardCls: string;
+  accentText: string;
+} {
+  const clean = (payer ?? "").trim();
+  if (clean === "นอต") {
+    return {
+      label: "นอต",
+      badgeCls: "border-[#38BDF8]/45 bg-[#38BDF8]/18 text-[#7DD3FC]",
+      cardCls: "border-[#38BDF8]/40 bg-[#081924]",
+      accentText: "text-[#38BDF8]",
+    };
+  }
+  if (clean === "หนอน") {
+    return {
+      label: "หนอน",
+      badgeCls: "border-[#C084FC]/45 bg-[#C084FC]/18 text-[#E9D5FF]",
+      cardCls: "border-[#C084FC]/40 bg-[#1A1026]",
+      accentText: "text-[#C084FC]",
+    };
+  }
+  return {
+    label: clean || "ไม่ระบุผู้สำรอง",
+    badgeCls: "border-slate-400/35 bg-slate-500/15 text-slate-200",
+    cardCls: "border-white/15 bg-[#0C1510]",
+    accentText: "text-slate-200",
+  };
+}
+
 export const EXPENSE_POCKETS: {
   key: ExpensePocket;
   label: string;
@@ -173,8 +208,8 @@ export const EXPENSE_POCKETS: {
     key: "counter_cash",
     label: "สดหน้าเคาน์เตอร์",
     short: "สดเคาน์เตอร์",
-    icon: "ui-ledger",
-    hint: "หักจากเงินสดในเก๊ะหน้าร้านวันนี้",
+    icon: "ui-cash",
+    hint: "หักจากเงินสดในเก๊ะหน้าร้านกะนี้",
     activeCls: "border-[#00A651] bg-[#00A651]/25 text-[#FFFFFF]",
     badgeCls: "border-[#00A651]/40 bg-[#00A651]/15 text-[#A6FF00]",
   },
@@ -182,8 +217,8 @@ export const EXPENSE_POCKETS: {
     key: "working_capital",
     label: "เงินพักทุน",
     short: "เงินพักทุน",
-    icon: "ui-crown",
-    hint: "หักจากกองทุนหมุนเวียนที่พักไว้",
+    icon: "ui-qr-scan",
+    hint: "ขึ้นอัตโนมัติตามยอดโอนลูกค้า · หักรายจ่ายพักทุน",
     activeCls: "border-[#FFC400] bg-[#FFC400]/20 text-[#FFC400]",
     badgeCls: "border-[#FFC400]/40 bg-[#FFC400]/15 text-[#FFC400]",
   },
@@ -192,7 +227,7 @@ export const EXPENSE_POCKETS: {
     label: "สำรองจ่าย",
     short: "สำรองจ่าย",
     icon: "ui-verify",
-    hint: "ควักจ่ายก่อนแล้วค่อยเบิกคืนจากร้าน",
+    hint: "เลือกผู้สำรองจ่าย (นอต / หนอน) เพื่อตามคืนทีหลัง",
     activeCls: "border-[#38BDF8] bg-[#38BDF8]/20 text-[#38BDF8]",
     badgeCls: "border-[#38BDF8]/40 bg-[#38BDF8]/15 text-[#38BDF8]",
   },
@@ -202,23 +237,62 @@ export function pocketMeta(key?: string | null) {
   return EXPENSE_POCKETS.find((p) => p.key === key) ?? EXPENSE_POCKETS[0];
 }
 
+export type AdvancePayerSummary = {
+  payer: string;
+  pending: number;
+  today: number;
+  cleared: number;
+  count: number;
+};
+
 export type PocketBalances = {
   counterCash: {
     available: number;
     todayCashIn: number;
     openingFloat: number;
     todaySpent: number;
+    shiftSince?: string;
+    lastSafeTransfer?: number;
   };
   workingCapital: {
     available: number;
     totalFunded: number;
     totalSpent: number;
+    transferInTotal: number;
+    transferInToday: number;
+    manualFunded: number;
+    sweepIn: number;
+    sweepDeducted: number;
+    transferSince: string;
   };
   advance: {
     pendingReimburse: number;
     todayAdvance: number;
     clearedTotal: number;
+    byPayer: AdvancePayerSummary[];
   };
+};
+
+export type WorkingCapitalFlowItem = {
+  key: string;
+  at: string;
+  direction: "in" | "out";
+  kind: "order_transfer" | "slip_transfer" | "manual_adjust" | "sweep_in" | "sweep_out" | "expense";
+  label: string;
+  sub: string;
+  amount: number;
+  runningBalance: number;
+  ref?: string | null;
+};
+
+export type WorkingCapitalAuditData = {
+  transferSince: string;
+  openingBeforeRange: number;
+  periodTransferIn: number;
+  periodManualIn: number;
+  periodSpentOut: number;
+  closingBalance: number;
+  items: WorkingCapitalFlowItem[];
 };
 
 export function availableInPocket(p: ExpensePocket, b: PocketBalances): number {

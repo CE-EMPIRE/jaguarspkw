@@ -1140,6 +1140,13 @@ export const staffResetMenuItem = createServerFn({ method: "POST" })
 
 // ── Shift Closing (1-Click Cash Drawer Reconciliation + Telegram Sync) ───
 
+export type ShiftCashMovement = {
+  kind: "sale" | "income" | "expense" | "withdrawal" | "adjust";
+  label: string;
+  amount: number; // positive = cash in, negative = cash out
+  at: string;
+};
+
 export type ShiftCloseRecord = {
   id: number;
   staffLabel: string | null;
@@ -1150,6 +1157,10 @@ export type ShiftCloseRecord = {
   cashExpected: number;
   cashCounted: number;
   cashDiff: number;
+  safeTransferAmount: number;
+  nextOpeningFloat: number;
+  floatConfigured: boolean;
+  profitSweepId: number | null;
   qrTotal: number;
   deliveryTotal: number;
   grandTotal: number;
@@ -1176,6 +1187,7 @@ export type ShiftSummary = {
   stampCount: number;
   redeemCount: number;
   topItems: { name: string; qty: number; revenue: number }[];
+  cashMovements: ShiftCashMovement[];
   recentCloses: ShiftCloseRecord[];
 };
 
@@ -1189,6 +1201,10 @@ type ShiftCloseRow = {
   cash_expected: number;
   cash_counted: number;
   cash_diff: number;
+  safe_transfer_amount?: number;
+  next_opening_float?: number;
+  float_configured?: boolean;
+  profit_sweep_id?: number | null;
   qr_total: number;
   delivery_total: number;
   grand_total: number;
@@ -1200,6 +1216,11 @@ type ShiftCloseRow = {
 };
 
 function toShiftCloseRecord(r: ShiftCloseRow): ShiftCloseRecord {
+  const floatConfigured = Boolean(r.float_configured);
+  const safeTransferAmount = Math.max(0, Math.round(Number(r.safe_transfer_amount ?? 0)));
+  const nextOpeningFloat = floatConfigured
+    ? Math.max(0, Math.round(Number(r.next_opening_float ?? 0)))
+    : Math.max(0, Math.round(Number(r.cash_counted ?? 0) - safeTransferAmount));
   return {
     id: r.id,
     staffLabel: r.staff_label,
@@ -1210,6 +1231,10 @@ function toShiftCloseRecord(r: ShiftCloseRow): ShiftCloseRecord {
     cashExpected: r.cash_expected,
     cashCounted: r.cash_counted,
     cashDiff: r.cash_diff,
+    safeTransferAmount,
+    nextOpeningFloat,
+    floatConfigured,
+    profitSweepId: r.profit_sweep_id != null ? Number(r.profit_sweep_id) : null,
     qrTotal: r.qr_total,
     deliveryTotal: r.delivery_total,
     grandTotal: r.grand_total,
@@ -1230,6 +1255,10 @@ async function ensureShiftCloseCols(sql: Sql): Promise<void> {
   await sql`alter table shift_closes add column if not exists cash_sales_in integer not null default 0`.catch(() => {});
   await sql`alter table shift_closes add column if not exists cash_expenses_out integer not null default 0`.catch(() => {});
   await sql`alter table shift_closes add column if not exists counter_withdrawals_out integer not null default 0`.catch(() => {});
+  await sql`alter table shift_closes add column if not exists safe_transfer_amount numeric(12,2) not null default 0`.catch(() => {});
+  await sql`alter table shift_closes add column if not exists next_opening_float numeric(12,2) not null default 0`.catch(() => {});
+  await sql`alter table shift_closes add column if not exists float_configured boolean not null default false`.catch(() => {});
+  await sql`alter table shift_closes add column if not exists profit_sweep_id bigint`.catch(() => {});
   ensuredShiftColsSql.add(key);
 }
 
@@ -1249,30 +1278,44 @@ async function computeShiftWindow(sql: Sql, preloadedSinceAt?: string): Promise<
   const { ensureBatchAndWithdrawalTables } = await import("@/lib/batch.server");
   await Promise.all([ensureShiftCloseCols(sql), ensureBatchAndWithdrawalTables(sql)]);
 
-  let sinceAt = preloadedSinceAt;
-  let prevCloseCounted = 0;
-  if (!sinceAt) {
-    const lastClose = await sql<{ created_at: string; cash_counted: number }>`
-      select created_at::text as created_at, cash_counted from shift_closes order by created_at desc, id desc limit 1`;
-    sinceAt = lastClose[0]?.created_at ?? bangkokMidnightIso();
-    prevCloseCounted = Number(lastClose[0]?.cash_counted ?? 0);
-  } else {
-    const lastClose = await sql<{ cash_counted: number }>`
-      select cash_counted from shift_closes order by created_at desc, id desc limit 1`;
-    prevCloseCounted = Number(lastClose[0]?.cash_counted ?? 0);
-  }
+  const lastClose = await sql<{
+    created_at: string;
+    cash_counted: number;
+    safe_transfer_amount: number;
+    next_opening_float: number;
+    float_configured: boolean;
+  }>`
+    select created_at::text as created_at,
+           coalesce(cash_counted, 0)::float8 as cash_counted,
+           coalesce(safe_transfer_amount, 0)::float8 as safe_transfer_amount,
+           coalesce(next_opening_float, 0)::float8 as next_opening_float,
+           coalesce(float_configured, false) as float_configured
+    from shift_closes
+    order by created_at desc, id desc
+    limit 1`;
 
-  const [orderRows, [stampRow], [drawerRow]] = await Promise.all([
-    sql<{ items_json: string; total: number; status: OrderStatus; area: string | null }>`
-      select items_json, total, status, area
+  const hasPrevClose = Boolean(lastClose[0]);
+  const sinceAt = preloadedSinceAt ?? lastClose[0]?.created_at ?? bangkokMidnightIso();
+  const prevCloseFloat = lastClose[0]
+    ? lastClose[0].float_configured
+      ? Math.max(0, Math.round(Number(lastClose[0].next_opening_float)))
+      : Math.max(0, Math.round(Number(lastClose[0].cash_counted) - Number(lastClose[0].safe_transfer_amount ?? 0)))
+    : 0;
+
+  const [orderRows, [stampRow], [drawerRow], cashMoveRows] = await Promise.all([
+    sql<{ order_code: string; items_json: string; total: number; status: OrderStatus; area: string | null; at: string }>`
+      select order_code, items_json, total, status, area, created_at::text as at
       from orders
-      where created_at > ${sinceAt}::timestamptz`,
+      where (${hasPrevClose}::boolean and created_at > ${sinceAt}::timestamptz)
+         or (not ${hasPrevClose}::boolean and created_at >= ${sinceAt}::timestamptz)
+      order by created_at desc`,
     sql<{ stamps: string; redeems: string }>`
       select
         coalesce(sum(case when action = 'stamp' then delta else 0 end), 0)::text as stamps,
         coalesce(sum(case when action = 'redeem' then 1 else 0 end), 0)::text as redeems
       from stamp_events
-      where created_at > ${sinceAt}::timestamptz`,
+      where (${hasPrevClose}::boolean and created_at > ${sinceAt}::timestamptz)
+         or (not ${hasPrevClose}::boolean and created_at >= ${sinceAt}::timestamptz)`,
     sql<{
       adj_counter: number;
       cash_led_in: number;
@@ -1282,11 +1325,15 @@ async function computeShiftWindow(sql: Sql, preloadedSinceAt?: string): Promise<
       select
         coalesce((
           select sum(delta) from pocket_adjustments
-          where pocket = 'counter_cash' and created_at > ${sinceAt}::timestamptz
+          where pocket = 'counter_cash'
+            and ((${hasPrevClose}::boolean and created_at > ${sinceAt}::timestamptz)
+                 or (not ${hasPrevClose}::boolean and created_at >= ${sinceAt}::timestamptz))
         ), 0)::float8 as adj_counter,
         coalesce((
           select sum(amount) from ledger_entries
-          where kind = 'income' and counts and method = 'cash' and created_at > ${sinceAt}::timestamptz
+          where kind = 'income' and counts and method = 'cash'
+            and ((${hasPrevClose}::boolean and created_at > ${sinceAt}::timestamptz)
+                 or (not ${hasPrevClose}::boolean and created_at >= ${sinceAt}::timestamptz))
         ), 0)::float8 as cash_led_in,
         coalesce((
           select sum(
@@ -1294,7 +1341,9 @@ async function computeShiftWindow(sql: Sql, preloadedSinceAt?: string): Promise<
             (case when pocket2 = 'counter_cash' then coalesce(pocket2_amount, 0) else 0 end)
           )
           from ledger_entries
-          where kind = 'expense' and category <> 'พนักงานเบิก' and created_at > ${sinceAt}::timestamptz
+          where kind = 'expense' and category <> 'พนักงานเบิก'
+            and ((${hasPrevClose}::boolean and created_at > ${sinceAt}::timestamptz)
+                 or (not ${hasPrevClose}::boolean and created_at >= ${sinceAt}::timestamptz))
         ), 0)::float8 as cash_exp_out,
         coalesce((
           select sum(
@@ -1302,8 +1351,36 @@ async function computeShiftWindow(sql: Sql, preloadedSinceAt?: string): Promise<
             (case when pocket2 = 'counter_cash' then coalesce(pocket2_amount, 0) else 0 end)
           )
           from ledger_entries
-          where kind = 'expense' and category = 'พนักงานเบิก' and created_at > ${sinceAt}::timestamptz
+          where kind = 'expense' and category = 'พนักงานเบิก'
+            and ((${hasPrevClose}::boolean and created_at > ${sinceAt}::timestamptz)
+                 or (not ${hasPrevClose}::boolean and created_at >= ${sinceAt}::timestamptz))
         ), 0)::float8 as withdraw_counter_out`,
+    sql<{ kind: string; label: string; amount: number; at: string }>`
+      select 'income' as kind, coalesce(note, category) as label, amount::float8 as amount, created_at::text as at
+      from ledger_entries
+      where kind = 'income' and counts and method = 'cash'
+        and ((${hasPrevClose}::boolean and created_at > ${sinceAt}::timestamptz)
+             or (not ${hasPrevClose}::boolean and created_at >= ${sinceAt}::timestamptz))
+      union all
+      select
+        case when category = 'พนักงานเบิก' then 'withdrawal' else 'expense' end as kind,
+        concat(category, case when note is not null then concat(' · ', note) else '' end) as label,
+        -((case when coalesce(pocket, 'counter_cash') = 'counter_cash' then coalesce(pocket_amount, amount) else 0 end) +
+          (case when pocket2 = 'counter_cash' then coalesce(pocket2_amount, 0) else 0 end))::float8 as amount,
+        created_at::text as at
+      from ledger_entries
+      where kind = 'expense'
+        and (coalesce(pocket, 'counter_cash') = 'counter_cash' or pocket2 = 'counter_cash')
+        and ((${hasPrevClose}::boolean and created_at > ${sinceAt}::timestamptz)
+             or (not ${hasPrevClose}::boolean and created_at >= ${sinceAt}::timestamptz))
+      union all
+      select 'adjust' as kind, coalesce(note, 'ปรับเงินทอนหน้าเก๊ะ') as label, delta::float8 as amount, created_at::text as at
+      from pocket_adjustments
+      where pocket = 'counter_cash'
+        and ((${hasPrevClose}::boolean and created_at > ${sinceAt}::timestamptz)
+             or (not ${hasPrevClose}::boolean and created_at >= ${sinceAt}::timestamptz))
+      order by at desc
+      limit 30`,
   ]);
 
   let posCashSales = 0;
@@ -1312,6 +1389,7 @@ async function computeShiftWindow(sql: Sql, preloadedSinceAt?: string): Promise<
   let orderCount = 0;
   let cancelledCount = 0;
   const itemAgg = new Map<string, { name: string; qty: number; revenue: number }>();
+  const cashOrderMoves: ShiftCashMovement[] = [];
 
   for (const o of orderRows) {
     if (o.status === "cancelled") {
@@ -1320,9 +1398,19 @@ async function computeShiftWindow(sql: Sql, preloadedSinceAt?: string): Promise<
     }
     orderCount++;
     const area = o.area ?? "";
-    if (area.includes("เงินสด")) posCashSales += o.total;
-    else if (area.includes("โอน/QR")) qrTotal += o.total;
-    else deliveryTotal += o.total;
+    if (area.includes("เงินสด")) {
+      posCashSales += o.total;
+      cashOrderMoves.push({
+        kind: "sale",
+        label: `ขายสด บิล ${o.order_code}`,
+        amount: Math.round(o.total),
+        at: o.at,
+      });
+    } else if (area.includes("โอน") || area.includes("QR")) {
+      qrTotal += o.total;
+    } else {
+      deliveryTotal += o.total;
+    }
 
     try {
       const items = JSON.parse(o.items_json) as OrderLine[];
@@ -1339,7 +1427,7 @@ async function computeShiftWindow(sql: Sql, preloadedSinceAt?: string): Promise<
     }
   }
 
-  const openingFloat = Math.max(0, Math.round(prevCloseCounted + (drawerRow?.adj_counter ?? 0)));
+  const openingFloat = Math.max(0, Math.round(prevCloseFloat + (drawerRow?.adj_counter ?? 0)));
   const cashSalesIn = Math.round(posCashSales + (drawerRow?.cash_led_in ?? 0));
   const cashExpensesOut = Math.round(drawerRow?.cash_exp_out ?? 0);
   const counterWithdrawalsOut = Math.round(drawerRow?.withdraw_counter_out ?? 0);
@@ -1349,6 +1437,20 @@ async function computeShiftWindow(sql: Sql, preloadedSinceAt?: string): Promise<
   const topItems = Array.from(itemAgg.values())
     .sort((a, b) => b.qty - a.qty || b.revenue - a.revenue)
     .slice(0, 6);
+
+  const cashMovements: ShiftCashMovement[] = [
+    ...cashOrderMoves,
+    ...cashMoveRows
+      .filter((m) => Math.round(m.amount) !== 0)
+      .map<ShiftCashMovement>((m) => ({
+        kind: m.kind as ShiftCashMovement["kind"],
+        label: m.label,
+        amount: Math.round(m.amount),
+        at: m.at,
+      })),
+  ]
+    .sort((a, b) => (a.at < b.at ? 1 : -1))
+    .slice(0, 30);
 
   return {
     sinceAt,
@@ -1365,6 +1467,7 @@ async function computeShiftWindow(sql: Sql, preloadedSinceAt?: string): Promise<
     stampCount: Number(stampRow?.stamps ?? 0),
     redeemCount: Number(stampRow?.redeems ?? 0),
     topItems,
+    cashMovements,
   };
 }
 
@@ -1377,8 +1480,13 @@ export const staffShiftSummary = createServerFn({ method: "POST" })
     await ensureShiftCloseCols(sql);
     const closes = await sql<ShiftCloseRow>`
       select id, staff_label, opening_float, cash_sales_in, cash_expenses_out, counter_withdrawals_out,
-             cash_expected, cash_counted, cash_diff, qr_total, delivery_total,
-             grand_total, order_count, stamp_count, redeem_count, note, created_at::text as created_at
+             cash_expected, cash_counted, cash_diff,
+             coalesce(safe_transfer_amount, 0)::float8 as safe_transfer_amount,
+             coalesce(next_opening_float, 0)::float8 as next_opening_float,
+             coalesce(float_configured, false) as float_configured,
+             profit_sweep_id::int as profit_sweep_id,
+             qr_total, delivery_total, grand_total, order_count, stamp_count, redeem_count,
+             note, created_at::text as created_at
       from shift_closes
       order by created_at desc, id desc
       limit 10`;
@@ -1395,6 +1503,7 @@ export const staffCloseShift = createServerFn({ method: "POST" })
     (input: {
       token: string;
       cashCounted: number;
+      safeTransferAmount?: number;
       openingFloatOverride?: number;
       staffLabel?: string;
       note?: string;
@@ -1402,6 +1511,13 @@ export const staffCloseShift = createServerFn({ method: "POST" })
       const cashCounted = parseStrictFiniteInt(input?.cashCounted);
       if (cashCounted === null || cashCounted < 0 || cashCounted > MAX_ORDER_MONEY) {
         throw new Error("ยอดเงินสดที่นับได้ไม่ถูกต้อง");
+      }
+      const rawSafe =
+        input?.safeTransferAmount === undefined || input?.safeTransferAmount === null
+          ? 0
+          : parseStrictFiniteInt(input.safeTransferAmount);
+      if (rawSafe === null || rawSafe < 0 || rawSafe > cashCounted) {
+        throw new Error("ยอดตัดเข้าเซฟต้องอยู่ระหว่าง ฿0 ถึงยอดเงินสดที่นับได้จริง");
       }
       let openingFloatOverride: number | null = null;
       if (input?.openingFloatOverride !== undefined && input?.openingFloatOverride !== null) {
@@ -1413,6 +1529,7 @@ export const staffCloseShift = createServerFn({ method: "POST" })
       return {
         token: String(input?.token ?? ""),
         cashCounted,
+        safeTransferAmount: rawSafe,
         openingFloatOverride,
         staffLabel: String(input?.staffLabel ?? "").trim().slice(0, 40) || null,
         note: String(input?.note ?? "").trim().slice(0, 200) || null,
@@ -1431,22 +1548,45 @@ export const staffCloseShift = createServerFn({ method: "POST" })
       openingFloat + cur.cashSalesIn - (cur.cashExpensesOut + cur.counterWithdrawalsOut),
     );
     const cashDiff = data.cashCounted - cashExpected;
+    const safeTransferAmount = Math.min(data.cashCounted, Math.max(0, data.safeTransferAmount));
+    const nextOpeningFloat = Math.max(0, data.cashCounted - safeTransferAmount);
+
     const rows = await sql<ShiftCloseRow>`
       insert into shift_closes (
         staff_label, opening_float, cash_sales_in, cash_expenses_out, counter_withdrawals_out,
-        cash_expected, cash_counted, cash_diff, qr_total, delivery_total,
-        grand_total, order_count, stamp_count, redeem_count, note
+        cash_expected, cash_counted, cash_diff,
+        safe_transfer_amount, next_opening_float, float_configured,
+        qr_total, delivery_total, grand_total, order_count, stamp_count, redeem_count, note
       )
       values (
         ${effectiveStaff}, ${openingFloat}, ${cur.cashSalesIn}, ${cur.cashExpensesOut}, ${cur.counterWithdrawalsOut},
         ${cashExpected}, ${data.cashCounted}, ${cashDiff},
+        ${safeTransferAmount}, ${nextOpeningFloat}, true,
         ${cur.qrTotal}, ${cur.deliveryTotal}, ${cur.grandTotal}, ${cur.orderCount},
         ${cur.stampCount}, ${cur.redeemCount}, ${data.note}
       )
       returning id, staff_label, opening_float, cash_sales_in, cash_expenses_out, counter_withdrawals_out,
-                cash_expected, cash_counted, cash_diff, qr_total, delivery_total,
-                grand_total, order_count, stamp_count, redeem_count, note, created_at::text as created_at`;
+                cash_expected, cash_counted, cash_diff,
+                coalesce(safe_transfer_amount, 0)::float8 as safe_transfer_amount,
+                coalesce(next_opening_float, 0)::float8 as next_opening_float,
+                coalesce(float_configured, false) as float_configured,
+                profit_sweep_id::int as profit_sweep_id,
+                qr_total, delivery_total, grand_total, order_count, stamp_count, redeem_count,
+                note, created_at::text as created_at`;
     const rec = toShiftCloseRecord(rows[0]);
+
+    // Auto-record owner safe deposit into profit_sweeps when safeTransferAmount > 0
+    if (safeTransferAmount > 0) {
+      const sweepNote = `ตัดยอดเข้าเซฟจากปิดกะ #${rec.id} (นับจริง ฿${data.cashCounted.toLocaleString("th-TH")} · เหลือทอนกะถัดไป ฿${nextOpeningFloat.toLocaleString("th-TH")})`.slice(0, 140);
+      const [sw] = await sql<{ id: number }>`
+        insert into profit_sweeps (amount, channel, destination, note, staff_label, deduct_working_capital)
+        values (${safeTransferAmount}, 'cash_safe', 'เซฟเงินสดเจ้าของ (ปิดกะ)', ${sweepNote}, ${effectiveStaff}, false)
+        returning id::int as id`;
+      if (sw?.id) {
+        await sql`update shift_closes set profit_sweep_id = ${sw.id} where id = ${rec.id}`;
+        rec.profitSweepId = sw.id;
+      }
+    }
 
     // Auto-send Shift Closing Report to linked Telegram Bot staff chats
     let telegramSent = false;
@@ -1470,6 +1610,8 @@ export const staffCloseShift = createServerFn({ method: "POST" })
           `────────────────`,
           `เงินสดที่ต้องมีในเก๊ะ: <b>฿${rec.cashExpected.toLocaleString("th-TH")}</b>`,
           `นับเงินสดได้จริง: <b>฿${rec.cashCounted.toLocaleString("th-TH")}</b> (${diffLabel})`,
+          `🔐 ตัดเข้าเซฟเจ้าของ: <b>฿${rec.safeTransferAmount.toLocaleString("th-TH")}</b>`,
+          `💵 เงินทอนตั้งต้นกะถัดไป: <b>฿${rec.nextOpeningFloat.toLocaleString("th-TH")}</b>`,
           `โอน/QR: <b>฿${rec.qrTotal.toLocaleString("th-TH")}</b> · เดลิเวอรี่: <b>฿${rec.deliveryTotal.toLocaleString("th-TH")}</b>`,
           `ยอดขายรวมกะนี้: <b>฿${rec.grandTotal.toLocaleString("th-TH")}</b> (${rec.orderCount} บิล)`,
           `ปั๊มแต้ม: +${rec.stampCount} · แลกฟรี: ${rec.redeemCount}`,

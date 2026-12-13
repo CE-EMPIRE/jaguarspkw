@@ -1,10 +1,24 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getSql } from "@/lib/db";
-import type { BatchOverviewData, ExpensePocket, FlavorKey, MixerPresetKey } from "@/lib/batch-constants";
+import { parseRangeInput, resolveRange } from "@/lib/date-range";
+import type {
+  BatchOverviewData,
+  ExpensePocket,
+  FlavorKey,
+  MixerPresetKey,
+  PocketBalances,
+  WorkingCapitalAuditData,
+} from "@/lib/batch-constants";
+import type { BoilPlanFlavorRow } from "@/lib/batch.server";
 
 function cleanPocket(p?: string | null): ExpensePocket | undefined {
   if (p === "counter_cash" || p === "working_capital" || p === "advance") return p;
   return undefined;
+}
+
+function cleanAdvPayer(p?: string | null): string | null {
+  const s = String(p ?? "").trim().slice(0, 40);
+  return s || null;
 }
 
 export const staffBatchOverview = createServerFn({ method: "POST" })
@@ -15,6 +29,56 @@ export const staffBatchOverview = createServerFn({ method: "POST" })
     const { listBatchAndWithdrawalOverview } = await import("@/lib/batch.server");
     const sql = await getSql();
     return listBatchAndWithdrawalOverview(sql);
+  });
+
+/** Fast 1-tap snapshot of all 3 pockets + recent working-capital movements for the Quick Drawer & POS header. */
+export const staffQuickPocketsSnapshot = createServerFn({ method: "POST" })
+  .validator((i: { token: string; preset?: string | null; from?: string | null; to?: string | null }) => ({
+    token: String(i?.token ?? ""),
+    range: parseRangeInput(i),
+  }))
+  .handler(async ({ data }): Promise<{ pockets: PocketBalances; audit: WorkingCapitalAuditData }> => {
+    const { assertStaff } = await import("@/lib/staff.server");
+    assertStaff(data.token);
+    const { getPocketBalances, getWorkingCapitalAudit } = await import("@/lib/batch.server");
+    const sql = await getSql();
+    const r = resolveRange(data.range.preset ? data.range : { preset: "7d" });
+    const [pockets, audit] = await Promise.all([
+      getPocketBalances(sql),
+      getWorkingCapitalAudit(sql, { fromIso: r.fromIso, toIso: r.toIso }),
+    ]);
+    return { pockets, audit };
+  });
+
+/** Owner can adjust the transfer start cutoff date ("เริ่มนับยอดโอนเข้าเงินพักทุนตั้งแต่..."). */
+export const staffSetWorkingCapitalStart = createServerFn({ method: "POST" })
+  .validator((i: { token: string; sinceIsoOrDate: string }) => ({
+    token: String(i?.token ?? ""),
+    sinceIsoOrDate: String(i?.sinceIsoOrDate ?? "").trim(),
+  }))
+  .handler(async ({ data }): Promise<{ transferSince: string; pockets: PocketBalances }> => {
+    const { assertOwner } = await import("@/lib/staff.server");
+    assertOwner(data.token);
+    const { setWorkingCapitalTransferSince, getPocketBalances } = await import("@/lib/batch.server");
+    const sql = await getSql();
+    const transferSince = await setWorkingCapitalTransferSince(sql, data.sinceIsoOrDate);
+    return { transferSince, pockets: await getPocketBalances(sql) };
+  });
+
+/** Production planner for the dedicated Boil-Pot page (bottle sales vs stock by flavor over the selected date range). */
+export const staffBoilPlan = createServerFn({ method: "POST" })
+  .validator((i: { token: string; preset?: string | null; from?: string | null; to?: string | null }) => ({
+    token: String(i?.token ?? ""),
+    range: parseRangeInput(i),
+  }))
+  .handler(async ({ data }): Promise<{ rangeLabel: string; flavors: BoilPlanFlavorRow[] }> => {
+    const { assertStaff } = await import("@/lib/staff.server");
+    assertStaff(data.token);
+    const { getBoilProductionPlan } = await import("@/lib/batch.server");
+    const sql = await getSql();
+    const r = resolveRange(data.range);
+    const flavors = await getBoilProductionPlan(sql, { fromIso: r.fromIso, toIso: r.toIso, days: r.days });
+    return { rangeLabel: r.label, flavors };
   });
 
 export const staffAdjustPocket = createServerFn({ method: "POST" })
@@ -39,11 +103,21 @@ export const staffAdjustPocket = createServerFn({ method: "POST" })
   });
 
 export const staffClearAdvance = createServerFn({ method: "POST" })
-  .validator((i: { token: string; payFromPocket: "counter_cash" | "working_capital"; staffLabel?: string }) => ({
-    token: String(i?.token ?? ""),
-    payFromPocket: (i?.payFromPocket === "working_capital" ? "working_capital" : "counter_cash") as "counter_cash" | "working_capital",
-    staffLabel: i?.staffLabel ? String(i.staffLabel).trim().slice(0, 40) : undefined,
-  }))
+  .validator(
+    (i: {
+      token: string;
+      payFromPocket: "counter_cash" | "working_capital";
+      payer?: string | null;
+      staffLabel?: string;
+    }) => ({
+      token: String(i?.token ?? ""),
+      payFromPocket: (i?.payFromPocket === "working_capital" ? "working_capital" : "counter_cash") as
+        | "counter_cash"
+        | "working_capital",
+      payer: cleanAdvPayer(i?.payer),
+      staffLabel: i?.staffLabel ? String(i.staffLabel).trim().slice(0, 40) : undefined,
+    }),
+  )
   .handler(async ({ data }) => {
     const { assertOwner } = await import("@/lib/staff.server");
     assertOwner(data.token);
@@ -51,6 +125,7 @@ export const staffClearAdvance = createServerFn({ method: "POST" })
     const sql = await getSql();
     return clearAdvanceReimbursements(sql, {
       payFromPocket: data.payFromPocket,
+      payer: data.payer,
       staff: data.staffLabel,
     });
   });
@@ -77,6 +152,7 @@ export const staffRecordBoilBatch = createServerFn({ method: "POST" })
       pocketAmount?: number | null;
       pocket2?: ExpensePocket | null;
       pocket2Amount?: number | null;
+      advancedBy?: string | null;
     }) => ({
       token: String(i?.token ?? ""),
       flavor: (i?.flavor === "silver" || i?.flavor === "kai" ? i.flavor : "red") as FlavorKey,
@@ -101,6 +177,7 @@ export const staffRecordBoilBatch = createServerFn({ method: "POST" })
       pocketAmount: i?.pocketAmount != null ? Number(i.pocketAmount) : undefined,
       pocket2: cleanPocket(i?.pocket2) ?? null,
       pocket2Amount: i?.pocket2Amount != null ? Number(i.pocket2Amount) : undefined,
+      advancedBy: cleanAdvPayer(i?.advancedBy),
     }),
   )
   .handler(async ({ data }) => {
@@ -127,6 +204,7 @@ export const staffRecordBoilBatch = createServerFn({ method: "POST" })
       pocketAmount: data.pocketAmount,
       pocket2: data.pocket2,
       pocket2Amount: data.pocket2Amount,
+      advancedBy: data.advancedBy,
     });
     if (data.addToStock) {
       const { invalidatePublicCaches } = await import("@/lib/bg-task.server");
@@ -166,6 +244,7 @@ export const staffRecordWithdrawal = createServerFn({ method: "POST" })
       pocketAmount?: number | null;
       pocket2?: ExpensePocket | null;
       pocket2Amount?: number | null;
+      advancedBy?: string | null;
     }) => ({
       token: String(i?.token ?? ""),
       employeeName: String(i?.employeeName ?? "").trim().slice(0, 40),
@@ -176,6 +255,7 @@ export const staffRecordWithdrawal = createServerFn({ method: "POST" })
       pocketAmount: i?.pocketAmount != null ? Number(i.pocketAmount) : undefined,
       pocket2: cleanPocket(i?.pocket2) ?? null,
       pocket2Amount: i?.pocket2Amount != null ? Number(i.pocket2Amount) : undefined,
+      advancedBy: cleanAdvPayer(i?.advancedBy),
     }),
   )
   .handler(async ({ data }) => {
@@ -193,6 +273,7 @@ export const staffRecordWithdrawal = createServerFn({ method: "POST" })
       pocketAmount: data.pocketAmount,
       pocket2: data.pocket2,
       pocket2Amount: data.pocket2Amount,
+      advancedBy: data.advancedBy,
       autoSplit: false,
     });
     if (process.env.TELEGRAM_BOT_TOKEN?.trim()) {
@@ -240,6 +321,7 @@ export const staffQuickMixerExpense = createServerFn({ method: "POST" })
       pocketAmount?: number | null;
       pocket2?: ExpensePocket | null;
       pocket2Amount?: number | null;
+      advancedBy?: string | null;
     }) => ({
       token: String(i?.token ?? ""),
       presetKey: String(i?.presetKey ?? "") as MixerPresetKey,
@@ -251,6 +333,7 @@ export const staffQuickMixerExpense = createServerFn({ method: "POST" })
       pocketAmount: i?.pocketAmount != null ? Number(i.pocketAmount) : undefined,
       pocket2: cleanPocket(i?.pocket2) ?? null,
       pocket2Amount: i?.pocket2Amount != null ? Number(i.pocket2Amount) : undefined,
+      advancedBy: cleanAdvPayer(i?.advancedBy),
     }),
   )
   .handler(async ({ data }) => {
@@ -268,6 +351,7 @@ export const staffQuickMixerExpense = createServerFn({ method: "POST" })
       pocketAmount: data.pocketAmount,
       pocket2: data.pocket2,
       pocket2Amount: data.pocket2Amount,
+      advancedBy: data.advancedBy,
       autoSplit: false,
     });
     if (process.env.TELEGRAM_BOT_TOKEN?.trim()) {

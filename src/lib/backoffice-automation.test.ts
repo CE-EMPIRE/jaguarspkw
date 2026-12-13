@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Sql } from "./db.ts";
 import { computePosEarnedStamps, isTestMemberAccount } from "./member-helpers.ts";
-import { BADGE_ICON_NAMES, PRODUCT_BADGE_ICON, badgeIconSrc } from "./badge-icons.ts";
+import { BADGE_ICON_NAMES, PRODUCT_BADGE_ICON, badgeIconSrc, expenseCategoryIcon } from "./badge-icons.ts";
 import { MENU } from "./catalog.ts";
 import {
   computeTotalStockCostValue,
@@ -14,7 +14,16 @@ import {
   moveStock,
   toPublicPackStock,
 } from "./stock.server.ts";
-import { recordBoilBatch } from "./batch.server.ts";
+import {
+  adjustPocketBalance,
+  clearAdvanceReimbursements,
+  ensureBatchAndWithdrawalTables,
+  getPocketBalances,
+  getWorkingCapitalAudit,
+  recordBoilBatch,
+  recordMixerPresetExpense,
+  setWorkingCapitalTransferSince,
+} from "./batch.server.ts";
 
 function wrapPgliteSql(pg: PGlite): Sql {
   const run = async <T>(text: string, params: unknown[]): Promise<T[]> => {
@@ -50,8 +59,8 @@ async function makeFreshSql(): Promise<{ db: PGlite; sql: Sql }> {
 }
 
 describe("Backoffice Automation & 2026 3D Asset Integrity", () => {
-  it("maps every 3D BadgeIcon name to an existing public/icons/3d/*.webp file and covers all 16 catalog SKUs", () => {
-    assert.equal(BADGE_ICON_NAMES.length, 64);
+  it("maps every 3D BadgeIcon name to an existing public/icons/3d/*.webp file and covers all catalog SKUs & expense categories", () => {
+    assert.equal(BADGE_ICON_NAMES.length, 70);
     for (const name of BADGE_ICON_NAMES) {
       const diskPath = path.resolve(process.cwd(), "public", badgeIconSrc(name).replace(/^\//, ""));
       assert.equal(fs.existsSync(diskPath), true, `Missing 3D icon file: ${diskPath}`);
@@ -59,6 +68,16 @@ describe("Backoffice Automation & 2026 3D Asset Integrity", () => {
     for (const item of MENU) {
       assert.ok(PRODUCT_BADGE_ICON[item.id], `Missing 3D icon mapping for SKU ${item.id}`);
     }
+    // Verify expense category icon mapper covers all semantic expense types
+    assert.equal(expenseCategoryIcon("ค่าน้ำแข็ง"), "raw-ice");
+    assert.equal(expenseCategoryIcon("ใบสมุนไพร/แก๊ส"), "raw-leaf");
+    assert.equal(expenseCategoryIcon("มิกเซอร์/ไซรัป"), "raw-syrup");
+    assert.equal(expenseCategoryIcon("ค่าขนส่ง"), "staff-delivery");
+    assert.equal(expenseCategoryIcon("ค่าแรงงาน"), "exp-labor");
+    assert.equal(expenseCategoryIcon("ค่าเช่าสถานที่"), "exp-rent");
+    assert.equal(expenseCategoryIcon("ค่าน้ำ/ค่าไฟ"), "exp-utility");
+    assert.equal(expenseCategoryIcon("ค่าโปรโมท/การตลาด"), "exp-marketing");
+    assert.equal(expenseCategoryIcon("เบ็ดเตล็ด/อื่นๆ"), "exp-misc");
   });
 
   it("computes POS auto-earned stamps by unit (1 bottle = 1 point, 1 cannabis bag = 1 point) and never for free lines", () => {
@@ -177,6 +196,162 @@ describe("Backoffice Automation & 2026 3D Asset Integrity", () => {
       const redRow = afterBoil.find((r) => r.id === "red")!;
       assert.equal(redRow.qty, redBefore + 30);
       assert.equal(redRow.cost, 20);
+    } finally {
+      await db.close();
+    }
+  });
+
+  it("syncs Working Capital in real-time with customer transfers since cutoff (zero double count, adjusts on cancel & sweep deduct) and computes exact running balance", async () => {
+    const { db, sql } = await makeFreshSql();
+    try {
+      await ensureBatchAndWithdrawalTables(sql);
+      const cutoff = "2026-06-01T00:00:00.000Z";
+      await setWorkingCapitalTransferSince(sql, cutoff);
+
+      // Pre-cutoff transfer (MUST be ignored because before cutoff!)
+      await sql`
+        insert into orders (order_code, items_json, total, area, status, created_at)
+        values ('SPK-OLD', '[]', 999, 'หน้าร้าน · QR', 'delivered', '2026-05-31T23:00:00.000Z')
+      `;
+
+      // 1) POS QR order after cutoff (+350)
+      await sql`
+        insert into orders (order_code, items_json, total, area, status, created_at)
+        values ('SPK-QR1', '[]', 350, 'หน้าร้าน · โอน/QR', 'delivered', '2026-06-02T10:00:00.000Z')
+      `;
+
+      // 2) Web slip product match (+200) with BOTH orders row (area contains โอน) AND ledger_entries row (counts=false, order_code) -> MUST count only ONCE!
+      await sql`
+        insert into orders (order_code, items_json, total, area, status, created_at)
+        values ('SPK-SLIP1', '[]', 200, 'สลิปโอน · จับคู่สินค้า', 'delivered', '2026-06-02T11:00:00.000Z')
+      `;
+      await sql`
+        insert into ledger_entries (kind, amount, method, category, note, counts, order_code, created_at)
+        values ('income', 200, 'transfer', 'โอนจากสลิป', 'สลิปจับคู่สินค้า', false, 'SPK-SLIP1', '2026-06-02T11:00:05.000Z')
+      `;
+
+      // 3) Delivery order (area = บางเมือง, NOT matching โอน/QR) paid via slip (+150) -> MUST count via ledger_entries!
+      await sql`
+        insert into orders (order_code, items_json, total, area, status, created_at)
+        values ('SPK-DEL1', '[]', 150, 'บางเมือง', 'delivered', '2026-06-02T12:00:00.000Z')
+      `;
+      await sql`
+        insert into ledger_entries (kind, amount, method, category, note, counts, order_code, created_at)
+        values ('income', 150, 'transfer', 'โอนจากสลิป', 'สลิปส่งบางเมือง', false, 'SPK-DEL1', '2026-06-02T12:01:00.000Z')
+      `;
+
+      // 4) Expense paid from Working Capital (-120)
+      await sql`
+        insert into ledger_entries (kind, amount, category, note, pocket, created_at)
+        values ('expense', 120, 'ค่าน้ำแข็ง', 'ซื้อน้ำแข็ง', 'working_capital', '2026-06-02T13:00:00.000Z')
+      `;
+
+      // 5) Profit sweep deducted from Working Capital (-100)
+      await sql`
+        insert into profit_sweeps (amount, channel, destination, deduct_working_capital, created_at)
+        values (100, 'bank', 'บัญชีเก็บกำไรหลัก', true, '2026-06-02T14:00:00.000Z')
+      `;
+
+      // Expected Working Capital: 350 + 200 + 150 - 120 - 100 = 480
+      const p1 = await getPocketBalances(sql);
+      assert.equal(p1.workingCapital.transferInTotal, 700);
+      assert.equal(p1.workingCapital.totalSpent, 220);
+      assert.equal(p1.workingCapital.sweepDeducted, 100);
+      assert.equal(p1.workingCapital.available, 480);
+
+      // Verify audit trail running balance matches available balance exactly
+      const audit = await getWorkingCapitalAudit(sql, {
+        fromIso: "2026-06-01T00:00:00.000Z",
+        toIso: "2026-06-03T00:00:00.000Z",
+      });
+      assert.equal(audit.closingBalance, 480);
+      assert.equal(audit.items[0]?.runningBalance, 480);
+
+      // 6) Cancel SPK-QR1 -> Working Capital MUST drop automatically by 350 (480 -> 130)
+      await sql`update orders set status = 'cancelled' where order_code = 'SPK-QR1'`;
+      const p2 = await getPocketBalances(sql);
+      assert.equal(p2.workingCapital.transferInTotal, 350);
+      assert.equal(p2.workingCapital.available, 130);
+    } finally {
+      await db.close();
+    }
+  });
+
+  it("tracks Advance expenses separately for นอต vs หนอน and clears only the selected payer", async () => {
+    const { db, sql } = await makeFreshSql();
+    try {
+      await ensureBatchAndWithdrawalTables(sql);
+      // Fund Working Capital so reimbursement can be paid cleanly out of working_capital
+      await adjustPocketBalance(sql, {
+        pocket: "working_capital",
+        delta: 500,
+        note: "ทุนสำรองเริ่มต้น",
+        staff: "บอส",
+      });
+
+      await recordMixerPresetExpense(sql, {
+        presetKey: "ice_sack",
+        qty: 3, // 3 * 50 = 150
+        pocket: "advance",
+        advancedBy: "นอต",
+        staff: "บอส",
+      });
+      await recordMixerPresetExpense(sql, {
+        presetKey: "syrup_red",
+        qty: 4, // 4 * 60 = 240
+        pocket: "advance",
+        advancedBy: "หนอน",
+        staff: "บอส",
+      });
+
+      const beforeClear = await getPocketBalances(sql);
+      assert.equal(beforeClear.advance.pendingReimburse, 390);
+      const notBefore = beforeClear.advance.byPayer.find((x) => x.payer === "นอต");
+      const nonBefore = beforeClear.advance.byPayer.find((x) => x.payer === "หนอน");
+      assert.equal(notBefore?.pending, 150);
+      assert.equal(nonBefore?.pending, 240);
+
+      // Clear ONLY นอต -> หนอน must remain pending!
+      const cleared = await clearAdvanceReimbursements(sql, {
+        payFromPocket: "working_capital",
+        payer: "นอต",
+        staff: "บอส",
+      });
+      assert.equal(cleared.cleared, 150);
+      assert.equal(cleared.payer, "นอต");
+
+      const afterClear = await getPocketBalances(sql);
+      assert.equal(afterClear.advance.pendingReimburse, 240);
+      assert.equal(afterClear.workingCapital.available, 350);
+      assert.equal(afterClear.advance.byPayer.find((x) => x.payer === "นอต")?.pending, 0);
+      assert.equal(afterClear.advance.byPayer.find((x) => x.payer === "หนอน")?.pending, 240);
+    } finally {
+      await db.close();
+    }
+  });
+
+  it("carries next_opening_float into next shift opening float after Owner Safe Transfer split", async () => {
+    const { db, sql } = await makeFreshSql();
+    try {
+      await ensureBatchAndWithdrawalTables(sql);
+
+      // Close a shift where 1,000 THB was counted, 800 THB sent to Owner Safe, 200 THB kept as next shift float
+      await sql`
+        insert into shift_closes (
+          staff_label, cash_expected, cash_counted, cash_diff,
+          qr_total, delivery_total, grand_total, order_count,
+          safe_transfer_amount, next_opening_float, float_configured
+        ) values (
+          'นอต', 1000, 1000, 0,
+          0, 0, 1000, 5,
+          800, 200, true
+        )
+      `;
+
+      const pockets = await getPocketBalances(sql);
+      assert.equal(pockets.counterCash.openingFloat, 200);
+      assert.equal(pockets.counterCash.lastSafeTransfer, 800);
+      assert.equal(pockets.counterCash.available, 200);
     } finally {
       await db.close();
     }

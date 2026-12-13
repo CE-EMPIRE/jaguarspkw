@@ -79,6 +79,9 @@ import { StaffLayout } from "@/components/staff-layout";
 import { MedallionSectionHeader } from "@/components/ui/medallion-section-header";
 import { BrandPngButton, BrandStatusBadge } from "@/components/ui/brand-locked-assets";
 import { BadgeIcon, badgeIconSrc, productBadgeIconName, type BadgeIconName } from "@/components/ui/badge-icon";
+import { QuickWorkingCapitalDrawer } from "@/components/ui/quick-working-capital-drawer";
+import { staffQuickPocketsSnapshot } from "@/lib/batch-api";
+import type { PocketBalances } from "@/lib/batch-constants";
 import { MENU } from "@/lib/catalog";
 
 function getProductMiniImage(id: string, name: string): string | null {
@@ -577,6 +580,8 @@ export function JaguarOwnerDashboard({
   const deferredSearch = useDeferredValue(search);
   const [dash, setDash] = useState<StaffDashboardData | null>(null);
   const [orders, setOrders] = useState<OrderView[]>([]);
+  const [quickPockets, setQuickPockets] = useState<PocketBalances | null>(null);
+  const [quickWcOpen, setQuickWcOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [busyCode, setBusyCode] = useState<string | null>(null);
   const [editingOrder, setEditingOrder] = useState<{
@@ -605,9 +610,10 @@ export function JaguarOwnerDashboard({
       inFlightRef.current = true;
       if (!silent) setLoading(true);
       try {
-        const [d, o] = await Promise.all([
+        const [d, o, pkt] = await Promise.all([
           staffDashboard({ data: { token } }),
           staffListOrders({ data: { token } }),
+          staffQuickPocketsSnapshot({ data: { token, preset: "today" } }).catch(() => null),
         ]);
         if (seq !== reqSeqRef.current) return;
         lastFetchRef.current = Date.now();
@@ -624,6 +630,10 @@ export function JaguarOwnerDashboard({
         if (d) {
           const dashSig = JSON.stringify(d);
           setDash((prev) => (prev && JSON.stringify(prev) === dashSig ? prev : d));
+        }
+        if (pkt?.pockets) {
+          const pktSig = JSON.stringify(pkt.pockets);
+          setQuickPockets((prev) => (prev && JSON.stringify(prev) === pktSig ? prev : pkt.pockets));
         }
         const ordersSig = JSON.stringify(o);
         setOrders((prev) => (JSON.stringify(prev) === ordersSig ? prev : o));
@@ -761,6 +771,8 @@ export function JaguarOwnerDashboard({
         activeOrders={activeOrders}
         todayRevenue={dash?.todayRevenue}
         todayStamps={dash?.todayStamps}
+        workingCapitalBalance={quickPockets?.workingCapital.available}
+        onOpenQuickWorkingCapital={() => setQuickWcOpen(true)}
         onLogout={onLogout}
       >
         {/* Calm Corbel Incoming Order Notification Bar */}
@@ -835,6 +847,10 @@ export function JaguarOwnerDashboard({
                 staffName={staffName}
                 search={deferredSearch}
                 recentOrders={orders}
+                workingCapitalBalance={quickPockets?.workingCapital.available}
+                onOpenShift={() => onViewChange("shift")}
+                onOpenQuickWorkingCapital={() => setQuickWcOpen(true)}
+                onOpenLedger={() => onViewChange("ledger")}
                 onSaleRecorded={() => void loadData()}
                 onError={onError}
                 setToast={setToast}
@@ -846,7 +862,7 @@ export function JaguarOwnerDashboard({
             {canonicalView === "orders" && (
               <div className="grid min-w-0 grid-cols-1 gap-4" id="staff-orders-panel">
                 <MedallionSectionHeader
-                  icon="/icons/3d/ui-list.webp"
+                  icon="/icons/3d/staff-delivery.webp"
                   title="คิวออเดอร์ & จัดส่ง"
                   subtitle="ตรวจสอบบิลสด กระทบยอดเงินสด/QR และอัปเดตสถานะไรเดอร์"
                   badge={`${filteredOrders.filter((o) => o.status !== "cancelled").length} บิล`}
@@ -860,7 +876,7 @@ export function JaguarOwnerDashboard({
                       }}
                       className="jg-clean-btn !min-h-[40px] !border-[#FFC400]/45 px-3.5 !text-xs !text-[#FFC400]"
                     >
-                      <BadgeIcon name="ui-shift" size="xs" />
+                      <BadgeIcon name="staff-cashbox" size="xs" />
                       <span>สรุปปิดกะ</span>
                     </button>
                   }
@@ -884,7 +900,7 @@ export function JaguarOwnerDashboard({
                       <div className="fy-card p-3.5 sm:p-4">
                         <div className="flex items-center justify-between gap-1">
                           <p className="whitespace-nowrap text-xs font-semibold text-[#94A3B8]">รับเงินสด</p>
-                          <BadgeIcon name="ui-ledger" size="sm" />
+                          <BadgeIcon name="ui-cash" size="sm" />
                         </div>
                         <p className="mt-1.5 truncate font-mono text-xl font-extrabold tabular-nums text-[#00A651] sm:text-2xl">
                           ฿{cashSum.toLocaleString("th-TH")}
@@ -1380,6 +1396,8 @@ export function JaguarOwnerDashboard({
                 orders={orders}
                 completionPct={completionPct}
                 maxBar={maxBar}
+                pockets={quickPockets}
+                onOpenQuickWorkingCapital={() => setQuickWcOpen(true)}
                 onViewChange={onViewChange}
                 onPickMember={onPickMember}
                 onExportCsv={exportSalesCsv}
@@ -1426,6 +1444,7 @@ export function JaguarOwnerDashboard({
                 staffName={staffName}
                 onError={onError}
                 setToast={setToast}
+                onClosed={() => void loadData(true)}
               />
             )}
 
@@ -1462,6 +1481,7 @@ export function JaguarOwnerDashboard({
                   staffName={staffName}
                   search={search}
                   canEdit={isOwner}
+                  onOpenBoil={() => onViewChange("boil")}
                   onRequestOwnerUnlock={requestOwnerUnlock}
                   onError={onError}
                   setToast={setToast}
@@ -1482,6 +1502,7 @@ export function JaguarOwnerDashboard({
                   token={token}
                   staffName={staffName}
                   canEdit={isOwner}
+                  onOpenLedger={() => onViewChange("ledger")}
                   onError={onError}
                   setToast={setToast}
                 />
@@ -1531,14 +1552,16 @@ export function JaguarOwnerDashboard({
               <div className="grid min-w-0 grid-cols-1 gap-3.5" id="staff-ledger-panel">
                 <MedallionSectionHeader
                   icon="/icons/3d/ui-ledger.webp"
-                  title="บัญชีรายรับ-รายจ่าย"
-                  subtitle="JAGUAR SPK · บัญชี 3 กระเป๋าเงิน รายจ่ายมิกเซอร์ และเบิกเงินพนักงานอัปเดตสด"
+                  title="บัญชีรายรับ-รายจ่าย & เงินพักทุน"
+                  subtitle="JAGUAR SPK · เงินพักทุนเชื่อมยอดโอนลูกค้าอัตโนมัติ รายจ่ายแยกหมวด และสำรองจ่าย นอต/หนอน"
                   badge="อัปเดตสด"
                 />
                 <StaffLedgerPanel
                   token={token}
                   staffName={staffName}
                   canEdit={isOwner}
+                  onOpenBoil={() => onViewChange("boil")}
+                  onOpenShift={() => onViewChange("shift")}
                   onRequestOwnerUnlock={requestOwnerUnlock}
                   onError={onError}
                   setToast={setToast}
@@ -1550,9 +1573,9 @@ export function JaguarOwnerDashboard({
             {canonicalView === "vault" && (
               <div className="grid min-w-0 grid-cols-1 gap-3.5" id="staff-vault-panel">
                 <MedallionSectionHeader
-                  icon="/icons/3d/ui-unlock.webp"
+                  icon="/icons/3d/exp-safe.webp"
                   title="ตู้เซฟ & โอนเก็บกำไร"
-                  subtitle="JAGUAR SPK · เงินเก็บกำไรเจ้าของร้าน"
+                  subtitle="JAGUAR SPK · เงินเก็บกำไรเจ้าของร้าน และยอดตัดส่งเซฟจากปิดกะ"
                   badge="เฉพาะเจ้าของ"
                 />
                 <StaffVaultPanel
@@ -1575,7 +1598,7 @@ export function JaguarOwnerDashboard({
             {canonicalView === "settings" && (
               <div className="grid min-w-0 grid-cols-1 gap-4" id="staff-settings-panel">
                 <MedallionSectionHeader
-                  icon="/icons/3d/ui-sound.webp"
+                  icon="/icons/3d/ui-gear.webp"
                   title="ตั้งค่าระบบ & โทนสี"
                   subtitle="JAGUAR SPK · โทนสี เสียงแจ้งเตือน พนักงานกะนี้ และบันทึกระบบ"
                   badge="บันทึกอัตโนมัติ"
@@ -1808,6 +1831,17 @@ export function JaguarOwnerDashboard({
           </div>
         </Suspense>
       </StaffLayout>
+
+      <QuickWorkingCapitalDrawer
+        open={quickWcOpen}
+        onClose={() => setQuickWcOpen(false)}
+        token={token}
+        onNavigate={(v) => {
+          setQuickWcOpen(false);
+          onViewChange(v);
+        }}
+        onPocketsLoaded={setQuickPockets}
+      />
     </div>
   );
 }

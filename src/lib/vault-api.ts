@@ -19,6 +19,7 @@ export interface ProfitSweepItem {
   destination: string;
   note: string | null;
   staffLabel: string | null;
+  deductWorkingCapital?: boolean;
   at: string;
 }
 
@@ -70,14 +71,16 @@ async function ensureSweepTable(sql: Sql) {
   if (ensuredSweepSql.has(key)) return;
   await sql`
     create table if not exists profit_sweeps (
-      id          bigserial primary key,
-      amount      numeric(12,2) not null check (amount > 0),
-      channel     text not null default 'bank' check (channel in ('bank','cash_safe','promptpay')),
-      destination text not null default 'บัญชีเก็บกำไรหลัก',
-      note        text,
-      staff_label text,
-      created_at  timestamptz not null default now()
+      id                     bigserial primary key,
+      amount                 numeric(12,2) not null check (amount > 0),
+      channel                text not null default 'bank' check (channel in ('bank','cash_safe','promptpay')),
+      destination            text not null default 'บัญชีเก็บกำไรหลัก',
+      note                   text,
+      staff_label            text,
+      deduct_working_capital boolean not null default false,
+      created_at             timestamptz not null default now()
     )`;
+  await sql`alter table profit_sweeps add column if not exists deduct_working_capital boolean not null default false`.catch(() => {});
   await sql`create index if not exists profit_sweeps_created_idx on profit_sweeps (created_at desc)`;
   ensuredSweepSql.add(key);
 }
@@ -97,20 +100,29 @@ function parseOrderItems(jsonStr: string): { id: string; qty: number; price: num
 }
 
 export const staffVaultSummary = createServerFn({ method: "POST" })
-  .validator((i: { token: string; range?: VaultRange }) => ({
+  .validator((i: { token: string; range?: VaultRange; preset?: string | null; from?: string | null; to?: string | null }) => ({
     token: String(i?.token ?? ""),
     range: (["today", "7d", "30d", "all"].includes(String(i?.range)) ? i.range : "30d") as VaultRange,
+    preset: i?.preset ? String(i.preset) : null,
+    from: i?.from ? String(i.from) : null,
+    to: i?.to ? String(i.to) : null,
   }))
   .handler(async ({ data }): Promise<VaultSummaryData> => {
     const { assertStaff } = await import("@/lib/staff.server");
     assertStaff(data.token);
+    const { resolveRange } = await import("@/lib/date-range");
     const sql = await getSql();
     await ensureSweepTable(sql);
 
-    const startIso =
-      data.range === "all"
-        ? null
-        : vaultWindowStartIso(data.range === "today" ? 1 : data.range === "7d" ? 7 : 30);
+    let startIso: string | null = null;
+    let endIso: string | null = null;
+    if (data.preset && data.range !== "all") {
+      const r = resolveRange({ preset: data.preset, from: data.from, to: data.to });
+      startIso = r.fromIso;
+      endIso = r.toIso;
+    } else if (data.range !== "all") {
+      startIso = vaultWindowStartIso(data.range === "today" ? 1 : data.range === "7d" ? 7 : 30);
+    }
 
     const [
       stockRows,
@@ -141,7 +153,9 @@ export const staffVaultSummary = createServerFn({ method: "POST" })
               coalesce(sum(amount) filter (where kind = 'income' and counts), 0)::float8 as inc,
               coalesce(sum(amount) filter (where kind = 'expense' and category <> 'ค่าของ/สต๊อก'), 0)::float8 as exp_ops,
               coalesce(sum(amount) filter (where kind = 'expense' and category = 'ค่าของ/สต๊อก'), 0)::float8 as exp_stock
-            from ledger_entries where created_at >= ${startIso}::timestamptz`
+            from ledger_entries
+            where created_at >= ${startIso}::timestamptz
+              and (${endIso}::timestamptz is null or created_at < ${endIso}::timestamptz)`
         : Promise.resolve(null),
       sql<{
         total: number;
@@ -158,7 +172,9 @@ export const staffVaultSummary = createServerFn({ method: "POST" })
       startIso
         ? sql<{ total: number }>`
             select coalesce(sum(amount), 0)::float8 as total
-            from profit_sweeps where created_at >= ${startIso}::timestamptz`
+            from profit_sweeps
+            where created_at >= ${startIso}::timestamptz
+              and (${endIso}::timestamptz is null or created_at < ${endIso}::timestamptz)`
         : Promise.resolve(null),
       sql<{ destination: string; amount: number; count: number }>`
         select destination, sum(amount)::float8 as amount, count(*)::int as count
@@ -173,11 +189,14 @@ export const staffVaultSummary = createServerFn({ method: "POST" })
             destination: string;
             note: string | null;
             staff_label: string | null;
+            deduct_working_capital: boolean;
             at: string;
           }>`
-            select id::int as id, amount::float8 as amount, channel, destination, note, staff_label, created_at::text as at
+            select id::int as id, amount::float8 as amount, channel, destination, note, staff_label,
+                   coalesce(deduct_working_capital, false) as deduct_working_capital, created_at::text as at
             from profit_sweeps
             where created_at >= ${startIso}::timestamptz
+              and (${endIso}::timestamptz is null or created_at < ${endIso}::timestamptz)
             order by created_at desc limit 60`
         : sql<{
             id: number;
@@ -186,9 +205,11 @@ export const staffVaultSummary = createServerFn({ method: "POST" })
             destination: string;
             note: string | null;
             staff_label: string | null;
+            deduct_working_capital: boolean;
             at: string;
           }>`
-            select id::int as id, amount::float8 as amount, channel, destination, note, staff_label, created_at::text as at
+            select id::int as id, amount::float8 as amount, channel, destination, note, staff_label,
+                   coalesce(deduct_working_capital, false) as deduct_working_capital, created_at::text as at
             from profit_sweeps
             order by created_at desc limit 60`,
       sql<{ d: string; l_inc: number; l_exp: number; swept: number }>`
@@ -228,7 +249,10 @@ export const staffVaultSummary = createServerFn({ method: "POST" })
 
       dailyOrderNet.set(o.bkk_date, (dailyOrderNet.get(o.bkk_date) ?? 0) + (o.total - orderCost));
 
-      if (!startIso || o.at >= startIso) {
+      const oMs = Date.parse(o.at);
+      const inStart = !startIso || oMs >= Date.parse(startIso);
+      const inEnd = !endIso || oMs < Date.parse(endIso);
+      if (inStart && inEnd) {
         periodOrderRev += o.total;
         periodOrderCount += 1;
         periodCogs += orderCost;
@@ -298,6 +322,7 @@ export const staffVaultSummary = createServerFn({ method: "POST" })
         destination: s.destination,
         note: s.note,
         staffLabel: s.staff_label,
+        deductWorkingCapital: Boolean(s.deduct_working_capital),
         at: s.at,
       })),
     };
@@ -312,6 +337,7 @@ export const staffAddProfitSweep = createServerFn({ method: "POST" })
       destination?: string;
       note?: string;
       staffLabel?: string;
+      deductWorkingCapital?: boolean;
     }) => {
       const amount = Math.round(Number(i?.amount) * 100) / 100;
       if (!(amount > 0 && amount <= 50_000_000)) throw new Error("จำนวนเงินโอนเก็บต้องมากกว่า 0 บาท");
@@ -325,6 +351,7 @@ export const staffAddProfitSweep = createServerFn({ method: "POST" })
         destination,
         note: String(i?.note ?? "").trim().slice(0, 140) || null,
         staffLabel: String(i?.staffLabel ?? "").trim().slice(0, 40) || null,
+        deductWorkingCapital: Boolean(i?.deductWorkingCapital && ch !== "cash_safe" && destination !== "บัญชีสำรองทุนหมุนเวียน"),
       };
     },
   )
@@ -334,8 +361,8 @@ export const staffAddProfitSweep = createServerFn({ method: "POST" })
     const sql = await getSql();
     await ensureSweepTable(sql);
     const [row] = await sql<{ id: number }>`
-      insert into profit_sweeps (amount, channel, destination, note, staff_label)
-      values (${data.amount}, ${data.channel}, ${data.destination}, ${data.note}, ${data.staffLabel})
+      insert into profit_sweeps (amount, channel, destination, note, staff_label, deduct_working_capital)
+      values (${data.amount}, ${data.channel}, ${data.destination}, ${data.note}, ${data.staffLabel}, ${data.deductWorkingCapital})
       returning id::int as id`;
     if (process.env.TELEGRAM_BOT_TOKEN?.trim() || process.env.FB_PAGE_ACCESS_TOKEN?.trim()) {
       const { runInBackground } = await import("@/lib/bg-task.server");

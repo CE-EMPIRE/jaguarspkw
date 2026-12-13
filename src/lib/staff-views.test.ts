@@ -8,7 +8,7 @@ import {
 } from "./staff-views.ts";
 
 describe("staff-views contract", () => {
-  it("exposes all 11 direct 1-tap OwnerView workspaces and logs alias", () => {
+  it("exposes all 14 direct 1-tap OwnerView workspaces and logs alias", () => {
     assert.deepEqual(OWNER_VIEWS, [
       "pos",
       "orders",
@@ -17,6 +17,9 @@ describe("staff-views contract", () => {
       "dash",
       "menu",
       "stock",
+      "boil",
+      "perks",
+      "staffbuy",
       "ledger",
       "vault",
       "bot",

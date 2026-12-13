@@ -183,6 +183,10 @@ export interface JaguarPosCounterProps {
   setToast: (t: { msg: string; error?: boolean } | null) => void;
   onGoStamp: (memberCode: string) => void;
   recentOrders?: OrderView[];
+  workingCapitalBalance?: number;
+  onOpenShift?: () => void;
+  onOpenQuickWorkingCapital?: () => void;
+  onOpenLedger?: () => void;
 }
 
 export function JaguarPosCounter({
@@ -194,6 +198,10 @@ export function JaguarPosCounter({
   setToast,
   onGoStamp,
   recentOrders,
+  workingCapitalBalance,
+  onOpenShift,
+  onOpenQuickWorkingCapital,
+  onOpenLedger,
 }: JaguarPosCounterProps) {
   const shop = useShop();
   const [cat, setCat] = useState<PosCat>("all");
@@ -609,13 +617,64 @@ export function JaguarPosCounter({
   return (
     <div className="grid min-w-0 grid-cols-1 gap-4" id="staff-pos-panel">
       <MedallionSectionHeader
-        icon="/icons/3d/ui-table.webp"
+        icon="/icons/3d/staff-pos.webp"
         title="แคชเชียร์หน้าร้าน POS"
         subtitle="แตะเลือกสินค้า คิดเงินทอนอัตโนมัติ ปั๊มแต้มแยกหมวดน้ำ/ดอก และออกสลิป VIP"
         badge={
           totalCount > 0
             ? `${totalCount} ชิ้น · ฿${total.toLocaleString("th-TH")}`
             : `${catalog.length} รายการ`
+        }
+        actions={
+          <div className="flex flex-wrap items-center gap-1.5">
+            {onOpenQuickWorkingCapital && (
+              <button
+                type="button"
+                id="pos-shortcut-wc"
+                onClick={() => {
+                  playSfx("drawerOpen");
+                  onOpenQuickWorkingCapital();
+                }}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#FFC400]/45 bg-[#14231A] px-3 text-xs font-extrabold tabular-nums text-[#FFC400] transition hover:border-[#FFC400]/80 hover:bg-[#1B3024] active:scale-95"
+              >
+                <BadgeIcon name="ui-qr-scan" size="2xs" />
+                <span>
+                  พักทุน
+                  {typeof workingCapitalBalance === "number"
+                    ? ` ฿${Math.round(workingCapitalBalance).toLocaleString("th-TH")}`
+                    : ""}
+                </span>
+              </button>
+            )}
+            {onOpenLedger && (
+              <button
+                type="button"
+                id="pos-shortcut-ledger"
+                onClick={() => {
+                  playSfx("tap");
+                  onOpenLedger();
+                }}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#00A651]/40 bg-[#14231A] px-3 text-xs font-bold text-white transition hover:border-[#00A651]/75 hover:bg-[#1B3024] active:scale-95"
+              >
+                <BadgeIcon name="ui-ledger" size="2xs" />
+                <span>ลงรายจ่าย</span>
+              </button>
+            )}
+            {onOpenShift && (
+              <button
+                type="button"
+                id="pos-shortcut-shift"
+                onClick={() => {
+                  playSfx("tap");
+                  onOpenShift();
+                }}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#A6FF00]/60 bg-[#A6FF00]/15 px-3 text-xs font-extrabold text-[#A6FF00] transition hover:bg-[#A6FF00]/25 active:scale-95"
+              >
+                <BadgeIcon name="staff-cashbox" size="2xs" />
+                <span>ปิดกะด่วน</span>
+              </button>
+            )}
+          </div>
         }
       />
 

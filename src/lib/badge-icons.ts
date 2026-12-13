@@ -70,6 +70,13 @@ export const BADGE_ICON_NAMES = [
   "staff-chart",
   "staff-pos",
   "staff-delivery",
+  // 2026-12 expense category & owner safe medallions
+  "exp-labor",
+  "exp-rent",
+  "exp-utility",
+  "exp-marketing",
+  "exp-misc",
+  "exp-safe",
 ] as const;
 
 export type BadgeIconName = (typeof BADGE_ICON_NAMES)[number];
@@ -109,4 +116,22 @@ export function productBadgeIconName(itemId: string, cat?: string): BadgeIconNam
   if (cat === "smoke") return "smk-vess-red";
   if (cat === "addon") return "raw-ice";
   return "ui-crown";
+}
+
+/** Maps any Thai expense category (or note keyword) to its exact 3D medallion icon (never uses cash banknote for non-cash items). */
+export function expenseCategoryIcon(category?: string | null, note?: string | null): BadgeIconName {
+  const s = `${category ?? ""} ${note ?? ""}`.toLowerCase();
+  if (s.includes("น้ำแข็ง")) return "raw-ice";
+  if (s.includes("ใบ") || s.includes("แก๊ส") || s.includes("ท่อม")) return "raw-leaf";
+  if (s.includes("มิกเซอร์") || s.includes("ไซรัป") || s.includes("น้ำตาล") || s.includes("ติ่งฟง") || s.includes("syrup")) return "raw-syrup";
+  if (s.includes("หม้อ") || s.includes("ต้ม")) return "pot-boil";
+  if (s.includes("ขวด")) return "raw-bottles";
+  if (s.includes("ค่าของ") || s.includes("สต๊อก") || s.includes("สต็อก") || s.includes("วัตถุดิบ") || s.includes("บรรจุภัณฑ์")) return "ui-box-in";
+  if (s.includes("ขนส่ง") || s.includes("ค่าส่ง") || s.includes("ไรเดอร์") || s.includes("น้ำมันรถ")) return "staff-delivery";
+  if (s.includes("พนักงานเบิก") || s.includes("เบิก")) return "ui-shift";
+  if (s.includes("ค่าแรง")) return "exp-labor";
+  if (s.includes("ค่าเช่า")) return "exp-rent";
+  if (s.includes("น้ำ-ไฟ") || s.includes("ค่าไฟ") || s.includes("ค่าน้ำ") || s.includes("เน็ต")) return "exp-utility";
+  if (s.includes("การตลาด") || s.includes("โฆษณา") || s.includes("ยิงแอด")) return "exp-marketing";
+  return "exp-misc";
 }

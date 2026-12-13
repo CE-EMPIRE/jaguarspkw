@@ -32,7 +32,6 @@ import {
 import type { MoveKind, StockRow } from "@/lib/stock.server";
 import { ThaiCashBreakdownStrip } from "@/components/ui/thai-cash";
 import { JaguarDataTable } from "@/components/ui/jaguar-data-table";
-import { BatchBoilCard } from "@/components/batch-boil-card";
 import { BadgeIcon, productBadgeIconName, type BadgeIconName } from "@/components/ui/badge-icon";
 import { BrandStatusBadge } from "@/components/ui/brand-locked-assets";
 import { playSfx, unlockSfx } from "@/lib/sfx";
@@ -234,6 +233,7 @@ export function StaffStockPanel({
   search = "",
   canEdit = true,
   onRequestOwnerUnlock,
+  onOpenBoil,
   onError,
   setToast,
 }: {
@@ -242,6 +242,7 @@ export function StaffStockPanel({
   search?: string;
   canEdit?: boolean;
   onRequestOwnerUnlock?: () => void;
+  onOpenBoil?: () => void;
   onError: (e: unknown) => void;
   setToast: (t: Toast) => void;
 }) {
@@ -1647,15 +1648,32 @@ export function StaffStockPanel({
         )}
       </section>
 
-      {/* 4.5 Boil Pot Cost & Yield Tracker (หม้อต้ม & เติมสต๊อกขวด) */}
-      <BatchBoilCard
-        token={token}
-        staffName={staffName}
-        canEdit={canEdit}
-        onSaved={() => void load()}
-        onError={onError}
-        setToast={setToast}
-      />
+      {/* 4.5 Shortcut to Dedicated Boil-Pot & Cost Calculator Page */}
+      {onOpenBoil && (
+        <section className="fy-card flex flex-wrap items-center justify-between gap-3 border-[#FFC400]/25 bg-[#0C1510] p-4">
+          <div className="flex items-center gap-3">
+            <BadgeIcon name="pot-boil" size="md" />
+            <div>
+              <p className="text-sm font-extrabold text-white">คำนวณหม้อต้ม &amp; ต้นทุน (แยกหน้าเฉพาะแล้ว)</p>
+              <p className="text-xs text-[#94A3B8]">
+                คำนวณต้นทุนต่อขวด วางแผนผลิต และนำเข้าสต็อกขวดอัตโนมัติได้ที่เมนูคำนวณหม้อต้ม
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              unlockSfx();
+              playSfx("tap");
+              onOpenBoil();
+            }}
+            className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#A6FF00] px-4 text-xs font-extrabold text-[#050816] transition hover:brightness-105 active:scale-95"
+          >
+            <BadgeIcon name="pot-boil" size="xs" />
+            <span>เปิดหน้าคำนวณหม้อต้ม</span>
+          </button>
+        </section>
+      )}
 
       {/* 5. Telegram Stock Bot Quick Commands Reference */}
       <section className="fy-card p-4">

@@ -2,10 +2,12 @@
 import type { Sql } from "./db.ts";
 import { moveStock } from "./stock.server.ts";
 import {
+  ADVANCE_PAYERS,
   FLAVOR_META,
   MIXER_PRESETS,
   computePocketSplit,
   pocketMeta,
+  type AdvancePayerSummary,
   type BatchOverviewData,
   type BoilBatchItem,
   type EmployeeWithdrawalSummary,
@@ -14,6 +16,8 @@ import {
   type MixerPresetKey,
   type PocketBalances,
   type StaffWithdrawalItem,
+  type WorkingCapitalAuditData,
+  type WorkingCapitalFlowItem,
 } from "./batch-constants.ts";
 
 export type ExpensePocketInput = {
@@ -25,6 +29,18 @@ export type ExpensePocketInput = {
 };
 
 const ensuredBatchSql = new WeakSet<object>();
+
+const bkkIsoFmt = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Bangkok",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+function bangkokTodayStartIso(): string {
+  const bkkToday = bkkIsoFmt.format(new Date());
+  return new Date(Date.parse(`${bkkToday}T00:00:00+07:00`)).toISOString();
+}
 
 export async function ensureBatchAndWithdrawalTables(sql: Sql) {
   const key = sql as unknown as object;
@@ -68,6 +84,7 @@ export async function ensureBatchAndWithdrawalTables(sql: Sql) {
   await sql`alter table ledger_entries add column if not exists pocket2 text`;
   await sql`alter table ledger_entries add column if not exists pocket2_amount numeric(12,2) not null default 0`;
   await sql`alter table ledger_entries add column if not exists advance_cleared boolean not null default false`;
+  await sql`alter table ledger_entries add column if not exists advanced_by text`;
   await sql`
     create table if not exists pocket_adjustments (
       id          bigserial primary key,
@@ -80,121 +97,303 @@ export async function ensureBatchAndWithdrawalTables(sql: Sql) {
   await sql`create index if not exists pocket_adjustments_time_idx on pocket_adjustments (created_at desc)`;
   await sql`
     create table if not exists profit_sweeps (
-      id          bigserial primary key,
-      amount      numeric(12,2) not null check (amount > 0),
-      channel     text not null default 'bank' check (channel in ('bank','cash_safe','promptpay')),
-      destination text not null default 'บัญชีเก็บกำไรหลัก',
-      note        text,
-      staff_label text,
-      created_at  timestamptz not null default now()
+      id                     bigserial primary key,
+      amount                 numeric(12,2) not null check (amount > 0),
+      channel                text not null default 'bank' check (channel in ('bank','cash_safe','promptpay')),
+      destination            text not null default 'บัญชีเก็บกำไรหลัก',
+      note                   text,
+      staff_label            text,
+      deduct_working_capital boolean not null default false,
+      created_at             timestamptz not null default now()
     )`;
+  await sql`alter table profit_sweeps add column if not exists deduct_working_capital boolean not null default false`.catch(() => {});
+  await sql`
+    create table if not exists accounting_config (
+      key        text primary key,
+      value      text not null,
+      updated_at timestamptz not null default now()
+    )`;
+  await sql`
+    insert into accounting_config (key, value)
+    values ('working_capital_transfer_since', now()::text)
+    on conflict (key) do nothing`;
+  await sql`alter table shift_closes add column if not exists safe_transfer_amount numeric(12,2) not null default 0`.catch(() => {});
+  await sql`alter table shift_closes add column if not exists next_opening_float numeric(12,2) not null default 0`.catch(() => {});
+  await sql`alter table shift_closes add column if not exists float_configured boolean not null default false`.catch(() => {});
+  await sql`alter table shift_closes add column if not exists profit_sweep_id bigint`.catch(() => {});
   ensuredBatchSql.add(key);
 }
 
-/** Live balances across the 3 expense pockets: สดหน้าเคาน์เตอร์, เงินพักทุน, สำรองจ่าย — single SQL roundtrip. */
+/** Timestamp from which customer transfer/QR payments automatically feed Working Capital ("ตั้งแต่นี้เป็นต้นไป"). */
+export async function getWorkingCapitalTransferSince(sql: Sql): Promise<string> {
+  await ensureBatchAndWithdrawalTables(sql);
+  const [cfg] = await sql<{ value: string }>`
+    select value from accounting_config where key = 'working_capital_transfer_since'`;
+  if (cfg?.value && !Number.isNaN(Date.parse(cfg.value))) {
+    return new Date(cfg.value).toISOString();
+  }
+  const nowIso = new Date().toISOString();
+  await sql`
+    insert into accounting_config (key, value, updated_at)
+    values ('working_capital_transfer_since', ${nowIso}, now())
+    on conflict (key) do update set value = excluded.value, updated_at = now()`;
+  return nowIso;
+}
+
+export async function setWorkingCapitalTransferSince(sql: Sql, isoOrDate: string): Promise<string> {
+  await ensureBatchAndWithdrawalTables(sql);
+  const parsed = /^\d{4}-\d{2}-\d{2}$/.test(isoOrDate.trim())
+    ? new Date(`${isoOrDate.trim()}T00:00:00+07:00`)
+    : new Date(isoOrDate);
+  if (Number.isNaN(parsed.getTime())) throw new Error("รูปแบบวันเวลาเริ่มนับไม่ถูกต้อง");
+  const iso = parsed.toISOString();
+  await sql`
+    insert into accounting_config (key, value, updated_at)
+    values ('working_capital_transfer_since', ${iso}, now())
+    on conflict (key) do update set value = excluded.value, updated_at = now()`;
+  return iso;
+}
+
+/** Live balances across the 3 expense pockets: สดหน้าเคาน์เตอร์ (ซิงก์ปิดกะ), เงินพักทุน (ขึ้นตามโอนลูกค้าอัตโนมัติ), สำรองจ่าย (แยก นอต/หนอน). */
 export async function getPocketBalances(sql: Sql): Promise<PocketBalances> {
   await ensureBatchAndWithdrawalTables(sql);
+  const transferSince = await getWorkingCapitalTransferSince(sql);
 
-  const [row] = await sql<{
-    cash_ord: number;
-    cash_led: number;
-    adj_counter: number;
-    spent_counter: number;
-    adj_work: number;
-    sweep_work: number;
-    transfer_ord: number;
-    transfer_led: number;
-    spent_work: number;
-    adv_pending: number;
-    adv_today: number;
-    adv_cleared: number;
+  const [lastShift] = await sql<{
+    created_at: string;
+    cash_counted: number;
+    safe_transfer_amount: number;
+    next_opening_float: number;
+    float_configured: boolean;
   }>`
-    with bkk as (
-      select (now() at time zone 'Asia/Bangkok')::date as today
-    ),
-    exp as (
+    select created_at::text as created_at,
+           coalesce(cash_counted, 0)::float8 as cash_counted,
+           coalesce(safe_transfer_amount, 0)::float8 as safe_transfer_amount,
+           coalesce(next_opening_float, 0)::float8 as next_opening_float,
+           coalesce(float_configured, false) as float_configured
+    from shift_closes
+    order by created_at desc, id desc
+    limit 1`;
+
+  const hasShift = Boolean(lastShift);
+  const shiftSince = lastShift?.created_at ?? bangkokTodayStartIso();
+  const prevShiftFloat = lastShift
+    ? lastShift.float_configured
+      ? Math.max(0, Math.round(lastShift.next_opening_float))
+      : Math.max(0, Math.round(lastShift.cash_counted))
+    : 0;
+  const lastSafeTransfer = Math.max(0, Math.round(lastShift?.safe_transfer_amount ?? 0));
+
+  const [[row], payerRows] = await Promise.all([
+    sql<{
+      cash_ord: number;
+      cash_led: number;
+      adj_counter: number;
+      spent_counter: number;
+      adj_work: number;
+      sweep_work: number;
+      sweep_deduct: number;
+      transfer_ord: number;
+      transfer_ord_today: number;
+      transfer_led: number;
+      transfer_led_today: number;
+      spent_work: number;
+      adv_pending: number;
+      adv_today: number;
+      adv_cleared: number;
+    }>`
+      with bkk as (
+        select (now() at time zone 'Asia/Bangkok')::date as today
+      ),
+      exp as (
+        select
+          coalesce(sum(
+            case when (
+              (${hasShift}::boolean and l.created_at > ${shiftSince}::timestamptz)
+              or (not ${hasShift}::boolean and l.created_at >= ${shiftSince}::timestamptz)
+            ) then
+              (case when coalesce(l.pocket, 'counter_cash') = 'counter_cash' then coalesce(l.pocket_amount, l.amount) else 0 end) +
+              (case when l.pocket2 = 'counter_cash' then coalesce(l.pocket2_amount, 0) else 0 end)
+            else 0 end
+          ), 0)::float8 as spent_counter,
+          coalesce(sum(
+            (case when l.pocket = 'working_capital' then coalesce(l.pocket_amount, l.amount) else 0 end) +
+            (case when l.pocket2 = 'working_capital' then coalesce(l.pocket2_amount, 0) else 0 end)
+          ), 0)::float8 as spent_work,
+          coalesce(sum(
+            case when not coalesce(l.advance_cleared, false) then
+              (case when l.pocket = 'advance' then coalesce(l.pocket_amount, l.amount) else 0 end) +
+              (case when l.pocket2 = 'advance' then coalesce(l.pocket2_amount, 0) else 0 end)
+            else 0 end
+          ), 0)::float8 as adv_pending,
+          coalesce(sum(
+            case when (l.created_at at time zone 'Asia/Bangkok')::date = (select today from bkk) then
+              (case when l.pocket = 'advance' then coalesce(l.pocket_amount, l.amount) else 0 end) +
+              (case when l.pocket2 = 'advance' then coalesce(l.pocket2_amount, 0) else 0 end)
+            else 0 end
+          ), 0)::float8 as adv_today,
+          coalesce(sum(
+            case when coalesce(l.advance_cleared, false) then
+              (case when l.pocket = 'advance' then coalesce(l.pocket_amount, l.amount) else 0 end) +
+              (case when l.pocket2 = 'advance' then coalesce(l.pocket2_amount, 0) else 0 end)
+            else 0 end
+          ), 0)::float8 as adv_cleared
+        from ledger_entries l
+        where l.kind = 'expense'
+      )
       select
-        coalesce(sum(
-          case when (l.created_at at time zone 'Asia/Bangkok')::date = (select today from bkk) then
-            (case when coalesce(l.pocket, 'counter_cash') = 'counter_cash' then coalesce(l.pocket_amount, l.amount) else 0 end) +
-            (case when l.pocket2 = 'counter_cash' then coalesce(l.pocket2_amount, 0) else 0 end)
-          else 0 end
-        ), 0)::float8 as spent_counter,
-        coalesce(sum(
-          (case when l.pocket = 'working_capital' then coalesce(l.pocket_amount, l.amount) else 0 end) +
-          (case when l.pocket2 = 'working_capital' then coalesce(l.pocket2_amount, 0) else 0 end)
-        ), 0)::float8 as spent_work,
+        coalesce((
+          select sum(total) from orders
+          where status <> 'cancelled'
+            and area ilike '%เงินสด%'
+            and ((${hasShift}::boolean and created_at > ${shiftSince}::timestamptz)
+                 or (not ${hasShift}::boolean and created_at >= ${shiftSince}::timestamptz))
+        ), 0)::float8 as cash_ord,
+        coalesce((
+          select sum(amount) from ledger_entries
+          where kind = 'income' and counts and method = 'cash'
+            and ((${hasShift}::boolean and created_at > ${shiftSince}::timestamptz)
+                 or (not ${hasShift}::boolean and created_at >= ${shiftSince}::timestamptz))
+        ), 0)::float8 as cash_led,
+        coalesce((
+          select sum(delta) from pocket_adjustments
+          where pocket = 'counter_cash'
+            and ((${hasShift}::boolean and created_at > ${shiftSince}::timestamptz)
+                 or (not ${hasShift}::boolean and created_at >= ${shiftSince}::timestamptz))
+        ), 0)::float8 as adj_counter,
+        coalesce((
+          select sum(delta) from pocket_adjustments
+          where pocket = 'working_capital'
+        ), 0)::float8 as adj_work,
+        coalesce((
+          select sum(amount) from profit_sweeps
+          where destination = 'บัญชีสำรองทุนหมุนเวียน'
+        ), 0)::float8 as sweep_work,
+        coalesce((
+          select sum(amount) from profit_sweeps
+          where coalesce(deduct_working_capital, false) = true
+            and destination <> 'บัญชีสำรองทุนหมุนเวียน'
+        ), 0)::float8 as sweep_deduct,
+        coalesce((
+          select sum(total) from orders
+          where status <> 'cancelled'
+            and (area ilike '%QR%' or area ilike '%โอน%')
+            and created_at >= ${transferSince}::timestamptz
+        ), 0)::float8 as transfer_ord,
+        coalesce((
+          select sum(total) from orders
+          where status <> 'cancelled'
+            and (area ilike '%QR%' or area ilike '%โอน%')
+            and created_at >= ${transferSince}::timestamptz
+            and (created_at at time zone 'Asia/Bangkok')::date = (select today from bkk)
+        ), 0)::float8 as transfer_ord_today,
+        coalesce((
+          select sum(l.amount)
+          from ledger_entries l
+          left join orders o on o.order_code = l.order_code
+          where l.kind = 'income'
+            and l.method in ('qr', 'transfer')
+            and l.created_at >= ${transferSince}::timestamptz
+            and (
+              l.counts = true
+              or (
+                l.order_code is not null
+                and o.id is not null
+                and o.status <> 'cancelled'
+                and not (coalesce(o.area, '') ilike '%QR%' or coalesce(o.area, '') ilike '%โอน%')
+              )
+            )
+        ), 0)::float8 as transfer_led,
+        coalesce((
+          select sum(l.amount)
+          from ledger_entries l
+          left join orders o on o.order_code = l.order_code
+          where l.kind = 'income'
+            and l.method in ('qr', 'transfer')
+            and l.created_at >= ${transferSince}::timestamptz
+            and (l.created_at at time zone 'Asia/Bangkok')::date = (select today from bkk)
+            and (
+              l.counts = true
+              or (
+                l.order_code is not null
+                and o.id is not null
+                and o.status <> 'cancelled'
+                and not (coalesce(o.area, '') ilike '%QR%' or coalesce(o.area, '') ilike '%โอน%')
+              )
+            )
+        ), 0)::float8 as transfer_led_today,
+        exp.spent_counter,
+        exp.spent_work,
+        exp.adv_pending,
+        exp.adv_today,
+        exp.adv_cleared
+      from exp`,
+    sql<{
+      payer: string;
+      pending: number;
+      today: number;
+      cleared: number;
+      cnt: number;
+    }>`
+      with bkk as (select (now() at time zone 'Asia/Bangkok')::date as today)
+      select
+        coalesce(nullif(trim(l.advanced_by), ''), 'ไม่ระบุ') as payer,
         coalesce(sum(
           case when not coalesce(l.advance_cleared, false) then
             (case when l.pocket = 'advance' then coalesce(l.pocket_amount, l.amount) else 0 end) +
             (case when l.pocket2 = 'advance' then coalesce(l.pocket2_amount, 0) else 0 end)
           else 0 end
-        ), 0)::float8 as adv_pending,
+        ), 0)::float8 as pending,
         coalesce(sum(
           case when (l.created_at at time zone 'Asia/Bangkok')::date = (select today from bkk) then
             (case when l.pocket = 'advance' then coalesce(l.pocket_amount, l.amount) else 0 end) +
             (case when l.pocket2 = 'advance' then coalesce(l.pocket2_amount, 0) else 0 end)
           else 0 end
-        ), 0)::float8 as adv_today,
+        ), 0)::float8 as today,
         coalesce(sum(
           case when coalesce(l.advance_cleared, false) then
             (case when l.pocket = 'advance' then coalesce(l.pocket_amount, l.amount) else 0 end) +
             (case when l.pocket2 = 'advance' then coalesce(l.pocket2_amount, 0) else 0 end)
           else 0 end
-        ), 0)::float8 as adv_cleared
+        ), 0)::float8 as cleared,
+        count(*)::int as cnt
       from ledger_entries l
       where l.kind = 'expense'
-    )
-    select
-      coalesce((
-        select sum(total) from orders
-        where status <> 'cancelled'
-          and area ilike '%เงินสด%'
-          and (created_at at time zone 'Asia/Bangkok')::date = (select today from bkk)
-      ), 0)::float8 as cash_ord,
-      coalesce((
-        select sum(amount) from ledger_entries
-        where kind = 'income' and counts and method = 'cash'
-          and (created_at at time zone 'Asia/Bangkok')::date = (select today from bkk)
-      ), 0)::float8 as cash_led,
-      coalesce((
-        select sum(delta) from pocket_adjustments
-        where pocket = 'counter_cash'
-          and (created_at at time zone 'Asia/Bangkok')::date = (select today from bkk)
-      ), 0)::float8 as adj_counter,
-      coalesce((
-        select sum(delta) from pocket_adjustments
-        where pocket = 'working_capital'
-      ), 0)::float8 as adj_work,
-      coalesce((
-        select sum(amount) from profit_sweeps
-        where destination = 'บัญชีสำรองทุนหมุนเวียน'
-      ), 0)::float8 as sweep_work,
-      coalesce((
-        select sum(total) from orders
-        where status <> 'cancelled'
-          and (area ilike '%QR%' or area ilike '%โอน%' or not (coalesce(area, '') ilike '%เงินสด%'))
-      ), 0)::float8 as transfer_ord,
-      coalesce((
-        select sum(amount) from ledger_entries
-        where kind = 'income' and counts and method <> 'cash'
-      ), 0)::float8 as transfer_led,
-      exp.spent_counter,
-      exp.spent_work,
-      exp.adv_pending,
-      exp.adv_today,
-      exp.adv_cleared
-    from exp`;
+        and (l.pocket = 'advance' or l.pocket2 = 'advance')
+      group by 1`,
+  ]);
 
   const todayCashIn = Math.round((row?.cash_ord ?? 0) + (row?.cash_led ?? 0));
-  const openingFloat = Math.round(row?.adj_counter ?? 0);
+  const openingFloat = Math.max(0, Math.round(prevShiftFloat + (row?.adj_counter ?? 0)));
   const todayCounterSpent = Math.round(row?.spent_counter ?? 0);
   const counterAvail = Math.max(0, todayCashIn + openingFloat - todayCounterSpent);
 
-  const totalTransferIn = Math.round((row?.transfer_ord ?? 0) + (row?.transfer_led ?? 0));
-  const totalFunded = Math.round((row?.adj_work ?? 0) + (row?.sweep_work ?? 0) + totalTransferIn);
+  const transferInTotal = Math.round((row?.transfer_ord ?? 0) + (row?.transfer_led ?? 0));
+  const transferInToday = Math.round((row?.transfer_ord_today ?? 0) + (row?.transfer_led_today ?? 0));
+  const manualFunded = Math.round(row?.adj_work ?? 0);
+  const sweepIn = Math.round(row?.sweep_work ?? 0);
+  const sweepDeducted = Math.round(row?.sweep_deduct ?? 0);
+  const totalFunded = manualFunded + sweepIn + transferInTotal;
   const totalWorkSpent = Math.round(row?.spent_work ?? 0);
-  const workAvail = Math.max(0, totalFunded - totalWorkSpent);
+  const workAvail = Math.max(0, totalFunded - totalWorkSpent - sweepDeducted);
+
+  const payerMap = new Map<string, AdvancePayerSummary>();
+  for (const preset of ADVANCE_PAYERS) {
+    payerMap.set(preset, { payer: preset, pending: 0, today: 0, cleared: 0, count: 0 });
+  }
+  for (const pr of payerRows) {
+    payerMap.set(pr.payer, {
+      payer: pr.payer,
+      pending: Math.round(pr.pending),
+      today: Math.round(pr.today),
+      cleared: Math.round(pr.cleared),
+      count: Number(pr.cnt),
+    });
+  }
+  const byPayer: AdvancePayerSummary[] = [
+    ...ADVANCE_PAYERS.map((p) => payerMap.get(p)!),
+    ...Array.from(payerMap.values()).filter((p) => !(ADVANCE_PAYERS as readonly string[]).includes(p.payer)),
+  ];
 
   return {
     counterCash: {
@@ -202,18 +401,283 @@ export async function getPocketBalances(sql: Sql): Promise<PocketBalances> {
       todayCashIn,
       openingFloat,
       todaySpent: todayCounterSpent,
+      shiftSince,
+      lastSafeTransfer,
     },
     workingCapital: {
       available: workAvail,
       totalFunded,
-      totalSpent: totalWorkSpent,
+      totalSpent: totalWorkSpent + sweepDeducted,
+      transferInTotal,
+      transferInToday,
+      manualFunded,
+      sweepIn,
+      sweepDeducted,
+      transferSince,
     },
     advance: {
       pendingReimburse: Math.round(row?.adv_pending ?? 0),
       todayAdvance: Math.round(row?.adv_today ?? 0),
       clearedTotal: Math.round(row?.adv_cleared ?? 0),
+      byPayer,
     },
   };
+}
+
+/** Detailed running-balance audit trail for Working Capital (customer transfers in, manual top-ups, sweeps, expenses out). */
+export async function getWorkingCapitalAudit(
+  sql: Sql,
+  opts: { fromIso: string; toIso: string },
+): Promise<WorkingCapitalAuditData> {
+  await ensureBatchAndWithdrawalTables(sql);
+  const transferSince = await getWorkingCapitalTransferSince(sql);
+
+  const [ordRows, ledInRows, adjRows, sweepInRows, sweepOutRows, expRows] = await Promise.all([
+    sql<{ id: number; order_code: string; total: number; area: string | null; staff_label: string | null; at: string }>`
+      select id::int as id, order_code, total::float8 as total, area, staff_label, created_at::text as at
+      from orders
+      where status <> 'cancelled'
+        and (area ilike '%QR%' or area ilike '%โอน%')
+        and created_at >= ${transferSince}::timestamptz
+        and created_at < ${opts.toIso}::timestamptz`,
+    sql<{ id: number; amount: number; category: string; source: string; slip_bank: string | null; order_code: string | null; note: string | null; at: string }>`
+      select l.id::int as id, l.amount::float8 as amount, l.category, l.source, l.slip_bank, l.order_code, l.note, l.created_at::text as at
+      from ledger_entries l
+      left join orders o on o.order_code = l.order_code
+      where l.kind = 'income'
+        and l.method in ('qr', 'transfer')
+        and l.created_at >= ${transferSince}::timestamptz
+        and l.created_at < ${opts.toIso}::timestamptz
+        and (
+          l.counts = true
+          or (
+            l.order_code is not null
+            and o.id is not null
+            and o.status <> 'cancelled'
+            and not (coalesce(o.area, '') ilike '%QR%' or coalesce(o.area, '') ilike '%โอน%')
+          )
+        )`,
+    sql<{ id: number; delta: number; note: string | null; staff_label: string | null; at: string }>`
+      select id::int as id, delta::float8 as delta, note, staff_label, created_at::text as at
+      from pocket_adjustments
+      where pocket = 'working_capital'
+        and created_at < ${opts.toIso}::timestamptz`,
+    sql<{ id: number; amount: number; destination: string; note: string | null; at: string }>`
+      select id::int as id, amount::float8 as amount, destination, note, created_at::text as at
+      from profit_sweeps
+      where destination = 'บัญชีสำรองทุนหมุนเวียน'
+        and created_at < ${opts.toIso}::timestamptz`,
+    sql<{ id: number; amount: number; destination: string; note: string | null; at: string }>`
+      select id::int as id, amount::float8 as amount, destination, note, created_at::text as at
+      from profit_sweeps
+      where coalesce(deduct_working_capital, false) = true
+        and destination <> 'บัญชีสำรองทุนหมุนเวียน'
+        and created_at < ${opts.toIso}::timestamptz`,
+    sql<{ id: number; category: string; note: string | null; work_amt: number; at: string }>`
+      select id::int as id, category, note,
+        ((case when pocket = 'working_capital' then coalesce(pocket_amount, amount) else 0 end) +
+         (case when pocket2 = 'working_capital' then coalesce(pocket2_amount, 0) else 0 end))::float8 as work_amt,
+        created_at::text as at
+      from ledger_entries
+      where kind = 'expense'
+        and (pocket = 'working_capital' or pocket2 = 'working_capital')
+        and created_at < ${opts.toIso}::timestamptz`,
+  ]);
+
+  type RawEvent = Omit<WorkingCapitalFlowItem, "runningBalance"> & { signed: number };
+  const all: RawEvent[] = [
+    ...ordRows.map<RawEvent>((o) => ({
+      key: `wc-o-${o.id}`,
+      at: o.at,
+      direction: "in",
+      kind: "order_transfer",
+      label: `ลูกค้าโอน · บิล ${o.order_code}`,
+      sub: [o.area, o.staff_label ? `โดย ${o.staff_label}` : null].filter(Boolean).join(" · ") || "โอน/QR",
+      amount: Math.round(o.total),
+      signed: Math.round(o.total),
+      ref: o.order_code,
+    })),
+    ...ledInRows.map<RawEvent>((l) => ({
+      key: `wc-li-${l.id}`,
+      at: l.at,
+      direction: "in",
+      kind: "slip_transfer",
+      label: l.source === "slip" ? `สลิปโอน${l.slip_bank ? ` ${l.slip_bank}` : ""}` : `โอนเข้า · ${l.category}`,
+      sub: [l.order_code ? `ยืนยันบิล ${l.order_code}` : null, l.note].filter(Boolean).join(" · ") || "โอนเข้าเงินพักทุน",
+      amount: Math.round(l.amount),
+      signed: Math.round(l.amount),
+      ref: l.order_code,
+    })),
+    ...adjRows.map<RawEvent>((a) => {
+      const amt = Math.round(a.delta);
+      return {
+        key: `wc-adj-${a.id}`,
+        at: a.at,
+        direction: amt >= 0 ? "in" : "out",
+        kind: "manual_adjust",
+        label: amt >= 0 ? "เติมเงินพักทุน" : "หัก/ปรับยอดพักทุน",
+        sub: [a.note, a.staff_label ? `โดย ${a.staff_label}` : null].filter(Boolean).join(" · ") || "ปรับยอดพักทุน",
+        amount: Math.abs(amt),
+        signed: amt,
+      };
+    }),
+    ...sweepInRows.map<RawEvent>((s) => ({
+      key: `wc-swi-${s.id}`,
+      at: s.at,
+      direction: "in",
+      kind: "sweep_in",
+      label: "โอนเข้าพักทุนจากตู้เซฟ",
+      sub: s.note || s.destination,
+      amount: Math.round(s.amount),
+      signed: Math.round(s.amount),
+    })),
+    ...sweepOutRows.map<RawEvent>((s) => ({
+      key: `wc-swo-${s.id}`,
+      at: s.at,
+      direction: "out",
+      kind: "sweep_out",
+      label: `โอนเก็บกำไร (${s.destination})`,
+      sub: s.note || "ตัดออกจากเงินพักทุน",
+      amount: Math.round(s.amount),
+      signed: -Math.round(s.amount),
+    })),
+    ...expRows
+      .filter((e) => e.work_amt > 0)
+      .map<RawEvent>((e) => ({
+        key: `wc-ex-${e.id}`,
+        at: e.at,
+        direction: "out",
+        kind: "expense",
+        label: `จ่าย: ${e.category}`,
+        sub: e.note || "หักจากเงินพักทุน",
+        amount: Math.round(e.work_amt),
+        signed: -Math.round(e.work_amt),
+      })),
+  ];
+
+  all.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : a.key.localeCompare(b.key)));
+
+  const fromMs = Date.parse(opts.fromIso);
+  let running = 0;
+  let openingBeforeRange = 0;
+  let periodTransferIn = 0;
+  let periodManualIn = 0;
+  let periodSpentOut = 0;
+  const inRange: WorkingCapitalFlowItem[] = [];
+
+  for (const ev of all) {
+    running += ev.signed;
+    const evMs = Date.parse(ev.at);
+    if (evMs < fromMs) {
+      openingBeforeRange = running;
+      continue;
+    }
+    if (ev.kind === "order_transfer" || ev.kind === "slip_transfer") {
+      periodTransferIn += ev.amount;
+    } else if (ev.signed > 0) {
+      periodManualIn += ev.amount;
+    } else {
+      periodSpentOut += ev.amount;
+    }
+    inRange.push({
+      key: ev.key,
+      at: ev.at,
+      direction: ev.direction,
+      kind: ev.kind,
+      label: ev.label,
+      sub: ev.sub,
+      amount: ev.amount,
+      runningBalance: running,
+      ref: ev.ref,
+    });
+  }
+
+  return {
+    transferSince,
+    openingBeforeRange,
+    periodTransferIn,
+    periodManualIn,
+    periodSpentOut,
+    closingBalance: running,
+    items: inRange.reverse().slice(0, 80),
+  };
+}
+
+/** Bottle sales vs current stock per flavor in a date range for the Boil-Pot Production Planner. */
+export type BoilPlanFlavorRow = {
+  flavor: FlavorKey;
+  label: string;
+  soldInRange: number;
+  currentStock: number;
+  lowThreshold: number;
+  suggestedBottles: number;
+  suggestedPots: number;
+  avgCostPerBottle: number;
+};
+
+export async function getBoilProductionPlan(
+  sql: Sql,
+  opts: { fromIso: string; toIso: string; days: number },
+): Promise<BoilPlanFlavorRow[]> {
+  await ensureBatchAndWithdrawalTables(sql);
+  const [ordRows, stockRows, avgRows] = await Promise.all([
+    sql<{ items_json: string }>`
+      select items_json from orders
+      where status <> 'cancelled'
+        and created_at >= ${opts.fromIso}::timestamptz
+        and created_at < ${opts.toIso}::timestamptz`,
+    sql<{ item_id: string; qty: number; low_threshold: number; cost: number }>`
+      select item_id, qty::int as qty, low_threshold::int as low_threshold, cost::float8 as cost
+      from stock_levels where item_id in ('red','silver','kai')`,
+    sql<{ flavor: FlavorKey; avg_cost: number }>`
+      select flavor, coalesce(avg(cost_per_bottle), 0)::float8 as avg_cost
+      from boil_batches
+      where created_at >= now() - interval '30 days'
+      group by flavor`,
+  ]);
+
+  const sold: Record<FlavorKey, number> = { red: 0, silver: 0, kai: 0 };
+  for (const o of ordRows) {
+    try {
+      const items = JSON.parse(o.items_json) as { id?: string; qty?: number }[];
+      if (!Array.isArray(items)) continue;
+      for (const it of items) {
+        const q = Math.max(0, Number(it.qty) || 0);
+        if (it.id === "red" || it.id === "silver" || it.id === "kai") sold[it.id] += q;
+        else if (it.id === "pos-trio-mix") {
+          sold.red += q;
+          sold.silver += q;
+          sold.kai += q;
+        }
+      }
+    } catch {
+      /* ignore malformed */
+    }
+  }
+  const stockMap = new Map(stockRows.map((r) => [r.item_id, r]));
+  const avgMap = new Map(avgRows.map((r) => [r.flavor, r.avg_cost]));
+  const spanDays = Math.max(1, opts.days);
+
+  return (["red", "silver", "kai"] as FlavorKey[]).map((f) => {
+    const st = stockMap.get(f);
+    const cur = st?.qty ?? 0;
+    const low = st?.low_threshold ?? 5;
+    const dailyRate = sold[f] / spanDays;
+    // Target buffer = max(2 days of demand, low * 2, 15 bottles)
+    const targetStock = Math.max(Math.ceil(dailyRate * 2), low * 2, 15);
+    const suggestedBottles = Math.max(0, targetStock - cur);
+    const suggestedPots = suggestedBottles > 0 ? Math.ceil(suggestedBottles / 20) : 0;
+    return {
+      flavor: f,
+      label: FLAVOR_META[f].label,
+      soldInRange: sold[f],
+      currentStock: cur,
+      lowThreshold: low,
+      suggestedBottles,
+      suggestedPots,
+      avgCostPerBottle: Math.round((avgMap.get(f) ?? st?.cost ?? 13) * 100) / 100,
+    };
+  });
 }
 
 /** Resolve & validate 1 or 2 pockets against live `ยอดที่มี` so totals are strictly consistent. */
@@ -296,24 +760,48 @@ export async function adjustPocketBalance(
 
 export async function clearAdvanceReimbursements(
   sql: Sql,
-  input: { payFromPocket: "counter_cash" | "working_capital"; staff?: string | null },
+  input: { payFromPocket: "counter_cash" | "working_capital"; payer?: string | null; staff?: string | null },
 ) {
   const balances = await getPocketBalances(sql);
-  const pending = balances.advance.pendingReimburse;
-  if (pending <= 0) throw new Error("ไม่มียอดสำรองจ่ายค้างคืน");
+  const payerClean = input.payer ? input.payer.trim().slice(0, 40) : null;
+  let pending = balances.advance.pendingReimburse;
+  if (payerClean) {
+    const match = balances.advance.byPayer.find((p) => p.payer === payerClean);
+    pending = match?.pending ?? 0;
+  }
+  if (pending <= 0) {
+    throw new Error(payerClean ? `ไม่มียอดสำรองจ่ายค้างคืนของ "${payerClean}"` : "ไม่มียอดสำรองจ่ายค้างคืน");
+  }
   const avail = input.payFromPocket === "counter_cash" ? balances.counterCash.available : balances.workingCapital.available;
   if (avail < pending) {
     const pm = pocketMeta(input.payFromPocket);
-    throw new Error(`"${pm.label}" มียอดไม่พอเคลียร์คืนทั้งหมด (มี ฿${avail.toLocaleString("th-TH")} / ต้องคืน ฿${pending.toLocaleString("th-TH")})`);
+    throw new Error(`"${pm.label}" มียอดไม่พอเคลียร์คืน (มี ฿${avail.toLocaleString("th-TH")} / ต้องคืน ฿${pending.toLocaleString("th-TH")})`);
   }
-  await sql`
-    update ledger_entries set advance_cleared = true
-    where kind = 'expense' and not coalesce(advance_cleared, false)
-      and (pocket = 'advance' or pocket2 = 'advance')`;
+  if (payerClean === "ไม่ระบุ") {
+    await sql`
+      update ledger_entries set advance_cleared = true
+      where kind = 'expense' and not coalesce(advance_cleared, false)
+        and (pocket = 'advance' or pocket2 = 'advance')
+        and (advanced_by is null or trim(advanced_by) = '')`;
+  } else if (payerClean) {
+    await sql`
+      update ledger_entries set advance_cleared = true
+      where kind = 'expense' and not coalesce(advance_cleared, false)
+        and (pocket = 'advance' or pocket2 = 'advance')
+        and trim(coalesce(advanced_by, '')) = ${payerClean}`;
+  } else {
+    await sql`
+      update ledger_entries set advance_cleared = true
+      where kind = 'expense' and not coalesce(advance_cleared, false)
+        and (pocket = 'advance' or pocket2 = 'advance')`;
+  }
+  const note = payerClean
+    ? `เคลียร์คืนสำรองจ่าย (${payerClean}) ฿${pending}`
+    : `เคลียร์คืนยอดสำรองจ่าย ฿${pending}`;
   await sql`
     insert into pocket_adjustments (pocket, delta, note, staff_label)
-    values (${input.payFromPocket}, ${-pending}, ${`เคลียร์คืนยอดสำรองจ่าย ฿${pending}`}, ${input.staff ? input.staff.slice(0, 40) : null})`;
-  return { cleared: pending, balances: await getPocketBalances(sql) };
+    values (${input.payFromPocket}, ${-pending}, ${note}, ${input.staff ? input.staff.slice(0, 40) : null})`;
+  return { cleared: pending, payer: payerClean, balances: await getPocketBalances(sql) };
 }
 
 function makeBatchCode(flavor: FlavorKey) {
@@ -340,6 +828,7 @@ export type RecordBoilBatchInput = {
   pocketAmount?: number | null;
   pocket2?: ExpensePocket | null;
   pocket2Amount?: number | null;
+  advancedBy?: string | null;
 };
 
 export async function recordBoilBatch(sql: Sql, input: RecordBoilBatchInput): Promise<BoilBatchItem> {
@@ -359,6 +848,7 @@ export async function recordBoilBatch(sql: Sql, input: RecordBoilBatchInput): Pr
   const boilMinutes = Math.max(1, Math.min(1440, Math.round(Number(input.boilMinutes) || 1)));
   const addToStock = input.addToStock !== false;
   const logExpense = input.logExpense !== false;
+  const advancedBy = input.advancedBy ? input.advancedBy.trim().slice(0, 40) || null : null;
 
   const totalCost =
     Math.round(
@@ -374,8 +864,6 @@ export async function recordBoilBatch(sql: Sql, input: RecordBoilBatchInput): Pr
   const staffLabel = input.staff ? input.staff.slice(0, 40) : null;
   const noteClean = input.note ? input.note.trim().slice(0, 140) || null : null;
 
-  // Validate pocket balance BEFORE inserting boil batch if logExpense is enabled;
-  // when 1-click auto-log is used and counter_cash/working_capital is short, fall back cleanly to 'advance' (สำรองจ่าย)
   let pocketRes: Awaited<ReturnType<typeof resolveExpensePockets>> | null = null;
   if (logExpense && totalCost > 0) {
     try {
@@ -459,8 +947,9 @@ export async function recordBoilBatch(sql: Sql, input: RecordBoilBatchInput): Pr
       iceSackQty > 0 ? `น้ำแข็งx${iceSackQty}กระสอบ` : null,
       leafOtherCost > 0 ? `ใบ/อื่นๆ ฿${leafOtherCost}` : null,
     ].filter(Boolean);
+    const hasAdv = pocketRes.pocket === "advance" || pocketRes.pocket2 === "advance";
     await sql`
-      insert into ledger_entries (kind, amount, category, method, note, source, staff_label, pocket, pocket_amount, pocket2, pocket2_amount)
+      insert into ledger_entries (kind, amount, category, method, note, source, staff_label, pocket, pocket_amount, pocket2, pocket2_amount, advanced_by)
       values (
         'expense',
         ${totalCost},
@@ -472,7 +961,8 @@ export async function recordBoilBatch(sql: Sql, input: RecordBoilBatchInput): Pr
         ${pocketRes.pocket},
         ${pocketRes.pocketAmount},
         ${pocketRes.pocket2},
-        ${pocketRes.pocket2Amount}
+        ${pocketRes.pocket2Amount},
+        ${hasAdv ? advancedBy : null}
       )`;
   }
 
@@ -510,6 +1000,7 @@ export async function recordStaffWithdrawal(
     pocketAmount?: number | null;
     pocket2?: ExpensePocket | null;
     pocket2Amount?: number | null;
+    advancedBy?: string | null;
     autoSplit?: boolean;
   },
 ): Promise<{ withdrawal: StaffWithdrawalItem; todayTotal: number; monthTotal: number; pocketLabel: string }> {
@@ -529,13 +1020,15 @@ export async function recordStaffWithdrawal(
   const noteClean = input.note ? input.note.trim().slice(0, 100) || null : null;
   const staffLabel = input.staff ? input.staff.slice(0, 40) : null;
   const ledgerNote = `เบิก: ${employeeName}${noteClean ? ` · ${noteClean}` : ""}`.slice(0, 120);
+  const hasAdv = pocketRes.pocket === "advance" || pocketRes.pocket2 === "advance";
+  const advancedBy = hasAdv && input.advancedBy ? input.advancedBy.trim().slice(0, 40) || null : null;
 
   const [le] = await sql<{ id: number }>`
-    insert into ledger_entries (kind, amount, category, method, note, source, staff_label, pocket, pocket_amount, pocket2, pocket2_amount)
+    insert into ledger_entries (kind, amount, category, method, note, source, staff_label, pocket, pocket_amount, pocket2, pocket2_amount, advanced_by)
     values (
       'expense', ${amount}, 'พนักงานเบิก', 'cash', ${ledgerNote},
       ${staffLabel?.startsWith("tg:") ? "telegram" : "manual"}, ${staffLabel},
-      ${pocketRes.pocket}, ${pocketRes.pocketAmount}, ${pocketRes.pocket2}, ${pocketRes.pocket2Amount}
+      ${pocketRes.pocket}, ${pocketRes.pocketAmount}, ${pocketRes.pocket2}, ${pocketRes.pocket2Amount}, ${advancedBy}
     )
     returning id::int as id`;
 
@@ -587,6 +1080,7 @@ export async function recordMixerPresetExpense(
     pocketAmount?: number | null;
     pocket2?: ExpensePocket | null;
     pocket2Amount?: number | null;
+    advancedBy?: string | null;
     autoSplit?: boolean;
   },
 ) {
@@ -605,13 +1099,15 @@ export async function recordMixerPresetExpense(
     pocket2Amount: input.pocket2Amount,
     autoSplit: input.autoSplit ?? input.pocket == null,
   });
+  const hasAdv = pocketRes.pocket === "advance" || pocketRes.pocket2 === "advance";
+  const advancedBy = hasAdv && input.advancedBy ? input.advancedBy.trim().slice(0, 40) || null : null;
 
   const [le] = await sql<{ id: number }>`
-    insert into ledger_entries (kind, amount, category, method, note, source, staff_label, pocket, pocket_amount, pocket2, pocket2_amount)
+    insert into ledger_entries (kind, amount, category, method, note, source, staff_label, pocket, pocket_amount, pocket2, pocket2_amount, advanced_by)
     values (
       'expense', ${amount}, ${preset.category}, 'cash', ${desc},
       ${staffLabel?.startsWith("tg:") ? "telegram" : "manual"}, ${staffLabel},
-      ${pocketRes.pocket}, ${pocketRes.pocketAmount}, ${pocketRes.pocket2}, ${pocketRes.pocket2Amount}
+      ${pocketRes.pocket}, ${pocketRes.pocketAmount}, ${pocketRes.pocket2}, ${pocketRes.pocket2Amount}, ${advancedBy}
     )
     returning id::int as id`;
 
@@ -620,7 +1116,8 @@ export async function recordMixerPresetExpense(
 
 export async function listBatchAndWithdrawalOverview(sql: Sql): Promise<BatchOverviewData> {
   await ensureBatchAndWithdrawalTables(sql);
-  const [batchRows, wRows, empRows] = await Promise.all([
+  const [pockets, batchRows, wRows, empRows] = await Promise.all([
+    getPocketBalances(sql),
     sql<{
       id: number;
       batch_code: string;
@@ -650,7 +1147,7 @@ export async function listBatchAndWithdrawalOverview(sql: Sql): Promise<BatchOve
         boil_minutes::int as boil_minutes, added_to_stock, logged_expense, note, staff_label, created_at::text as created_at
       from boil_batches
       order by created_at desc
-      limit 25`,
+      limit 40`,
     sql<{
       id: number;
       employee_name: string;
@@ -683,6 +1180,7 @@ export async function listBatchAndWithdrawalOverview(sql: Sql): Promise<BatchOve
   ]);
 
   return {
+    pockets,
     batches: batchRows.map((r) => ({
       id: r.id,
       batchCode: r.batch_code,

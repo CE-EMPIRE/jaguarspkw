@@ -22,11 +22,12 @@ import {
 } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { EXPENSE_CATS, type FeedItem } from "@/lib/ledger-api";
+import { ADVANCE_PAYERS, EXPENSE_POCKETS, advancePayerStyle, type ExpensePocket } from "@/lib/batch-constants";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import { ThaiCashBreakdownStrip } from "@/components/ui/thai-cash";
 import { JaguarDataTable } from "@/components/ui/jaguar-data-table";
 import { MENU } from "@/lib/catalog";
-import { BadgeIcon, badgeIconSrc, productBadgeIconName, type BadgeIconName } from "@/components/ui/badge-icon";
+import { BadgeIcon, badgeIconSrc, expenseCategoryIcon, productBadgeIconName, type BadgeIconName } from "@/components/ui/badge-icon";
 
 function getProductMiniImage(text: string): string | null {
   const byName = MENU.find((m) => text.includes(m.name));
@@ -45,6 +46,9 @@ export interface TxEditPayload {
   method?: string;
   note: string | null;
   area?: string | null;
+  pocket?: ExpensePocket;
+  advancedBy?: string | null;
+  advanceCleared?: boolean;
 }
 
 /** Distinct, memorable color zones per transaction category (POSNova Light & Dark adaptive) */
@@ -160,8 +164,8 @@ function fmtDayKey(iso: string): string {
  * Clean, Scannable Transaction History with:
  *  - Memorable color-coded surfaces per payment/expense channel
  *  - Toggle between Day-Grouped Timeline & Sortable TanStack Data Table (`<table>`)
- *  - Inline Edit Button (`แก้`) for Owner + Clear Read-Only Lock indicator for Staff
- *  - Thai Banknote Denomination Strip on every row
+ *  - Inline Edit Button (`แก้`) for Owner + pocket & advance-payer (นอต/หนอน) editing
+ *  - Thai Banknote Denomination Strip strictly on cash rows
  */
 export function TransactionHistoryList({
   items,
@@ -190,6 +194,9 @@ export function TransactionHistoryList({
   const [editMethod, setEditMethod] = useState("cash");
   const [editArea, setEditArea] = useState("");
   const [editNote, setEditNote] = useState("");
+  const [editPocket, setEditPocket] = useState<ExpensePocket>("counter_cash");
+  const [editAdvancedBy, setEditAdvancedBy] = useState<string>("นอต");
+  const [editAdvanceCleared, setEditAdvanceCleared] = useState(false);
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
 
@@ -200,6 +207,9 @@ export function TransactionHistoryList({
     setEditMethod(item.method ?? "cash");
     setEditArea(item.area ?? "หน้าร้าน · เงินสด");
     setEditNote(item.note ?? "");
+    setEditPocket(item.pocket ?? "counter_cash");
+    setEditAdvancedBy(item.advancedBy ?? "นอต");
+    setEditAdvanceCleared(Boolean(item.advanceCleared));
   };
 
   const submitEdit = async (e: FormEvent, item: FeedItem) => {
@@ -215,6 +225,14 @@ export function TransactionHistoryList({
         method: editMethod,
         area: editArea.trim() || null,
         note: editNote.trim() || null,
+        pocket: item.kind === "expense" ? editPocket : undefined,
+        advancedBy:
+          item.kind === "expense"
+            ? editPocket === "advance"
+              ? editAdvancedBy.trim() || "นอต"
+              : null
+            : undefined,
+        advanceCleared: item.kind === "expense" && editPocket === "advance" ? editAdvanceCleared : undefined,
       });
       setEditingKey(null);
     } catch {
@@ -587,12 +605,18 @@ export function TransactionHistoryList({
                             <BadgeIcon
                               name={
                                 ch.kind === "expense"
-                                  ? "raw-syrup"
-                                  : ch.kind === "qr" || ch.kind === "slip"
-                                    ? "ui-qr-scan"
-                                    : ch.kind === "telegram"
-                                      ? "ui-telegram"
-                                      : "ui-ledger"
+                                  ? expenseCategoryIcon(item.category, item.note)
+                                  : ch.kind === "slip"
+                                    ? "ui-slip"
+                                    : ch.kind === "qr"
+                                      ? "ui-qr-scan"
+                                      : ch.kind === "cash"
+                                        ? "ui-cash"
+                                        : ch.kind === "delivery"
+                                          ? "staff-delivery"
+                                          : ch.kind === "telegram"
+                                            ? "ui-telegram"
+                                            : "ui-ledger"
                               }
                               size="lg"
                             />
@@ -620,6 +644,13 @@ export function TransactionHistoryList({
                               <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${ch.badgeCls}`}>
                                 {ch.label}
                               </span>
+                              {item.kind === "expense" && (item.pocket === "advance" || item.pocket2 === "advance") && (
+                                <span
+                                  className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${advancePayerStyle(item.advancedBy).badgeCls}`}
+                                >
+                                  สำรองโดย {item.advancedBy || "ไม่ระบุ"} {item.advanceCleared ? "· คืนแล้ว" : "· รอคืน"}
+                                </span>
+                              )}
                               {!item.counted && (
                                 <span className="inline-flex items-center gap-0.5 rounded-full border border-[#00A651]/35 bg-[#00A651]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#A6FF00]">
                                   <CheckCircle2 size={10} /> ผูกออเดอร์
@@ -691,7 +722,7 @@ export function TransactionHistoryList({
                       {isEditing && canEdit && (
                         <form
                           onSubmit={(e) => void submitEdit(e, item)}
-                          className="mt-3 grid gap-2.5 rounded-2xl border border-[var(--fy-border)] bg-[#060B08] p-3 pl-3.5"
+                          className="mt-3 grid gap-2.5 rounded-2xl border border-[#FFC400]/30 bg-[#060B08] p-3 pl-3.5"
                           id={`tx-edit-form-${item.key}`}
                         >
                           <div className="flex items-center justify-between gap-2">
@@ -733,22 +764,98 @@ export function TransactionHistoryList({
                                   type="text"
                                   value={editArea}
                                   onChange={(e) => setEditArea(e.target.value)}
-                                  placeholder="เช่น หน้าร้าน · เงินสด"
+                                  placeholder="เช่น เคาน์เตอร์ · เงินสด หรือ เคาน์เตอร์ · โอน/QR"
                                   className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 text-base text-[var(--fy-fg)] sm:text-xs"
                                 />
                               </label>
                             ) : (
                               <label className="grid gap-1 text-[11px] font-semibold text-[var(--fy-fg-m)]">
                                 หมวดหมู่
-                                <input
-                                  type="text"
-                                  value={editCat}
-                                  onChange={(e) => setEditCat(e.target.value)}
-                                  className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 text-base text-[var(--fy-fg)] sm:text-xs"
-                                />
+                                <select
+                                  value={EXPENSE_CATS.includes(editCat) ? editCat : "__custom"}
+                                  onChange={(e) => {
+                                    if (e.target.value !== "__custom") setEditCat(e.target.value);
+                                  }}
+                                  className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 text-xs font-bold text-[var(--fy-fg)]"
+                                >
+                                  {EXPENSE_CATS.map((c) => (
+                                    <option key={c} value={c}>
+                                      {c}
+                                    </option>
+                                  ))}
+                                  {!EXPENSE_CATS.includes(editCat) && (
+                                    <option value="__custom">{editCat || "กำหนดเอง"}</option>
+                                  )}
+                                </select>
                               </label>
                             )}
                           </div>
+
+                          {/* Pocket + Advance Payer (นอต / หนอน) Editor for Expenses */}
+                          {item.kind === "expense" && item.id != null && (
+                            <div className="grid gap-2 rounded-xl border border-white/10 bg-[#0C1510] p-2.5">
+                              <span className="text-[11px] font-bold text-[#94A3B8]">กระเป๋าเงินที่ตัดจ่าย</span>
+                              <div className="grid grid-cols-3 gap-1.5">
+                                {EXPENSE_POCKETS.map((p) => (
+                                  <button
+                                    key={p.key}
+                                    type="button"
+                                    onClick={() => setEditPocket(p.key)}
+                                    className={`min-h-[38px] rounded-lg border px-2 text-[11px] font-extrabold transition ${
+                                      editPocket === p.key
+                                        ? "border-[#A6FF00] bg-[#A6FF00] text-[#050816]"
+                                        : "border-white/12 bg-[#14231A] text-white"
+                                    }`}
+                                  >
+                                    {p.short}
+                                  </button>
+                                ))}
+                              </div>
+
+                              {editPocket === "advance" && (
+                                <div className="grid gap-2 border-t border-white/10 pt-2">
+                                  <span className="text-[11px] font-bold text-[#7DD3FC]">
+                                    ผู้สำรองจ่าย (แก้ไขได้กรณีลงผิด)
+                                  </span>
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    {ADVANCE_PAYERS.map((payer) => (
+                                      <button
+                                        key={payer}
+                                        type="button"
+                                        onClick={() => setEditAdvancedBy(payer)}
+                                        className={`min-h-[36px] rounded-lg border px-3 text-xs font-extrabold transition ${
+                                          editAdvancedBy === payer
+                                            ? payer === "นอต"
+                                              ? "border-[#38BDF8] bg-[#38BDF8] text-[#050816]"
+                                              : "border-[#C084FC] bg-[#C084FC] text-[#050816]"
+                                            : "border-white/15 bg-[#14231A] text-white"
+                                        }`}
+                                      >
+                                        สำรองโดย {payer}
+                                      </button>
+                                    ))}
+                                    <input
+                                      type="text"
+                                      value={editAdvancedBy}
+                                      onChange={(e) => setEditAdvancedBy(e.target.value)}
+                                      placeholder="หรือระบุชื่ออื่น..."
+                                      maxLength={40}
+                                      className="min-h-[36px] min-w-[120px] flex-1 rounded-lg border border-white/15 bg-[#060B08] px-2.5 text-xs font-bold text-white"
+                                    />
+                                  </div>
+                                  <label className="inline-flex items-center gap-2 text-xs font-bold text-[#94A3B8]">
+                                    <input
+                                      type="checkbox"
+                                      checked={editAdvanceCleared}
+                                      onChange={(e) => setEditAdvanceCleared(e.target.checked)}
+                                      className="size-4 accent-[#A6FF00]"
+                                    />
+                                    ทำเครื่องหมายว่าเคลียร์คืนเงินแล้ว
+                                  </label>
+                                </div>
+                              )}
+                            </div>
+                          )}
 
                           <label className="grid gap-1 text-[11px] font-semibold text-[var(--fy-fg-m)]">
                             หมายเหตุ / บันทึกเพิ่มเติม

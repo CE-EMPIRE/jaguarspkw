@@ -109,6 +109,9 @@ export function StaffBuyPanel({
   const cashTotal = (data?.rows ?? [])
     .filter((r) => r.payMethod === "cash")
     .reduce((s, r) => s + r.paidAmount, 0);
+  const qrTotal = (data?.rows ?? [])
+    .filter((r) => r.payMethod === "qr")
+    .reduce((s, r) => s + r.paidAmount, 0);
 
   return (
     <div className="grid grid-cols-1 min-w-0 gap-4" data-panel="staffbuy">
@@ -119,29 +122,67 @@ export function StaffBuyPanel({
           <div>
             <h3 className="text-sm font-black text-white">พนงซื้อราคาทุน</h3>
             <p className="text-xs text-[#94A3B8]">
-              บันทึกการซื้อสินค้าในราคาทุนของพนักงาน แยกหมวดหมู่และยอดรวมตามช่วงเวลา (ตัดสต็อก + ลงบัญชีอัตโนมัติ)
+              บันทึกการซื้อสินค้าในราคาทุนของพนักงาน แยกหมวดหมู่และยอดรวมตามช่วงเวลา (ตัดสต็อก + ลงบัญชีอัตโนมัติ · โอน QR เข้าเงินพักทุนด้วย)
             </p>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
             <div className="text-right">
               <span className="flex items-center justify-end gap-1 text-[11px] text-[#94A3B8]">
                 <BadgeIcon name="ui-cash" size="2xs" />
                 <span>รับเงินสด</span>
               </span>
-              <p className="text-base font-black text-[#00A651]">฿{Math.round(cashTotal).toLocaleString("th-TH")}</p>
+              <p className="font-mono text-base font-black tabular-nums text-[#00A651]">
+                ฿{Math.round(cashTotal).toLocaleString("th-TH")}
+              </p>
+            </div>
+            <div className="text-right">
+              <span className="flex items-center justify-end gap-1 text-[11px] text-[#94A3B8]">
+                <BadgeIcon name="ui-qr-scan" size="2xs" />
+                <span>โอน QR</span>
+              </span>
+              <p className="font-mono text-base font-black tabular-nums text-[#38BDF8]">
+                ฿{Math.round(qrTotal).toLocaleString("th-TH")}
+              </p>
             </div>
             <div className="text-right">
               <span className="text-[11px] text-[#94A3B8]">ยอดรวมทั้งหมด</span>
-              <p className="text-lg font-black text-[#FFC400]">฿{Math.round(totalBuy).toLocaleString("th-TH")}</p>
+              <p className="font-mono text-lg font-black tabular-nums text-[#FFC400]">
+                ฿{Math.round(totalBuy).toLocaleString("th-TH")}
+              </p>
             </div>
           </div>
         </div>
 
-        <form onSubmit={submit} className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+        {/* 1-tap staff selector */}
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] font-bold text-[#94A3B8]">พนักงาน:</span>
+          {["นอต", "หนอน"].map((name) => (
+            <button
+              key={name}
+              type="button"
+              onClick={() => {
+                unlockSfx();
+                playSfx("tap");
+                setEmp(name);
+              }}
+              className={`min-h-[34px] rounded-full border px-3 text-xs font-extrabold transition active:scale-95 ${
+                emp === name
+                  ? name === "นอต"
+                    ? "border-[#38BDF8] bg-[#38BDF8] text-[#050816]"
+                    : "border-[#C084FC] bg-[#C084FC] text-[#050816]"
+                  : "border-white/15 bg-[#14231A] text-white hover:border-white/35"
+              }`}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+
+        <form onSubmit={submit} className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-6">
           <select
             value={itemId}
             onChange={(e) => setItemId(e.target.value)}
-            className="min-h-[42px] rounded-xl border border-white/15 bg-[#060B08] px-3 text-xs font-bold text-white"
+            className="min-h-[44px] rounded-xl border border-white/15 bg-[#060B08] px-3 text-xs font-bold text-white"
           >
             {stock.map((s) => (
               <option key={s.id} value={s.id}>
@@ -156,7 +197,7 @@ export function StaffBuyPanel({
             value={qty}
             onChange={(e) => setQty(e.target.value)}
             placeholder="จำนวน"
-            className="min-h-[42px] rounded-xl border border-white/15 bg-[#060B08] px-3 text-xs font-bold text-white"
+            className="min-h-[44px] rounded-xl border border-white/15 bg-[#060B08] px-3 text-xs font-bold text-white"
           />
 
           <input
@@ -165,7 +206,7 @@ export function StaffBuyPanel({
             value={emp}
             onChange={(e) => setEmp(e.target.value)}
             placeholder="ชื่อพนักงาน"
-            className="min-h-[42px] rounded-xl border border-white/15 bg-[#060B08] px-3 text-xs font-bold text-white"
+            className="min-h-[44px] rounded-xl border border-white/15 bg-[#060B08] px-3 text-xs font-bold text-white"
           />
           <datalist id="staffbuy-emp-list">
             {employees.map((n) => (
@@ -176,17 +217,25 @@ export function StaffBuyPanel({
           <select
             value={payMethod}
             onChange={(e) => setPayMethod(e.target.value as "cash" | "qr" | "deduct")}
-            className="min-h-[42px] rounded-xl border border-white/15 bg-[#060B08] px-3 text-xs font-bold text-white"
+            className="min-h-[44px] rounded-xl border border-white/15 bg-[#060B08] px-3 text-xs font-bold text-white"
           >
             <option value="cash">จ่ายเงินสด</option>
-            <option value="qr">โอน QR</option>
+            <option value="qr">โอน QR (เข้าพักทุน)</option>
             <option value="deduct">หักบัญชี/เบิก</option>
           </select>
+
+          <input
+            type="text"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="หมายเหตุ (ถ้ามี)"
+            className="min-h-[44px] rounded-xl border border-white/15 bg-[#060B08] px-3 text-xs font-bold text-white"
+          />
 
           <button
             type="submit"
             disabled={busy}
-            className="min-h-[42px] rounded-xl bg-[#A6FF00] px-4 text-xs font-black text-[#050816] transition active:scale-95 disabled:opacity-50"
+            className="min-h-[44px] rounded-xl bg-[#A6FF00] px-4 text-xs font-black text-[#050816] transition hover:brightness-105 active:scale-95 disabled:opacity-50"
           >
             {busy ? "กำลังบันทึก..." : "+ บันทึกซื้อราคาทุน"}
           </button>
@@ -218,7 +267,7 @@ export function StaffBuyPanel({
               <div className="flex shrink-0 items-center gap-2">
                 {r.payMethod === "cash" && <BadgeIcon name="ui-cash" size="xs" />}
                 {r.payMethod === "qr" && <BadgeIcon name="ui-qr-scan" size="xs" />}
-                <span className="text-xs font-black text-[#FFC400]">
+                <span className="font-mono text-xs font-black tabular-nums text-[#FFC400]">
                   ฿{Math.round(r.totalCost).toLocaleString("th-TH")}
                 </span>
                 {canEdit && (
@@ -226,7 +275,7 @@ export function StaffBuyPanel({
                     type="button"
                     onClick={() => void remove(r.id)}
                     aria-label="ลบรายการ"
-                    className="flex h-9 w-9 items-center justify-center rounded-xl border border-rose-500/30 bg-[#1F0D0D] active:scale-95"
+                    className="flex h-10 w-10 items-center justify-center rounded-xl border border-rose-500/35 bg-[#1F0D0D] active:scale-95"
                   >
                     <BadgeIcon name="ui-trash-red" size="xs" />
                   </button>
@@ -235,7 +284,10 @@ export function StaffBuyPanel({
             </div>
           ))}
           {(!data || data.rows.length === 0) && (
-            <p className="py-6 text-center text-xs text-[#94A3B8]">ยังไม่มีรายการในช่วงเวลาที่เลือก</p>
+            <div className="flex flex-col items-center justify-center gap-2 py-6 text-center">
+              <img src="/brand/mascot/3064.png" alt="ยังไม่มีรายการ" className="h-16 w-16 object-contain" />
+              <p className="text-xs text-[#94A3B8]">ยังไม่มีรายการในช่วงเวลาที่เลือก</p>
+            </div>
           )}
         </div>
       </section>
