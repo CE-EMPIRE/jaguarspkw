@@ -139,4 +139,36 @@ describe("sales-analysis engine", () => {
     assert.equal(cfg.weeklyDay, 0);
     assert.equal(cfg.weeklyTime, "09:00");
   });
+
+  it("links live stock quantities and per-unit costs (bottles, 3G gram packs, cigarettes) for exact COGS & margin", () => {
+    const stockMap = new Map([
+      ["red", { unitCost: 13, stockQty: 26, lowThreshold: 5, tracked: true }],
+      ["superboof", { unitCost: 18, stockQty: 97, lowThreshold: 10, tracked: true }],
+      ["vess-red", { unitCost: 24, stockQty: 4, lowThreshold: 5, tracked: true }],
+    ]);
+    const res = computeSalesAnalysis(SAMPLE_ORDERS, { period: "daily" }, { now: NOW, stockMap });
+
+    const red = res.products.find((p) => p.id === "red")!;
+    assert.equal(red.displayQty, 4);
+    assert.equal(red.totalCogs, 4 * 13);
+    assert.equal(red.grossProfit, 200 - 52);
+    assert.equal(red.stockQty, 26);
+    assert.equal(red.stockLow, false);
+
+    // 1 pack of superboof 3G = 3 grams * 18฿/gram = 54฿ COGS
+    const boof = res.products.find((p) => p.id === "superboof")!;
+    assert.equal(boof.displayQty, 3);
+    assert.equal(boof.totalCogs, 3 * 18);
+    assert.equal(boof.grossProfit, 100 - 54);
+    assert.equal(boof.stockQty, 97);
+
+    // 2 packs of vess-red = 2 * 24฿ = 48฿ COGS, stockQty 4 <= lowThreshold 5 => stockLow = true
+    const smoke = res.products.find((p) => p.id === "vess-red")!;
+    assert.equal(smoke.displayQty, 2);
+    assert.equal(smoke.totalCogs, 48);
+    assert.equal(smoke.stockLow, true);
+
+    assert.equal(res.totalCogs, 52 + 54 + 48);
+    assert.equal(res.totalGrossProfit, 455 - 154);
+  });
 });

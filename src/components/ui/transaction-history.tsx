@@ -185,7 +185,7 @@ export function TransactionHistoryList({
   const [filter, setFilter] = useState<TxFilter>("all");
   const [viewMode, setViewMode] = useState<TxViewMode>("timeline");
   const [q, setQ] = useState("");
-  const [showNotesOnAll, setShowNotesOnAll] = useState(true);
+  const [showNotesOnAll, setShowNotesOnAll] = useState(false);
 
   // Inline Editor State
   const [editingKey, setEditingKey] = useState<string | null>(null);
@@ -437,7 +437,7 @@ export function TransactionHistoryList({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <div className="inline-flex rounded-xl border border-[var(--fy-border)] bg-[#060B08] p-1">
+          <div className="inline-flex rounded-xl border border-[#00A651]/25 bg-[#050816] p-1">
             <button
               type="button"
               onClick={() => {
@@ -479,15 +479,15 @@ export function TransactionHistoryList({
               playSfx("tap");
               setShowNotesOnAll((v) => !v);
             }}
-            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold transition ${
+            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition ${
               showNotesOnAll
-                ? "border-[#FFC400]/50 bg-[#111D16] text-[#FFC400]"
-                : "border-[var(--fy-border)] bg-[#060B08] text-[#94A3B8]"
+                ? "border-[#FFC400]/50 bg-[#112615] text-[#FFC400]"
+                : "border-[#00A651]/25 bg-[#050816] text-[#94A3B8]"
             }`}
             id="tx-toggle-banknotes"
           >
             <Banknote size={14} className="shrink-0" />
-            <span>{showNotesOnAll ? "ซ่อนรูปแบงค์" : "แสดงรูปแบงค์"}</span>
+            <span className="hidden sm:inline">{showNotesOnAll ? "ซ่อนรูปแบงค์" : "แสดงรูปแบงค์"}</span>
           </button>
         </div>
       </div>
@@ -504,7 +504,7 @@ export function TransactionHistoryList({
             onChange={(e) => setQ(e.target.value)}
             placeholder="ค้นหารหัสออเดอร์ SPK-XXXX, ยอดเงิน, หมายเหตุ..."
             aria-label="ค้นหารหัสออเดอร์ ยอดเงิน หรือหมายเหตุ"
-            className="min-h-[42px] w-full rounded-xl border border-[var(--fy-border)] bg-[#060B08] pl-9 pr-3.5 text-base text-white placeholder:text-[#94A3B8] focus:border-[#A6FF00] focus:outline-none sm:text-xs"
+            className="min-h-[42px] w-full rounded-xl border border-[#00A651]/25 bg-[#050816] pl-9 pr-3.5 text-base text-white placeholder:text-[#94A3B8] focus:border-[#A6FF00] focus:outline-none sm:text-xs"
             id="tx-search"
           />
         </div>
@@ -525,14 +525,14 @@ export function TransactionHistoryList({
                 className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-bold transition ${
                   on
                     ? "border-[#A6FF00] bg-[#A6FF00] text-[#050816]"
-                    : "border-[var(--fy-border)] bg-[#111D16] text-[#94A3B8] hover:text-white"
+                    : "border-[#00A651]/25 bg-[#112615] text-[#94A3B8] hover:text-white"
                 }`}
               >
                 <BadgeIcon name={f.icon} size="xs" />
                 <span>{f.label}</span>
                 <span
                   className={`rounded-full px-1.5 font-mono text-[10px] font-black tabular-nums ${
-                    on ? "bg-black/20 text-[#050816]" : "bg-[#060B08] text-white"
+                    on ? "bg-black/20 text-[#050816]" : "bg-[#050816] text-white"
                   }`}
                 >
                   {f.count}
@@ -556,7 +556,7 @@ export function TransactionHistoryList({
           />
         </div>
       ) : groupedByDay.length === 0 ? (
-        <div className="mt-4 flex flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed border-[var(--fy-border)] bg-[#060B08] py-10 text-center text-xs text-[#94A3B8]">
+        <div className="mt-4 flex flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed border-[#00A651]/28 bg-[#050816] py-10 text-center text-xs text-[#94A3B8]">
           <img
             src="/brand/mascot/3064.png"
             alt="ยังไม่มีรายการธุรกรรม"
@@ -566,11 +566,11 @@ export function TransactionHistoryList({
         </div>
       ) : (
         /* Mode B: Day Timeline */
-        <div className="mt-4 grid gap-4">
+        <div className="mt-4 grid gap-3.5">
           {groupedByDay.map((group) => (
             <div key={group.dayKey} className="grid gap-2">
               {/* Day Header Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--fy-border)] bg-[#060B08] px-3.5 py-2 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#00A651]/22 bg-[#050816] px-3.5 py-2 text-xs">
                 <span className="font-display font-bold text-white">{group.dayLabel}</span>
                 <div className="flex items-center gap-3 font-mono text-[11px] font-bold tabular-nums">
                   <span className="text-[#00A651]">
@@ -585,7 +585,7 @@ export function TransactionHistoryList({
                 </div>
               </div>
 
-              {/* Clean Scannable Transaction Rows */}
+              {/* Clean Single-Border Compact Transaction Cards */}
               <ul className="grid gap-2" id={`tx-day-${group.dayKey}`}>
                 {group.rows.map((item) => {
                   const ch = detectChannel(item);
@@ -596,11 +596,11 @@ export function TransactionHistoryList({
                   return (
                     <li
                       key={item.key}
-                      className="relative overflow-hidden rounded-2xl border border-[var(--fy-border)] bg-[#0C1510] p-3.5 transition hover:border-[#00A651]/55"
+                      className="relative overflow-hidden rounded-xl border border-[#00A651]/24 bg-[#050816] p-3 transition hover:border-[#00A651]/55"
                     >
                       <div className="flex items-start justify-between gap-2.5">
                         {/* Left: 3D Medallion + Title + Meta */}
-                        <div className="flex min-w-0 flex-1 items-start gap-3">
+                        <div className="flex min-w-0 flex-1 items-start gap-2.5">
                           <div className="mt-0.5 shrink-0">
                             <BadgeIcon
                               name={
@@ -618,7 +618,7 @@ export function TransactionHistoryList({
                                             ? "ui-telegram"
                                             : "ui-ledger"
                               }
-                              size="lg"
+                              size="md"
                             />
                           </div>
 
@@ -630,11 +630,11 @@ export function TransactionHistoryList({
                                   <img
                                     src={miniImg}
                                     alt=""
-                                    width={20}
-                                    height={20}
+                                    width={18}
+                                    height={18}
                                     loading="lazy"
                                     decoding="async"
-                                    className="size-5 shrink-0 object-contain"
+                                    className="size-[18px] shrink-0 object-contain"
                                   />
                                 ) : null;
                               })()}
@@ -722,7 +722,7 @@ export function TransactionHistoryList({
                       {isEditing && canEdit && (
                         <form
                           onSubmit={(e) => void submitEdit(e, item)}
-                          className="mt-3 grid gap-2.5 rounded-2xl border border-[#FFC400]/30 bg-[#060B08] p-3 pl-3.5"
+                          className="mt-3 grid gap-2.5 rounded-2xl border border-[#FFC400]/30 bg-[#0D1F10] p-3 pl-3.5"
                           id={`tx-edit-form-${item.key}`}
                         >
                           <div className="flex items-center justify-between gap-2">
@@ -776,7 +776,7 @@ export function TransactionHistoryList({
                                   onChange={(e) => {
                                     if (e.target.value !== "__custom") setEditCat(e.target.value);
                                   }}
-                                  className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 text-xs font-bold text-[var(--fy-fg)]"
+                                  className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 text-base font-bold text-[var(--fy-fg)] sm:text-xs"
                                 >
                                   {EXPENSE_CATS.map((c) => (
                                     <option key={c} value={c}>
@@ -793,7 +793,7 @@ export function TransactionHistoryList({
 
                           {/* Pocket + Advance Payer (นอต / หนอน) Editor for Expenses */}
                           {item.kind === "expense" && item.id != null && (
-                            <div className="grid gap-2 rounded-xl border border-white/10 bg-[#0C1510] p-2.5">
+                            <div className="grid gap-2 rounded-xl border border-[#00A651]/25 bg-[#050816] p-2.5">
                               <span className="text-[11px] font-bold text-[#94A3B8]">กระเป๋าเงินที่ตัดจ่าย</span>
                               <div className="grid grid-cols-3 gap-1.5">
                                 {EXPENSE_POCKETS.map((p) => (
@@ -804,7 +804,7 @@ export function TransactionHistoryList({
                                     className={`min-h-[38px] rounded-lg border px-2 text-[11px] font-extrabold transition ${
                                       editPocket === p.key
                                         ? "border-[#A6FF00] bg-[#A6FF00] text-[#050816]"
-                                        : "border-white/12 bg-[#14231A] text-white"
+                                        : "border-[#00A651]/25 bg-[#112615] text-white"
                                     }`}
                                   >
                                     {p.short}
@@ -813,7 +813,7 @@ export function TransactionHistoryList({
                               </div>
 
                               {editPocket === "advance" && (
-                                <div className="grid gap-2 border-t border-white/10 pt-2">
+                                <div className="grid gap-2 border-t border-[#00A651]/20 pt-2">
                                   <span className="text-[11px] font-bold text-[#7DD3FC]">
                                     ผู้สำรองจ่าย (แก้ไขได้กรณีลงผิด)
                                   </span>
@@ -828,7 +828,7 @@ export function TransactionHistoryList({
                                             ? payer === "นอต"
                                               ? "border-[#38BDF8] bg-[#38BDF8] text-[#050816]"
                                               : "border-[#C084FC] bg-[#C084FC] text-[#050816]"
-                                            : "border-white/15 bg-[#14231A] text-white"
+                                            : "border-[#00A651]/25 bg-[#112615] text-white"
                                         }`}
                                       >
                                         สำรองโดย {payer}
@@ -840,7 +840,7 @@ export function TransactionHistoryList({
                                       onChange={(e) => setEditAdvancedBy(e.target.value)}
                                       placeholder="หรือระบุชื่ออื่น..."
                                       maxLength={40}
-                                      className="min-h-[36px] min-w-[120px] flex-1 rounded-lg border border-white/15 bg-[#060B08] px-2.5 text-xs font-bold text-white"
+                                      className="min-h-[38px] min-w-[120px] flex-1 rounded-lg border border-[#00A651]/25 bg-[#0D1F10] px-2.5 text-base font-bold text-white sm:text-xs"
                                     />
                                   </div>
                                   <label className="inline-flex items-center gap-2 text-xs font-bold text-[#94A3B8]">

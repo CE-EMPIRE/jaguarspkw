@@ -3,6 +3,7 @@ import { authMiddleware } from "@/lib/auth/middleware";
 import { getSql, type Sql } from "@/lib/db";
 import type { MenuCat, MenuItem } from "@/lib/catalog";
 import type { PosMemberSnapshot } from "@/lib/loyalty-api";
+import { resolveProductUnitMeta } from "./sales-analysis.ts";
 import {
   clampInactiveDays,
   normalizeHeatmapRange,
@@ -1186,7 +1187,21 @@ export type ShiftSummary = {
   cancelledCount: number;
   stampCount: number;
   redeemCount: number;
-  topItems: { name: string; qty: number; revenue: number }[];
+  unitSummary?: {
+    bottles: number;
+    grams: number;
+    packs: number;
+    pieces: number;
+  };
+  topItems: {
+    id?: string;
+    cat?: string;
+    name: string;
+    qty: number;
+    displayQty?: number;
+    unitLabel?: string;
+    revenue: number;
+  }[];
   cashMovements: ShiftCashMovement[];
   recentCloses: ShiftCloseRecord[];
 };
@@ -1388,7 +1403,11 @@ async function computeShiftWindow(sql: Sql, preloadedSinceAt?: string): Promise<
   let deliveryTotal = 0;
   let orderCount = 0;
   let cancelledCount = 0;
-  const itemAgg = new Map<string, { name: string; qty: number; revenue: number }>();
+  const unitSummary = { bottles: 0, grams: 0, packs: 0, pieces: 0 };
+  const itemAgg = new Map<
+    string,
+    { id: string; cat: string; name: string; qty: number; displayQty: number; unitLabel: string; revenue: number }
+  >();
   const cashOrderMoves: ShiftCashMovement[] = [];
 
   for (const o of orderRows) {
@@ -1416,10 +1435,32 @@ async function computeShiftWindow(sql: Sql, preloadedSinceAt?: string): Promise<
       const items = JSON.parse(o.items_json) as OrderLine[];
       if (Array.isArray(items)) {
         for (const it of items) {
-          const cur = itemAgg.get(it.name) ?? { name: it.name, qty: 0, revenue: 0 };
-          cur.qty += it.qty;
-          cur.revenue += it.price * it.qty;
-          itemAgg.set(it.name, cur);
+          const lineQty = Math.max(0, Number(it.qty) || 0);
+          if (lineQty <= 0) continue;
+          const meta = resolveProductUnitMeta(it.id ?? "", it.name ?? "");
+          const displayQty = meta.unitKind === "gram" ? lineQty * meta.packGrams : lineQty;
+          if (meta.unitKind === "bottle") unitSummary.bottles += lineQty;
+          else if (meta.unitKind === "gram") unitSummary.grams += displayQty;
+          else if (meta.unitKind === "pack") unitSummary.packs += lineQty;
+          else {
+            unitSummary.pieces += lineQty;
+            if (meta.comboBottles > 0) unitSummary.bottles += lineQty * meta.comboBottles;
+          }
+
+          const aggKey = (it.id || it.name).trim().toLowerCase();
+          const cur = itemAgg.get(aggKey) ?? {
+            id: (it.id || "").trim().toLowerCase(),
+            cat: meta.cat,
+            name: it.name,
+            qty: 0,
+            displayQty: 0,
+            unitLabel: meta.unitLabel,
+            revenue: 0,
+          };
+          cur.qty += lineQty;
+          cur.displayQty += displayQty;
+          cur.revenue += (Number(it.price) || 0) * lineQty;
+          itemAgg.set(aggKey, cur);
         }
       }
     } catch {
@@ -1435,8 +1476,8 @@ async function computeShiftWindow(sql: Sql, preloadedSinceAt?: string): Promise<
   const cashExpected = Math.max(0, openingFloat + cashSalesIn - (cashExpensesOut + counterWithdrawalsOut));
 
   const topItems = Array.from(itemAgg.values())
-    .sort((a, b) => b.qty - a.qty || b.revenue - a.revenue)
-    .slice(0, 6);
+    .sort((a, b) => b.displayQty - a.displayQty || b.revenue - a.revenue)
+    .slice(0, 8);
 
   const cashMovements: ShiftCashMovement[] = [
     ...cashOrderMoves,
@@ -1466,6 +1507,7 @@ async function computeShiftWindow(sql: Sql, preloadedSinceAt?: string): Promise<
     cancelledCount,
     stampCount: Number(stampRow?.stamps ?? 0),
     redeemCount: Number(stampRow?.redeems ?? 0),
+    unitSummary,
     topItems,
     cashMovements,
   };

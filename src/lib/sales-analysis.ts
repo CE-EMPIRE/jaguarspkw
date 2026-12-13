@@ -67,6 +67,16 @@ export interface ChannelMetric {
   pct: number;
 }
 
+export interface StockLinkInfo {
+  /** Cost per native unit (per bottle / per gram / per pack / per set). */
+  unitCost: number;
+  /** Live remaining stock in native units. */
+  stockQty: number;
+  /** Low-stock alert threshold in native units. */
+  lowThreshold: number;
+  tracked: boolean;
+}
+
 export interface ProductSalesRow {
   id: string;
   name: string;
@@ -81,6 +91,18 @@ export interface ProductSalesRow {
   /** Grams per unit if flower (e.g. 3 for superboof 3G, 1 for 1G). */
   packGrams: number;
   revenue: number;
+  /** Linked cost per native unit (฿/ขวด, ฿/กรัม, ฿/ซอง, ฿/ชุด). */
+  unitCost: number;
+  /** Total cost of goods sold for this product in the period. */
+  totalCogs: number;
+  /** Gross profit (revenue - totalCogs). */
+  grossProfit: number;
+  /** Gross margin percentage. */
+  marginPct: number;
+  /** Live remaining stock in native units (null if untracked combo). */
+  stockQty: number | null;
+  /** True when live stock is at or below lowThreshold. */
+  stockLow: boolean;
   pctOfRevenue: number;
   orderCount: number;
   channels: {
@@ -113,6 +135,9 @@ export interface TimelineBucket {
 export interface SalesAnalysisResult {
   window: ResolvedAnalysisWindow;
   totalRevenue: number;
+  totalCogs: number;
+  totalGrossProfit: number;
+  grossMarginPct: number;
   orderCount: number;
   avgBill: number;
   /** Total distinct SKUs sold ("กี่อย่าง"). */
@@ -407,7 +432,7 @@ function isOrderInsideWindow(createdAt: string, win: ResolvedAnalysisWindow): bo
 export function computeSalesAnalysis(
   orders: readonly AnalysisOrderRecord[],
   windowInput: Partial<AnalysisQueryInput> = {},
-  opts: { now?: Date; extraCatMap?: Map<string, MenuCat> } = {},
+  opts: { now?: Date; extraCatMap?: Map<string, MenuCat>; stockMap?: Map<string, StockLinkInfo> } = {},
 ): SalesAnalysisResult {
   const win = resolveAnalysisWindow(windowInput, opts.now ?? new Date());
   const inWindow = orders.filter((o) => o.status !== "cancelled" && isOrderInsideWindow(o.createdAt, win));
@@ -556,6 +581,15 @@ export function computeSalesAnalysis(
       const pKey = line.id.trim().toLowerCase() || line.name.trim().toLowerCase();
       let row = productMap.get(pKey);
       if (!row) {
+        const directStock = opts.stockMap?.get(pKey);
+        const defaultBottleCost = opts.stockMap?.get("red")?.unitCost ?? 13;
+        const unitCost = directStock
+          ? directStock.unitCost
+          : meta.comboBottles > 0
+            ? defaultBottleCost * meta.comboBottles
+            : 0;
+        const stockQty = directStock && directStock.tracked ? directStock.stockQty : null;
+        const stockLow = Boolean(directStock && directStock.tracked && directStock.stockQty <= directStock.lowThreshold);
         row = {
           id: pKey,
           name: line.name,
@@ -567,6 +601,12 @@ export function computeSalesAnalysis(
           displayQty: 0,
           packGrams: meta.packGrams,
           revenue: 0,
+          unitCost,
+          totalCogs: 0,
+          grossProfit: 0,
+          marginPct: 0,
+          stockQty,
+          stockLow,
           pctOfRevenue: 0,
           orderCount: 0,
           channels: {
@@ -592,25 +632,41 @@ export function computeSalesAnalysis(
 
   const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 1000) / 10 : 0);
 
+  let totalCogs = 0;
   const products = [...productMap.values()]
-    .map((p) => ({
-      ...p,
-      revenue: Math.round(p.revenue),
-      pctOfRevenue: pct(p.revenue, totalRevenue),
-      channels: {
-        cash: { ...p.channels.cash, revenue: Math.round(p.channels.cash.revenue) },
-        qr: { ...p.channels.qr, revenue: Math.round(p.channels.qr.revenue) },
-        delivery: { ...p.channels.delivery, revenue: Math.round(p.channels.delivery.revenue) },
-      },
-    }))
+    .map((p) => {
+      const rev = Math.round(p.revenue);
+      const cogs = Math.round(p.displayQty * p.unitCost);
+      const gp = rev - cogs;
+      totalCogs += cogs;
+      return {
+        ...p,
+        revenue: rev,
+        totalCogs: cogs,
+        grossProfit: gp,
+        marginPct: rev > 0 ? pct(gp, rev) : 0,
+        pctOfRevenue: pct(p.revenue, totalRevenue),
+        channels: {
+          cash: { ...p.channels.cash, revenue: Math.round(p.channels.cash.revenue) },
+          qr: { ...p.channels.qr, revenue: Math.round(p.channels.qr.revenue) },
+          delivery: { ...p.channels.delivery, revenue: Math.round(p.channels.delivery.revenue) },
+        },
+      };
+    })
     .sort((a, b) => b.revenue - a.revenue || b.displayQty - a.displayQty);
 
+  const roundedTotalRev = Math.round(totalRevenue);
+  const totalGrossProfit = roundedTotalRev - totalCogs;
+  const grossMarginPct = roundedTotalRev > 0 ? pct(totalGrossProfit, roundedTotalRev) : 0;
   const orderCount = inWindow.length;
   const avgBill = orderCount > 0 ? Math.round(totalRevenue / orderCount) : 0;
 
   return {
     window: win,
-    totalRevenue: Math.round(totalRevenue),
+    totalRevenue: roundedTotalRev,
+    totalCogs,
+    totalGrossProfit,
+    grossMarginPct,
     orderCount,
     avgBill,
     distinctSkuCount: products.length,

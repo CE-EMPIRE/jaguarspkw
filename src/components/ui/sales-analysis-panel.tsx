@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ChevronDown, ChevronUp, ClipboardCopy, Clock, Loader2 } from "lucide-react";
+import { BarChart3, Calendar, ChevronDown, ChevronUp, ClipboardCopy, Clock, Loader2 } from "lucide-react";
 import {
   DEFAULT_ANALYSIS_SCHEDULE,
   WEEKDAY_TH,
@@ -63,10 +63,10 @@ function fmtQty(n: number): string {
 }
 
 function unitBadgeTone(unitKind: ProductSalesRow["unitKind"]): string {
-  if (unitKind === "bottle") return "border-emerald-400/30 bg-emerald-500/12 text-emerald-300";
-  if (unitKind === "gram") return "border-violet-400/30 bg-violet-500/12 text-violet-300";
-  if (unitKind === "pack") return "border-orange-400/30 bg-orange-500/12 text-orange-300";
-  return "border-sky-400/30 bg-sky-500/12 text-sky-300";
+  if (unitKind === "bottle") return "border-[#00A651]/40 bg-[#00A651]/15 text-[#A6FF00]";
+  if (unitKind === "gram") return "border-violet-400/35 bg-violet-500/14 text-violet-200";
+  if (unitKind === "pack") return "border-orange-400/35 bg-orange-500/14 text-orange-200";
+  return "border-sky-400/35 bg-sky-500/14 text-sky-200";
 }
 
 export function SalesAnalysisPanel({
@@ -92,9 +92,11 @@ export function SalesAnalysisPanel({
   const [loading, setLoading] = useState<boolean>(true);
   const [sendingTg, setSendingTg] = useState<boolean>(false);
   const [savingSched, setSavingSched] = useState<boolean>(false);
+  const [showDateControls, setShowDateControls] = useState<boolean>(false);
   const [showSchedule, setShowSchedule] = useState<boolean>(false);
+  const [showTrendChart, setShowTrendChart] = useState<boolean>(false);
 
-  const [sortBy, setSortBy] = useState<AnalysisSort>("rev_desc");
+  const [sortBy, setSortBy] = useState<AnalysisSort>("qty_desc");
   const [catFilter, setCatFilter] = useState<CategoryFilter>("all");
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
@@ -129,7 +131,9 @@ export function SalesAnalysisPanel({
     unlockSfx();
     playSfx("filter");
     setPeriod(next);
-    if (next === "daily") {
+    if (next === "custom") {
+      setShowDateControls(true);
+    } else if (next === "daily") {
       setFromDate(today);
       setToDate(today);
     } else if (next === "weekly" || next === "monthly") {
@@ -227,31 +231,65 @@ export function SalesAnalysisPanel({
   const cashPct = analysis?.channels.cash.pct ?? 0;
   const qrPct = analysis?.channels.qr.pct ?? 0;
   const deliveryPct = analysis?.channels.delivery.pct ?? 0;
+  const showPickers = period === "custom" || showDateControls;
 
   return (
     <section
       id="sales-analysis-panel"
       aria-label="วิเคราะห์ยอดขายตามช่วงเวลาและรายสินค้า"
-      className="grid min-w-0 grid-cols-1 gap-3.5"
+      className="grid min-w-0 grid-cols-1 gap-3"
     >
-      {/* 1. Clean Matte Filter & Time-Range Card */}
-      <div className="rounded-2xl border border-white/10 bg-[#131C20] p-3.5 sm:p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <div className="grid size-9 shrink-0 place-items-center rounded-xl border border-emerald-400/25 bg-[#192429]">
-              <BadgeIcon name="ui-chart" size="sm" />
-            </div>
-            <div className="min-w-0">
-              <h2 className="truncate font-display text-sm font-extrabold text-[#F8FAFC] sm:text-base">
-                วิเคราะห์ยอดขายตามช่วงเวลา &amp; รายสินค้า
-              </h2>
-              <p className="truncate text-[11px] text-[#94A3B8]" id="analysis-window-label">
-                {analysis ? analysis.window.label : "กำลังโหลดข้อมูลยอดขาย..."}
-              </p>
-            </div>
+      {/* 1. Prominent Clean Time-Range Selector Bar (Matches Mobile Mockup 1 & 2) */}
+      <div className="rounded-2xl border border-[#00A651]/28 bg-[#0D1F10] p-3 sm:p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {/* Period Capsule: รายวัน / รายสัปดาห์ / รายเดือน / กำหนดเอง */}
+          <div
+            role="tablist"
+            aria-label="เลือกช่วงเวลาวิเคราะห์ยอดขาย"
+            className="grid w-full grid-cols-4 gap-1 rounded-xl border border-[#00A651]/25 bg-[#050816] p-1 sm:inline-flex sm:w-auto"
+          >
+            {PERIOD_OPTIONS.map((opt) => {
+              const active = period === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  role="tab"
+                  id={`analysis-period-${opt.id}`}
+                  aria-selected={active}
+                  onClick={() => handleSelectPeriod(opt.id)}
+                  className={`min-h-[38px] rounded-lg px-2.5 text-xs font-extrabold whitespace-nowrap transition active:scale-95 sm:px-4 ${
+                    active
+                      ? "bg-[#A6FF00] text-[#050816]"
+                      : "text-[#94A3B8] hover:text-white"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
           </div>
 
+          {/* Compact Action Strip */}
           <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              id="analysis-date-toggle"
+              onClick={() => {
+                unlockSfx();
+                playSfx("tap");
+                setShowDateControls((v) => !v);
+              }}
+              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold transition active:scale-95 ${
+                showPickers
+                  ? "border-[#A6FF00]/55 bg-[#112615] text-[#A6FF00]"
+                  : "border-[#00A651]/25 bg-[#0A160D] text-[#94A3B8] hover:text-white"
+              }`}
+            >
+              <Calendar size={13} />
+              <span>วัน/เวลากะ</span>
+            </button>
+
             <button
               type="button"
               id="analysis-schedule-toggle"
@@ -260,35 +298,40 @@ export function SalesAnalysisPanel({
                 playSfx("tap");
                 setShowSchedule((v) => !v);
               }}
-              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition active:scale-95 ${
+              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold transition active:scale-95 ${
                 showSchedule
-                  ? "border-[#FFC400]/50 bg-[#FFC400]/14 text-[#FFC400]"
-                  : "border-white/10 bg-[#192429] text-[#CBD5E1] hover:border-white/20 hover:text-white"
+                  ? "border-[#FFC400]/55 bg-[#112615] text-[#FFC400]"
+                  : "border-[#00A651]/25 bg-[#0A160D] text-[#94A3B8] hover:text-white"
               }`}
             >
-              <Clock size={14} />
-              <span>ตั้งเวลาสรุป</span>
+              <Clock size={13} />
+              <span>ตั้งเวลา</span>
             </button>
+
             <button
               type="button"
               id="analysis-send-telegram"
               disabled={sendingTg || !analysis}
               onClick={() => void handleSendTelegram()}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-white/10 bg-[#192429] px-3 text-xs font-bold text-[#F8FAFC] transition hover:border-sky-400/45 active:scale-95 disabled:opacity-45"
+              aria-label="ส่งสรุปเข้า Telegram"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#00A651]/25 bg-[#0A160D] px-2.5 text-xs font-bold text-white transition hover:border-[#00A651]/55 active:scale-95 disabled:opacity-45"
             >
               {sendingTg ? <Loader2 size={14} className="animate-spin" /> : <BadgeIcon name="ui-telegram" size="2xs" />}
-              <span className="hidden sm:inline">ส่ง Telegram</span>
+              <span className="hidden sm:inline">Telegram</span>
             </button>
+
             <button
               type="button"
               id="analysis-copy-line"
               disabled={!analysis}
               onClick={() => void handleCopyReport()}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-white/10 bg-[#192429] px-3 text-xs font-bold text-[#F8FAFC] transition hover:border-emerald-400/45 active:scale-95 disabled:opacity-45"
+              aria-label="คัดลอกสรุปส่ง LINE"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#00A651]/25 bg-[#0A160D] px-2.5 text-xs font-bold text-white transition hover:border-[#00A651]/55 active:scale-95 disabled:opacity-45"
             >
               <ClipboardCopy size={13} />
-              <span className="hidden sm:inline">คัดลอก LINE</span>
+              <span className="hidden sm:inline">LINE</span>
             </button>
+
             <button
               type="button"
               id="analysis-refresh"
@@ -299,71 +342,46 @@ export function SalesAnalysisPanel({
                 void loadAnalysis();
               }}
               disabled={loading}
-              className="grid size-[38px] place-items-center rounded-xl border border-white/10 bg-[#192429] transition hover:border-white/25 active:scale-95"
+              className="grid size-9 place-items-center rounded-xl border border-[#00A651]/25 bg-[#0A160D] transition hover:border-[#00A651]/55 active:scale-95"
             >
               <BadgeIcon name="ui-refresh" size="xs" className={loading ? "animate-spin" : ""} />
             </button>
           </div>
         </div>
 
-        {/* Period Segmented Tabs + Date & Time Inputs */}
-        <div className="mt-3 flex flex-col gap-2.5 border-t border-white/8 pt-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div
-              role="tablist"
-              aria-label="เลือกช่วงเวลาวิเคราะห์ยอดขาย"
-              className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-white/10 bg-[#0E1518] p-1"
-            >
-              {PERIOD_OPTIONS.map((opt) => {
-                const active = period === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    role="tab"
-                    id={`analysis-period-${opt.id}`}
-                    aria-selected={active}
-                    onClick={() => handleSelectPeriod(opt.id)}
-                    className={`min-h-[36px] rounded-lg px-3.5 text-xs font-extrabold transition active:scale-95 ${
-                      active
-                        ? "bg-[#A6FF00] text-[#050816]"
-                        : "text-[#94A3B8] hover:bg-white/6 hover:text-white"
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Quick Shift Time Presets */}
-            <div className="flex flex-wrap items-center gap-1" aria-label="ช่วงเวลากะด่วน">
-              {SHIFT_PRESETS.map((preset) => {
-                const active = startTime === preset.start && endTime === preset.end;
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    id={`analysis-shift-${preset.id}`}
-                    onClick={() => handleShiftPreset(preset.start, preset.end)}
-                    className={`min-h-[34px] rounded-lg border px-2.5 text-[11px] font-bold transition active:scale-95 ${
-                      active
-                        ? "border-emerald-400/55 bg-emerald-500/16 text-emerald-300"
-                        : "border-white/8 bg-[#0E1518] text-[#94A3B8] hover:border-white/20 hover:text-white"
-                    }`}
-                  >
-                    {preset.label}
-                  </button>
-                );
-              })}
-            </div>
+        {/* Active Window Label + Quick Shift Pills */}
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <span className="font-semibold text-[#94A3B8]" id="analysis-window-label">
+            {analysis ? analysis.window.label : "กำลังโหลดข้อมูลยอดขาย..."}
+          </span>
+          <div className="flex flex-wrap items-center gap-1" aria-label="ช่วงเวลากะด่วน">
+            {SHIFT_PRESETS.map((preset) => {
+              const active = startTime === preset.start && endTime === preset.end;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  id={`analysis-shift-${preset.id}`}
+                  onClick={() => handleShiftPreset(preset.start, preset.end)}
+                  className={`min-h-[30px] rounded-lg border px-2 text-[11px] font-bold transition active:scale-95 ${
+                    active
+                      ? "border-[#00A651]/60 bg-[#00A651]/18 text-[#A6FF00]"
+                      : "border-[#00A651]/20 bg-[#050816] text-[#94A3B8] hover:text-white"
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
           </div>
+        </div>
 
-          {/* Date + Start/End Time Picker Row */}
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {/* Collapsible Date + HH:MM Time Picker Row (Auto-open on 'กำหนดเอง') */}
+        {showPickers && (
+          <div className="mt-2.5 grid grid-cols-2 gap-2 border-t border-[#00A651]/20 pt-2.5 sm:grid-cols-4">
             {period === "daily" && (
-              <label className="col-span-2 grid gap-1 text-[11px] font-semibold text-[#94A3B8] sm:col-span-2">
-                <span>วันที่</span>
+              <label className="col-span-2 grid gap-1 text-[11px] font-semibold text-[#94A3B8]">
+                <span>วันที่ต้องการดู</span>
                 <input
                   id="analysis-from-date"
                   type="date"
@@ -373,20 +391,20 @@ export function SalesAnalysisPanel({
                     setFromDate(v);
                     setToDate(v);
                   }}
-                  className="min-h-[40px] rounded-xl border border-white/10 bg-[#0E1518] px-3 font-mono text-xs font-bold text-[#F8FAFC] focus:border-[#A6FF00] focus:outline-none"
+                  className="min-h-[42px] rounded-xl border border-[#00A651]/28 bg-[#050816] px-3 font-mono text-base font-bold text-white focus:border-[#A6FF00] focus:outline-none sm:text-xs"
                 />
               </label>
             )}
 
             {(period === "weekly" || period === "monthly") && (
-              <label className="col-span-2 grid gap-1 text-[11px] font-semibold text-[#94A3B8] sm:col-span-2">
+              <label className="col-span-2 grid gap-1 text-[11px] font-semibold text-[#94A3B8]">
                 <span>{period === "weekly" ? "สิ้นสุด 7 วันถึงวันที่" : "สิ้นสุด 30 วันถึงวันที่"}</span>
                 <input
                   id="analysis-to-date"
                   type="date"
                   value={toDate}
                   onChange={(e) => setToDate(e.target.value || today)}
-                  className="min-h-[40px] rounded-xl border border-white/10 bg-[#0E1518] px-3 font-mono text-xs font-bold text-[#F8FAFC] focus:border-[#A6FF00] focus:outline-none"
+                  className="min-h-[42px] rounded-xl border border-[#00A651]/28 bg-[#050816] px-3 font-mono text-base font-bold text-white focus:border-[#A6FF00] focus:outline-none sm:text-xs"
                 />
               </label>
             )}
@@ -400,7 +418,7 @@ export function SalesAnalysisPanel({
                     type="date"
                     value={fromDate}
                     onChange={(e) => setFromDate(e.target.value || today)}
-                    className="min-h-[40px] rounded-xl border border-white/10 bg-[#0E1518] px-3 font-mono text-xs font-bold text-[#F8FAFC] focus:border-[#A6FF00] focus:outline-none"
+                    className="min-h-[42px] rounded-xl border border-[#00A651]/28 bg-[#050816] px-3 font-mono text-base font-bold text-white focus:border-[#A6FF00] focus:outline-none sm:text-xs"
                   />
                 </label>
                 <label className="grid gap-1 text-[11px] font-semibold text-[#94A3B8]">
@@ -410,7 +428,7 @@ export function SalesAnalysisPanel({
                     type="date"
                     value={toDate}
                     onChange={(e) => setToDate(e.target.value || today)}
-                    className="min-h-[40px] rounded-xl border border-white/10 bg-[#0E1518] px-3 font-mono text-xs font-bold text-[#F8FAFC] focus:border-[#A6FF00] focus:outline-none"
+                    className="min-h-[42px] rounded-xl border border-[#00A651]/28 bg-[#050816] px-3 font-mono text-base font-bold text-white focus:border-[#A6FF00] focus:outline-none sm:text-xs"
                   />
                 </label>
               </>
@@ -423,7 +441,7 @@ export function SalesAnalysisPanel({
                 type="time"
                 value={startTime}
                 onChange={(e) => setStartTime(e.target.value || "00:00")}
-                className="min-h-[40px] rounded-xl border border-white/10 bg-[#0E1518] px-3 font-mono text-xs font-bold text-[#F8FAFC] focus:border-[#A6FF00] focus:outline-none"
+                className="min-h-[42px] rounded-xl border border-[#00A651]/28 bg-[#050816] px-3 font-mono text-base font-bold text-white focus:border-[#A6FF00] focus:outline-none sm:text-xs"
               />
             </label>
             <label className="grid gap-1 text-[11px] font-semibold text-[#94A3B8]">
@@ -433,28 +451,28 @@ export function SalesAnalysisPanel({
                 type="time"
                 value={endTime}
                 onChange={(e) => setEndTime(e.target.value || "23:59")}
-                className="min-h-[40px] rounded-xl border border-white/10 bg-[#0E1518] px-3 font-mono text-xs font-bold text-[#F8FAFC] focus:border-[#A6FF00] focus:outline-none"
+                className="min-h-[42px] rounded-xl border border-[#00A651]/28 bg-[#050816] px-3 font-mono text-base font-bold text-white focus:border-[#A6FF00] focus:outline-none sm:text-xs"
               />
             </label>
           </div>
-        </div>
+        )}
 
         {/* Collapsible Auto-Report Schedule Panel */}
         {showSchedule && (
           <div
             id="analysis-schedule-panel"
-            className="mt-3 grid gap-3 rounded-xl border border-[#FFC400]/25 bg-[#0E1518] p-3.5"
+            className="mt-2.5 grid gap-2.5 rounded-xl border border-[#FFC400]/28 bg-[#050816] p-3"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs font-extrabold text-[#FFC400]">
-                ตั้งเวลาส่งสรุปยอดขายอัตโนมัติ (รายวัน / รายสัปดาห์)
+                ตั้งเวลาส่งสรุปอัตโนมัติ (รายวัน / รายสัปดาห์)
               </p>
-              <span className="text-[11px] text-[#94A3B8]">เขตเวลาประเทศไทย (UTC+7)</span>
+              <span className="text-[11px] text-[#94A3B8]">เวลาไทย (UTC+7)</span>
             </div>
 
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-white/8 bg-[#131C20] px-3 py-2.5">
-                <label className="flex items-center gap-2 text-xs font-bold text-[#F8FAFC]">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-[#00A651]/25 bg-[#0D1F10] px-3 py-2">
+                <label className="flex items-center gap-2 text-xs font-bold text-white">
                   <input
                     type="checkbox"
                     checked={schedule.dailyEnabled}
@@ -462,19 +480,19 @@ export function SalesAnalysisPanel({
                     onChange={(e) => setSchedule((s) => ({ ...s, dailyEnabled: e.target.checked }))}
                     className="size-4 accent-[#A6FF00]"
                   />
-                  <span>สรุปรายวันทุกวันเวลา</span>
+                  <span>รายวันทุกเวลา</span>
                 </label>
                 <input
                   type="time"
                   value={schedule.dailyTime}
                   disabled={!isOwner}
                   onChange={(e) => setSchedule((s) => ({ ...s, dailyTime: e.target.value || "06:00" }))}
-                  className="min-h-[36px] rounded-lg border border-white/10 bg-[#0E1518] px-2.5 font-mono text-xs font-bold text-[#F8FAFC]"
+                  className="min-h-[38px] rounded-lg border border-[#00A651]/25 bg-[#050816] px-2 font-mono text-base font-bold text-white sm:text-xs"
                 />
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/8 bg-[#131C20] px-3 py-2.5">
-                <label className="flex items-center gap-2 text-xs font-bold text-[#F8FAFC]">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#00A651]/25 bg-[#0D1F10] px-3 py-2">
+                <label className="flex items-center gap-2 text-xs font-bold text-white">
                   <input
                     type="checkbox"
                     checked={schedule.weeklyEnabled}
@@ -489,7 +507,7 @@ export function SalesAnalysisPanel({
                     value={schedule.weeklyDay}
                     disabled={!isOwner}
                     onChange={(e) => setSchedule((s) => ({ ...s, weeklyDay: Number(e.target.value) }))}
-                    className="min-h-[36px] rounded-lg border border-white/10 bg-[#0E1518] px-2 text-xs font-bold text-[#F8FAFC]"
+                    className="min-h-[38px] rounded-lg border border-[#00A651]/25 bg-[#050816] px-2 text-base font-bold text-white sm:text-xs"
                   >
                     {WEEKDAY_TH.map((dayName, idx) => (
                       <option key={dayName} value={idx}>
@@ -502,7 +520,7 @@ export function SalesAnalysisPanel({
                     value={schedule.weeklyTime}
                     disabled={!isOwner}
                     onChange={(e) => setSchedule((s) => ({ ...s, weeklyTime: e.target.value || "09:00" }))}
-                    className="min-h-[36px] rounded-lg border border-white/10 bg-[#0E1518] px-2 font-mono text-xs font-bold text-[#F8FAFC]"
+                    className="min-h-[38px] rounded-lg border border-[#00A651]/25 bg-[#050816] px-2 font-mono text-base font-bold text-white sm:text-xs"
                   />
                 </div>
               </div>
@@ -515,7 +533,7 @@ export function SalesAnalysisPanel({
                   id="analysis-schedule-save"
                   disabled={savingSched}
                   onClick={() => void handleSaveSchedule()}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#A6FF00] px-4 text-xs font-extrabold text-[#050816] transition hover:brightness-105 active:scale-95 disabled:opacity-45"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-[#A6FF00] px-4 text-xs font-extrabold text-[#050816] transition hover:brightness-105 active:scale-95 disabled:opacity-45"
                 >
                   {savingSched && <Loader2 size={13} className="animate-spin" />}
                   <span>บันทึกเวลาส่งสรุป</span>
@@ -526,234 +544,141 @@ export function SalesAnalysisPanel({
         )}
       </div>
 
-      {/* 2. 4 Clean Matte Summary KPI Cards */}
+      {/* 2. Compact 2x2 Summary KPI Strip (Net Sales, Units Sold, Cash, Transfer/QR) */}
       <div
         id="sales-analysis-kpis"
         className="grid grid-cols-2 gap-2.5 lg:grid-cols-4"
       >
-        <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#131C20] p-3.5 sm:p-4">
-          <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[2px] bg-[#FFC400]" />
+        <div className="rounded-2xl border border-[#00A651]/28 bg-[#0D1F10] p-3.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold text-[#94A3B8]">ยอดขายรวมช่วงนี้</span>
+            <span className="text-[11px] font-bold text-[#94A3B8]">ยอดขายสุทธิช่วงนี้</span>
             <BadgeIcon name="ui-crown" size="xs" />
           </div>
-          <p className="mt-1.5 font-mono text-2xl font-black tabular-nums text-[#FFC400]" id="analysis-kpi-revenue">
+          <p className="mt-1 font-mono text-xl font-black tabular-nums text-[#FFC400] sm:text-2xl" id="analysis-kpi-revenue">
             {fmtBaht(analysis?.totalRevenue ?? 0)}
           </p>
-          <p className="mt-1 text-[11px] text-[#94A3B8]">
-            {analysis?.orderCount ?? 0} บิล · เฉลี่ย {fmtBaht(analysis?.avgBill ?? 0)}/บิล
+          <p className="mt-0.5 truncate text-[10px] text-[#94A3B8]">
+            {analysis?.orderCount ?? 0} บิล · กำไรขั้นต้น{" "}
+            <b className="text-[#A6FF00]">{fmtBaht(analysis?.totalGrossProfit ?? 0)}</b> ({analysis?.grossMarginPct ?? 0}%)
           </p>
         </div>
 
-        <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#131C20] p-3.5 sm:p-4">
-          <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[2px] bg-[#A6FF00]" />
+        <div className="rounded-2xl border border-[#00A651]/28 bg-[#0D1F10] p-3.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold text-[#94A3B8]">ขายได้ทั้งหมด (แยกหน่วย)</span>
-            <BadgeIcon name="raw-bottles" size="xs" />
-          </div>
-          <p className="mt-1.5 font-mono text-2xl font-black tabular-nums text-[#F8FAFC]" id="analysis-kpi-bottles">
-            {(analysis?.totalBottles ?? 0).toLocaleString("th-TH")}{" "}
-            <span className="font-sans text-xs font-bold text-emerald-400">ขวด</span>
-          </p>
-          <p className="mt-1 truncate text-[11px] text-[#94A3B8]">
-            ดอก <b className="font-mono text-violet-300">{fmtQty(analysis?.totalGrams ?? 0)}G</b> · บุหรี่{" "}
-            <b className="font-mono text-orange-300">{analysis?.totalSmokePacks ?? 0}</b> ซอง ·{" "}
-            <b className="font-mono text-[#F8FAFC]">{analysis?.distinctSkuCount ?? 0}</b> อย่าง
-          </p>
-        </div>
-
-        <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#131C20] p-3.5 sm:p-4">
-          <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[2px] bg-emerald-400" />
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold text-[#94A3B8]">เงินสดหน้าร้าน</span>
+            <span className="text-[11px] font-bold text-[#94A3B8]">เงินสดรับเข้า</span>
             <BadgeIcon name="ui-cash" size="xs" />
           </div>
-          <p className="mt-1.5 font-mono text-2xl font-black tabular-nums text-emerald-400" id="analysis-kpi-cash">
+          <p className="mt-1 font-mono text-xl font-black tabular-nums text-[#00A651] sm:text-2xl" id="analysis-kpi-cash">
             {fmtBaht(cashRev)}
           </p>
-          <p className="mt-1 text-[11px] text-[#94A3B8]">
+          <p className="mt-0.5 text-[10px] text-[#94A3B8]">
             {analysis?.channels.cash.orders ?? 0} บิล · สัดส่วน {cashPct}%
           </p>
         </div>
 
-        <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#131C20] p-3.5 sm:p-4">
-          <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[2px] bg-sky-400" />
+        <div className="rounded-2xl border border-[#00A651]/28 bg-[#0D1F10] p-3.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold text-[#94A3B8]">โอน / QR &amp; เดลิเวอรี่</span>
+            <span className="text-[11px] font-bold text-[#94A3B8]">โอนเงิน / QR</span>
             <BadgeIcon name="ui-qr-scan" size="xs" />
           </div>
-          <p className="mt-1.5 font-mono text-2xl font-black tabular-nums text-sky-400" id="analysis-kpi-qr">
+          <p className="mt-1 font-mono text-xl font-black tabular-nums text-[#38BDF8] sm:text-2xl" id="analysis-kpi-qr">
             {fmtBaht(transferAndDeliveryRev)}
           </p>
-          <p className="mt-1 truncate text-[11px] text-[#94A3B8]">
-            โอน {fmtBaht(qrRev)} ({qrPct}%) · ส่ง {fmtBaht(deliveryRev)} ({deliveryPct}%)
+          <p className="mt-0.5 truncate text-[10px] text-[#94A3B8]">
+            โอน {fmtBaht(qrRev)} ({qrPct}%){deliveryRev > 0 ? ` · ส่ง ${fmtBaht(deliveryRev)}` : ""}
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-[#00A651]/28 bg-[#0D1F10] p-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold text-[#94A3B8]">สรุปจำนวนขายออก</span>
+            <BadgeIcon name="raw-bottles" size="xs" />
+          </div>
+          <p className="mt-1 font-mono text-xl font-black tabular-nums text-white sm:text-2xl" id="analysis-kpi-bottles">
+            {(analysis?.totalBottles ?? 0).toLocaleString("th-TH")}{" "}
+            <span className="font-sans text-xs font-bold text-[#A6FF00]">ขวด</span>
+          </p>
+          <p className="mt-0.5 truncate text-[10px] text-[#94A3B8]">
+            ดอก <b className="font-mono text-violet-300">{fmtQty(analysis?.totalGrams ?? 0)}G</b> · บุหรี่{" "}
+            <b className="font-mono text-orange-300">{analysis?.totalSmokePacks ?? 0}</b> ซอง ·{" "}
+            <b className="font-mono text-white">{analysis?.distinctSkuCount ?? 0}</b> อย่าง
           </p>
         </div>
       </div>
 
-      {/* 3. Formula Bottle Breakdown + Channel Ratio + Timeline Bar Chart */}
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
-        {/* Left: Channel Ratio & Formula Bottle Chips */}
-        <div className="grid content-between gap-3 rounded-2xl border border-white/10 bg-[#131C20] p-4 lg:col-span-5">
-          <div>
-            <p className="text-xs font-extrabold text-[#F8FAFC]">สัดส่วนรับเงิน (สด / โอน / เดลิเวอรี่)</p>
-            <div className="mt-2.5 flex h-2.5 w-full overflow-hidden rounded-full bg-[#0E1518]">
-              {cashPct > 0 && <div style={{ width: `${cashPct}%` }} className="h-full bg-emerald-400" />}
-              {qrPct > 0 && <div style={{ width: `${qrPct}%` }} className="h-full bg-sky-400" />}
-              {deliveryPct > 0 && <div style={{ width: `${deliveryPct}%` }} className="h-full bg-[#FFC400]" />}
-            </div>
-            <div className="mt-2.5 grid grid-cols-3 gap-2 text-xs">
-              <div className="rounded-xl border border-white/8 bg-[#0E1518] p-2">
-                <span className="flex items-center gap-1 text-[10px] font-bold text-[#94A3B8]">
-                  <span className="size-2 rounded-full bg-emerald-400" />
-                  เงินสด
-                </span>
-                <p className="mt-0.5 font-mono text-sm font-extrabold text-emerald-400">{cashPct}%</p>
-              </div>
-              <div className="rounded-xl border border-white/8 bg-[#0E1518] p-2">
-                <span className="flex items-center gap-1 text-[10px] font-bold text-[#94A3B8]">
-                  <span className="size-2 rounded-full bg-sky-400" />
-                  โอน / QR
-                </span>
-                <p className="mt-0.5 font-mono text-sm font-extrabold text-sky-400">{qrPct}%</p>
-              </div>
-              <div className="rounded-xl border border-white/8 bg-[#0E1518] p-2">
-                <span className="flex items-center gap-1 text-[10px] font-bold text-[#94A3B8]">
-                  <span className="size-2 rounded-full bg-[#FFC400]" />
-                  เดลิเวอรี่
-                </span>
-                <p className="mt-0.5 font-mono text-sm font-extrabold text-[#FFC400]">{deliveryPct}%</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="border-t border-white/8 pt-3">
-            <p className="text-xs font-extrabold text-[#F8FAFC]">ยอดขายน้ำสมุนไพร 1L แยกสูตร</p>
-            <div className="mt-2 grid grid-cols-3 gap-2">
-              {(analysis?.bottlesByFormula ?? []).slice(0, 3).map((f) => (
-                <div
-                  key={f.id}
-                  className="flex flex-col items-center gap-1 rounded-xl border border-white/8 bg-[#0E1518] px-2 py-2.5 text-center"
-                >
-                  <BadgeIcon name={productBadgeIconName(f.id, "bottle")} size="sm" />
-                  <span className="truncate text-[10px] font-bold text-[#94A3B8]">
-                    {f.name.replace(" 1L", "")}
-                  </span>
-                  <span className="font-mono text-sm font-black tabular-nums text-[#F8FAFC]">
-                    {f.bottles} <span className="font-sans text-[10px] font-semibold text-emerald-400">ขวด</span>
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Right: Clean Timeline Bar Chart */}
-        <div
-          id="sales-analysis-timeline"
-          className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#131C20] p-4 lg:col-span-7"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p className="text-xs font-extrabold text-[#F8FAFC]">
-                กราฟยอดขาย{analysis && analysis.window.fromDate === analysis.window.toDate ? "แยกช่วงชั่วโมง" : "รายวัน"}
-              </p>
-              <p className="text-[11px] text-[#94A3B8]">
-                แยกสีแท่งกราฟ: เขียว = เงินสด · ฟ้า = โอน/QR · ทอง = เดลิเวอรี่
-              </p>
-            </div>
-            <span className="rounded-lg border border-white/8 bg-[#0E1518] px-2.5 py-1 font-mono text-[11px] font-bold text-[#CBD5E1]">
-              รวม {analysis?.totalUnitsSold ?? 0} รายการ
-            </span>
-          </div>
-
-          <div className="mt-4 flex h-36 items-end gap-1.5 overflow-x-auto pb-1">
-            {(analysis?.timeline ?? []).slice(-14).map((b) => {
-              const totalH = b.revenue > 0 ? Math.max(10, Math.round((b.revenue / maxBucketRev) * 100)) : 4;
-              const cashRatio = b.revenue > 0 ? (b.cashRevenue / b.revenue) * 100 : 0;
-              const qrRatio = b.revenue > 0 ? (b.qrRevenue / b.revenue) * 100 : 0;
-              const delivRatio = b.revenue > 0 ? Math.max(0, 100 - cashRatio - qrRatio) : 0;
-              return (
-                <div
-                  key={b.key}
-                  title={`${b.label}: ${fmtBaht(b.revenue)} (${b.orders} บิล · ${b.bottles} ขวด)`}
-                  className="flex min-w-[36px] flex-1 flex-col items-center gap-1"
-                >
-                  <span className="font-mono text-[10px] font-bold tabular-nums text-[#94A3B8]">
-                    {b.revenue > 0 ? `฿${Math.round(b.revenue)}` : "—"}
-                  </span>
-                  <div className="flex h-24 w-full max-w-[30px] flex-col justify-end overflow-hidden rounded-t-lg bg-[#0E1518]">
-                    {b.revenue > 0 ? (
-                      <div style={{ height: `${totalH}%` }} className="flex w-full flex-col justify-end">
-                        {delivRatio > 0 && <div style={{ height: `${delivRatio}%` }} className="w-full bg-[#FFC400]" />}
-                        {qrRatio > 0 && <div style={{ height: `${qrRatio}%` }} className="w-full bg-sky-400" />}
-                        {cashRatio > 0 && <div style={{ height: `${cashRatio}%` }} className="w-full bg-emerald-400" />}
-                      </div>
-                    ) : (
-                      <div className="h-[3px] w-full bg-white/10" />
-                    )}
-                  </div>
-                  <span className="truncate text-[10px] font-semibold text-[#94A3B8]">{b.label}</span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
-      {/* 4. Per-Product Native Unit Sales Table (ขวด / กรัม / ซอง / ชิ้น + Expandable Channel Breakdown) */}
+      {/* 3. Main Card: ยอดขายแยกตามจำนวน (ขวด / กรัม / ซอง / ชิ้น) — Directly Visible on Mobile */}
       <div
         id="sales-analysis-table"
-        className="rounded-2xl border border-white/10 bg-[#131C20] p-3.5 sm:p-4"
+        className="rounded-2xl border border-[#00A651]/28 bg-[#0D1F10] p-3.5 sm:p-4"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-white/8 pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="font-display text-sm font-extrabold text-[#F8FAFC]">
-              ยอดขายแยกตามสินค้า (ขวด / กรัม / ซอง / ชิ้น)
-            </h3>
+            <h2 className="font-display text-sm font-extrabold text-white sm:text-base">
+              ยอดขายแยกตามจำนวน (ขวด / กรัม / ซอง / ชิ้น)
+            </h2>
             <p className="text-[11px] text-[#94A3B8]">
-              แตะที่รายการสินค้าเพื่อดูยอดแยกตามช่องทาง (หน้าร้านเงินสด / โอน-QR / เดลิเวอรี่)
+              แตะรายการเพื่อดูช่องทางชำระเงิน ต้นทุน/กำไร และสต็อกคงเหลือจริง
             </p>
           </div>
 
-          <div className="inline-flex items-center gap-1 rounded-xl border border-white/10 bg-[#0E1518] p-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <div className="inline-flex items-center gap-1 rounded-xl border border-[#00A651]/25 bg-[#050816] p-0.5">
+              <button
+                type="button"
+                id="analysis-sort-qty"
+                onClick={() => {
+                  unlockSfx();
+                  playSfx("filter");
+                  setSortBy("qty_desc");
+                }}
+                className={`min-h-[32px] rounded-lg px-2.5 text-[11px] font-extrabold transition ${
+                  sortBy === "qty_desc"
+                    ? "bg-[#A6FF00] text-[#050816]"
+                    : "text-[#94A3B8] hover:text-white"
+                }`}
+              >
+                จำนวนมากสุด
+              </button>
+              <button
+                type="button"
+                id="analysis-sort-rev"
+                onClick={() => {
+                  unlockSfx();
+                  playSfx("filter");
+                  setSortBy("rev_desc");
+                }}
+                className={`min-h-[32px] rounded-lg px-2.5 text-[11px] font-extrabold transition ${
+                  sortBy === "rev_desc"
+                    ? "bg-[#FFC400] text-[#050816]"
+                    : "text-[#94A3B8] hover:text-white"
+                }`}
+              >
+                ยอดเงินสูงสุด
+              </button>
+            </div>
+
             <button
               type="button"
-              id="analysis-sort-qty"
+              id="analysis-toggle-chart"
               onClick={() => {
                 unlockSfx();
-                playSfx("filter");
-                setSortBy("qty_desc");
+                playSfx("tap");
+                setShowTrendChart((v) => !v);
               }}
-              className={`min-h-[34px] rounded-lg px-3 text-xs font-bold transition ${
-                sortBy === "qty_desc"
-                  ? "bg-[#A6FF00] text-[#050816]"
-                  : "text-[#94A3B8] hover:text-white"
+              className={`inline-flex min-h-[34px] items-center gap-1 rounded-xl border px-2.5 text-[11px] font-bold transition active:scale-95 ${
+                showTrendChart
+                  ? "border-[#A6FF00]/55 bg-[#112615] text-[#A6FF00]"
+                  : "border-[#00A651]/25 bg-[#050816] text-[#94A3B8] hover:text-white"
               }`}
             >
-              จำนวนมากสุด
-            </button>
-            <button
-              type="button"
-              id="analysis-sort-rev"
-              onClick={() => {
-                unlockSfx();
-                playSfx("filter");
-                setSortBy("rev_desc");
-              }}
-              className={`min-h-[34px] rounded-lg px-3 text-xs font-bold transition ${
-                sortBy === "rev_desc"
-                  ? "bg-[#FFC400] text-[#050816]"
-                  : "text-[#94A3B8] hover:text-white"
-              }`}
-            >
-              ยอดเงินสูงสุด
+              <BarChart3 size={13} />
+              <span>{showTrendChart ? "ซ่อนกราฟ" : "กราฟแนวโน้ม"}</span>
             </button>
           </div>
         </div>
 
-        {/* Category Filter Pills */}
-        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+        {/* Formula Quick Summary Strip + Category Filter Chips */}
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
           {CAT_FILTER_OPTIONS.map((c) => {
             const active = catFilter === c.id;
             return (
@@ -766,10 +691,10 @@ export function SalesAnalysisPanel({
                   playSfx("filter");
                   setCatFilter(c.id);
                 }}
-                className={`min-h-[34px] rounded-lg border px-2.5 text-[11px] font-bold transition active:scale-95 ${
+                className={`min-h-[32px] rounded-lg border px-2.5 text-[11px] font-bold transition active:scale-95 ${
                   active
-                    ? "border-emerald-400/60 bg-emerald-500/18 text-emerald-200"
-                    : "border-white/8 bg-[#0E1518] text-[#94A3B8] hover:border-white/20 hover:text-white"
+                    ? "border-[#00A651]/60 bg-[#00A651]/20 text-[#A6FF00]"
+                    : "border-[#00A651]/20 bg-[#050816] text-[#94A3B8] hover:text-white"
                 }`}
               >
                 {c.label}
@@ -778,13 +703,94 @@ export function SalesAnalysisPanel({
           })}
         </div>
 
-        {/* Product Rows */}
+        {/* Collapsible Trend Chart & Formula Breakdown */}
+        {showTrendChart && (
+          <div
+            id="sales-analysis-timeline"
+            className="mt-3 grid grid-cols-1 gap-3 rounded-xl border border-[#00A651]/22 bg-[#050816] p-3 lg:grid-cols-12"
+          >
+            <div className="grid content-between gap-2.5 lg:col-span-5">
+              <div>
+                <p className="text-xs font-extrabold text-white">สัดส่วนช่องทางชำระเงิน</p>
+                <div className="mt-2 flex h-2 w-full overflow-hidden rounded-full bg-[#0D1F10]">
+                  {cashPct > 0 && <div style={{ width: `${cashPct}%` }} className="h-full bg-[#00A651]" />}
+                  {qrPct > 0 && <div style={{ width: `${qrPct}%` }} className="h-full bg-[#38BDF8]" />}
+                  {deliveryPct > 0 && <div style={{ width: `${deliveryPct}%` }} className="h-full bg-[#FFC400]" />}
+                </div>
+                <div className="mt-2 flex flex-wrap gap-3 text-[11px] font-bold">
+                  <span className="text-[#00A651]">สด {cashPct}%</span>
+                  <span className="text-[#38BDF8]">โอน/QR {qrPct}%</span>
+                  <span className="text-[#FFC400]">ส่ง {deliveryPct}%</span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-1.5 border-t border-[#00A651]/18 pt-2.5">
+                {(analysis?.bottlesByFormula ?? []).slice(0, 3).map((f) => (
+                  <div
+                    key={f.id}
+                    className="flex flex-col items-center gap-0.5 rounded-lg border border-[#00A651]/20 bg-[#0D1F10] px-2 py-2 text-center"
+                  >
+                    <BadgeIcon name={productBadgeIconName(f.id, "bottle")} size="xs" />
+                    <span className="truncate text-[10px] font-semibold text-[#94A3B8]">
+                      {f.name.replace(" 1L", "")}
+                    </span>
+                    <span className="font-mono text-xs font-black text-white">
+                      {f.bottles} <span className="text-[10px] text-[#A6FF00]">ขวด</span>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-col justify-between lg:col-span-7">
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="font-bold text-white">
+                  กราฟยอดขาย{analysis && analysis.window.fromDate === analysis.window.toDate ? "รายชั่วโมง" : "รายวัน"}
+                </span>
+                <span className="font-mono text-[#94A3B8]">รวม {analysis?.totalUnitsSold ?? 0} รายการ</span>
+              </div>
+              <div className="mt-3 flex h-28 items-end gap-1.5 overflow-x-auto pb-1">
+                {(analysis?.timeline ?? []).slice(-14).map((b) => {
+                  const totalH = b.revenue > 0 ? Math.max(10, Math.round((b.revenue / maxBucketRev) * 100)) : 4;
+                  const cashRatio = b.revenue > 0 ? (b.cashRevenue / b.revenue) * 100 : 0;
+                  const qrRatio = b.revenue > 0 ? (b.qrRevenue / b.revenue) * 100 : 0;
+                  const delivRatio = b.revenue > 0 ? Math.max(0, 100 - cashRatio - qrRatio) : 0;
+                  return (
+                    <div
+                      key={b.key}
+                      title={`${b.label}: ${fmtBaht(b.revenue)} (${b.orders} บิล · ${b.bottles} ขวด)`}
+                      className="flex min-w-[34px] flex-1 flex-col items-center gap-1"
+                    >
+                      <span className="font-mono text-[9px] font-bold tabular-nums text-[#94A3B8]">
+                        {b.revenue > 0 ? `฿${Math.round(b.revenue)}` : "—"}
+                      </span>
+                      <div className="flex h-20 w-full max-w-[26px] flex-col justify-end overflow-hidden rounded-t-md bg-[#0D1F10]">
+                        {b.revenue > 0 ? (
+                          <div style={{ height: `${totalH}%` }} className="flex w-full flex-col justify-end">
+                            {delivRatio > 0 && <div style={{ height: `${delivRatio}%` }} className="w-full bg-[#FFC400]" />}
+                            {qrRatio > 0 && <div style={{ height: `${qrRatio}%` }} className="w-full bg-[#38BDF8]" />}
+                            {cashRatio > 0 && <div style={{ height: `${cashRatio}%` }} className="w-full bg-[#00A651]" />}
+                          </div>
+                        ) : (
+                          <div className="h-[2px] w-full bg-white/10" />
+                        )}
+                      </div>
+                      <span className="truncate text-[9px] font-semibold text-[#94A3B8]">{b.label}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Clean Single-Divider Product Rows (Zero Double Borders, Matches Mobile Mockup) */}
         {loading && !analysis ? (
-          <div className="flex items-center justify-center py-10 text-[#94A3B8]">
+          <div className="flex items-center justify-center py-8 text-[#94A3B8]">
             <Loader2 className="animate-spin" size={20} />
           </div>
         ) : visibleProducts.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 py-8 text-center">
+          <div className="flex flex-col items-center justify-center gap-2 py-7 text-center">
             <img
               src="/brand/mascot/3064.png"
               alt="ยังไม่มีรายการขาย"
@@ -792,14 +798,14 @@ export function SalesAnalysisPanel({
               height={900}
               loading="lazy"
               decoding="async"
-              className="size-20 object-contain"
+              className="size-16 object-contain"
             />
-            <p className="text-xs font-bold text-[#CBD5E1]">ไม่พบรายการขายในช่วงเวลาที่เลือก</p>
-            <p className="text-[11px] text-[#94A3B8]">ลองเปลี่ยนเป็น รายสัปดาห์ / รายเดือน หรือขยายช่วงเวลา</p>
+            <p className="text-xs font-bold text-white">ยังไม่มีรายการขายในช่วงเวลาที่เลือก</p>
+            <p className="text-[11px] text-[#94A3B8]">ลองสลับเป็น รายสัปดาห์ หรือ รายเดือน</p>
           </div>
         ) : (
-          <ul className="mt-3 grid gap-2" id="analysis-product-list">
-            {visibleProducts.map((row, idx) => {
+          <ul className="mt-3 divide-y divide-[#00A651]/18" id="analysis-product-list">
+            {visibleProducts.map((row) => {
               const isOpen = expandedId === row.id;
               const rowRev = Math.max(1, row.revenue);
               const chList = [
@@ -810,8 +816,8 @@ export function SalesAnalysisPanel({
                   revenue: row.channels.cash.revenue,
                   orders: row.channels.cash.orders,
                   pct: Math.round((row.channels.cash.revenue / rowRev) * 100),
-                  textCls: "text-emerald-400",
-                  barCls: "bg-emerald-400",
+                  textCls: "text-[#00A651]",
+                  barCls: "bg-[#00A651]",
                 },
                 {
                   key: "qr",
@@ -820,8 +826,8 @@ export function SalesAnalysisPanel({
                   revenue: row.channels.qr.revenue,
                   orders: row.channels.qr.orders,
                   pct: Math.round((row.channels.qr.revenue / rowRev) * 100),
-                  textCls: "text-sky-400",
-                  barCls: "bg-sky-400",
+                  textCls: "text-[#38BDF8]",
+                  barCls: "bg-[#38BDF8]",
                 },
                 {
                   key: "delivery",
@@ -836,11 +842,7 @@ export function SalesAnalysisPanel({
               ];
 
               return (
-                <li
-                  key={row.id}
-                  data-product-row={row.id}
-                  className="overflow-hidden rounded-xl border border-white/8 bg-[#0E1518] transition hover:border-white/18"
-                >
+                <li key={row.id} data-product-row={row.id} className="py-2 first:pt-0.5 last:pb-0.5">
                   <button
                     type="button"
                     aria-expanded={isOpen}
@@ -849,54 +851,57 @@ export function SalesAnalysisPanel({
                       playSfx("tap");
                       setExpandedId(isOpen ? null : row.id);
                     }}
-                    className="flex min-h-[60px] w-full items-center justify-between gap-2.5 px-3 py-2.5 text-left"
+                    className="flex min-h-[52px] w-full items-center justify-between gap-2.5 rounded-xl px-1.5 py-1.5 text-left transition hover:bg-[#112615]/70"
                   >
                     <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                      <span className="w-5 shrink-0 font-mono text-[11px] font-bold text-[#64748B]">
-                        #{idx + 1}
-                      </span>
                       <BadgeIcon name={productBadgeIconName(row.id, row.cat)} size="md" />
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="truncate text-xs font-extrabold text-[#F8FAFC] sm:text-sm">
+                          <span className="truncate text-xs font-extrabold text-white sm:text-sm">
                             {row.name}
                           </span>
-                          <span className="rounded-md border border-white/10 bg-[#192429] px-1.5 py-0.5 text-[10px] font-semibold text-[#94A3B8]">
-                            {row.catLabel}
+                          <span
+                            className={`rounded-md border px-1.5 py-0.5 font-mono text-[11px] font-extrabold tabular-nums ${unitBadgeTone(row.unitKind)}`}
+                          >
+                            {fmtQty(row.displayQty)} {row.unitLabel}
+                            {row.packGrams > 1 && (
+                              <span className="ml-1 font-sans text-[10px] opacity-85">
+                                ({row.rawQty}×{row.packGrams}G)
+                              </span>
+                            )}
                           </span>
+                          {row.stockQty !== null && (
+                            <span
+                              className={`hidden rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-semibold sm:inline-block ${
+                                row.stockLow
+                                  ? "border-amber-400/40 bg-amber-500/12 text-amber-300"
+                                  : "border-[#00A651]/22 bg-[#050816] text-[#94A3B8]"
+                              }`}
+                            >
+                              คลัง {fmtQty(row.stockQty)} {row.unitLabel}
+                            </span>
+                          )}
                         </div>
-                        <div className="mt-1 flex items-center gap-2">
-                          <div className="h-1.5 w-20 overflow-hidden rounded-full bg-white/8 sm:w-28">
+                        <div className="mt-1.5 flex items-center gap-2">
+                          <div className="h-1.5 w-24 overflow-hidden rounded-full bg-[#050816] sm:w-36">
                             <div
-                              style={{ width: `${Math.min(100, Math.max(4, row.pctOfRevenue))}%` }}
-                              className="h-full rounded-full bg-emerald-400"
+                              style={{ width: `${Math.min(100, Math.max(5, row.pctOfRevenue))}%` }}
+                              className="h-full rounded-full bg-[#00A651]"
                             />
                           </div>
                           <span className="text-[10px] text-[#94A3B8]">
-                            {row.orderCount} บิล · {row.pctOfRevenue}% ของยอดรวม
+                            {row.orderCount} บิล · {row.pctOfRevenue}%
                           </span>
                         </div>
                       </div>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-                      <span
-                        className={`rounded-lg border px-2 py-1 font-mono text-xs font-extrabold tabular-nums ${unitBadgeTone(row.unitKind)}`}
-                      >
-                        {fmtQty(row.displayQty)} {row.unitLabel}
-                        {row.packGrams > 1 && (
-                          <span className="ml-1 font-sans text-[10px] opacity-80">
-                            ({row.rawQty}×{row.packGrams}G)
-                          </span>
-                        )}
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span className="font-mono text-sm font-black tabular-nums text-[#FFC400] sm:text-base">
+                        {fmtBaht(row.revenue)}
                       </span>
-                      <div className="text-right">
-                        <p className="font-mono text-sm font-black tabular-nums text-[#FFC400]">
-                          {fmtBaht(row.revenue)}
-                        </p>
-                      </div>
                       <span className="text-[#94A3B8]">
-                        {isOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                        {isOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
                       </span>
                     </div>
                   </button>
@@ -904,34 +909,62 @@ export function SalesAnalysisPanel({
                   {isOpen && (
                     <div
                       data-product-detail={row.id}
-                      className="grid grid-cols-1 gap-2 border-t border-white/8 bg-[#131C20] p-3 sm:grid-cols-3"
+                      className="mt-1.5 grid gap-2 rounded-xl border border-[#00A651]/22 bg-[#050816] p-3"
                     >
-                      {chList.map((ch) => (
-                        <div
-                          key={ch.key}
-                          className="rounded-xl border border-white/8 bg-[#0E1518] p-2.5"
-                        >
-                          <div className="flex items-center justify-between gap-2 text-[11px]">
-                            <span className="font-bold text-[#CBD5E1]">{ch.label}</span>
-                            <span className={`font-mono font-extrabold ${ch.textCls}`}>{ch.pct}%</span>
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                        {chList.map((ch) => (
+                          <div
+                            key={ch.key}
+                            className="rounded-lg border border-[#00A651]/18 bg-[#0D1F10] p-2.5"
+                          >
+                            <div className="flex items-center justify-between gap-2 text-[11px]">
+                              <span className="font-bold text-white">{ch.label}</span>
+                              <span className={`font-mono font-extrabold ${ch.textCls}`}>{ch.pct}%</span>
+                            </div>
+                            <div className="mt-1 flex items-baseline justify-between gap-2">
+                              <span className="font-mono text-sm font-black tabular-nums text-white">
+                                {fmtQty(ch.units)} {row.unitLabel}
+                              </span>
+                              <span className={`font-mono text-xs font-bold tabular-nums ${ch.textCls}`}>
+                                {fmtBaht(ch.revenue)}
+                              </span>
+                            </div>
+                            <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-[#050816]">
+                              <div
+                                style={{ width: `${ch.revenue > 0 ? Math.max(4, ch.pct) : 0}%` }}
+                                className={`h-full rounded-full ${ch.barCls}`}
+                              />
+                            </div>
+                            <p className="mt-1 text-[10px] text-[#94A3B8]">{ch.orders} บิล</p>
                           </div>
-                          <div className="mt-1 flex items-baseline justify-between gap-2">
-                            <span className="font-mono text-sm font-black tabular-nums text-[#F8FAFC]">
-                              {fmtQty(ch.units)} {row.unitLabel}
-                            </span>
-                            <span className={`font-mono text-xs font-bold tabular-nums ${ch.textCls}`}>
-                              {fmtBaht(ch.revenue)}
-                            </span>
-                          </div>
-                          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/8">
-                            <div
-                              style={{ width: `${ch.revenue > 0 ? Math.max(4, ch.pct) : 0}%` }}
-                              className={`h-full rounded-full ${ch.barCls}`}
-                            />
-                          </div>
-                          <p className="mt-1 text-[10px] text-[#94A3B8]">{ch.orders} บิลในช่องทางนี้</p>
-                        </div>
-                      ))}
+                        ))}
+                      </div>
+
+                      {/* Synced Stock & Cost/Margin Footer */}
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#00A651]/18 pt-2 text-[11px] text-[#94A3B8]">
+                        <span>
+                          ต้นทุนต่อหน่วย:{" "}
+                          <b className="font-mono text-white">
+                            ฿{row.unitCost.toLocaleString("th-TH")}/{row.unitLabel}
+                          </b>{" "}
+                          · ต้นทุนรวม <b className="font-mono text-white">{fmtBaht(row.totalCogs)}</b>
+                        </span>
+                        <span>
+                          กำไรขั้นต้น:{" "}
+                          <b className="font-mono text-[#A6FF00]">
+                            +{fmtBaht(row.grossProfit)} ({row.marginPct}%)
+                          </b>
+                          {row.stockQty !== null && (
+                            <>
+                              {" "}
+                              · คลังคงเหลือ{" "}
+                              <b className={`font-mono ${row.stockLow ? "text-amber-300" : "text-white"}`}>
+                                {fmtQty(row.stockQty)} {row.unitLabel}
+                              </b>
+                            </>
+                          )}
+                        </span>
+                      </div>
                     </div>
                   )}
                 </li>

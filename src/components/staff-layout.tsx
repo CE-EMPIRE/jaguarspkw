@@ -186,7 +186,7 @@ export function StaffLayout({
   return (
     <div
       className={`relative isolate min-h-[88vh] min-w-0 overflow-x-clip ${
-        isLight ? "bg-[#F5F7FB] text-[#0A1A36]" : "bg-[#0B1114] text-[#F8FAFC]"
+        isLight ? "bg-[#F5F7FB] text-[#0A1A36]" : "bg-[#050816] text-white"
       }`}
     >
       {/* Compact Sticky Top Header */}
@@ -194,7 +194,7 @@ export function StaffLayout({
         className={`sticky top-0 z-30 border-b px-3 py-2 backdrop-blur-md sm:px-5 ${
           isLight
             ? "border-[#E2E8F0] bg-white/95 text-[#0A1A36]"
-            : "border-white/8 bg-[#0B1114]/95 text-[#F8FAFC]"
+            : "border-[#00A651]/25 bg-[#050816]/95 text-white"
         }`}
       >
         <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2.5">
@@ -219,7 +219,7 @@ export function StaffLayout({
                   className={`hidden max-w-[100px] truncate rounded-full border px-2 py-0.5 text-[10px] font-semibold sm:inline-block ${
                     isLight
                       ? "border-[#E2E8F0] bg-[#EEF2F7] text-[#5B677D]"
-                      : "border-white/10 bg-[#192429] text-[#94A3B8]"
+                      : "border-[#00A651]/28 bg-[#0D1F10] text-[#94A3B8]"
                   }`}
                 >
                   {staffName}
@@ -238,7 +238,7 @@ export function StaffLayout({
               className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-1 ${
                 isLight
                   ? "border-[#E2E8F0] bg-[#EEF2F7]"
-                  : "border-white/10 bg-[#131C20]"
+                  : "border-[#00A651]/28 bg-[#0D1F10]"
               }`}
             >
               {CORE_DOCK_ITEMS.map((item) => {
@@ -341,7 +341,7 @@ export function StaffLayout({
                   className={`h-10 w-full rounded-full border pl-9 pr-3 text-xs transition focus:outline-none ${
                     isLight
                       ? "border-[#E2E8F0] bg-[#EEF2F7] text-[#0A1A36] placeholder:text-[#8A94A6] focus:border-[#00A651] focus:bg-white"
-                      : "border-white/10 bg-[#131C20] text-[#F8FAFC] placeholder:text-[#94A3B8] focus:border-sky-400"
+                      : "border-[#00A651]/28 bg-[#0D1F10] text-white placeholder:text-[#94A3B8] focus:border-[#A6FF00]"
                   }`}
                 />
               </div>
@@ -361,7 +361,7 @@ export function StaffLayout({
                 className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-extrabold tabular-nums transition active:scale-95 sm:px-3 ${
                   isLight
                     ? "border-amber-500/45 bg-amber-50 text-amber-800 hover:bg-amber-100"
-                    : "border-[#FFC400]/35 bg-[#131C20] text-[#FFC400] hover:border-[#FFC400]/65 hover:bg-[#192429]"
+                    : "border-[#FFC400]/35 bg-[#0D1F10] text-[#FFC400] hover:border-[#FFC400]/65 hover:bg-[#112615]"
                 }`}
               >
                 <BadgeIcon name="ui-qr-scan" size="2xs" />
@@ -390,7 +390,7 @@ export function StaffLayout({
       </header>
 
       {/* Main Content Container */}
-      <div className="relative z-10 mx-auto max-w-[1440px] px-3 pt-4 sm:px-5 sm:pt-5">
+      <div className="relative z-10 mx-auto max-w-[1440px] px-3 pt-3.5 sm:px-5 sm:pt-5">
         {showSearch && (
           <div className="mb-3 xl:hidden">
             <div className="relative w-full">
@@ -406,7 +406,7 @@ export function StaffLayout({
                 className={`min-h-[44px] w-full rounded-xl border pl-10 pr-4 text-base transition focus:outline-none md:text-sm ${
                   isLight
                     ? "border-[#E2E8F0] bg-white text-[#0A1A36] placeholder:text-[#8A94A6] focus:border-[#00A651]"
-                    : "border-white/10 bg-[#131C20] text-[#F8FAFC] placeholder:text-[#94A3B8] focus:border-sky-400"
+                    : "border-[#00A651]/28 bg-[#0D1F10] text-white placeholder:text-[#94A3B8] focus:border-[#A6FF00]"
                 }`}
                 id="owner-search"
               />
@@ -476,14 +476,14 @@ export function StaffLayout({
                   className={`flex h-full w-full max-w-[336px] flex-col justify-between overflow-y-auto border-l p-5 shadow-2xl ${
                     isLight
                       ? "border-[#E2E8F0] bg-white text-[#0A1A36]"
-                      : "border-white/10 bg-[#0E1518] text-[#F8FAFC]"
+                      : "border-[#00A651]/25 bg-[#050816] text-white"
                   }`}
                 >
                   <div className="grid gap-4">
                     {/* Drawer Top Header */}
                     <div
                       className={`flex items-center justify-between border-b pb-3.5 ${
-                        isLight ? "border-[#E2E8F0]" : "border-white/10"
+                        isLight ? "border-[#E2E8F0]" : "border-[#00A651]/20"
                       }`}
                     >
                       <div className="min-w-0">
@@ -574,7 +574,7 @@ export function StaffLayout({
                   {/* Clean Quick Utility Toggles */}
                   <div
                     className={`mt-6 grid gap-2.5 border-t pt-4 ${
-                      isLight ? "border-[#E2E8F0]" : "border-white/10"
+                      isLight ? "border-[#E2E8F0]" : "border-[#00A651]/20"
                     }`}
                   >
                     <div className="grid grid-cols-3 gap-1.5">
@@ -590,7 +590,7 @@ export function StaffLayout({
                         className={`flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl border text-[11px] font-semibold transition active:scale-95 ${
                           isLight
                             ? "border-[#E2E8F0] bg-[#EEF2F7] text-[#0A1A36]"
-                            : "border-white/10 bg-[#131C20] text-[#F8FAFC] hover:border-sky-400/45"
+                            : "border-[#00A651]/25 bg-[#0D1F10] text-white hover:border-sky-400/45"
                         }`}
                       >
                         <BadgeIcon name="ui-refresh" size="xs" className={loading ? "animate-spin" : ""} />
@@ -608,7 +608,7 @@ export function StaffLayout({
                         className={`flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl border text-[11px] font-semibold transition active:scale-95 ${
                           isLight
                             ? "border-[#E2E8F0] bg-[#EEF2F7] text-[#0A1A36]"
-                            : "border-white/10 bg-[#131C20] text-[#F8FAFC] hover:border-[#FFC400]/45"
+                            : "border-[#00A651]/25 bg-[#0D1F10] text-white hover:border-[#FFC400]/45"
                         }`}
                       >
                         {isLight ? <Moon size={16} /> : <Sun size={16} className="text-[#FFC400]" />}
@@ -622,7 +622,7 @@ export function StaffLayout({
                         className={`flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl border text-[11px] font-semibold transition active:scale-95 ${
                           isLight
                             ? "border-[#E2E8F0] bg-[#EEF2F7] text-[#0A1A36]"
-                            : "border-white/10 bg-[#131C20] text-[#F8FAFC] hover:border-indigo-400/45"
+                            : "border-[#00A651]/25 bg-[#0D1F10] text-white hover:border-indigo-400/45"
                         }`}
                       >
                         <BadgeIcon name="ui-sound" size="xs" className={soundOn ? "" : "opacity-45 grayscale"} />
@@ -659,7 +659,7 @@ export function StaffLayout({
         className={`fixed inset-x-3 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-40 mx-auto grid max-w-md grid-cols-5 gap-1 rounded-2xl border p-1.5 backdrop-blur-xl md:hidden ${
           isLight
             ? "border-[#E2E8F0] bg-white/95 text-[#5B677D] shadow-lg"
-            : "border-white/12 bg-[#0E1518]/95 text-[#94A3B8] shadow-[0_14px_30px_rgba(0,0,0,0.75)]"
+            : "border-[#00A651]/28 bg-[#0D1F10]/95 text-[#94A3B8] shadow-[0_14px_30px_rgba(0,0,0,0.75)]"
         }`}
       >
         {CORE_DOCK_ITEMS.map((item) => {

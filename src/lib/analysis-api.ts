@@ -42,6 +42,7 @@ export const staffSalesAnalysis = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<SalesAnalysisResponse> => {
     const { assertStaff } = await import("@/lib/staff.server");
     const { ensureBatchAndWithdrawalTables } = await import("@/lib/batch.server");
+    const { listStock } = await import("@/lib/stock.server");
     assertStaff(data.token);
     const sql = await getSql();
     await ensureBatchAndWithdrawalTables(sql);
@@ -54,7 +55,7 @@ export const staffSalesAnalysis = createServerFn({ method: "POST" })
       endTime: data.endTime,
     });
 
-    const [orderRows, customCats, schedRows] = await Promise.all([
+    const [orderRows, customCats, schedRows, stockRows] = await Promise.all([
       sql<{
         order_code: string;
         items_json: string;
@@ -73,9 +74,21 @@ export const staffSalesAnalysis = createServerFn({ method: "POST" })
         limit 3000`,
       sql<{ id: string; cat: MenuCat }>`select id, cat from menu_items_custom`.catch(() => [] as { id: string; cat: MenuCat }[]),
       sql<{ value: string }>`select value from accounting_config where key = ${SCHEDULE_KEY}`.catch(() => [] as { value: string }[]),
+      listStock(sql).catch(() => []),
     ]);
 
     const extraCatMap = new Map<string, MenuCat>(customCats.map((c) => [c.id.toLowerCase(), c.cat]));
+    const stockMap = new Map(
+      stockRows.map((s) => [
+        s.id.toLowerCase(),
+        {
+          unitCost: Math.max(0, Number(s.cost) || 0),
+          stockQty: Number(s.qty) || 0,
+          lowThreshold: Number(s.low) || 0,
+          tracked: Boolean(s.tracked),
+        },
+      ]),
+    );
     const parsedOrders: AnalysisOrderRecord[] = orderRows.map((r) => {
       let items: AnalysisOrderLine[] = [];
       try {
@@ -113,7 +126,7 @@ export const staffSalesAnalysis = createServerFn({ method: "POST" })
         startTime: win.startTime,
         endTime: win.endTime,
       },
-      { extraCatMap },
+      { extraCatMap, stockMap },
     );
 
     return { analysis, schedule };
@@ -169,6 +182,7 @@ export const staffSendAnalysisTelegram = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<{ sent: boolean; text: string }> => {
     const { assertStaff } = await import("@/lib/staff.server");
     const { ensureBatchAndWithdrawalTables } = await import("@/lib/batch.server");
+    const { listStock } = await import("@/lib/stock.server");
     const { notifyStaff, telegramConfigured } = await import("@/lib/telegram.server");
     assertStaff(data.token);
     const sql = await getSql();
@@ -182,7 +196,7 @@ export const staffSendAnalysisTelegram = createServerFn({ method: "POST" })
       endTime: data.endTime,
     });
 
-    const [orderRows, customCats] = await Promise.all([
+    const [orderRows, customCats, stockRows] = await Promise.all([
       sql<{
         order_code: string;
         items_json: string;
@@ -200,9 +214,21 @@ export const staffSendAnalysisTelegram = createServerFn({ method: "POST" })
         order by created_at desc
         limit 3000`,
       sql<{ id: string; cat: MenuCat }>`select id, cat from menu_items_custom`.catch(() => [] as { id: string; cat: MenuCat }[]),
+      listStock(sql).catch(() => []),
     ]);
 
     const extraCatMap = new Map<string, MenuCat>(customCats.map((c) => [c.id.toLowerCase(), c.cat]));
+    const stockMap = new Map(
+      stockRows.map((s) => [
+        s.id.toLowerCase(),
+        {
+          unitCost: Math.max(0, Number(s.cost) || 0),
+          stockQty: Number(s.qty) || 0,
+          lowThreshold: Number(s.low) || 0,
+          tracked: Boolean(s.tracked),
+        },
+      ]),
+    );
     const parsedOrders: AnalysisOrderRecord[] = orderRows.map((r) => {
       let items: AnalysisOrderLine[] = [];
       try {
@@ -222,7 +248,7 @@ export const staffSendAnalysisTelegram = createServerFn({ method: "POST" })
       };
     });
 
-    const analysis = computeSalesAnalysis(parsedOrders, win, { extraCatMap });
+    const analysis = computeSalesAnalysis(parsedOrders, win, { extraCatMap, stockMap });
     const text = formatSalesAnalysisReport(analysis);
     if (telegramConfigured()) {
       const safeHtml = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

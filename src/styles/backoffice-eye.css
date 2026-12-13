@@ -118,11 +118,13 @@
     .bg-\[\#080F0B\],
     .bg-\[\#090D0B\],
     .bg-\[\#0A120E\],
+    .bg-\[\#0A160D\],
     .bg-\[\#0B1114\],
     .bg-\[\#0B1114\]\/95,
     .bg-\[\#0E1518\],
     .bg-\[\#0E1518\]\/95,
-    .bg-\[\#050816\]
+    .bg-\[\#050816\],
+    .bg-\[\#050816\]\/95
   ) {
   background-color: var(--fy-bg);
 }
@@ -133,6 +135,7 @@
   :is(
     .bg-\[\#0C1510\],
     .bg-\[\#0D1F10\],
+    .bg-\[\#0D1F10\]\/95,
     .bg-\[\#0A1710\],
     .bg-\[\#0B1711\],
     .bg-\[\#09140E\],
@@ -156,10 +159,10 @@
 .fy-root.fy-dark[data-eye-remap] .bg-\[\#0C1510\]\/95 {
   background-color: color-mix(in srgb, var(--fy-card) 95%, transparent);
 }
-.fy-root.fy-dark[data-eye-remap] :is(.bg-\[\#111D16\], .bg-\[\#14231A\], .bg-\[\#192429\]) {
+.fy-root.fy-dark[data-eye-remap] :is(.bg-\[\#111D16\], .bg-\[\#14231A\], .bg-\[\#112615\], .bg-\[\#192429\]) {
   background-color: var(--fy-muted);
 }
-.fy-root.fy-dark[data-eye-remap] :is(.hover\:bg-\[\#111D16\]:hover, .hover\:bg-\[\#1B3024\]:hover, .hover\:bg-\[\#213037\]:hover, .bg-\[\#1B3024\]) {
+.fy-root.fy-dark[data-eye-remap] :is(.hover\:bg-\[\#111D16\]:hover, .hover\:bg-\[\#1B3024\]:hover, .hover\:bg-\[\#16321C\]:hover, .hover\:bg-\[\#213037\]:hover, .bg-\[\#1B3024\]) {
   background-color: var(--eye-hover);
 }
 .fy-root.fy-dark[data-eye-remap] :is(.from-\[\#091f14\], .to-\[\#1a1507\]) {
@@ -396,17 +399,21 @@
 }
 .fy-root:not(.fy-dark)
   :is(
+    .bg-\[\#050816\],
+    .bg-\[\#050816\]\/95,
     .bg-\[\#060B08\],
     .bg-\[\#060B08\]\/60,
     .bg-\[\#07100B\],
     .bg-\[\#080F0B\],
     .bg-\[\#090D0B\],
     .bg-\[\#0A120E\],
+    .bg-\[\#0A160D\],
     .bg-\[\#0B1114\],
     .bg-\[\#0B1114\]\/95,
     .bg-\[\#0E1518\],
     .bg-\[\#0E1518\]\/95,
     .bg-\[\#111D16\],
+    .bg-\[\#112615\],
     .bg-\[\#14231A\],
     .bg-\[\#192429\],
     .bg-\[\#1B3024\]
@@ -420,6 +427,7 @@
     .bg-\[\#0C1510\],
     .bg-\[\#0C1510\]\/95,
     .bg-\[\#0D1F10\],
+    .bg-\[\#0D1F10\]\/95,
     .bg-\[\#0A1710\],
     .bg-\[\#0B1711\],
     .bg-\[\#09140E\],
@@ -442,20 +450,23 @@
   ) {
   background-color: var(--fy-card);
 }
-.fy-root:not(.fy-dark) :is(.hover\:bg-\[\#111D16\]:hover, .hover\:bg-\[\#1B3024\]:hover, .hover\:bg-\[\#213037\]:hover) {
+.fy-root:not(.fy-dark) :is(.hover\:bg-\[\#111D16\]:hover, .hover\:bg-\[\#1B3024\]:hover, .hover\:bg-\[\#16321C\]:hover, .hover\:bg-\[\#213037\]:hover) {
   background-color: var(--fy-muted);
 }
 .fy-root:not(.fy-dark)
   :is(.text-white, .text-\[\#F8FAFC\], .text-\[\#CBD5E1\]):is(
     :not([class*="bg-"]),
+    [class*="bg-[#050816]"],
     [class*="bg-[#060B08]"],
     [class*="bg-[#07100B]"],
     [class*="bg-[#080F0B]"],
     [class*="bg-[#0A120E]"],
+    [class*="bg-[#0A160D]"],
     [class*="bg-[#0B1114]"],
     [class*="bg-[#0E1518]"],
     [class*="bg-[#0C1510]"],
     [class*="bg-[#111D16]"],
+    [class*="bg-[#112615]"],
     [class*="bg-[#131C20]"],
     [class*="bg-[#192429]"],
     [class*="bg-[#14231A]"],
