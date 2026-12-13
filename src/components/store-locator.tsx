@@ -43,7 +43,7 @@ export function StoreLocator() {
     unlockSfx();
     playSfx("tap");
     if (typeof navigator === "undefined" || !navigator.geolocation) {
-      setEtaErr("อุปกรณ์ไม่รองรับ GPS — ปักหมุดในตะกร้าตอนสั่งซื้อได้เลย");
+      setEtaErr("อุปกรณ์ไม่รองรับ GPS — กดเปิดหมุด Google Maps นำทางมาหน้าร้านได้เลย");
       return;
     }
     setCheckingEta(true);
@@ -63,7 +63,7 @@ export function StoreLocator() {
       },
       () => {
         setCheckingEta(false);
-        setEtaErr("กรุณาอนุญาต GPS เพื่อเช็คระยะทาง หรือเลือกโซนในหน้าตะกร้าได้เลย");
+        setEtaErr("กรุณาอนุญาต GPS เพื่อเช็กระยะทางมาหน้าร้าน หรือกดเปิดหมุด Google Maps ได้เลย");
       },
       { enableHighAccuracy: true, timeout: 8000, maximumAge: 60_000 },
     );
@@ -76,13 +76,12 @@ export function StoreLocator() {
         <BrandDisplay as="h2" id="location-title" className="text-3xl sm:text-4xl">
           พิกัดหน้าร้าน JAGUAR SPK
         </BrandDisplay>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-300">
-          <Clock3 size={13} /> เปิด 24 ชม. ทุกวัน
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-600/35 bg-[#E8F8EE] px-3 py-1 text-xs font-extrabold text-emerald-950">
+          <Clock3 size={13} className="text-[#00A651]" /> เปิดหน้าร้าน 24 ชม. ทุกวัน
         </span>
       </div>
 
       <div className="panel mt-4 overflow-hidden p-0">
-        {/* Interactive Dark JAGUAR Google Map (@vis.gl/react-google-maps when key set, dark embed fallback) */}
         <JaguarInteractiveShopMap embedSrc={EMBED_SRC} title={SHOP_LOCATION.title} />
 
         {/* Store Details & One-Tap Actions */}
@@ -90,7 +89,7 @@ export function StoreLocator() {
           <div>
             <p className="font-display text-lg font-extrabold text-ink">{SHOP_LOCATION.title}</p>
             <p className="mt-1 flex items-start gap-1.5 text-sm text-muted">
-              <MapPin size={16} className="mt-0.5 shrink-0 text-gold" />
+              <MapPin size={16} className="mt-0.5 shrink-0 text-amber-700" />
               <span>
                 {SHOP_LOCATION.address1} · {SHOP_LOCATION.address2}
               </span>
@@ -98,16 +97,16 @@ export function StoreLocator() {
             {myEta && (
               <p
                 id="locator-live-eta"
-                className="mt-2 inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-200"
+                className="mt-2 inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-emerald-600/30 bg-[#E8F8EE] px-3 py-1 text-xs font-bold text-emerald-950"
               >
-                <Check size={14} className="text-emerald-400" />
+                <Check size={14} className="text-[#00A651]" />
                 <span>
-                  ห่างจากคุณ <b>{myEta.distanceKm} กม.</b> · ไรเดอร์ส่งถึงใน{" "}
-                  <b className="text-amber-300">~{myEta.etaMinutes} นาที</b> ({myEta.zoneLabel})
+                  ห่างจากหน้าร้าน <b>{myEta.distanceKm} กม.</b> · เดินทางมาแวะรับที่ร้านประมาณ{" "}
+                  <b className="text-amber-800">~{myEta.etaMinutes} นาที</b> ({myEta.zoneLabel})
                 </span>
               </p>
             )}
-            {etaErr && <p className="mt-1.5 text-xs font-semibold text-amber-300">{etaErr}</p>}
+            {etaErr && <p className="mt-1.5 text-xs font-semibold text-amber-800">{etaErr}</p>}
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -115,11 +114,11 @@ export function StoreLocator() {
               type="button"
               onClick={checkMyEta}
               disabled={checkingEta}
-              className="btn btn-ghost !min-h-11 !border-emerald-400/45 !bg-emerald-500/15 !px-3.5 !text-sm !text-emerald-200"
+              className="btn btn-ghost !min-h-11 !border-emerald-600/35 !bg-[#E8F8EE] !px-3.5 !text-sm !text-emerald-950"
               id="locator-check-eta"
             >
-              {checkingEta ? <Loader2 size={15} className="animate-spin" /> : <LocateFixed size={15} className="text-emerald-300" />}
-              เช็คเวลาส่งถึงฉัน
+              {checkingEta ? <Loader2 size={15} className="animate-spin" /> : <LocateFixed size={15} className="text-[#00A651]" />}
+              เช็กระยะทางมาหน้าร้าน
             </button>
             <a
               href={SHOP_MAPS_URL}
@@ -137,7 +136,7 @@ export function StoreLocator() {
               className="btn btn-gold !min-h-11 !px-4 !text-sm"
               id="locator-directions"
             >
-              <Navigation size={16} /> นำทางทันที
+              <Navigation size={16} /> นำทางมาหน้าร้าน
             </a>
             <button
               type="button"
@@ -145,39 +144,39 @@ export function StoreLocator() {
               className="btn btn-ghost !min-h-11 !px-3.5 !text-sm"
               id="locator-copy"
             >
-              {copied ? <Check size={15} className="text-em-hi" /> : <Copy size={15} className="text-gold" />}
+              {copied ? <Check size={15} className="text-em-hi" /> : <Copy size={15} className="text-amber-700" />}
               {copied ? "คัดลอกแล้ว!" : "คัดลอก"}
             </button>
           </div>
         </div>
 
-        {/* 4-Zone Samut Prakan 24h Delivery Medallions */}
-        <div className="grid grid-cols-1 gap-2.5 border-t border-white/10 bg-black/30 p-4 pt-3.5 sm:grid-cols-2 lg:grid-cols-4" id="locator-zones">
+        {/* 4-Zone Samut Prakan Nearby Landmarks (Walk-In Storefront Access) */}
+        <div className="grid grid-cols-1 gap-2.5 border-t border-emerald-600/15 bg-[#F6FAF7] p-4 pt-3.5 sm:grid-cols-2 lg:grid-cols-4" id="locator-zones">
           {[
             {
               img: "/brand/master-2026/04_spk_cultural_badges/webp_256/01-spk-phra-samut-chedi.webp",
-              zone: "ปากน้ำ · บุญศิริ",
-              eta: "~15-20 นาที · ส่งฟรีครบ ฿150",
+              zone: "ปากน้ำ · ซอยบุญศิริ 6",
+              eta: "ที่ตั้งหน้าร้าน · เปิด 24 ชม.",
             },
             {
               img: "/brand/master-2026/04_spk_cultural_badges/webp_256/02-spk-erawan-crest.webp",
-              zone: "บางเมือง · สำโรง",
-              eta: "~20-30 นาที · ส่งฟรีครบ ฿150",
+              zone: "บางเมือง · ช้างเอราวัณ",
+              eta: "ใกล้ร้าน ~5–10 นาที · แวะรับสะดวก",
             },
             {
               img: "/brand/master-2026/04_spk_cultural_badges/webp_256/03-spk-tower-bridge.webp",
-              zone: "ท้ายบ้าน · แพรกษา",
-              eta: "~25-35 นาที · ส่งด่วน 24 ชม.",
+              zone: "หอชมเมือง · ท้ายบ้าน",
+              eta: "ใกล้ร้าน ~10–15 นาที · รับสด/โอน QR",
             },
             {
               img: "/brand/master-2026/04_spk_cultural_badges/webp_256/04-spk-bangpu-seagull.webp",
-              zone: "บางปู · สุขุมวิท",
-              eta: "~30-40 นาที · ส่งด่วน 24 ชม.",
+              zone: "แพรกษา · สุขุมวิท",
+              eta: "เดินทางสะดวก · จอดแวะรับหน้าร้านได้ทันที",
             },
           ].map((z) => (
             <div
               key={z.zone}
-              className="flex items-center gap-2.5 rounded-2xl border border-white/10 bg-black/45 p-2.5"
+              className="flex items-center gap-2.5 rounded-2xl border border-emerald-600/20 bg-white p-2.5 shadow-2xs"
             >
               <img
                 src={z.img}
@@ -186,11 +185,11 @@ export function StoreLocator() {
                 height={48}
                 loading="lazy"
                 decoding="async"
-                className="pointer-events-none size-11 shrink-0 select-none object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.65)] sm:size-12"
+                className="pointer-events-none size-11 shrink-0 select-none object-contain drop-shadow-[0_3px_6px_rgba(6,32,18,0.16)] sm:size-12"
               />
               <div className="min-w-0">
-                <p className="truncate font-display text-xs font-bold text-[#F3EFE6] sm:text-sm">{z.zone}</p>
-                <p className="mt-0.5 truncate text-[11px] text-emerald-300/85">{z.eta}</p>
+                <p className="truncate font-display text-xs font-extrabold text-[#0A1F14] sm:text-sm">{z.zone}</p>
+                <p className="mt-0.5 truncate text-[11px] font-semibold text-[#008744]">{z.eta}</p>
               </div>
             </div>
           ))}

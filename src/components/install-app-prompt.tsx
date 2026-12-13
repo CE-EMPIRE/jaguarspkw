@@ -168,9 +168,9 @@ export function InstallAppPrompt({
         <div
           role="status"
           id="offline-toast"
-          className="jg-glass-pill pointer-events-none fixed right-4 top-20 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full border border-[#D4AF37]/45 bg-[#0b120e]/90 px-3.5 py-1.5 text-xs font-semibold text-[#FFF0A8] shadow-[0_12px_30px_rgba(0,0,0,0.65)] backdrop-blur-md"
+          className="jg-glass-pill pointer-events-none fixed right-4 top-20 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full border border-amber-400 bg-amber-50 px-3.5 py-1.5 text-xs font-bold text-amber-950 shadow-md backdrop-blur-md"
         >
-          <WifiOff size={13} className="shrink-0 text-amber-300" />
+          <WifiOff size={13} className="shrink-0 text-amber-700" />
           <span className="truncate">ขาดการเชื่อมต่อเน็ต · รอเชื่อมต่ออัตโนมัติ</span>
         </div>
       )}
@@ -179,7 +179,7 @@ export function InstallAppPrompt({
         <div
           role="dialog"
           aria-label="ติดตั้งแอป JAGUAR SPK ลงหน้าจอ"
-          className="pwa-banner fixed inset-x-3 top-[calc(4.5rem+env(safe-area-inset-top))] bottom-auto z-50 mx-auto max-w-md rounded-2xl border border-amber-400/60 bg-[#061f12] p-3 shadow-[0_18px_40px_rgb(0_0_0/0.82)] sm:p-3.5"
+          className="pwa-banner fixed inset-x-3 top-[calc(4.5rem+env(safe-area-inset-top))] bottom-auto z-50 mx-auto max-w-md rounded-2xl border border-emerald-600/35 bg-white p-3 text-[#0A1F14] shadow-[0_14px_34px_rgb(6_32_18/0.14)] sm:p-3.5"
           id="pwa-install-banner"
         >
           <div className="flex items-start gap-3">
@@ -190,31 +190,31 @@ export function InstallAppPrompt({
               height={48}
               loading="lazy"
               decoding="async"
-              className="size-10 shrink-0 rounded-xl border border-amber-400/50 object-cover shadow sm:size-12"
+              className="size-10 shrink-0 rounded-xl border border-emerald-500/35 object-cover shadow-xs sm:size-12"
             />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2 py-0.5 text-[10px] font-extrabold text-amber-300">
+                <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-900">
                   <Sparkles size={10} /> {inAppName ? `เปิดใน ${inAppName}` : "เวอร์ชันแอป"}
                 </span>
-                <span className="text-[10px] font-semibold text-emerald-300">
+                <span className="text-[10px] font-bold text-[#008744]">
                   {inAppName ? "เปิดนอกแอปเพื่อติดตั้ง" : "เปิดไว · ลื่นกว่า"}
                 </span>
               </div>
-              <p className="mt-0.5 font-display text-[13px] font-extrabold text-ink sm:text-sm">
+              <p className="mt-0.5 font-display text-[13px] font-extrabold text-[#0A1F14] sm:text-sm">
                 {inAppName ? `เปิดใน ${ios ? "Safari" : "Chrome"} เพื่อติดตั้งลงหน้าจอ` : "ติดตั้ง JAGUAR SPK ลงหน้าจอ"}
               </p>
-              <p className={`text-[11px] leading-snug text-muted ${inAppName ? "" : "hidden sm:block"}`}>
+              <p className={`text-[11px] leading-snug text-slate-600 ${inAppName ? "" : "hidden sm:block"}`}>
                 {inAppName
                   ? `เบราว์เซอร์ใน ${inAppName} ไม่รองรับปุ่มติดตั้งโดยตรง กดเปิดนอกแอปแล้วติดตั้งได้ทันที`
-                  : "เปิดเต็มจอเหมือนแอปจริง เข้าบัตรสะสมแต้ม & สั่งดึกได้ใน 1 แตะ"}
+                  : "เปิดเต็มจอเหมือนแอปจริง เข้าบัตรสะสมแต้ม & ดูเมนูหน้าร้านได้ใน 1 แตะ"}
               </p>
             </div>
             <button
               type="button"
               onClick={dismiss}
               aria-label="ปิดหน้าต่างติดตั้ง"
-              className="grid size-11 shrink-0 place-items-center rounded-full bg-white/10 text-ink/80 hover:bg-white/20"
+              className="grid size-11 shrink-0 place-items-center rounded-full border border-slate-200 bg-[#F6FAF7] text-slate-700 hover:bg-emerald-50"
               id="pwa-install-close"
             >
               <X size={16} />
@@ -256,7 +256,7 @@ export function InstallAppPrompt({
               )}
             </div>
           ) : (
-            <div className="mt-3 space-y-2 rounded-xl border border-emerald-400/30 bg-black/35 p-2.5 text-xs text-emerald-50">
+            <div className="mt-3 space-y-2 rounded-xl border border-emerald-500/30 bg-[#F6FAF7] p-2.5 text-xs text-[#0A1F14]">
               {inAppName ? (
                 <>
                   <ol className="space-y-1">
@@ -276,11 +276,11 @@ export function InstallAppPrompt({
               ) : ios ? (
                 <ol className="space-y-1">
                   <li className="flex items-center gap-1.5">
-                    <Share size={13} className="shrink-0 text-amber-300" />
+                    <Share size={13} className="shrink-0 text-amber-700" />
                     <span>1. แตะปุ่ม <b>แชร์ (Share)</b> ด้านล่างของ Safari</span>
                   </li>
                   <li className="flex items-center gap-1.5">
-                    <Smartphone size={13} className="shrink-0 text-em-hi" />
+                    <Smartphone size={13} className="shrink-0 text-[#00A651]" />
                     <span>2. เลือก <b>&ldquo;เพิ่มไปยังหน้าจอโฮม&rdquo;</b> แล้วกด <b>เพิ่ม</b></span>
                   </li>
                 </ol>

@@ -48,7 +48,7 @@ import { BadgeIcon } from "@/components/ui/badge-icon";
 
 export const MEMBER_PAGE_SIZE = 10;
 
-export const VIP_TAG_PRESETS = ["VIP ประจำ", "สายน้ำ 1L", "สายดอก", "ลูกค้าดึก", "ส่งฟรีพิเศษ"] as const;
+export const VIP_TAG_PRESETS = ["VIP ประจำ", "สายน้ำ 1L", "สายดอก", "สายโปรเขียว-เหลือง", "ลูกค้าดึก"] as const;
 
 const KIND_META: Record<
   StampKind,

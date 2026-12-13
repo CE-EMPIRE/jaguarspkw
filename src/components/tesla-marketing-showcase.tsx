@@ -264,7 +264,7 @@ export function TeslaMarketingShowcase() {
         activeModal !== null &&
         createPortal(
           <div
-            className="fixed inset-0 z-[110] flex items-center justify-center bg-black/80 p-3 backdrop-blur-xs"
+            className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/45 p-3 backdrop-blur-xs"
             onClick={() => setActiveModal(null)}
           >
             {/* Modal: AI Night Concierge */}
@@ -272,18 +272,18 @@ export function TeslaMarketingShowcase() {
               <div
                 role="dialog"
                 aria-modal="true"
-                aria-label="AI จัดเซตโปรคืนนี้"
+                aria-label="AI จัดเซตโปรหน้าร้าน"
                 onClick={(e) => e.stopPropagation()}
                 id="ai-concierge-modal"
-                className="max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-emerald-400/50 bg-[#07140e] p-5 text-white shadow-2xl"
+                className="max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-emerald-600/30 bg-white p-5 text-[#0A1F14] shadow-2xl"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Sparkles size={20} className="text-emerald-300" />
+                    <Sparkles size={20} className="text-[#00A651]" />
                     <div>
-                      <h3 className="font-display text-lg font-black text-white">AI บัดดี้จัดเซตคืนนี้</h3>
-                      <p className="text-[11px] text-emerald-200/75">
-                        เลือกงบหรือสไตล์ แล้วหยิบทั้งเซตลงตะกร้าใน 1 แตะ
+                      <h3 className="font-display text-lg font-black text-[#0A1F14]">AI บัดดี้จัดเซตหน้าร้าน</h3>
+                      <p className="text-[11px] font-medium text-slate-600">
+                        เลือกงบหรือสไตล์ แล้วหยิบทั้งเซตลงตะกร้ารับที่หน้าร้านใน 1 แตะ
                       </p>
                     </div>
                   </div>
@@ -291,7 +291,7 @@ export function TeslaMarketingShowcase() {
                     type="button"
                     aria-label="ปิดผู้ช่วย AI"
                     onClick={() => setActiveModal(null)}
-                    className="inline-flex size-9 items-center justify-center rounded-xl border border-white/15 bg-white/5"
+                    className="inline-flex size-9 items-center justify-center rounded-xl border border-slate-200 bg-[#F6FAF7] text-slate-700"
                   >
                     <X size={16} />
                   </button>
@@ -308,8 +308,8 @@ export function TeslaMarketingShowcase() {
                       }}
                       className={`rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition ${
                         aiPrompt === preset
-                          ? "border-emerald-400 bg-emerald-500/20 text-emerald-200"
-                          : "border-white/12 bg-white/5 text-white/75 hover:border-emerald-400/40"
+                          ? "border-[#00A651] bg-[#A6FF00] text-[#0A1F14]"
+                          : "border-slate-200 bg-[#F6FAF7] text-slate-700 hover:border-emerald-500/50"
                       }`}
                     >
                       {preset}
@@ -329,68 +329,66 @@ export function TeslaMarketingShowcase() {
                     value={aiPrompt}
                     maxLength={160}
                     onChange={(e) => setAiPrompt(e.target.value)}
-                    placeholder="พิมพ์งบหรือฟีล เช่น งบ 200 เอาสูตรแดงกับดอกหอมๆ..."
-                    className="min-h-10 min-w-0 flex-1 rounded-xl border border-white/15 bg-black/45 px-3 text-xs text-white placeholder:text-white/40 focus:border-emerald-400 focus:outline-none"
+                    placeholder="พิมพ์งบหรือฟีล เช่น งบ 200 เอาโปรเขียว-เหลือง หรือสูตรแดง..."
+                    className="min-h-10 min-w-0 flex-1 rounded-xl border border-slate-300 bg-[#F6FAF7] px-3 text-base text-[#0A1F14] placeholder:text-slate-400 focus:border-[#00A651] focus:outline-none sm:text-xs"
                   />
                   <button
                     type="submit"
                     disabled={aiLoading}
-                    className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 text-xs font-extrabold text-white transition hover:bg-emerald-500 disabled:opacity-50"
+                    className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[#00A651] px-3.5 text-xs font-extrabold text-white transition hover:brightness-105 disabled:opacity-50"
                   >
                     {aiLoading ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
                     <span>จัดเซต</span>
                   </button>
                 </form>
 
-                {aiErr && <p className="mt-2 text-xs font-semibold text-amber-300">{aiErr}</p>}
+                {aiErr && <p className="mt-2 text-xs font-semibold text-rose-700">{aiErr}</p>}
 
                 {aiLoading && !aiRec ? (
-                  <div className="mt-4 flex items-center justify-center gap-2 rounded-2xl border border-white/10 bg-black/35 py-8 text-xs text-emerald-200">
+                  <div className="mt-4 flex items-center justify-center gap-2 rounded-2xl border border-emerald-600/20 bg-[#F6FAF7] py-8 text-xs font-semibold text-[#008744]">
                     <Loader2 size={16} className="animate-spin" />
                     <span>กำลังคำนวณเซตที่คุ้มที่สุดให้คุณ...</span>
                   </div>
                 ) : aiRec ? (
-                  <div className="mt-3.5 rounded-2xl border border-amber-400/35 bg-black/45 p-3.5">
+                  <div className="mt-3.5 rounded-2xl border border-emerald-600/25 bg-[#F6FAF7] p-3.5">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="font-display text-sm font-black text-amber-300">{aiRec.headline}</p>
-                      <span className="rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-200">
+                      <p className="font-display text-sm font-black text-amber-900">{aiRec.headline}</p>
+                      <span className="rounded-full border border-emerald-600/35 bg-[#E8F8EE] px-2 py-0.5 text-[10px] font-bold text-emerald-900">
                         {aiRec.providerLabel}
                       </span>
                     </div>
-                    <p className="mt-1 text-xs leading-relaxed text-white/80">{aiRec.reason}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-700">{aiRec.reason}</p>
 
                     <ul className="mt-2.5 grid gap-1.5">
                       {aiRec.items.map((it) => (
                         <li
                           key={it.id}
-                          className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs"
+                          className="flex items-center justify-between gap-2 rounded-xl border border-emerald-600/15 bg-white px-2.5 py-1.5 text-xs"
                         >
                           <div className="flex min-w-0 items-center gap-2">
                             <img src={it.image} alt="" width={28} height={28} className="size-7 rounded object-contain" />
-                            <span className="truncate font-semibold text-white">
+                            <span className="truncate font-bold text-[#0A1F14]">
                               {it.name} ×{it.qty}
                             </span>
                           </div>
-                          <span className="font-mono font-bold text-amber-300">฿{it.price * it.qty}</span>
+                          <span className="font-mono font-bold text-amber-800">฿{it.price * it.qty}</span>
                         </li>
                       ))}
                     </ul>
 
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5">
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-emerald-600/15 pt-2.5">
                       <div>
-                        <p className="text-[11px] text-white/65">รวมทั้งหมด</p>
-                        <p className="font-mono text-lg font-black text-emerald-300">
+                        <p className="text-[11px] font-medium text-slate-500">ยอดรับที่หน้าร้าน</p>
+                        <p className="font-mono text-lg font-black text-[#008744]">
                           สุทธิ ฿{aiRec.subtotal}{" "}
-                          {aiRec.freeShippingUnlocked && (
-                            <span className="text-xs font-bold text-amber-300">· ส่งฟรี!</span>
-                          )}
+                          <span className="text-xs font-bold text-amber-800">· รับที่หน้าร้าน 24 ชม.</span>
                         </p>
                       </div>
                       <button
                         type="button"
                         id="ai-concierge-accept"
                         onClick={acceptAiBundle}
-                        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 px-4 text-xs font-black text-zinc-950 shadow transition active:scale-95"
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#00A651] bg-[#A6FF00] px-4 text-xs font-black text-[#0A1F14] shadow-xs transition active:scale-95"
                       >
                         <Plus size={15} /> หยิบทั้งเซตลงตะกร้า
                       </button>
@@ -407,28 +405,28 @@ export function TeslaMarketingShowcase() {
                 aria-modal="true"
                 aria-label="ชวนเพื่อนรับแต้มโบนัส"
                 onClick={(e) => e.stopPropagation()}
-                className="max-h-[88dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-purple-400/50 bg-[#091210] p-5 text-white shadow-2xl"
+                className="max-h-[88dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-emerald-600/30 bg-white p-5 text-[#0A1F14] shadow-2xl"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Users size={20} className="text-purple-300" />
-                    <h3 className="font-display text-lg font-black text-white">ชวนเพื่อนสั่ง · รับแต้มคู่</h3>
+                    <Users size={20} className="text-[#00A651]" />
+                    <h3 className="font-display text-lg font-black text-[#0A1F14]">ชวนเพื่อนแวะร้าน · รับแต้มคู่</h3>
                   </div>
                   <button
                     type="button"
                     aria-label="ปิดหน้าต่างชวนเพื่อน"
                     onClick={() => setActiveModal(null)}
-                    className="inline-flex size-9 items-center justify-center rounded-xl border border-white/15 bg-white/5"
+                    className="inline-flex size-9 items-center justify-center rounded-xl border border-slate-200 bg-[#F6FAF7] text-slate-700"
                   >
                     <X size={16} />
                   </button>
                 </div>
 
-                <p className="mt-1.5 text-xs leading-relaxed text-white/75">
-                  ใส่ชื่อเล่นหรือเบอร์สมาชิกของคุณเพื่อสร้างลิงก์ชวนเพื่อน เมื่อเพื่อนสั่งผ่านลิงก์นี้ ระบบจะบันทึกชื่อผู้แนะนำลงบิลอัตโนมัติ รับแต้มสะสมพิเศษที่หน้าร้าน!
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                  ใส่ชื่อเล่นหรือเบอร์สมาชิกของคุณเพื่อสร้างลิงก์ชวนเพื่อน เมื่อเพื่อนสั่งจองผ่านลิงก์นี้แวะรับที่หน้าร้าน ระบบจะบันทึกชื่อผู้แนะนำลงบิลอัตโนมัติ!
                 </p>
 
-                <label className="mt-3 grid gap-1 text-xs font-semibold text-emerald-200">
+                <label className="mt-3 grid gap-1 text-xs font-bold text-[#0A1F14]">
                   ชื่อเล่นสมาชิกของคุณ (ใช้สร้างลิงก์ชวนเพื่อน)
                   <input
                     type="text"
@@ -436,20 +434,20 @@ export function TeslaMarketingShowcase() {
                     maxLength={20}
                     onChange={(e) => setMyRefInput(e.target.value)}
                     placeholder={user?.displayName || "เช่น บอสปากน้ำ, เอกบุญศิริ..."}
-                    className="min-h-10 rounded-xl border border-white/15 bg-black/45 px-3 text-sm text-white placeholder:text-white/40 focus:border-amber-400 focus:outline-none"
+                    className="min-h-10 rounded-xl border border-slate-300 bg-[#F6FAF7] px-3 text-base text-[#0A1F14] placeholder:text-slate-400 focus:border-[#00A651] focus:outline-none sm:text-sm"
                   />
                 </label>
 
-                <div className="mt-3 rounded-2xl border border-white/12 bg-black/45 p-3">
-                  <p className="text-[10px] font-bold text-amber-300">ลิงก์ชวนเพื่อนส่วนตัวของคุณ</p>
-                  <p className="mt-0.5 break-all font-mono text-xs text-white/90">{shareUrl}</p>
+                <div className="mt-3 rounded-2xl border border-emerald-600/20 bg-[#F6FAF7] p-3">
+                  <p className="text-[10px] font-bold text-amber-800">ลิงก์ชวนเพื่อนส่วนตัวของคุณ</p>
+                  <p className="mt-0.5 break-all font-mono text-xs font-semibold text-[#0A1F14]">{shareUrl}</p>
                 </div>
 
                 <div className="mt-3.5 grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => void copyReferralLink()}
-                    className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-amber-400 px-3 text-xs font-black text-zinc-950 transition active:scale-95"
+                    className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-amber-400 bg-amber-400 px-3 text-xs font-black text-zinc-950 transition active:scale-95"
                   >
                     {refCopied ? <Check size={15} /> : <Copy size={15} />}
                     <span>{refCopied ? "คัดลอกแล้ว!" : "คัดลอกลิงก์ชวน"}</span>
@@ -458,7 +456,7 @@ export function TeslaMarketingShowcase() {
                     href={`${LINE_URL}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-emerald-400/45 bg-emerald-600/25 px-3 text-xs font-extrabold text-emerald-200 no-underline transition hover:bg-emerald-600/35"
+                    className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-emerald-600/35 bg-[#E8F8EE] px-3 text-xs font-extrabold text-emerald-950 no-underline transition hover:bg-emerald-100"
                   >
                     <Share2 size={15} />
                     <span>ส่งให้แอดมิน LINE</span>

@@ -58,10 +58,10 @@ function buildVipFollowUpMessage(member: VipRadarMember, tab: RadarTab): string 
       member.maxPoints > 0
         ? `บัตร${kindLabel}ยังมี ${member.maxPoints}/${STAMP_GOAL} แต้มรอสะสมต่ออยู่นะครับ`
         : "แวะมาสะสมแต้มบัตรสมาชิก VIP ต่อได้เลยนะครับ";
-    return `คิดถึงคุณ${name} ครับ จากร้าน JAGUAR SPK ซอยบุญศิริ 6 ${gapText}${pointsText} สั่งครบ ฿150 ส่งฟรี 24 ชม. ที่ LINE ${LINE_ID}`;
+    return `คิดถึงคุณ${name} ครับ จากร้าน JAGUAR SPK ซอยบุญศิริ 6 ${gapText}${pointsText} แวะรับหน้าร้านได้ตลอด 24 ชม. ที่ LINE ${LINE_ID}`;
   }
 
-  return `สวัสดีคุณ${name} ครับ ร้าน JAGUAR SPK นะครับ บัตร${kindLabel}ของคุณมี ${member.maxPoints}/10 แต้มแล้ว ขาดอีกแค่ ${member.stampsToGoal} แต้มก็รับฟรี 1 ชิ้นเลยครับ แวะมาหรือสั่งส่งดึกได้ 24 ชม. ที่ LINE ${LINE_ID}`;
+  return `สวัสดีคุณ${name} ครับ ร้าน JAGUAR SPK นะครับ บัตร${kindLabel}ของคุณมี ${member.maxPoints}/10 แต้มแล้ว ขาดอีกแค่ ${member.stampsToGoal} แต้มก็รับฟรี 1 ชิ้นเลยครับ แวะมาที่หน้าร้านซอยบุญศิริ 6 ได้ตลอด 24 ชม. LINE ${LINE_ID}`;
 }
 
 async function copyTextWithFallback(text: string): Promise<boolean> {

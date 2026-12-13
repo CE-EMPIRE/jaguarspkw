@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Bike, CheckCircle2, ClipboardList, Loader2, RefreshCw, Search, XCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ClipboardList, Loader2, RefreshCw, Search, XCircle } from "lucide-react";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import {
   getMyOrders,
@@ -16,11 +16,11 @@ import { Steps } from "@/components/ui/step-indicator";
 export const Route = createFileRoute("/track")({
   head: () => ({
     meta: [
-      { title: "ติดตามออเดอร์ · JAGUAR SPK" },
+      { title: "ตรวจรหัสรับหน้าร้าน · JAGUAR SPK" },
       {
         name: "description",
         content:
-          "เช็กสถานะการจัดส่งออเดอร์ JAGUAR SPK แบบเรียลไทม์ด้วยรหัส SPK-XXXX ส่งดึกสมุทรปราการตลอด 24 ชม.",
+          "ตรวจสถานะคิวรับสินค้าที่หน้าร้าน JAGUAR SPK แบบเรียลไทม์ด้วยรหัส SPK-XXXX ซอยบุญศิริ 6 สมุทรปราการ เปิด 24 ชม.",
       },
     ],
     links: [{ rel: "canonical", href: "https://jaguarspk.vercel.app/track" }],
@@ -31,9 +31,9 @@ export const Route = createFileRoute("/track")({
 export const LAST_ORDER_KEY = "jaguar-spk-last-order";
 
 const STEPS: { id: OrderStatus; label: string; sub: string; icon: typeof ClipboardList }[] = [
-  { id: "received", label: "รับออเดอร์แล้ว", sub: "ร้านกำลังจัดเตรียมสินค้า", icon: ClipboardList },
-  { id: "delivering", label: "กำลังส่ง", sub: "ไรเดอร์ออกจากซอยบุญศิริ 6 แล้ว (~20–30 นาที)", icon: Bike },
-  { id: "delivered", label: "ส่งถึงแล้ว", sub: "ขอบคุณที่ใช้บริการ JAGUAR SPK", icon: CheckCircle2 },
+  { id: "received", label: "รับรายการจองแล้ว", sub: "ร้านกำลังจัดเตรียมสินค้าไว้รอที่เคาน์เตอร์", icon: ClipboardList },
+  { id: "delivering", label: "พร้อมรับที่หน้าร้าน", sub: "แวะรับได้ที่หน้าร้าน ซอยบุญศิริ 6 (ชำระเงินสด / โอน QR)", icon: CheckCircle2 },
+  { id: "delivered", label: "รับสินค้าเรียบร้อย", sub: "ขอบคุณที่แวะอุดหนุนหน้าร้าน JAGUAR SPK", icon: CheckCircle2 },
 ];
 
 const STEP_INDEX: Record<OrderStatus, number> = {
@@ -88,7 +88,7 @@ function TrackPage() {
     } catch (e) {
       if (!silent) {
         setOrder(null);
-        setError(e instanceof Error ? e.message : "ไม่พบออเดอร์นี้");
+        setError(e instanceof Error ? e.message : "ไม่พบรหัสออเดอร์นี้");
       }
     } finally {
       if (!silent) setBusy(false);
@@ -158,31 +158,22 @@ function TrackPage() {
       <div className="mt-4 flex items-center gap-3.5">
         <div className="relative grid size-20 shrink-0 place-items-center">
           <img
-            src="/brand/fx/03_brand_fx_webp/fx-02-emerald-gold-aura-ring.webp"
-            alt=""
-            aria-hidden="true"
-            width={720}
-            height={657}
+            src="/brand/mascot/3062.png"
+            alt="มาสคอตเสือ JAGUAR SPK ยืนต้อนรับหน้าร้าน"
+            width={900}
+            height={900}
             decoding="async"
-            className="pointer-events-none absolute inset-0 size-full select-none object-contain opacity-80 mix-blend-screen"
-          />
-          <img
-            src="/brand/master-2026/02_mascots_and_props/mascot-delivery-scooter.webp"
-            alt="มาสคอตเสือ JAGUAR SPK ขี่มอเตอร์ไซค์ส่งด่วน"
-            width={731}
-            height={760}
-            decoding="async"
-            className="pointer-events-none relative z-10 size-16 select-none object-contain drop-shadow-[0_6px_12px_rgb(0_0_0/0.65)]"
+            className="pointer-events-none relative z-10 size-16 select-none object-contain drop-shadow-[0_6px_12px_rgb(6_32_18/0.18)]"
           />
         </div>
         <div>
-          <p className="eyebrow">เช็กสถานะจัดส่งเรียลไทม์</p>
+          <p className="eyebrow">เช็กคิวรับสินค้าหน้าร้าน</p>
           <h1 className="street-title mt-1 text-4xl">
-            <span className="hl">ติดตาม</span> <span className="gold">ออเดอร์</span>
+            <span className="hl">ตรวจรหัส</span> <span className="gold">ออเดอร์</span>
           </h1>
         </div>
       </div>
-      <p className="mt-2.5 text-sm text-muted">ใส่รหัสออเดอร์ (SPK-XXXX) เพื่อเช็กสถานะการจัดส่งแบบเรียลไทม์</p>
+      <p className="mt-2.5 text-sm text-muted">ใส่รหัสออเดอร์ (SPK-XXXX) เพื่อตรวจสถานะรายการจองรับที่หน้าร้านซอยบุญศิริ 6</p>
 
       <form onSubmit={onSubmit} className="mt-5 flex gap-2" id="track-form">
         <input

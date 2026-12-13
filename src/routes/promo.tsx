@@ -1,17 +1,17 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Check, Truck } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { COMBO, FREE_SHIP, MENU, STAMP_GOAL } from "@/lib/catalog";
-import { shipCopy, useShopCart } from "@/lib/loyalty";
+import { useShopCart } from "@/lib/loyalty";
 import { BrandDisplay, BrandEyebrow, BrandPrice } from "@/components/ui/brand-typography";
 
 export const Route = createFileRoute("/promo")({
   head: () => ({
     meta: [
-      { title: "โปรเด็ดคืนนี้ · JAGUAR SPK" },
+      { title: "โปรเด็ดหน้าร้าน · JAGUAR SPK" },
       {
         name: "description",
-        content: "รวมโปรโมชัน JAGUAR SPK: คอมโบ 150฿ ส่งฟรี, ซุปเปอร์บูฟ 3 กรัม 100฿, 3 ขวดส่งฟรี และสะสม 10 แถม 1",
+        content: "รวมโปรโมชันหน้าร้าน JAGUAR SPK: โปรเขียว-เหลือง เซต 150 / เซต 200, คอมโบ 150฿, ซุปเปอร์บูฟ 3 กรัม 100฿ และสะสม 10 แถม 1",
       },
     ],
     links: [{ rel: "canonical", href: "https://jaguarspk.vercel.app/promo" }],
@@ -21,6 +21,8 @@ export const Route = createFileRoute("/promo")({
 
 const BOTTLES = MENU.filter((m) => m.cat === "bottle");
 const SUPERBOOF = MENU.find((m) => m.id === "superboof")!;
+const PROMO_SET_150 = MENU.find((m) => m.id === "set-150-cap2fa1")!;
+const PROMO_SET_200 = MENU.find((m) => m.id === "set-200-cap3fa1")!;
 
 function useAdded() {
   const [added, setAdded] = useState<string | null>(null);
@@ -36,7 +38,6 @@ function PromoPage() {
   const { added, flash } = useAdded();
   const [bottle, setBottle] = useState(BOTTLES[0].id);
   const fill = Math.min(100, (shop.total / FREE_SHIP) * 100);
-  const freeShip = shop.total >= FREE_SHIP;
   const pick = BOTTLES.find((b) => b.id === bottle)!;
 
   const addMany = (id: string, n: number, key: string) => {
@@ -52,7 +53,7 @@ function PromoPage() {
           <source media="(min-width: 768px)" srcSet="/brand/promo/banner-wide.webp" width={1280} height={714} />
           <img
             src="/brand/promo/banner-mobile.webp"
-            alt="มาสคอตเสือจากัวร์ถือขวดน้ำกระท่อมและกระปุกดอก หน้ากำแพงกราฟฟิตี้"
+            alt="มาสคอตเสือจากัวร์ถือขวดน้ำกระท่อมและกระปุกดอก"
             className="promo-hero-img"
             width={640}
             height={602}
@@ -71,22 +72,23 @@ function PromoPage() {
           <h1 id="promo-title" className="street-title mt-3">
             <span className="hl">โปรเด็ด</span>
             <br />
-            <span className="gold">คืนนี้</span>
+            <span className="gold">หน้าร้าน</span>
           </h1>
-          <p className="lede mt-3 max-w-xs text-ink/85">ราคาจริง ส่งดึกถึงหน้าบ้าน ครบ ฿{FREE_SHIP} ส่งฟรีบางเมือง–ปากน้ำ</p>
+          <p className="lede mt-3 max-w-xs text-ink/85">แวะรับที่หน้าร้านซอยบุญศิริ 6 เปิด 24 ชม. ชำระเงินสดหรือโอนสแกน QR</p>
           <a href="#deals" className="btn btn-primary mt-5" id="promo-cta">
-            ดูโปรทั้งหมด <ArrowRight size={18} />
+            ดูโปรหน้าร้านทั้งหมด <ArrowRight size={18} />
           </a>
         </div>
       </section>
 
       <div className="wrap">
-        {/* ── Free-ship meter ── */}
+        {/* ── Walk-In Storefront Summary Strip ── */}
         <div className="ship-panel mt-6" id="promo-ship">
           <div className="flex items-center gap-2 text-sm">
-            <Truck size={16} className={freeShip ? "text-em-hi" : "text-gold"} />
-            <span className="font-medium">{shipCopy(shop.total)}</span>
-            <span className="price ml-auto text-gold">฿{shop.total}</span>
+            <span className="font-semibold text-[#0A1F14]">
+              รับสินค้าที่หน้าร้าน ซอยบุญศิริ 6 (เปิด 24 ชม. · เงินสด &amp; โอน QR)
+            </span>
+            <span className="price ml-auto text-amber-800">฿{shop.total}</span>
           </div>
           <div className="meter mt-2.5">
             <div style={{ width: `${fill}%` }} />
@@ -96,16 +98,6 @@ function PromoPage() {
         {/* ── Deals ── */}
         <section id="deals" className="section wall wall-menu" aria-labelledby="deals-title">
           <div className="relative flex items-center justify-between gap-3">
-            <img
-              src="/brand/fx/03_brand_fx_webp/fx-01-jaguar-claw-slash.webp"
-              alt=""
-              aria-hidden="true"
-              width={659}
-              height={646}
-              loading="lazy"
-              decoding="async"
-              className="pointer-events-none absolute right-2 top-0 size-28 select-none object-contain opacity-40 mix-blend-screen"
-            />
             <div className="min-w-0">
               <img
                 src="/brand/master-2026/02_mascots_and_props/prop-neothai-kranok-divider.webp"
@@ -117,9 +109,9 @@ function PromoPage() {
                 decoding="async"
                 className="pointer-events-none mb-2 h-7 w-auto select-none object-contain opacity-90"
               />
-              <BrandEyebrow tone="gold">ดีลพิเศษคืนนี้</BrandEyebrow>
+              <BrandEyebrow tone="gold">ดีลพิเศษหน้าร้าน 24 ชม.</BrandEyebrow>
               <BrandDisplay as="h2" id="deals-title" className="mt-2 text-3xl sm:text-4xl">
-                เลือกโปรได้เลย
+                เลือกโปรหน้าร้านได้เลย
               </BrandDisplay>
             </div>
             <img
@@ -129,11 +121,45 @@ function PromoPage() {
               height={900}
               loading="lazy"
               decoding="async"
-              className="pointer-events-none relative z-10 h-20 w-20 shrink-0 select-none object-contain drop-shadow-[0_10px_20px_rgba(0,0,0,0.65)] sm:h-24 sm:w-24"
+              className="pointer-events-none relative z-10 h-20 w-20 shrink-0 select-none object-contain drop-shadow-[0_8px_16px_rgba(6,32,18,0.18)] sm:h-24 sm:w-24"
             />
           </div>
 
           <div className="deal-grid mt-5">
+            {/* Promo Green-Yellow Sets 150 & 200 */}
+            {PROMO_SET_150 && PROMO_SET_200 && (
+              <article className="deal deal-gold" id="deal-promo-gy">
+                <div className="deal-media duo">
+                  <img src={PROMO_SET_150.image} alt={PROMO_SET_150.name} loading="lazy" decoding="async" width={512} height={512} />
+                  <img src={PROMO_SET_200.image} alt={PROMO_SET_200.name} loading="lazy" decoding="async" width={512} height={512} />
+                </div>
+                <div className="deal-body">
+                  <h3 className="deal-title">เซตโปรเขียว-เหลือง ฿150 / ฿200</h3>
+                  <p className="deal-note">เซต 150 (แคป 2 + ฟาเทค 1) หรือ เซต 200 (แคป 3 + ฟาเทค 1) แวะรับที่หน้าร้าน</p>
+                  <div className="deal-foot flex-wrap gap-2">
+                    <button
+                      type="button"
+                      className="btn btn-primary deal-btn"
+                      onClick={() => addMany(PROMO_SET_150.id, 1, "gy150")}
+                      id="deal-gy150-add"
+                    >
+                      {added === "gy150" ? <Check size={16} /> : null}
+                      {added === "gy150" ? "ใส่เซต 150 แล้ว!" : "เซต 150 (แคป2ฟา1)"}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-gold deal-btn"
+                      onClick={() => addMany(PROMO_SET_200.id, 1, "gy200")}
+                      id="deal-gy200-add"
+                    >
+                      {added === "gy200" ? <Check size={16} /> : null}
+                      {added === "gy200" ? "ใส่เซต 200 แล้ว!" : "เซต 200 (แคป3ฟา1)"}
+                    </button>
+                  </div>
+                </div>
+              </article>
+            )}
+
             {/* Combo */}
             <article className="deal deal-gold" id="deal-combo">
               <img
@@ -150,8 +176,8 @@ function PromoPage() {
                 <img src="/brand/menu-v2/cannabis-superboof.webp" alt="" loading="lazy" decoding="async" width={768} height={768} />
               </div>
               <div className="deal-body">
-                <h3 className="deal-title">ชุดคอมโบ ฿{COMBO.price}</h3>
-                <p className="deal-note">น้ำสมุนไพร + ดอก เลือกสูตรได้ตามใจ ทักแชทบอกหลังสั่ง ส่งฟรีทันที</p>
+                <h3 className="deal-title">ชุดคอมโบหน้าร้าน ฿{COMBO.price}</h3>
+                <p className="deal-note">น้ำสมุนไพร 1L + ดอก เลือกสูตรได้ตามใจ แวะรับที่หน้าร้านซอยบุญศิริ 6</p>
                 <div className="deal-foot">
                   <p className="price deal-price">฿{COMBO.price}</p>
                   <button
@@ -202,7 +228,7 @@ function PromoPage() {
               </div>
             </article>
 
-            {/* 3 bottles = free ship */}
+            {/* 3 bottles */}
             <article className="deal" id="deal-trio">
               <img
                 src="/brand/ui/tag-drop-2026.webp"
@@ -219,8 +245,8 @@ function PromoPage() {
                 ))}
               </div>
               <div className="deal-body">
-                <h3 className="deal-title">3 ขวด ส่งฟรี</h3>
-                <p className="deal-note">ครบ ฿{pick.price * 3} ถึงหลอดส่งฟรีพอดี เลือกสูตร:</p>
+                <h3 className="deal-title">เซต 3 ขวด แช่เย็นพร้อมหยิบ</h3>
+                <p className="deal-note">จัดยกแก๊ง 3 ขวด ฿{pick.price * 3} เลือกสูตรได้ตามใจ:</p>
                 <div className="chip-row mt-2" role="radiogroup" aria-label="เลือกสูตร">
                   {BOTTLES.map((b) => (
                     <button

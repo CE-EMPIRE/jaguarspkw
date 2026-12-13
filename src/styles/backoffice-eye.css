@@ -450,12 +450,14 @@
     .bg-\[\#170D19\],
     .bg-\[\#0D101E\],
     .bg-\[\#0C0F1A\],
-    .bg-\[\#11190A\]
+    .bg-\[\#11190A\],
+    .bg-\[\#081722\],
+    .bg-\[\#17190D\]
   ):not([style*="background"]):not([data-keep-dark]) {
   background-color: var(--fy-card);
 }
 .fy-root:not(.fy-dark)
-  :is(.bg-\[\#1F0D0D\], .bg-\[\#2B1212\]):not([data-keep-dark]) {
+  :is(.bg-\[\#1F0D0D\], .bg-\[\#2B1212\], .bg-\[\#1B0E10\]):not([data-keep-dark]) {
   background-color: #fef2f2;
 }
 .fy-root:not(.fy-dark) :is(.hover\:bg-\[\#111D16\]:hover, .hover\:bg-\[\#1B3024\]:hover, .hover\:bg-\[\#16321C\]:hover, .hover\:bg-\[\#213037\]:hover) {

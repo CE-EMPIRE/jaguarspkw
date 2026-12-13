@@ -34,12 +34,12 @@ function CustomerLinksPage() {
       <header className="panel relative flex items-center justify-between gap-3 overflow-hidden border-[#00A651]/35 p-4">
         <div className="relative z-10">
           <CleanWordmark compact showAvatar showCrown />
-          <p className="mt-1 text-xs text-[#94A3B8]">ลิงก์สำหรับลูกค้า · เปิด 24 ชม.</p>
+          <p className="mt-1 text-xs font-semibold text-slate-600">ลิงก์สำหรับลูกค้า · เปิดหน้าร้าน 24 ชม.</p>
         </div>
         <button
           type="button"
           onClick={() => void copyHubUrl()}
-          className="relative z-10 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-amber-400/45 bg-black/55 px-3.5 py-2 text-xs font-bold text-amber-200 backdrop-blur-md active:scale-95"
+          className="relative z-10 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-amber-400/60 bg-amber-50 px-3.5 py-2 text-xs font-extrabold text-amber-950 active:scale-95"
           id="copy-hub-url"
         >
           {copied ? <Check size={13} className="text-em-hi" /> : <Copy size={13} />}
@@ -47,8 +47,8 @@ function CustomerLinksPage() {
         </button>
       </header>
 
-      <div className="mt-2.5 flex items-center justify-between gap-2 rounded-2xl border border-white/10 bg-black/45 px-3 py-2" id="hub-spk-badges">
-        <span className="text-[11px] font-semibold text-emerald-200/85">สมุทรปราการ · ส่งไว 30 นาที</span>
+      <div className="mt-2.5 flex items-center justify-between gap-2 rounded-2xl border border-emerald-600/20 bg-white px-3 py-2 shadow-2xs" id="hub-spk-badges">
+        <span className="text-[11px] font-bold text-[#008744]">สมุทรปราการ · แวะรับหน้าร้าน 24 ชม.</span>
         <div className="flex items-center gap-1.5">
           {[
             { src: "/brand/master-2026/04_spk_cultural_badges/webp_256/01-spk-phra-samut-chedi.webp", alt: "ปากน้ำ" },
@@ -80,11 +80,11 @@ function CustomerLinksPage() {
               height={44}
               loading="lazy"
               decoding="async"
-              className="size-11 shrink-0 object-contain drop-shadow-[0_3px_0_rgb(0_0_0/0.45)]"
+              className="size-11 shrink-0 object-contain drop-shadow-[0_3px_0_rgb(0_0_0/0.25)]"
             />
             <span>
-              <span className="block text-base font-extrabold leading-tight">สั่งของ · ดูเมนู</span>
-              <span className="block text-xs font-medium opacity-85">ส่งไว 30 นาที · ฟรีส่งครบ 150฿</span>
+              <span className="block text-base font-extrabold leading-tight">ดูเมนูหน้าร้าน · จองของ</span>
+              <span className="block text-xs font-semibold opacity-85">น้ำสมุนไพร 1L · โปรเขียว-เหลือง · รับสด/โอน QR</span>
             </span>
           </span>
           <ArrowUpRight size={19} />
@@ -99,7 +99,7 @@ function CustomerLinksPage() {
               height={44}
               loading="lazy"
               decoding="async"
-              className="size-11 shrink-0 object-contain drop-shadow-[0_3px_0_rgb(0_0_0/0.45)]"
+              className="size-11 shrink-0 object-contain drop-shadow-[0_3px_0_rgb(0_0_0/0.25)]"
             />
             <span>
               <span className="block text-base font-extrabold leading-tight">บัตรสะสมแต้ม</span>
@@ -140,8 +140,8 @@ function CustomerLinksPage() {
               className="size-11 shrink-0 object-contain"
             />
             <span>
-              <span className="block text-base font-bold text-ink">ติดตามออเดอร์</span>
-              <span className="block text-xs text-muted">เช็กสถานะจัดส่งด้วยรหัสออเดอร์</span>
+              <span className="block text-base font-bold text-ink">ตรวจรหัสรับหน้าร้าน</span>
+              <span className="block text-xs text-muted">เช็กสถานะรายการจองด้วยรหัส SPK-XXXX</span>
             </span>
           </span>
           <ArrowUpRight size={18} className="text-muted" />

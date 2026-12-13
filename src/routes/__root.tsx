@@ -46,9 +46,9 @@ export const Route = createRootRoute({
       {
         name: "description",
         content:
-          "เครื่องดื่มสมุนไพรและบัตรสมาชิก JAGUAR SPK เปิด 24 ชม. ซอยบุญศิริ 6 สมุทรปราการ ส่งฟรีเมื่อครบ 150฿",
+          "น้ำสมุนไพรแช่เย็น 1 ลิตร โปรเขียว-เหลือง ดอกคัดเกรด และบัตรสมาชิก JAGUAR SPK เปิดหน้าร้าน 24 ชม. ซอยบุญศิริ 6 สมุทรปราการ รับชำระเงินสดและโอน QR",
       },
-      { name: "theme-color", content: "#050816" },
+      { name: "theme-color", content: "#F6FAF7" },
     ],
     links: [
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
