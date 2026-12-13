@@ -642,6 +642,7 @@ export function StaffMemberConsole({
   return (
     <div className="grid min-w-0 grid-cols-1 gap-4" id="staff-member-console">
       <MedallionSectionHeader
+        domain="people"
         icon="/icons/3d/ui-stamp.webp"
         className="min-w-0"
         title="สมาชิก & ตอกบัตรสะสมแต้ม"

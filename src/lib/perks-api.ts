@@ -35,6 +35,46 @@ export type PerksListResult = {
 
 const PERK_KINDS = new Set<PerkKind>(["giveaway", "freebie", "quota", "staff_buy"]);
 
+let perksSchemaReady: Promise<void> | null = null;
+async function ensurePerksSchema(sql: Awaited<ReturnType<typeof getSql>>) {
+  if (!perksSchemaReady) {
+    perksSchemaReady = (async () => {
+      await sql`
+        create table if not exists staff_perks (
+          id            bigserial primary key,
+          kind          text not null check (kind in ('giveaway','freebie','quota','staff_buy')),
+          item_id       text not null,
+          item_name     text not null,
+          cat           text not null default 'bottle',
+          qty           integer not null check (qty > 0),
+          unit_cost     numeric(10,2) not null default 0,
+          total_cost    numeric(12,2) not null default 0,
+          employee_name text not null,
+          recipient     text,
+          note          text,
+          order_code    text,
+          pay_method    text check (pay_method is null or pay_method in ('cash','qr','deduct')),
+          paid_amount   numeric(12,2) not null default 0,
+          branch        text not null default 'main',
+          ledger_id     bigint,
+          staff_label   text,
+          created_at    timestamptz not null default now()
+        )`;
+      await sql`create index if not exists staff_perks_time_idx on staff_perks (created_at desc)`;
+      await sql`create index if not exists staff_perks_kind_idx on staff_perks (kind, created_at desc)`;
+      await sql`create index if not exists staff_perks_emp_idx on staff_perks (employee_name, created_at desc)`;
+      await sql`alter table stock_moves drop constraint if exists stock_moves_kind_check`;
+      await sql`
+        alter table stock_moves add constraint stock_moves_kind_check
+        check (kind in ('receive','sale','adjust','waste','restore','giveaway','freebie','quota','staff_buy'))`;
+    })().catch((err) => {
+      perksSchemaReady = null;
+      throw err;
+    });
+  }
+  await perksSchemaReady;
+}
+
 export const staffPerksList = createServerFn({ method: "POST" })
   .validator(
     (i: {
@@ -59,6 +99,7 @@ export const staffPerksList = createServerFn({ method: "POST" })
     const { assertStaff } = await import("@/lib/staff.server");
     assertStaff(data.token);
     const sql = await getSql();
+    await ensurePerksSchema(sql);
     const resolved = resolveRange(data.range);
 
     const [rows, empRows] = await Promise.all([
@@ -205,6 +246,7 @@ export const staffRecordPerk = createServerFn({ method: "POST" })
     assertStaff(data.token);
     const { listStock, moveStock } = await import("@/lib/stock.server");
     const sql = await getSql();
+    await ensurePerksSchema(sql);
 
     const stock = await listStock(sql);
     const item = stock.find((s) => s.id === data.itemId);
@@ -252,6 +294,7 @@ export const staffDeletePerk = createServerFn({ method: "POST" })
     assertOwner(data.token);
     const { moveStock, resolvePoolSpec } = await import("@/lib/stock.server");
     const sql = await getSql();
+    await ensurePerksSchema(sql);
 
     const [row] = await sql<{ item_id: string; qty: number; ledger_id: number | null }>`
       select item_id, qty::int as qty, ledger_id::int as ledger_id from staff_perks where id = ${data.id}`;

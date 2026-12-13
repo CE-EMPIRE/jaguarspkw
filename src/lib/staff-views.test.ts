@@ -6,6 +6,16 @@ import {
   OWNER_VIEWS,
   resolveStaffView,
 } from "./staff-views.ts";
+import {
+  BOIL_TAB_COLORS,
+  DOMAIN_STYLES,
+  LEDGER_TAB_COLORS,
+  ORDER_FILTER_COLORS,
+  PERK_TAB_COLORS,
+  PRODUCT_CAT_COLORS,
+  VIEW_DOMAIN,
+  getViewDomainStyle,
+} from "./domain-colors.ts";
 
 describe("staff-views contract", () => {
   it("exposes all 14 direct 1-tap OwnerView workspaces and logs alias", () => {
@@ -56,5 +66,32 @@ describe("staff-views contract", () => {
     assert.deepEqual(resolveStaffView(""), { view: "dash" });
     assert.deepEqual(resolveStaffView("   "), { view: "dash" });
     assert.deepEqual(resolveStaffView("nonexistent"), { view: "dash" });
+  });
+
+  it("maps every OwnerView to a valid 6-domain semantic color theme with distinct accents", () => {
+    const domains = Object.keys(DOMAIN_STYLES);
+    assert.equal(domains.length, 6);
+    const hexes = new Set(Object.values(DOMAIN_STYLES).map((d) => d.accentHex));
+    assert.equal(hexes.size, 6, "each of the 6 domains must have a unique accent hex");
+
+    for (const v of OWNER_VIEWS) {
+      const domId = VIEW_DOMAIN[v];
+      assert.ok(domId && domId in DOMAIN_STYLES, `view ${v} must map to a valid domain`);
+      const style = getViewDomainStyle(v);
+      assert.ok(style.activePillCls.length > 0);
+      assert.ok(style.headerSurfaceCls.length > 0);
+      assert.ok(style.drawerActiveCls.length > 0);
+    }
+
+    // Verify category/tab color registries cover all primary tabs
+    for (const cat of ["all", "bottle", "flower", "smoke", "addon", "combo", "low", "out", "untracked"]) {
+      assert.ok(PRODUCT_CAT_COLORS[cat]?.activeCls, `missing product cat color for ${cat}`);
+    }
+    for (const f of ["all", "received", "delivering", "delivered", "cash", "qr", "cancelled"]) {
+      assert.ok(ORDER_FILTER_COLORS[f]?.activeCls, `missing order filter color for ${f}`);
+    }
+    assert.deepEqual(Object.keys(LEDGER_TAB_COLORS), ["overview", "expense", "advance", "history"]);
+    assert.deepEqual(Object.keys(PERK_TAB_COLORS), ["giveaway", "freebie", "quota"]);
+    assert.deepEqual(Object.keys(BOIL_TAB_COLORS), ["pot", "cost_sheet"]);
   });
 });

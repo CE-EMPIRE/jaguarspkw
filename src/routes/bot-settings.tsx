@@ -248,6 +248,8 @@ export function BotSettingsWorkspace({ token, isOwner }: { token: string; isOwne
   return (
     <div className="grid grid-cols-1 min-w-0 gap-4" id="staff-bot-panel">
       <MedallionSectionHeader
+        domain="system"
+        icon="/icons/3d/ui-telegram.webp"
         title="บอทแชทอัจฉริยะ · Telegram & Messenger"
         subtitle="JAGUAR SPK · AI Vision OCR & Group Relay"
         actions={

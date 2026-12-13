@@ -6,13 +6,14 @@ import { Moon, Sun } from "lucide-react";
 import type { OrderView } from "@/lib/ops-api";
 import type { OwnerView } from "@/lib/staff-views";
 import { BadgeIcon, CleanWordmark } from "@/components/ui/badge-icon";
+import { DOMAIN_STYLES, getViewDomain, getViewDomainStyle, type DomainId } from "@/lib/domain-colors";
 import { playNavSfx, playSfx, unlockSfx } from "@/lib/sfx";
 
 /**
  * Single source of truth for every /staff workspace entry.
  * Each view is reachable from exactly ONE place:
  *  - CORE_DOCK_IDS → header dock (md+) / bottom dock (< md), the 5 jobs done every shift
- *  - everything else → right drawer (#mobile-header-more)
+ *  - everything else → right drawer (#mobile-header-more), grouped by semantic domain color
  */
 export interface StaffNavItem {
   id: OwnerView;
@@ -36,10 +37,17 @@ export const STAFF_NAV_ITEMS: StaffNavItem[] = [
     medallion: "/icons/3d/ui-box-in.webp",
   },
   {
+    id: "menu",
+    label: "จัดการเมนู & ราคา",
+    short: "จัดการเมนู",
+    drawerHint: "เพิ่มสินค้า · แก้ราคา · เปิด/ปิดของ",
+    medallion: "/icons/3d/ui-list.webp",
+  },
+  {
     id: "boil",
     label: "คำนวณหม้อต้ม",
     short: "หม้อต้ม",
-    drawerHint: "ต้นทุนต่อขวด · วางแผนผลิต · ประวัติหม้อ",
+    drawerHint: "ต้นทุนต่อขวด · วางแผนผลิต · ต้นทุนแยกรายการ",
     medallion: "/icons/3d/pot-boil.webp",
   },
   {
@@ -57,17 +65,10 @@ export const STAFF_NAV_ITEMS: StaffNavItem[] = [
     medallion: "/icons/3d/ui-store.webp",
   },
   {
-    id: "menu",
-    label: "จัดการเมนู & ราคา",
-    short: "จัดการเมนู",
-    drawerHint: "เพิ่มสินค้า · แก้ราคา · เปิด/ปิดของ",
-    medallion: "/icons/3d/ui-list.webp",
-  },
-  {
     id: "ledger",
     label: "บัญชีรายรับ-จ่าย",
     short: "บัญชี",
-    drawerHint: "รายรับ-จ่าย · 3 กระเป๋าเงิน",
+    drawerHint: "เงินพักทุน · รายจ่าย 11 หมวด · สำรองจ่าย นอต/หนอน",
     medallion: "/icons/3d/ui-ledger.webp",
   },
   {
@@ -99,6 +100,13 @@ const SHOW_SEARCH_VIEWS: OwnerView[] = ["pos", "orders"];
 const CORE_DOCK_IDS: OwnerView[] = ["dash", "pos", "orders", "stamp", "shift"];
 const CORE_DOCK_ITEMS = STAFF_NAV_ITEMS.filter((i) => CORE_DOCK_IDS.includes(i.id));
 const DRAWER_ADMIN_ITEMS = STAFF_NAV_ITEMS.filter((i) => !CORE_DOCK_IDS.includes(i.id));
+
+const DRAWER_DOMAIN_ORDER: DomainId[] = ["finance", "ops", "production", "people", "system"];
+const DRAWER_DOMAIN_GROUPS = DRAWER_DOMAIN_ORDER.map((domain) => ({
+  domain,
+  style: DOMAIN_STYLES[domain],
+  items: DRAWER_ADMIN_ITEMS.filter((item) => getViewDomain(item.id) === domain),
+})).filter((g) => g.items.length > 0);
 
 const EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
@@ -220,7 +228,7 @@ export function StaffLayout({
             </div>
           </div>
 
-          {/* Center (md+): Floating Dock Tab Bar (zero <svg>, 100% 3D raster medallions) */}
+          {/* Center (md+): Color-Coded Floating Dock Tab Bar (zero <svg>, 100% 3D raster medallions) */}
           <nav
             id="staff-direct-nav"
             aria-label="เมนูหลักหลังบ้าน"
@@ -230,11 +238,12 @@ export function StaffLayout({
               className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-1 ${
                 isLight
                   ? "border-[#E2E8F0] bg-[#EEF2F7]"
-                  : "border-[#FFC400]/22 bg-[#0C1510]"
+                  : "border-white/12 bg-[#0C1510]"
               }`}
             >
               {CORE_DOCK_ITEMS.map((item) => {
                 const on = activeView === item.id;
+                const dom = getViewDomainStyle(item.id);
                 return (
                   <button
                     key={item.id}
@@ -247,14 +256,20 @@ export function StaffLayout({
                         ? "text-[#050816]"
                         : isLight
                           ? "text-[#5B677D] hover:bg-black/5 hover:text-[#0A1A36]"
-                          : "text-[#94A3B8] hover:bg-[#111D16] hover:text-white"
+                          : "text-[#CBD5E1] hover:bg-white/6 hover:text-white"
                     }`}
                   >
                     {on && (
                       <motion.span
                         layoutId="staff-corbel-dock-pill"
                         transition={{ duration: 0.24, ease: EXPO }}
-                        className="absolute inset-0 rounded-full bg-[#A6FF00]"
+                        className={`absolute inset-0 rounded-full ${dom.activePillCls}`}
+                      />
+                    )}
+                    {!on && (
+                      <span
+                        aria-hidden="true"
+                        className={`relative z-10 size-1.5 shrink-0 rounded-full ${dom.dotCls}`}
                       />
                     )}
                     <img
@@ -270,8 +285,8 @@ export function StaffLayout({
                       <span
                         className={`relative z-10 rounded-full px-1.5 text-[10px] font-extrabold tabular-nums ${
                           on
-                            ? "bg-[#050816] text-[#A6FF00]"
-                            : "bg-[#FFC400] text-[#050816]"
+                            ? "bg-[#050816] text-sky-300"
+                            : "bg-sky-400 text-[#050816]"
                         }`}
                       >
                         {activeOrders.length}
@@ -281,32 +296,36 @@ export function StaffLayout({
                 );
               })}
 
-              {activeDrawerItem && (
-                <button
-                  type="button"
-                  onClick={toggleDrawer}
-                  className="relative inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3.5 text-xs font-bold whitespace-nowrap text-[#050816] transition active:scale-[0.98]"
-                >
-                  <motion.span
-                    layoutId="staff-corbel-dock-pill"
-                    transition={{ duration: 0.24, ease: EXPO }}
-                    className="absolute inset-0 rounded-full bg-[#FFC400]"
-                  />
-                  <img
-                    src={activeDrawerItem.medallion}
-                    alt=""
-                    width={22}
-                    height={22}
-                    decoding="async"
-                    className="relative z-10 size-[22px] shrink-0 select-none object-contain"
-                  />
-                  <span className="relative z-10">{activeDrawerItem.short}</span>
-                </button>
-              )}
+              {activeDrawerItem &&
+                (() => {
+                  const activeDom = getViewDomainStyle(activeDrawerItem.id);
+                  return (
+                    <button
+                      type="button"
+                      onClick={toggleDrawer}
+                      className="relative inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3.5 text-xs font-bold whitespace-nowrap text-[#050816] transition active:scale-[0.98]"
+                    >
+                      <motion.span
+                        layoutId="staff-corbel-dock-pill"
+                        transition={{ duration: 0.24, ease: EXPO }}
+                        className={`absolute inset-0 rounded-full ${activeDom.activePillCls}`}
+                      />
+                      <img
+                        src={activeDrawerItem.medallion}
+                        alt=""
+                        width={22}
+                        height={22}
+                        decoding="async"
+                        className="relative z-10 size-[22px] shrink-0 select-none object-contain"
+                      />
+                      <span className="relative z-10">{activeDrawerItem.short}</span>
+                    </button>
+                  );
+                })()}
             </div>
           </nav>
 
-          {/* Right: Search + drawer menu (POS lives in the dock — no duplicate "+ เปิดบิล" CTA) */}
+          {/* Right: Search + Quick Working Capital + Drawer Menu */}
           <div className="flex shrink-0 items-center gap-2">
             {showSearch && (
               <div className="relative hidden w-48 xl:block">
@@ -322,7 +341,7 @@ export function StaffLayout({
                   className={`h-10 w-full rounded-full border pl-9 pr-3 text-xs transition focus:outline-none ${
                     isLight
                       ? "border-[#E2E8F0] bg-[#EEF2F7] text-[#0A1A36] placeholder:text-[#8A94A6] focus:border-[#00A651] focus:bg-white"
-                      : "border-[#00A651]/25 bg-[#111D16] text-white placeholder:text-[#94A3B8] focus:border-[#A6FF00]"
+                      : "border-sky-400/30 bg-[#09151C] text-white placeholder:text-[#94A3B8] focus:border-sky-400"
                   }`}
                 />
               </div>
@@ -342,7 +361,7 @@ export function StaffLayout({
                 className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-extrabold tabular-nums transition active:scale-95 sm:px-3 ${
                   isLight
                     ? "border-amber-500/45 bg-amber-50 text-amber-800 hover:bg-amber-100"
-                    : "border-[#FFC400]/45 bg-[#14231A] text-[#FFC400] hover:border-[#FFC400]/75 hover:bg-[#1B3024]"
+                    : "border-[#FFC400]/48 bg-[#161409] text-[#FFC400] hover:border-[#FFC400]/80 hover:bg-[#FFC400]/16"
                 }`}
               >
                 <BadgeIcon name="ui-qr-scan" size="2xs" />
@@ -387,7 +406,7 @@ export function StaffLayout({
                 className={`min-h-[44px] w-full rounded-xl border pl-10 pr-4 text-base transition focus:outline-none md:text-sm ${
                   isLight
                     ? "border-[#E2E8F0] bg-white text-[#0A1A36] placeholder:text-[#8A94A6] focus:border-[#00A651]"
-                    : "border-[#00A651]/25 bg-[#0C1510] text-white placeholder:text-[#94A3B8] focus:border-[#A6FF00]"
+                    : "border-sky-400/30 bg-[#09151C] text-white placeholder:text-[#94A3B8] focus:border-sky-400"
                 }`}
                 id="owner-search"
               />
@@ -395,37 +414,42 @@ export function StaffLayout({
           </div>
         )}
 
-        {activeDrawerItem && (
-          <button
-            type="button"
-            id="staff-drawer-crumb"
-            onClick={toggleDrawer}
-            aria-label={`เปิดเมนูจัดการ · ตอนนี้อยู่ที่ ${activeDrawerItem.label}`}
-            className={`mb-3 inline-flex min-h-[36px] items-center gap-2 rounded-full border px-3 text-xs font-bold md:hidden ${
-              isLight
-                ? "border-[#E2E8F0] bg-white text-[#0A1A36]"
-                : "border-[#FFC400]/35 bg-[#0C1510] text-[#FFC400]"
-            }`}
-          >
-            <BadgeIcon name="ui-menu" size="2xs" />
-            <span className="text-[#94A3B8]">เมนู</span>
-            <span aria-hidden>›</span>
-            <img
-              src={activeDrawerItem.medallion}
-              alt=""
-              width={18}
-              height={18}
-              decoding="async"
-              className="size-[18px] object-contain"
-            />
-            <span>{activeDrawerItem.label}</span>
-          </button>
-        )}
+        {activeDrawerItem &&
+          (() => {
+            const crumbDom = getViewDomainStyle(activeDrawerItem.id);
+            return (
+              <button
+                type="button"
+                id="staff-drawer-crumb"
+                onClick={toggleDrawer}
+                aria-label={`เปิดเมนูจัดการ · ตอนนี้อยู่ที่ ${activeDrawerItem.label}`}
+                className={`mb-3 inline-flex min-h-[38px] items-center gap-2 rounded-full border px-3 text-xs font-bold md:hidden ${
+                  isLight
+                    ? "border-[#E2E8F0] bg-white text-[#0A1A36]"
+                    : crumbDom.idleChipCls
+                }`}
+              >
+                <span aria-hidden="true" className={`size-2 rounded-full ${crumbDom.dotCls}`} />
+                <BadgeIcon name="ui-menu" size="2xs" />
+                <span className="opacity-75">เมนู</span>
+                <span aria-hidden>›</span>
+                <img
+                  src={activeDrawerItem.medallion}
+                  alt=""
+                  width={18}
+                  height={18}
+                  decoding="async"
+                  className="size-[18px] object-contain"
+                />
+                <span>{activeDrawerItem.label}</span>
+              </button>
+            );
+          })()}
 
         <div className="min-w-0 pb-28 md:pb-10">{children}</div>
       </div>
 
-      {/* Unified Right-Side Slide-Over Drawer (Desktop & Mobile) */}
+      {/* Unified Right-Side Slide-Over Drawer (Grouped & Color-Coded by Functional Domain) */}
       {typeof document !== "undefined" &&
         createPortal(
           <AnimatePresence>
@@ -449,10 +473,10 @@ export function StaffLayout({
                   exit={{ x: "100%" }}
                   transition={{ duration: 0.16, ease: EXPO }}
                   onClick={(e) => e.stopPropagation()}
-                  className={`flex h-full w-full max-w-[320px] flex-col justify-between overflow-y-auto border-l p-5 shadow-2xl ${
+                  className={`flex h-full w-full max-w-[336px] flex-col justify-between overflow-y-auto border-l p-5 shadow-2xl ${
                     isLight
                       ? "border-[#E2E8F0] bg-white text-[#0A1A36]"
-                      : "border-[#FFC400]/18 bg-[#0C1510] text-white"
+                      : "border-white/12 bg-[#080F0B] text-white"
                   }`}
                 >
                   <div className="grid gap-4">
@@ -465,7 +489,7 @@ export function StaffLayout({
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <BadgeIcon name={isOwner ? "ui-crown" : "ui-verify"} size="sm" />
-                          <p className="truncate font-display text-sm font-bold">เมนูจัดการร้าน &amp; การเงิน</p>
+                          <p className="truncate font-display text-sm font-bold">เมนูจัดการร้านแยกหมวดสี</p>
                         </div>
                         <p className="mt-0.5 text-[11px] text-[#94A3B8]">
                           {isOwner ? "สิทธิ์เจ้าของร้าน · เต็มระบบ" : `กะพนักงาน · ${staffName || "ออนไลน์"}`}
@@ -481,48 +505,69 @@ export function StaffLayout({
                       </button>
                     </div>
 
-                    {/* Back-office workspaces not in the dock (each view appears once) */}
-                    <div className="grid gap-1.5">
-                      <p className="px-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#94A3B8]">
-                        คลัง · บัญชีการเงิน · ระบบร้าน
-                      </p>
-                      {DRAWER_ADMIN_ITEMS.map((item) => {
-                        const on = activeView === item.id;
-                        return (
-                          <button
-                            key={item.id}
-                            type="button"
-                            id={`staff-more-${item.id}`}
-                            onClick={() => handleSelectView(item.id)}
-                            className={`flex min-h-[48px] items-center gap-3 rounded-xl border px-3 py-2 text-left transition active:scale-[0.985] ${
-                              on
-                                ? isLight
-                                  ? "border-[#00A651]/40 bg-[#00A651]/10 text-[#0A1A36]"
-                                  : "border-[#A6FF00]/55 bg-[#111D16] text-white"
-                                : isLight
-                                  ? "border-transparent hover:border-[#E2E8F0] hover:bg-[#EEF2F7]"
-                                  : "border-white/5 bg-[#060B08]/60 hover:border-[#00A651]/35 hover:bg-[#111D16]"
+                    {/* Domain Color-Coded Groups */}
+                    <div className="grid gap-3.5">
+                      {DRAWER_DOMAIN_GROUPS.map((group) => (
+                        <div key={group.domain} className="grid gap-1.5" data-drawer-domain={group.domain}>
+                          <p
+                            className={`flex items-center gap-1.5 px-1.5 text-[10px] font-extrabold uppercase tracking-wider ${
+                              isLight ? "text-[#5B677D]" : group.style.drawerGroupTextCls
                             }`}
                           >
-                            <img
-                              src={item.medallion}
-                              alt=""
-                              width={32}
-                              height={32}
-                              decoding="async"
-                              className="size-8 shrink-0 select-none object-contain"
-                            />
-                            <span className="min-w-0 flex-1">
-                              <span className="block truncate text-xs font-bold">{item.label}</span>
-                              {item.drawerHint && (
-                                <span className="block truncate text-[10px] text-[#94A3B8]">
-                                  {item.drawerHint}
+                            <span aria-hidden="true" className={`size-2 rounded-full ${group.style.dotCls}`} />
+                            <span>{group.style.groupLabel}</span>
+                          </p>
+                          {group.items.map((item) => {
+                            const on = activeView === item.id;
+                            return (
+                              <button
+                                key={item.id}
+                                type="button"
+                                id={`staff-more-${item.id}`}
+                                onClick={() => handleSelectView(item.id)}
+                                className={`relative flex min-h-[50px] items-center gap-3 overflow-hidden rounded-xl border px-3 py-2 text-left transition active:scale-[0.985] ${
+                                  on
+                                    ? isLight
+                                      ? "border-[#00A651]/45 bg-[#00A651]/10 text-[#0A1A36]"
+                                      : group.style.drawerActiveCls
+                                    : isLight
+                                      ? "border-[#E2E8F0] bg-[#F8FAFC] hover:bg-[#EEF2F7]"
+                                      : group.style.drawerIdleCls
+                                }`}
+                              >
+                                <span
+                                  aria-hidden="true"
+                                  className={`absolute inset-y-2 left-0 w-1 rounded-r-full ${group.style.barCls} ${
+                                    on ? "opacity-100" : "opacity-65"
+                                  }`}
+                                />
+                                <img
+                                  src={item.medallion}
+                                  alt=""
+                                  width={32}
+                                  height={32}
+                                  decoding="async"
+                                  className="ml-0.5 size-8 shrink-0 select-none object-contain"
+                                />
+                                <span className="min-w-0 flex-1">
+                                  <span className="block truncate text-xs font-bold">{item.label}</span>
+                                  {item.drawerHint && (
+                                    <span className="block truncate text-[10px] text-[#94A3B8]">
+                                      {item.drawerHint}
+                                    </span>
+                                  )}
                                 </span>
-                              )}
-                            </span>
-                          </button>
-                        );
-                      })}
+                                {on && (
+                                  <span
+                                    aria-hidden="true"
+                                    className={`size-2 shrink-0 rounded-full ${group.style.dotCls}`}
+                                  />
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ))}
                     </div>
                   </div>
 
@@ -545,7 +590,7 @@ export function StaffLayout({
                         className={`flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl border text-[11px] font-semibold transition active:scale-95 ${
                           isLight
                             ? "border-[#E2E8F0] bg-[#EEF2F7] text-[#0A1A36]"
-                            : "border-[#00A651]/25 bg-[#111D16] text-white hover:border-[#00A651]/50"
+                            : "border-sky-400/25 bg-[#09151C] text-sky-100 hover:border-sky-400/60"
                         }`}
                       >
                         <BadgeIcon name="ui-refresh" size="xs" className={loading ? "animate-spin" : ""} />
@@ -563,7 +608,7 @@ export function StaffLayout({
                         className={`flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl border text-[11px] font-semibold transition active:scale-95 ${
                           isLight
                             ? "border-[#E2E8F0] bg-[#EEF2F7] text-[#0A1A36]"
-                            : "border-[#00A651]/25 bg-[#111D16] text-white hover:border-[#00A651]/50"
+                            : "border-[#FFC400]/25 bg-[#161409] text-amber-100 hover:border-[#FFC400]/60"
                         }`}
                       >
                         {isLight ? <Moon size={16} /> : <Sun size={16} className="text-[#FFC400]" />}
@@ -577,7 +622,7 @@ export function StaffLayout({
                         className={`flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl border text-[11px] font-semibold transition active:scale-95 ${
                           isLight
                             ? "border-[#E2E8F0] bg-[#EEF2F7] text-[#0A1A36]"
-                            : "border-[#00A651]/25 bg-[#111D16] text-white hover:border-[#00A651]/50"
+                            : "border-indigo-400/25 bg-[#0D101E] text-indigo-100 hover:border-indigo-400/60"
                         }`}
                       >
                         <BadgeIcon name="ui-sound" size="xs" className={soundOn ? "" : "opacity-45 grayscale"} />
@@ -594,7 +639,7 @@ export function StaffLayout({
                         setDrawerOpen(false);
                         onLogout();
                       }}
-                      className="jg-clean-btn-danger flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full border border-[#EF4444]/35 bg-[#1F0D0D] px-4 text-xs font-bold text-rose-100 transition hover:border-[#EF4444]/65 active:scale-95"
+                      className="jg-clean-btn-danger flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full border border-[#EF4444]/40 bg-[#1F0D0D] px-4 text-xs font-bold text-rose-100 transition hover:border-[#EF4444]/75 active:scale-95"
                     >
                       <BadgeIcon name="ui-logout-red" size="sm" />
                       <span>ล็อกกะ / ออกจากระบบ</span>
@@ -607,18 +652,19 @@ export function StaffLayout({
           document.body,
         )}
 
-      {/* Mobile 5-slot dock (< md) — same 5 jobs as the desktop header dock; drawer via header menu */}
+      {/* Mobile 5-slot Color-Coded Dock (< md) — same 5 jobs as the desktop header dock */}
       <nav
         aria-label="แถบนำทางหลักมือถือ"
         id="mobile-bottom-nav"
         className={`fixed inset-x-3 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-40 mx-auto grid max-w-md grid-cols-5 gap-1 rounded-2xl border p-1.5 backdrop-blur-xl md:hidden ${
           isLight
             ? "border-[#E2E8F0] bg-white/95 text-[#5B677D] shadow-lg"
-            : "border-[#FFC400]/28 bg-[#0C1510]/95 text-[#94A3B8] shadow-[0_16px_36px_rgba(0,0,0,0.85)]"
+            : "border-white/15 bg-[#0A120E]/95 text-[#94A3B8] shadow-[0_16px_36px_rgba(0,0,0,0.85)]"
         }`}
       >
         {CORE_DOCK_ITEMS.map((item) => {
           const on = activeView === item.id;
+          const dom = getViewDomainStyle(item.id);
           return (
             <button
               key={item.id}
@@ -626,16 +672,22 @@ export function StaffLayout({
               id={`staff-bottom-${item.id}`}
               aria-current={on ? "page" : undefined}
               onClick={() => handleSelectView(item.id)}
-              className={`relative flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[10px] font-bold transition active:scale-95 ${
+              className={`relative flex min-h-[52px] flex-col items-center justify-center gap-0.5 overflow-hidden rounded-xl py-1 text-[10px] font-bold transition active:scale-95 ${
                 on
                   ? isLight
                     ? "bg-[#00A651]/12 text-[#00A651]"
-                    : "border border-[#A6FF00]/45 bg-[#111D16] text-[#A6FF00]"
+                    : dom.mobileActiveCls
                   : isLight
                     ? "hover:bg-[#EEF2F7] hover:text-[#0A1A36]"
-                    : "hover:bg-[#111D16] hover:text-white"
+                    : "hover:bg-white/6 hover:text-white"
               }`}
             >
+              {on && (
+                <span
+                  aria-hidden="true"
+                  className={`absolute inset-x-3 top-0 h-[2.5px] rounded-b-full ${dom.barCls}`}
+                />
+              )}
               <img
                 src={item.medallion}
                 alt=""
@@ -646,14 +698,13 @@ export function StaffLayout({
               />
               <span className="truncate">{item.short}</span>
               {item.id === "orders" && activeOrders.length > 0 && (
-                <span className="absolute right-1.5 top-1 grid min-w-4 place-items-center rounded-full bg-[#FFC400] px-1 text-[9px] font-extrabold tabular-nums text-[#050816]">
+                <span className="absolute right-1.5 top-1 grid min-w-4 place-items-center rounded-full bg-sky-400 px-1 text-[9px] font-extrabold tabular-nums text-[#050816]">
                   {activeOrders.length}
                 </span>
               )}
             </button>
           );
         })}
-
       </nav>
     </div>
   );

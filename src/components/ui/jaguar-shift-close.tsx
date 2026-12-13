@@ -444,6 +444,7 @@ export function JaguarShiftClose({
   return (
     <div className="grid grid-cols-1 min-w-0 gap-4" id="staff-shift-panel">
       <MedallionSectionHeader
+        domain="finance"
         icon="/icons/3d/staff-cashbox.webp"
         title="สรุปปิดกะ · นับเงินเคาน์เตอร์ & ตัดยอดเข้าเซฟเจ้าของ"
         subtitle={`นับยอดตั้งแต่ ${summary ? fmtDateTime(summary.sinceAt) : "—"} · ${summary?.orderCount ?? 0} บิล${summary && summary.cancelledCount > 0 ? ` (ยกเลิก ${summary.cancelledCount})` : ""}`}

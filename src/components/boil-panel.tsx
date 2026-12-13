@@ -10,6 +10,7 @@ import { staffAddEntry } from "@/lib/ledger-api";
 import type { BatchOverviewData, ExpensePocket, FlavorKey } from "@/lib/batch-constants";
 import type { BoilPlanFlavorRow } from "@/lib/batch.server";
 import { playSfx, unlockSfx } from "@/lib/sfx";
+import { BOIL_TAB_COLORS, DOMAIN_STYLES } from "@/lib/domain-colors";
 
 type Toast = { msg: string; error?: boolean } | null;
 type BoilTab = "pot" | "cost_sheet";
@@ -189,7 +190,7 @@ export function StaffBoilPanel({
 
       {/* Top Mode Switcher + Shortcut back to Ledger */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex flex-wrap gap-1.5 rounded-2xl border border-[#00A651]/30 bg-[#07100B] p-1">
+        <div className="inline-flex flex-wrap gap-1.5 rounded-2xl border border-white/10 bg-[#0A120E] p-1">
           <button
             type="button"
             id="boil-tab-pot"
@@ -198,10 +199,8 @@ export function StaffBoilPanel({
               playSfx("filter");
               setTab("pot");
             }}
-            className={`inline-flex min-h-[42px] items-center gap-2 rounded-xl px-3.5 text-xs font-extrabold transition ${
-              tab === "pot"
-                ? "bg-[#A6FF00] text-[#050816]"
-                : "text-[#94A3B8] hover:bg-[#14231A] hover:text-white"
+            className={`inline-flex min-h-[42px] items-center gap-2 rounded-xl border px-3.5 text-xs font-extrabold transition active:scale-95 ${
+              tab === "pot" ? BOIL_TAB_COLORS.pot.activeCls : BOIL_TAB_COLORS.pot.idleCls
             }`}
           >
             <BadgeIcon name="pot-boil" size="xs" />
@@ -215,10 +214,8 @@ export function StaffBoilPanel({
               playSfx("filter");
               setTab("cost_sheet");
             }}
-            className={`inline-flex min-h-[42px] items-center gap-2 rounded-xl px-3.5 text-xs font-extrabold transition ${
-              tab === "cost_sheet"
-                ? "bg-[#FFC400] text-[#050816]"
-                : "text-[#94A3B8] hover:bg-[#14231A] hover:text-white"
+            className={`inline-flex min-h-[42px] items-center gap-2 rounded-xl border px-3.5 text-xs font-extrabold transition active:scale-95 ${
+              tab === "cost_sheet" ? BOIL_TAB_COLORS.cost_sheet.activeCls : BOIL_TAB_COLORS.cost_sheet.idleCls
             }`}
           >
             <BadgeIcon name="ui-ledger" size="xs" />
@@ -234,7 +231,7 @@ export function StaffBoilPanel({
               playSfx("tap");
               onOpenLedger();
             }}
-            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[#FFC400]/35 bg-[#14231A] px-3.5 text-xs font-extrabold text-[#FFC400] transition hover:bg-[#1B3024] active:scale-95"
+            className={`inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border px-3.5 text-xs font-extrabold transition active:scale-95 ${DOMAIN_STYLES.finance.idleChipCls}`}
           >
             <BadgeIcon name="ui-ledger" size="xs" />
             <span>ไปหน้าบัญชีรายจ่าย</span>
@@ -246,17 +243,19 @@ export function StaffBoilPanel({
         <>
           {/* KPI Summary Strip */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="rounded-2xl border border-white/12 bg-[#0C1510] p-4">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#94A3B8]">
+            <div className="relative overflow-hidden rounded-2xl border border-orange-400/32 bg-[#17110A] p-4">
+              <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-orange-400/95 via-amber-400/80 to-orange-500/40" />
+              <div className="flex items-center gap-2 text-xs font-bold text-orange-200">
                 <BadgeIcon name="pot-boil" size="xs" />
                 <span>หม้อต้มในช่วงวันที่เลือก</span>
               </div>
-              <p className="mt-1.5 font-mono text-2xl font-black text-white">{filteredBatches.length} หม้อ</p>
+              <p className="mt-1.5 font-mono text-2xl font-black text-orange-300">{filteredBatches.length} หม้อ</p>
               <p className="text-[11px] text-[#94A3B8]">{eco.range.label}</p>
             </div>
 
-            <div className="rounded-2xl border border-[#00A651]/30 bg-[#0C1510] p-4">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#94A3B8]">
+            <div className="relative overflow-hidden rounded-2xl border border-emerald-500/32 bg-[#0A1710] p-4">
+              <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-emerald-400/90 via-[#A6FF00]/80 to-emerald-500/40" />
+              <div className="flex items-center gap-2 text-xs font-bold text-emerald-200">
                 <BadgeIcon name="raw-bottles" size="xs" />
                 <span>ผลผลิตขวดรวม</span>
               </div>
@@ -266,8 +265,9 @@ export function StaffBoilPanel({
               <p className="text-[11px] text-[#94A3B8]">เฉลี่ย ฿{avgPerBottle.toLocaleString("th-TH")} / ขวด</p>
             </div>
 
-            <div className="rounded-2xl border border-[#FFC400]/30 bg-[#0C1510] p-4">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#94A3B8]">
+            <div className="relative overflow-hidden rounded-2xl border border-[#FFC400]/35 bg-[#161409] p-4">
+              <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-[#FFC400]/95 via-amber-300/80 to-amber-500/40" />
+              <div className="flex items-center gap-2 text-xs font-bold text-amber-200">
                 <BadgeIcon name="ui-ledger" size="xs" />
                 <span>ต้นทุนหม้อต้มรวม</span>
               </div>

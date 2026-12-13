@@ -83,6 +83,7 @@ import { QuickWorkingCapitalDrawer } from "@/components/ui/quick-working-capital
 import { staffQuickPocketsSnapshot } from "@/lib/batch-api";
 import type { PocketBalances } from "@/lib/batch-constants";
 import { MENU } from "@/lib/catalog";
+import { ORDER_FILTER_COLORS } from "@/lib/domain-colors";
 
 function getProductMiniImage(id: string, name: string): string | null {
   const direct = productBadgeIconName(id);
@@ -862,6 +863,7 @@ export function JaguarOwnerDashboard({
             {canonicalView === "orders" && (
               <div className="grid min-w-0 grid-cols-1 gap-4" id="staff-orders-panel">
                 <MedallionSectionHeader
+                  domain="ops"
                   icon="/icons/3d/staff-delivery.webp"
                   title="คิวออเดอร์ & จัดส่ง"
                   subtitle="ตรวจสอบบิลสด กระทบยอดเงินสด/QR และอัปเดตสถานะไรเดอร์"
@@ -874,7 +876,7 @@ export function JaguarOwnerDashboard({
                         playSfx("tap");
                         onViewChange("shift");
                       }}
-                      className="jg-clean-btn !min-h-[40px] !border-[#FFC400]/45 px-3.5 !text-xs !text-[#FFC400]"
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#FFC400]/45 bg-[#FFC400]/12 px-3.5 text-xs font-extrabold text-[#FFC400] transition hover:border-[#FFC400] hover:bg-[#FFC400]/20 active:scale-95"
                     >
                       <BadgeIcon name="staff-cashbox" size="xs" />
                       <span>สรุปปิดกะ</span>
@@ -882,7 +884,7 @@ export function JaguarOwnerDashboard({
                   }
                 />
 
-                {/* Symmetric KPI Summary Strip (เงินสด=#00A651, โอน/QR=#38BDF8, ยอดรวม=#FFC400) */}
+                {/* Symmetric Semantic-Colored KPI Summary Strip */}
                 {(() => {
                   const nonCancelled = filteredOrders.filter((o) => o.status !== "cancelled");
                   let cashSum = 0;
@@ -897,36 +899,40 @@ export function JaguarOwnerDashboard({
                   const totalSum = cashSum + qrSum + otherSum;
                   return (
                     <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3" id="orders-live-cash-strip">
-                      <div className="fy-card p-3.5 sm:p-4">
+                      <div className="fy-card relative overflow-hidden !border-emerald-500/30 bg-[#0A1710] p-3.5 sm:p-4">
+                        <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-emerald-400/90 via-[#A6FF00]/80 to-emerald-500/40" />
                         <div className="flex items-center justify-between gap-1">
-                          <p className="whitespace-nowrap text-xs font-semibold text-[#94A3B8]">รับเงินสด</p>
+                          <p className="whitespace-nowrap text-xs font-bold text-emerald-200">รับเงินสด</p>
                           <BadgeIcon name="ui-cash" size="sm" />
                         </div>
                         <p className="mt-1.5 truncate font-mono text-xl font-extrabold tabular-nums text-[#00A651] sm:text-2xl">
                           ฿{cashSum.toLocaleString("th-TH")}
                         </p>
                       </div>
-                      <div className="fy-card p-3.5 sm:p-4">
+                      <div className="fy-card relative overflow-hidden !border-sky-400/30 bg-[#09151C] p-3.5 sm:p-4">
+                        <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-sky-400/90 via-cyan-300/80 to-sky-500/40" />
                         <div className="flex items-center justify-between gap-1">
-                          <p className="whitespace-nowrap text-xs font-semibold text-[#94A3B8]">โอน / QR</p>
+                          <p className="whitespace-nowrap text-xs font-bold text-sky-200">โอน / QR</p>
                           <BadgeIcon name="ui-qr-scan" size="sm" />
                         </div>
                         <p className="mt-1.5 truncate font-mono text-xl font-extrabold tabular-nums text-[#38BDF8] sm:text-2xl">
                           ฿{qrSum.toLocaleString("th-TH")}
                         </p>
                       </div>
-                      <div className="fy-card p-3.5 sm:p-4">
+                      <div className="fy-card relative overflow-hidden !border-orange-400/30 bg-[#17110A] p-3.5 sm:p-4">
+                        <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-orange-400/95 via-amber-400/80 to-orange-500/40" />
                         <div className="flex items-center justify-between gap-1">
-                          <p className="whitespace-nowrap text-xs font-semibold text-[#94A3B8]">คิวรอจัดส่ง</p>
+                          <p className="whitespace-nowrap text-xs font-bold text-orange-200">คิวรอจัดส่ง</p>
                           <BadgeIcon name="ui-verify" size="sm" />
                         </div>
-                        <p className="mt-1.5 truncate font-mono text-xl font-extrabold tabular-nums text-white sm:text-2xl">
+                        <p className="mt-1.5 truncate font-mono text-xl font-extrabold tabular-nums text-orange-300 sm:text-2xl">
                           {activeOrders.length} บิล
                         </p>
                       </div>
-                      <div className="fy-card !border-[#FFC400]/35 bg-[#0D1F10] p-3.5 sm:p-4">
+                      <div className="fy-card relative overflow-hidden !border-[#FFC400]/40 bg-[#161409] p-3.5 sm:p-4">
+                        <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-[#FFC400]/95 via-amber-300/80 to-amber-500/40" />
                         <div className="flex items-center justify-between gap-1">
-                          <p className="truncate text-xs font-semibold text-[#94A3B8]">
+                          <p className="truncate text-xs font-bold text-amber-200">
                             ยอดรวมสุทธิ ({nonCancelled.length})
                           </p>
                           <BadgeIcon name="ui-crown" size="sm" />
@@ -939,9 +945,9 @@ export function JaguarOwnerDashboard({
                   );
                 })()}
 
-                {/* Segmented Status & Channel Filter Bar */}
+                {/* Semantic Color-Coded Status & Channel Filter Bar */}
                 <div className="flex min-w-0 items-center justify-between gap-2">
-                  <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto rounded-2xl border border-[var(--fy-border)] bg-[#0C1510] p-1 sm:w-fit sm:flex-initial [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto rounded-2xl border border-white/10 bg-[#0A120E] p-1 sm:w-fit sm:flex-initial [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     {(
                       [
                         { id: "all", label: "ทั้งหมด", icon: "ui-list" },
@@ -954,6 +960,7 @@ export function JaguarOwnerDashboard({
                       ] as const
                     ).map((f) => {
                       const on = orderFilter === f.id;
+                      const fc = ORDER_FILTER_COLORS[f.id] ?? ORDER_FILTER_COLORS.all;
                       return (
                         <button
                           key={f.id}
@@ -963,10 +970,8 @@ export function JaguarOwnerDashboard({
                             playSfx("filter");
                             setOrderFilter(f.id);
                           }}
-                          className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold transition ${
-                            on
-                              ? "bg-[#A6FF00] text-[#050816]"
-                              : "text-[#94A3B8] hover:text-white"
+                          className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold transition active:scale-95 ${
+                            on ? fc.activeCls : fc.idleCls
                           }`}
                         >
                           <BadgeIcon name={f.icon} size="xs" />
@@ -1452,6 +1457,7 @@ export function JaguarOwnerDashboard({
             {canonicalView === "menu" && (
               <div className="grid min-w-0 grid-cols-1 gap-3.5" id="staff-menu-panel">
                 <MedallionSectionHeader
+                  domain="ops"
                   icon="/icons/3d/ui-list.webp"
                   title="จัดการเมนู & ราคา"
                   subtitle="JAGUAR SPK · เพิ่มสินค้า แก้ราคา และเปิด/ปิดของหน้าร้าน"
@@ -1471,6 +1477,7 @@ export function JaguarOwnerDashboard({
             {canonicalView === "stock" && (
               <div className="grid min-w-0 grid-cols-1 gap-3.5" id="staff-stock-panel">
                 <MedallionSectionHeader
+                  domain="ops"
                   icon="/icons/3d/ui-box-in.webp"
                   title="คลังสต็อก"
                   subtitle="JAGUAR SPK · ผูกสต็อกครบ 100% ตัดกรัมกัญชาอัตโนมัติ และเช็กนับจริง"
@@ -1493,6 +1500,7 @@ export function JaguarOwnerDashboard({
             {canonicalView === "boil" && (
               <div className="grid min-w-0 grid-cols-1 gap-3.5" id="staff-boil-panel">
                 <MedallionSectionHeader
+                  domain="production"
                   icon="/icons/3d/pot-boil.webp"
                   title="คำนวณหม้อต้ม & ต้นทุน"
                   subtitle="JAGUAR SPK · คำนวณต้นทุนต่อขวด วางแผนผลิต และนำเข้าสต็อกอัตโนมัติ"
@@ -1513,6 +1521,7 @@ export function JaguarOwnerDashboard({
             {canonicalView === "perks" && (
               <div className="grid min-w-0 grid-cols-1 gap-3.5" id="staff-perks-panel">
                 <MedallionSectionHeader
+                  domain="people"
                   icon="/icons/3d/pt-plus-gold.webp"
                   title="แจก + แถม + โควต้า พนง"
                   subtitle="JAGUAR SPK · แยกหมวดแจก แถมลูกค้า และโควต้าพนักงาน ใช้ตัวกรองเดียวกันทั้งระบบ"
@@ -1532,6 +1541,7 @@ export function JaguarOwnerDashboard({
             {canonicalView === "staffbuy" && (
               <div className="grid min-w-0 grid-cols-1 gap-3.5" id="staff-staffbuy-panel">
                 <MedallionSectionHeader
+                  domain="people"
                   icon="/icons/3d/ui-store.webp"
                   title="พนงซื้อราคาทุน"
                   subtitle="JAGUAR SPK · ประวัติและยอดรวมพนักงานซื้อสินค้าในราคาทุน แยกตามพนักงานและหมวดสินค้า"
@@ -1551,6 +1561,7 @@ export function JaguarOwnerDashboard({
             {canonicalView === "ledger" && (
               <div className="grid min-w-0 grid-cols-1 gap-3.5" id="staff-ledger-panel">
                 <MedallionSectionHeader
+                  domain="finance"
                   icon="/icons/3d/ui-ledger.webp"
                   title="บัญชีรายรับ-รายจ่าย & เงินพักทุน"
                   subtitle="JAGUAR SPK · เงินพักทุนเชื่อมยอดโอนลูกค้าอัตโนมัติ รายจ่ายแยกหมวด และสำรองจ่าย นอต/หนอน"
@@ -1573,6 +1584,7 @@ export function JaguarOwnerDashboard({
             {canonicalView === "vault" && (
               <div className="grid min-w-0 grid-cols-1 gap-3.5" id="staff-vault-panel">
                 <MedallionSectionHeader
+                  domain="finance"
                   icon="/icons/3d/exp-safe.webp"
                   title="ตู้เซฟ & โอนเก็บกำไร"
                   subtitle="JAGUAR SPK · เงินเก็บกำไรเจ้าของร้าน และยอดตัดส่งเซฟจากปิดกะ"
@@ -1598,6 +1610,7 @@ export function JaguarOwnerDashboard({
             {canonicalView === "settings" && (
               <div className="grid min-w-0 grid-cols-1 gap-4" id="staff-settings-panel">
                 <MedallionSectionHeader
+                  domain="system"
                   icon="/icons/3d/ui-gear.webp"
                   title="ตั้งค่าระบบ & โทนสี"
                   subtitle="JAGUAR SPK · โทนสี เสียงแจ้งเตือน พนักงานกะนี้ และบันทึกระบบ"

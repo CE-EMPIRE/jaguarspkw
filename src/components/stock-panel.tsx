@@ -35,6 +35,7 @@ import { JaguarDataTable } from "@/components/ui/jaguar-data-table";
 import { BadgeIcon, productBadgeIconName, type BadgeIconName } from "@/components/ui/badge-icon";
 import { BrandStatusBadge } from "@/components/ui/brand-locked-assets";
 import { playSfx, unlockSfx } from "@/lib/sfx";
+import { PRODUCT_CAT_COLORS } from "@/lib/domain-colors";
 
 type Toast = { msg: string; error?: boolean } | null;
 type Mode = "receive" | "adjust" | "waste";
@@ -525,9 +526,10 @@ export function StaffStockPanel({
     <div className="grid grid-cols-1 min-w-0 gap-4" data-panel="stock">
       {/* ── 1. Symmetric 2-Column / 4-Column Inventory Valuation KPI Cards ── */}
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <div className="fy-card p-4">
-          <div className="flex items-center justify-between text-[#00A651]">
-            <span className="text-xs font-bold text-[#94A3B8]">สินค้าที่ผูกสต๊อกแล้ว</span>
+        <div className="fy-card relative overflow-hidden !border-sky-400/30 bg-[#09151C] p-4">
+          <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-sky-400/90 via-cyan-300/80 to-sky-500/40" />
+          <div className="flex items-center justify-between text-sky-300">
+            <span className="text-xs font-bold text-sky-200">สินค้าที่ผูกสต๊อกแล้ว</span>
             <BadgeIcon name="ui-verify" size="xs" />
           </div>
           <p className="mt-1.5 font-mono text-2xl font-black tabular-nums text-[var(--fy-fg)] sm:text-3xl">
@@ -540,14 +542,22 @@ export function StaffStockPanel({
         </div>
 
         <div
-          className={`fy-card p-4 ${alertItems.length > 0 ? "!border-rose-500/45 !bg-[#1F0D0D]" : ""}`}
+          className={`fy-card relative overflow-hidden p-4 ${alertItems.length > 0 ? "!border-rose-500/45 !bg-[#1F0D0D]" : "!border-emerald-500/30 bg-[#0A1710]"}`}
           id="stock-kpi-alert-card"
         >
+          <span
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r ${
+              alertItems.length > 0
+                ? "from-rose-400/95 via-red-400/80 to-rose-500/40"
+                : "from-emerald-400/90 via-[#A6FF00]/80 to-emerald-500/40"
+            }`}
+          />
           <div className="flex items-center justify-between">
-            <span className={`text-xs font-bold ${alertItems.length > 0 ? "text-rose-200" : "text-[#94A3B8]"}`}>
+            <span className={`text-xs font-bold ${alertItems.length > 0 ? "text-rose-200" : "text-emerald-200"}`}>
               ต้องเติมด่วน (ใกล้หมด/หมด)
             </span>
-            <AlertTriangle size={16} className={alertItems.length > 0 ? "text-rose-400" : "text-[#FFC400]"} />
+            <AlertTriangle size={16} className={alertItems.length > 0 ? "text-rose-400" : "text-emerald-400"} />
           </div>
           <p
             className={`mt-1.5 font-mono text-2xl font-black tabular-nums sm:text-3xl ${
@@ -562,12 +572,13 @@ export function StaffStockPanel({
           </p>
         </div>
 
-        <div className="fy-card p-4">
+        <div className="fy-card relative overflow-hidden !border-orange-400/30 bg-[#17110A] p-4">
+          <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-orange-400/95 via-amber-400/80 to-orange-500/40" />
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#94A3B8]">มูลค่าต้นทุนรวมในร้าน</span>
+            <span className="text-xs font-bold text-orange-200">มูลค่าต้นทุนรวมในร้าน</span>
             <BadgeIcon name="ui-ledger" size="xs" />
           </div>
-          <p className="mt-1.5 font-mono text-2xl font-black tabular-nums text-white sm:text-3xl">
+          <p className="mt-1.5 font-mono text-2xl font-black tabular-nums text-orange-300 sm:text-3xl">
             ฿{costValue.toLocaleString("th-TH")}
           </p>
           {costValue > 0 ? (
@@ -577,9 +588,10 @@ export function StaffStockPanel({
           )}
         </div>
 
-        <div className="fy-card !border-[#FFC400]/35 p-4" id="stock-kpi-retail-card">
+        <div className="fy-card relative overflow-hidden !border-[#FFC400]/40 bg-[#161409] p-4" id="stock-kpi-retail-card">
+          <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-[#FFC400]/95 via-amber-300/80 to-amber-500/40" />
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#94A3B8]">มูลค่าขาย &amp; กำไรขั้นต้น</span>
+            <span className="text-xs font-bold text-amber-200">มูลค่าขาย &amp; กำไรขั้นต้น</span>
             <BadgeIcon name="ui-crown" size="xs" />
           </div>
           <p className="mt-1.5 font-mono text-2xl font-black tabular-nums text-[#FFC400] sm:text-3xl">
@@ -645,7 +657,7 @@ export function StaffStockPanel({
                 id="stock-view-cards"
                 className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 text-xs font-extrabold transition ${
                   viewMode === "cards"
-                    ? "bg-[#A6FF00] text-[#050816]"
+                    ? "bg-sky-400 text-[#050816]"
                     : "text-[#94A3B8] hover:text-white"
                 }`}
               >
@@ -662,7 +674,7 @@ export function StaffStockPanel({
                 id="stock-view-table"
                 className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 text-xs font-extrabold transition ${
                   viewMode === "table"
-                    ? "bg-[#A6FF00] text-[#050816]"
+                    ? "bg-sky-400 text-[#050816]"
                     : "text-[#94A3B8] hover:text-white"
                 }`}
               >
@@ -677,7 +689,7 @@ export function StaffStockPanel({
                   type="button"
                   onClick={startCheckMode}
                   id="stock-start-batch-check"
-                  className="jg-clean-btn !min-h-[40px] !border-[#00A651]/45 !px-3.5 !text-xs"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-sky-400/45 bg-sky-500/12 px-3.5 text-xs font-extrabold text-sky-200 transition hover:border-sky-300 hover:bg-sky-500/20 active:scale-95"
                 >
                   <BadgeIcon name="ui-verify" size="xs" />
                   <span>โหมดเช็กสต๊อกด่วนทั้งร้าน</span>
@@ -703,7 +715,7 @@ export function StaffStockPanel({
               id="stock-export-csv"
               disabled={filteredItems.length === 0}
               onClick={exportStockCsv}
-              className="jg-clean-btn !min-h-[40px] !px-3.5 !text-xs disabled:opacity-40"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-indigo-400/35 bg-indigo-500/10 px-3.5 text-xs font-extrabold text-indigo-100 transition hover:border-indigo-300 hover:bg-indigo-500/18 active:scale-95 disabled:opacity-40"
             >
               <BadgeIcon name="ui-export" size="xs" />
               <span>ส่งออก CSV</span>
@@ -727,7 +739,7 @@ export function StaffStockPanel({
           </div>
         </div>
 
-        {/* Search (ui-search) + Sort + Filter Chips */}
+        {/* Search (ui-search) + Sort + Semantic Color-Coded Category Filter Chips */}
         <div className="grid grid-cols-1 min-w-0 gap-2 sm:grid-cols-[240px_190px_1fr] sm:items-center">
           <div className="relative">
             <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2">
@@ -739,7 +751,7 @@ export function StaffStockPanel({
               onChange={(e) => setLocalSearch(e.target.value)}
               placeholder="ค้นหาชื่อสินค้า / รหัส..."
               aria-label="ค้นหาชื่อสินค้าหรือรหัสสินค้า"
-              className="min-h-[44px] w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] pl-9 pr-3.5 text-base text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-[#A6FF00] focus:outline-none sm:text-xs"
+              className="min-h-[44px] w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] pl-9 pr-3.5 text-base text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-sky-400 focus:outline-none sm:text-xs"
               id="stock-search-input"
             />
           </div>
@@ -747,7 +759,7 @@ export function StaffStockPanel({
           <div className="relative">
             <ArrowUpDown
               size={13}
-              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#00A651]"
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sky-400"
             />
             <select
               value={sortBy}
@@ -758,7 +770,7 @@ export function StaffStockPanel({
               }}
               aria-label="เรียงลำดับสินค้า"
               id="stock-sort-select"
-              className="min-h-[44px] w-full appearance-none rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] pl-8 pr-4 text-base font-bold text-[var(--fy-fg)] focus:border-[#A6FF00] focus:outline-none sm:text-xs"
+              className="min-h-[44px] w-full appearance-none rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] pl-8 pr-4 text-base font-bold text-[var(--fy-fg)] focus:border-sky-400 focus:outline-none sm:text-xs"
             >
               <option value="urgency">เรียง: หมด/ใกล้หมดก่อน</option>
               <option value="qty_asc">เรียง: คงเหลือน้อย→มาก</option>
@@ -770,6 +782,7 @@ export function StaffStockPanel({
           <div className="flex gap-1.5 overflow-x-auto pb-0.5">
             {CAT_TABS.map((t) => {
               const on = catFilter === t.id;
+              const pc = PRODUCT_CAT_COLORS[t.id] ?? PRODUCT_CAT_COLORS.all;
               return (
                 <button
                   key={t.id}
@@ -780,17 +793,15 @@ export function StaffStockPanel({
                     setCatFilter(t.id);
                   }}
                   id={`stock-filter-${t.id}`}
-                  className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-extrabold transition ${
-                    on
-                      ? "border-[#A6FF00] bg-[#A6FF00] text-[#050816]"
-                      : "border-[var(--fy-border)] bg-[#111D16] text-[#94A3B8] hover:text-white"
+                  className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-extrabold transition active:scale-95 ${
+                    on ? pc.activeCls : pc.idleCls
                   }`}
                 >
                   <BadgeIcon name={t.icon} size="xs" />
                   <span>{t.label}</span>
                   <span
                     className={`rounded-full px-1.5 font-mono text-[10px] font-black tabular-nums ${
-                      on ? "bg-[#050816]/20 text-[#050816]" : "bg-[#060B08] text-white"
+                      on ? "bg-[#050816]/20 text-[#050816]" : "bg-black/30 opacity-90"
                     }`}
                   >
                     {t.count}
@@ -911,11 +922,14 @@ export function StaffStockPanel({
                 accessorKey: "cat",
                 header: "หมวดหมู่",
                 size: 135,
-                cell: ({ row }) => (
-                  <span className="inline-flex items-center rounded-full border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2.5 py-0.5 text-[10px] font-bold text-[#94A3B8]">
-                    {CAT_LABELS[row.original.cat] ?? row.original.cat}
-                  </span>
-                ),
+                cell: ({ row }) => {
+                  const catTone = PRODUCT_CAT_COLORS[row.original.cat] ?? PRODUCT_CAT_COLORS.all;
+                  return (
+                    <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${catTone.badgeCls}`}>
+                      {CAT_LABELS[row.original.cat] ?? row.original.cat}
+                    </span>
+                  );
+                },
               },
               {
                 id: "qty",
@@ -1035,6 +1049,7 @@ export function StaffStockPanel({
             const isGram = it.unit === "กรัม";
             const isSharedAlias = Boolean(it.sharedPoolId);
             const availablePacks = Math.floor(Math.max(0, it.qty) / Math.max(1, it.packGrams));
+            const catTone = PRODUCT_CAT_COLORS[it.cat] ?? PRODUCT_CAT_COLORS.all;
 
             const draftVal = it.id in draftCounts ? draftCounts[it.id] : it.tracked ? it.qty : 0;
             const draftDiff = draftVal - (it.tracked ? it.qty : 0);
@@ -1045,7 +1060,7 @@ export function StaffStockPanel({
               <article
                 key={it.id}
                 id={`stock-card-${it.id}`}
-                className={`fy-card relative flex flex-col justify-between gap-3 p-4 transition ${
+                className={`fy-card relative flex flex-col justify-between gap-3 overflow-hidden p-4 transition ${
                   state === "out"
                     ? "!border-rose-500/50 !bg-[#1F0D0D]/70"
                     : state === "low"
@@ -1053,6 +1068,10 @@ export function StaffStockPanel({
                       : ""
                 }`}
               >
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-y-0 left-0 w-[3.5px] ${catTone.sectionBarCls}`}
+                />
                 {/* Top Info Row with 3D BadgeIcon */}
                 <div className="flex items-start gap-3">
                   <div className="grid size-14 shrink-0 place-items-center rounded-2xl border border-[var(--fy-border)] bg-[#111D16] p-1">
@@ -1061,7 +1080,7 @@ export function StaffStockPanel({
 
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="inline-flex items-center rounded-full border border-[var(--fy-border)] bg-[#111D16] px-2.5 py-0.5 text-[10px] font-bold text-[#94A3B8]">
+                      <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${catTone.badgeCls}`}>
                         {CAT_LABELS[it.cat] ?? it.cat}
                       </span>
                       {isGram && (

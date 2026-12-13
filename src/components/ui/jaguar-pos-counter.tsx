@@ -46,6 +46,7 @@ import { VipSlipModal } from "@/components/ui/vip-slip-modal";
 import { BrandStatusBadge } from "@/components/ui/brand-locked-assets";
 import { BadgeIcon, badgeIconSrc, productBadgeIconName } from "@/components/ui/badge-icon";
 import { computePosEarnedStamps } from "@/lib/member-helpers";
+import { DOMAIN_STYLES, PRODUCT_CAT_COLORS } from "@/lib/domain-colors";
 
 type PosCat = "all" | "bottle" | "flower" | "smoke" | "addon" | "combo";
 
@@ -617,6 +618,7 @@ export function JaguarPosCounter({
   return (
     <div className="grid min-w-0 grid-cols-1 gap-4" id="staff-pos-panel">
       <MedallionSectionHeader
+        domain="sales"
         icon="/icons/3d/staff-pos.webp"
         title="แคชเชียร์หน้าร้าน POS"
         subtitle="แตะเลือกสินค้า คิดเงินทอนอัตโนมัติ ปั๊มแต้มแยกหมวดน้ำ/ดอก และออกสลิป VIP"
@@ -635,7 +637,7 @@ export function JaguarPosCounter({
                   playSfx("drawerOpen");
                   onOpenQuickWorkingCapital();
                 }}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#FFC400]/45 bg-[#14231A] px-3 text-xs font-extrabold tabular-nums text-[#FFC400] transition hover:border-[#FFC400]/80 hover:bg-[#1B3024] active:scale-95"
+                className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3 text-xs font-extrabold tabular-nums transition active:scale-95 ${DOMAIN_STYLES.finance.idleChipCls}`}
               >
                 <BadgeIcon name="ui-qr-scan" size="2xs" />
                 <span>
@@ -654,7 +656,7 @@ export function JaguarPosCounter({
                   playSfx("tap");
                   onOpenLedger();
                 }}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#00A651]/40 bg-[#14231A] px-3 text-xs font-bold text-white transition hover:border-[#00A651]/75 hover:bg-[#1B3024] active:scale-95"
+                className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3 text-xs font-extrabold transition active:scale-95 ${DOMAIN_STYLES.production.idleChipCls}`}
               >
                 <BadgeIcon name="ui-ledger" size="2xs" />
                 <span>ลงรายจ่าย</span>
@@ -668,7 +670,7 @@ export function JaguarPosCounter({
                   playSfx("tap");
                   onOpenShift();
                 }}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#A6FF00]/60 bg-[#A6FF00]/15 px-3 text-xs font-extrabold text-[#A6FF00] transition hover:bg-[#A6FF00]/25 active:scale-95"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#FFC400]/65 bg-[#FFC400]/16 px-3 text-xs font-extrabold text-[#FFC400] transition hover:border-[#FFC400] hover:bg-[#FFC400]/26 active:scale-95"
               >
                 <BadgeIcon name="staff-cashbox" size="2xs" />
                 <span>ปิดกะด่วน</span>
@@ -691,12 +693,13 @@ export function JaguarPosCounter({
               {quickTop3.map((item) => {
                 const qty = ticket.get(item.id)?.qty ?? 0;
                 const isFlash = flashId === item.id;
+                const catColor = PRODUCT_CAT_COLORS[item.cat] ?? PRODUCT_CAT_COLORS.bottle;
                 return (
                   <button
                     key={`quick-${item.id}`}
                     type="button"
                     onClick={() => addItem(item)}
-                    className={`fy-card relative flex min-h-[84px] flex-col items-center justify-center gap-1.5 p-2.5 text-center transition duration-150 sm:min-h-[64px] sm:flex-row sm:justify-start sm:gap-2.5 sm:text-left ${
+                    className={`fy-card relative flex min-h-[84px] flex-col items-center justify-center gap-1.5 overflow-hidden p-2.5 text-center transition duration-150 sm:min-h-[64px] sm:flex-row sm:justify-start sm:gap-2.5 sm:text-left ${
                       isFlash
                         ? "scale-[0.97] !border-[#A6FF00]"
                         : qty > 0
@@ -704,6 +707,10 @@ export function JaguarPosCounter({
                           : "hover:border-[#00A651]/55 active:scale-95"
                     }`}
                   >
+                    <span
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute inset-y-2 left-0 w-[3px] rounded-r-full ${catColor.sectionBarCls}`}
+                    />
                     <img
                       src={item.image}
                       alt={item.name}
@@ -728,14 +735,15 @@ export function JaguarPosCounter({
             </div>
           )}
 
-          {/* Segmented Category Pill Bar */}
+          {/* Color-Coded Product Category Pill Bar */}
           <div
-            className="flex items-center gap-1 overflow-x-auto rounded-2xl border border-[#00A651]/25 bg-[#0C1510] p-1 sm:w-fit [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="flex items-center gap-1.5 overflow-x-auto rounded-2xl border border-white/10 bg-[#0A120E] p-1.5 sm:w-fit [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             role="tablist"
             aria-label="หมวดสินค้าเคาน์เตอร์"
           >
             {CAT_TABS.map((t) => {
               const on = cat === t.id;
+              const pc = PRODUCT_CAT_COLORS[t.id] ?? PRODUCT_CAT_COLORS.all;
               const count =
                 t.id === "all" ? catalog.length : catalog.filter((p) => p.cat === t.id).length;
               return (
@@ -749,17 +757,15 @@ export function JaguarPosCounter({
                     setCat(t.id);
                   }}
                   id={`pos-cat-${t.id}`}
-                  className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold whitespace-nowrap transition ${
-                    on
-                      ? "bg-[#A6FF00] text-[#050816]"
-                      : "text-[#94A3B8] hover:text-white"
+                  className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold whitespace-nowrap transition active:scale-95 ${
+                    on ? pc.activeCls : pc.idleCls
                   }`}
                 >
                   <img src={t.icon} alt="" className="size-5 shrink-0 object-contain" />
                   <span>{t.label}</span>
                   <span
-                    className={`font-mono text-[10px] tabular-nums ${
-                      on ? "font-extrabold text-[#050816]" : "opacity-75"
+                    className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] tabular-nums ${
+                      on ? "bg-[#050816]/20 font-extrabold text-[#050816]" : "bg-black/25 opacity-85"
                     }`}
                   >
                     {count}
@@ -780,20 +786,26 @@ export function JaguarPosCounter({
               <p className="font-semibold text-white">ไม่พบสินค้าที่ตรงกับคำค้นหา</p>
             </div>
           ) : (
-            grouped.map((group) => (
+            grouped.map((group) => {
+              const gc = PRODUCT_CAT_COLORS[group.key] ?? PRODUCT_CAT_COLORS.bottle;
+              return (
               <section
                 key={group.key}
                 className="grid min-w-0 grid-cols-1 gap-2.5"
                 aria-label={group.meta.title}
               >
-                <div className="flex items-center justify-between px-0.5">
-                  <div className="flex items-center gap-2">
+                <div className="flex items-center justify-between gap-2 px-0.5">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span
+                      aria-hidden="true"
+                      className={`h-4 w-1 shrink-0 rounded-full ${gc.sectionBarCls}`}
+                    />
                     <img src={group.meta.icon} alt="" className="size-6 shrink-0 object-contain" />
-                    <h2 className="text-xs font-bold text-white">
+                    <h2 className={`truncate text-xs font-extrabold ${gc.sectionTextCls}`}>
                       {group.meta.title}
                     </h2>
                   </div>
-                  <span className="font-mono text-[11px] tabular-nums text-[#94A3B8]">
+                  <span className={`shrink-0 rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums ${gc.badgeCls}`}>
                     {group.items.length} รายการ
                   </span>
                 </div>
@@ -872,7 +884,8 @@ export function JaguarPosCounter({
                   })}
                 </div>
               </section>
-            ))
+              );
+            })
           )}
         </div>
 

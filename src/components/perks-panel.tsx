@@ -6,6 +6,7 @@ import { staffDeletePerk, staffPerksList, staffRecordPerk, type PerkKind, type P
 import { staffStockOverview } from "@/lib/stock-api";
 import type { StockRow } from "@/lib/stock.server";
 import { playSfx, unlockSfx } from "@/lib/sfx";
+import { PERK_TAB_COLORS } from "@/lib/domain-colors";
 
 type Toast = { msg: string; error?: boolean } | null;
 type PerkTab = "giveaway" | "freebie" | "quota";
@@ -123,6 +124,8 @@ export function StaffPerksPanel({
       <div className="grid grid-cols-3 gap-2">
         {TABS.map((t) => {
           const kindStat = data?.totalsByKind[t.id];
+          const tc = PERK_TAB_COLORS[t.id];
+          const active = tab === t.id;
           return (
             <button
               key={t.id}
@@ -133,9 +136,7 @@ export function StaffPerksPanel({
                 setTab(t.id);
               }}
               className={`flex min-h-[54px] flex-col items-center justify-center gap-0.5 rounded-2xl border px-2 py-2 text-xs font-extrabold transition active:scale-[0.98] ${
-                tab === t.id
-                  ? "border-[#A6FF00] bg-[#A6FF00] text-[#050816]"
-                  : "border-[#00A651]/25 bg-[#14231A] text-white hover:border-[#00A651]/60 hover:bg-[#1B3024]"
+                active ? tc.activeCls : tc.idleCls
               }`}
             >
               <span className="inline-flex items-center gap-1.5">
@@ -143,11 +144,7 @@ export function StaffPerksPanel({
                 <span>{t.label}</span>
               </span>
               {kindStat && (
-                <span
-                  className={`font-mono text-[10px] font-bold ${
-                    tab === t.id ? "text-[#050816]/80" : "text-[#FFC400]"
-                  }`}
-                >
+                <span className={`font-mono text-[10px] font-bold ${active ? tc.subActiveCls : tc.subIdleCls}`}>
                   {kindStat.count} รายการ · ฿{Math.round(kindStat.cost).toLocaleString("th-TH")}
                 </span>
               )}

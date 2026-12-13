@@ -56,6 +56,7 @@ import { ThaiCashBreakdownStrip } from "@/components/ui/thai-cash";
 import { JaguarDonutChart } from "@/components/ui/jaguar-donut-chart";
 import { BrandPngButton, BrandStatusBadge } from "@/components/ui/brand-locked-assets";
 import { BadgeIcon, type BadgeIconName } from "@/components/ui/badge-icon";
+import { DOMAIN_STYLES, LEDGER_TAB_COLORS } from "@/lib/domain-colors";
 
 type Toast = { msg: string; error?: boolean } | null;
 type LedgerTab = "overview" | "expense" | "advance" | "history";
@@ -721,15 +722,16 @@ export function StaffLedgerPanel({
       {/* Global Ecosystem Date Filter (Synced across every back-office view) */}
       <EcosystemFilterBar showBranch showGranularity />
 
-      {/* Clean Tab Strip + Workflow Shortcuts */}
+      {/* Clean Color-Coded Tab Strip + Workflow Shortcuts */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div
-          className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-[#00A651]/30 bg-[#07100B] p-1"
+          className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-white/10 bg-[#0A120E] p-1"
           role="tablist"
           aria-label="หมวดงานบัญชี"
         >
           {TABS.map((t) => {
             const on = tab === t.id;
+            const tc = LEDGER_TAB_COLORS[t.id];
             return (
               <button
                 key={t.id}
@@ -742,10 +744,8 @@ export function StaffLedgerPanel({
                   playSfx("filter");
                   setTab(t.id);
                 }}
-                className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold whitespace-nowrap transition active:scale-95 ${
-                  on
-                    ? "bg-[#A6FF00] text-[#050816]"
-                    : "text-[#94A3B8] hover:bg-[#14231A] hover:text-white"
+                className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold whitespace-nowrap transition active:scale-95 ${
+                  on ? tc.activeCls : tc.idleCls
                 }`}
               >
                 <BadgeIcon name={t.icon} size="xs" />
@@ -753,7 +753,7 @@ export function StaffLedgerPanel({
                 {t.badge && (
                   <span
                     className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-black ${
-                      on ? "bg-[#050816] text-[#A6FF00]" : "bg-[#38BDF8]/20 text-[#7DD3FC]"
+                      on ? "bg-[#050816]/85 text-white" : "bg-[#38BDF8]/20 text-[#7DD3FC]"
                     }`}
                   >
                     {t.badge}
@@ -774,7 +774,7 @@ export function StaffLedgerPanel({
                 playSfx("tap");
                 onOpenBoil();
               }}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#FFC400]/40 bg-[#181B0F] px-3 text-xs font-extrabold text-[#FFC400] transition hover:bg-[#242916] active:scale-95"
+              className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition active:scale-95 ${DOMAIN_STYLES.production.idleChipCls}`}
             >
               <BadgeIcon name="pot-boil" size="xs" />
               <span>คำนวณหม้อต้ม &amp; ต้นทุน</span>
@@ -789,7 +789,7 @@ export function StaffLedgerPanel({
                 playSfx("tap");
                 onOpenShift();
               }}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#00A651]/40 bg-[#14231A] px-3 text-xs font-extrabold text-[#A6FF00] transition hover:bg-[#1B3024] active:scale-95"
+              className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition active:scale-95 ${DOMAIN_STYLES.finance.idleChipCls}`}
             >
               <BadgeIcon name="staff-cashbox" size="xs" />
               <span>ปิดกะ</span>
@@ -801,7 +801,7 @@ export function StaffLedgerPanel({
             disabled={!s?.feed?.length}
             aria-label="ส่งออกบัญชีรายรับรายจ่าย CSV"
             onClick={exportLedgerCsv}
-            className="jg-clean-btn !min-h-[40px] px-3 !text-xs disabled:opacity-45"
+            className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition active:scale-95 disabled:opacity-45 ${DOMAIN_STYLES.system.idleChipCls}`}
           >
             <BadgeIcon name="ui-export" size="xs" />
             <span>CSV</span>
@@ -1263,7 +1263,7 @@ export function StaffLedgerPanel({
                         playSfx("tap");
                         onOpenBoil();
                       }}
-                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-[#FFC400]/40 bg-[#1B1F11] px-3 text-[11px] font-extrabold text-[#FFC400] hover:bg-[#272D17]"
+                      className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border px-3 text-[11px] font-extrabold transition active:scale-95 ${DOMAIN_STYLES.production.idleChipCls}`}
                     >
                       <BadgeIcon name="pot-boil" size="2xs" />
                       <span>คำนวณต้นทุนแยกต่างหาก →</span>
@@ -1271,7 +1271,7 @@ export function StaffLedgerPanel({
                   )}
                 </div>
 
-                {/* 1-Tap 3D Expense Category Icon Grid */}
+                {/* 1-Tap 3D Expense Category Icon Grid (11 Semantic Color-Coded Categories) */}
                 <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6" id="expense-category-grid">
                   {EXPENSE_CAT_ITEMS.map((c) => {
                     const active = exCat === c.id;
@@ -1280,17 +1280,24 @@ export function StaffLedgerPanel({
                         key={c.id}
                         type="button"
                         id={`exp-cat-${c.icon}`}
+                        aria-pressed={active}
                         onClick={() => {
                           unlockSfx();
                           playSfx("filter");
                           setExCat(c.id);
                         }}
-                        className={`flex min-h-[68px] flex-col items-center justify-center gap-1.5 rounded-2xl border p-2 text-center transition active:scale-95 ${
+                        className={`relative flex min-h-[70px] flex-col items-center justify-center gap-1.5 rounded-2xl border p-2 text-center transition active:scale-95 ${
                           active
-                            ? "border-[#A6FF00] bg-[#A6FF00] text-[#050816] shadow-sm"
-                            : "border-[#00A651]/28 bg-[#14231A] text-white hover:border-[#00A651]/65 hover:bg-[#1B3024]"
+                            ? "border-[#A6FF00] bg-[#A6FF00] text-[#050816] ring-2 ring-[#A6FF00]/45 shadow-sm"
+                            : `${c.tintCls} hover:brightness-115`
                         }`}
                       >
+                        {active && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute right-1.5 top-1.5 size-2 rounded-full bg-[#050816]"
+                          />
+                        )}
                         <BadgeIcon name={c.icon} size="sm" />
                         <span className="line-clamp-1 text-[11px] font-extrabold leading-tight">{c.short}</span>
                       </button>
