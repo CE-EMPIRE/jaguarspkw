@@ -359,27 +359,27 @@ export function JaguarOwnerExecutive({
   }, [analysis, unitFilter]);
 
   const quickTxFeed: FeedItem[] = useMemo(() => {
-    if (ledger?.feed?.length) return ledger.feed.slice(0, 10);
-    return orders.slice(0, 8).map<FeedItem>((o) => {
+    if (ledger?.feed?.length) return ledger.feed.slice(0, 12);
+    return orders.slice(0, 10).map<FeedItem>((o) => {
       const itemsText = o.items.map((it) => `${it.name}×${it.qty}`).join(", ");
       const isQr = (o.area ?? "").includes("QR") || (o.area ?? "").includes("โอน");
       return {
         key: `ord-${o.orderCode}`,
         id: o.id,
         kind: "income",
-        src: "manual",
+        src: "order",
         amount: o.total,
         label: `บิล ${o.orderCode}`,
         sub: [itemsText || "ขายหน้าร้าน", o.area].filter(Boolean).join(" · "),
         category: "ยอดขาย POS",
         method: isQr ? "qr" : "cash",
         note: o.note,
+        area: o.area,
+        staffLabel: o.staffLabel,
+        items: o.items,
         at: o.createdAt,
         counted: o.status !== "cancelled",
         orderCode: o.orderCode,
-        orderArea: o.area,
-        orderStatus: o.status,
-        orderItems: o.items,
       };
     });
   }, [ledger, orders]);
@@ -1162,15 +1162,15 @@ export function JaguarOwnerExecutive({
         )}
       </section>
 
-      {/* 6. Desktop 2-col Bottom Summary & History */}
+      {/* 6. Desktop 2-col Bottom Summary & Space-Action Bill List */}
       <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12">
-        <div className={`rounded-2xl p-3.5 lg:col-span-8 ${cardSurface}`}>
+        <div className="min-w-0 lg:col-span-8">
           <TransactionHistoryList
             items={quickTxFeed}
             canEdit={isOwner}
             onEdit={onEditOrder}
-            title="ความเคลื่อนไหวล่าสุด"
-            emptyText="ยังไม่มีรายการในช่วงเวลานี้"
+            title="รายการบิล"
+            emptyText="ยังไม่มีรายการบิลในช่วงเวลานี้"
           />
         </div>
         <div className={`flex flex-col justify-between gap-3 rounded-2xl p-4 lg:col-span-4 ${cardSurface}`}>

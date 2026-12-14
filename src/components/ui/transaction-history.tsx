@@ -1,42 +1,35 @@
 import { useMemo, useRef, useState, type FormEvent } from "react";
 import {
-  ArrowDownLeft,
-  ArrowUpRight,
   Banknote,
-  Bike,
   CheckCircle2,
   Clock,
-  LayoutList,
+  Crown,
+  FileText,
+  Landmark,
   Loader2,
   Lock,
   Pencil,
-  QrCode,
   ReceiptText,
   Save,
-  ScanLine,
-  Search,
-  Send,
-  Table2,
+  ShoppingCart,
   Trash2,
-  X,
+  UserCheck,
+  Wallet,
 } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { EXPENSE_CATS, type FeedItem } from "@/lib/ledger-api";
 import { ADVANCE_PAYERS, EXPENSE_POCKETS, advancePayerStyle, type ExpensePocket } from "@/lib/batch-constants";
+import {
+  parseStructuredBill,
+  type BillPaymentGroup,
+  type StructuredBillView,
+} from "@/lib/bill-format";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import { ThaiCashBreakdownStrip } from "@/components/ui/thai-cash";
 import { JaguarDataTable } from "@/components/ui/jaguar-data-table";
-import { MENU } from "@/lib/catalog";
-import { BadgeIcon, badgeIconSrc, expenseCategoryIcon, productBadgeIconName, type BadgeIconName } from "@/components/ui/badge-icon";
+import { BadgeIcon } from "@/components/ui/badge-icon";
 
-function getProductMiniImage(text: string): string | null {
-  const byName = MENU.find((m) => text.includes(m.name));
-  if (!byName) return null;
-  const iconName = productBadgeIconName(byName.id, byName.cat);
-  return iconName ? badgeIconSrc(iconName) : byName.image ?? null;
-}
-
-export type TxFilter = "all" | "income" | "expense" | "cash" | "qr" | "slip";
+export type TxFilter = "all" | "cash" | "qr" | "income" | "expense" | "slip";
 export type TxViewMode = "timeline" | "table";
 
 export interface TxEditPayload {
@@ -51,73 +44,90 @@ export interface TxEditPayload {
   advanceCleared?: boolean;
 }
 
-/** Distinct, memorable color zones per transaction category (POSNova Light & Dark adaptive) */
-function detectChannel(item: FeedItem): {
-  kind: "cash" | "qr" | "slip" | "delivery" | "expense" | "telegram";
-  label: string;
-  badgeCls: string;
-  cardCls: string;
-  stripeCls: string;
-  textCls: string;
-} {
-  const s = `${item.label} ${item.sub}`.toLowerCase();
-  if (item.kind === "expense") {
+/** Crisp Money-Bag Mini-Icon (ไอคอนถุงเงินสำหรับเงินสด) */
+export function MoneyBagMiniIcon({ size = 16, className = "" }: { size?: number; className?: string }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.1"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M9.5 4h5l-1.3 3.2h-2.4L9.5 4Z" />
+      <path d="M8 7.2h8" />
+      <path d="M12 7.2c4.4 0 7 3.3 7 7.6 0 3.2-2.2 5.2-7 5.2s-7-2-7-5.2c0-4.3 2.6-7.6 7-7.6Z" />
+      <path d="M12 11.2v5.6M10.2 12.6c0-.8.8-1.3 1.8-1.3s1.8.5 1.8 1.3c0 1.5-3.6 1.2-3.6 2.7 0 .8.8 1.3 1.8 1.3s1.8-.5 1.8-1.3" />
+    </svg>
+  );
+}
+
+interface PaymentVisualTheme {
+  group: BillPaymentGroup;
+  shortLabel: string;
+  leftBarCls: string;
+  cardBorderCls: string;
+  bandCls: string;
+  iconBoxCls: string;
+  pillCls: string;
+  amountWellCls: string;
+  amountTextCls: string;
+}
+
+function getPaymentTheme(group: BillPaymentGroup): PaymentVisualTheme {
+  if (group === "cash") {
     return {
-      kind: "expense",
-      label: "รายจ่ายร้าน",
-      badgeCls: "border-rose-500/35 bg-rose-500/12 text-rose-700 dark:text-rose-200",
-      cardCls: "border-[var(--fy-border)] bg-[var(--fy-card)] hover:border-rose-400/55",
-      stripeCls: "bg-rose-500",
-      textCls: "text-rose-800 dark:text-rose-200",
+      group: "cash",
+      shortLabel: "เงินสด",
+      leftBarCls: "bg-gradient-to-b from-[#00E676] via-[#10B981] to-[#A6FF00]",
+      cardBorderCls: "border-emerald-500/28 hover:border-emerald-400/60",
+      bandCls:
+        "border-emerald-500/35 bg-gradient-to-r from-emerald-500/16 via-emerald-500/8 to-transparent",
+      iconBoxCls:
+        "border-emerald-400/50 bg-emerald-500/20 text-emerald-600 dark:text-[#00E676]",
+      pillCls:
+        "border-emerald-500/45 bg-emerald-500/18 text-emerald-800 dark:text-[#A6FF00]",
+      amountWellCls:
+        "border-emerald-500/40 bg-emerald-950/75 dark:bg-[#04120B]",
+      amountTextCls: "text-emerald-300 dark:text-[#A6FF00]",
     };
   }
-  if (item.src === "slip") {
+  if (group === "transfer") {
     return {
-      kind: "slip",
-      label: "สลิปโอน",
-      badgeCls: "border-violet-500/35 bg-violet-500/12 text-violet-700 dark:text-violet-200",
-      cardCls: "border-[var(--fy-border)] bg-[var(--fy-card)] hover:border-violet-400/55",
-      stripeCls: "bg-violet-500",
-      textCls: "text-violet-800 dark:text-violet-200",
-    };
-  }
-  if (item.src === "telegram") {
-    return {
-      kind: "telegram",
-      label: "บอท Telegram",
-      badgeCls: "border-indigo-500/35 bg-indigo-500/12 text-indigo-700 dark:text-indigo-200",
-      cardCls: "border-[var(--fy-border)] bg-[var(--fy-card)] hover:border-indigo-400/55",
-      stripeCls: "bg-indigo-500",
-      textCls: "text-indigo-800 dark:text-indigo-200",
-    };
-  }
-  if (s.includes("เงินสด")) {
-    return {
-      kind: "cash",
-      label: "เงินสดหน้าร้าน",
-      badgeCls: "border-emerald-500/35 bg-emerald-500/12 text-emerald-700 dark:text-emerald-200",
-      cardCls: "border-[var(--fy-border)] bg-[var(--fy-card)] hover:border-emerald-500/55",
-      stripeCls: "bg-emerald-500",
-      textCls: "text-[var(--fy-fg)]",
-    };
-  }
-  if (s.includes("qr") || s.includes("โอน")) {
-    return {
-      kind: "qr",
-      label: "โอน / QR",
-      badgeCls: "border-sky-500/35 bg-sky-500/12 text-sky-700 dark:text-sky-200",
-      cardCls: "border-[var(--fy-border)] bg-[var(--fy-card)] hover:border-sky-500/55",
-      stripeCls: "bg-sky-500",
-      textCls: "text-[var(--fy-fg)]",
+      group: "transfer",
+      shortLabel: "เงินโอน",
+      leftBarCls: "bg-gradient-to-b from-[#00D4FF] via-[#38BDF8] to-[#818CF8]",
+      cardBorderCls: "border-sky-500/30 hover:border-sky-400/60",
+      bandCls:
+        "border-sky-500/38 bg-gradient-to-r from-sky-500/18 via-cyan-500/8 to-transparent",
+      iconBoxCls:
+        "border-sky-400/50 bg-sky-500/20 text-sky-600 dark:text-[#00D4FF]",
+      pillCls:
+        "border-sky-400/50 bg-sky-500/18 text-sky-800 dark:text-[#7DD3FC]",
+      amountWellCls:
+        "border-sky-400/45 bg-sky-950/80 dark:bg-[#040D17]",
+      amountTextCls: "text-sky-200 dark:text-[#38BDF8]",
     };
   }
   return {
-    kind: "delivery",
-    label: "เดลิเวอรี่",
-    badgeCls: "border-amber-500/35 bg-amber-500/12 text-amber-800 dark:text-amber-200",
-    cardCls: "border-[var(--fy-border)] bg-[var(--fy-card)] hover:border-amber-500/55",
-    stripeCls: "bg-amber-500",
-    textCls: "text-[var(--fy-fg)]",
+    group: "expense",
+    shortLabel: "รายจ่าย",
+    leftBarCls: "bg-gradient-to-b from-[#FF3B5C] via-rose-500 to-orange-400",
+    cardBorderCls: "border-rose-500/28 hover:border-rose-400/55",
+    bandCls:
+      "border-rose-500/35 bg-gradient-to-r from-rose-500/16 via-rose-500/7 to-transparent",
+    iconBoxCls:
+      "border-rose-400/50 bg-rose-500/20 text-rose-600 dark:text-[#FF5C77]",
+    pillCls:
+      "border-rose-400/45 bg-rose-500/16 text-rose-800 dark:text-rose-200",
+    amountWellCls:
+      "border-rose-500/40 bg-rose-950/80 dark:bg-[#16060B]",
+    amountTextCls: "text-rose-200 dark:text-[#FF6B86]",
   };
 }
 
@@ -139,16 +149,15 @@ function fmtDayLabel(iso: string): string {
   }
 }
 
-function fmtClock(iso: string): string {
+function fmtClockShort(iso: string): string {
   try {
     return new Intl.DateTimeFormat("th-TH", {
       hour: "2-digit",
       minute: "2-digit",
-      second: "2-digit",
       timeZone: "Asia/Bangkok",
     }).format(new Date(iso));
   } catch {
-    return iso.slice(11, 19);
+    return iso.slice(11, 16);
   }
 }
 
@@ -160,20 +169,29 @@ function fmtDayKey(iso: string): string {
   }
 }
 
+type EnrichedRow = {
+  item: FeedItem;
+  bill: StructuredBillView;
+  seqNo: number; // chronological sequence number within the day ("รายการที่ #N")
+};
+
 /**
- * Clean, Scannable Transaction History with:
- *  - Memorable color-coded surfaces per payment/expense channel
- *  - Toggle between Day-Grouped Timeline & Sortable TanStack Data Table (`<table>`)
- *  - Inline Edit Button (`แก้`) for Owner + pocket & advance-payer (นอต/หนอน) editing
- *  - Thai Banknote Denomination Strip strictly on cash rows
+ * JAGUAR SPK — Space-Action Hierarchical Bill List
+ *
+ * Designed for instant visual scanning, generous breathing room, and tactile depth:
+ *  - Tier 1: Prominent `"รายการที่ #N"` + short bill code + dedicated `"ผู้ทำรายการ"` slot
+ *  - Tier 2: Color-separated `"เงินสด"` (Money Bag · Emerald) vs `"เงินโอน"` (Bank · Cyan) band
+ *            paired with high-contrast large `"จำนวนเงิน"` display well
+ *  - Tier 3: Airy Product Mini-Table with Cart mini-icon, 1-to-1 product mini-icons & shortened names
+ *  - Tier 4: Clean Space-Action footer (time, optional banknotes, edit/delete actions)
  */
 export function TransactionHistoryList({
   items,
   canEdit = false,
   onEdit,
   onDelete,
-  title = "ประวัติธุรกรรมละเอียด",
-  emptyText = "ยังไม่มีรายการธุรกรรมในช่วงเวลานี้",
+  title = "รายการบิล",
+  emptyText = "ยังไม่มีรายการบิลในช่วงเวลานี้",
 }: {
   items: FeedItem[];
   canEdit?: boolean;
@@ -236,26 +254,66 @@ export function TransactionHistoryList({
       });
       setEditingKey(null);
     } catch {
-      /* Parent onError already displayed the error toast; keep the edit form open so typed changes are preserved. */
+      /* Parent onError already displayed the error toast */
     } finally {
       savingRef.current = false;
       setSaving(false);
     }
   };
 
-  const filtered = useMemo(() => {
+  // Pre-parse every item once & assign stable chronological per-day sequence number ("รายการที่ #1..#N")
+  const parsedAll = useMemo<EnrichedRow[]>(() => {
+    const byDayCount = new Map<string, FeedItem[]>();
+    for (const it of items) {
+      const dk = fmtDayKey(it.at);
+      const arr = byDayCount.get(dk);
+      if (arr) arr.push(it);
+      else byDayCount.set(dk, [it]);
+    }
+    const seqByKey = new Map<string, number>();
+    for (const [, dayItems] of byDayCount) {
+      const asc = [...dayItems].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+      asc.forEach((it, idx) => {
+        seqByKey.set(it.key, idx + 1);
+      });
+    }
+    return items.map((item) => ({
+      item,
+      bill: parseStructuredBill(item),
+      seqNo: seqByKey.get(item.key) ?? 1,
+    }));
+  }, [items]);
+
+  const counts = useMemo(() => {
+    let inc = 0;
+    let exp = 0;
+    let cash = 0;
+    let qr = 0;
+    let slip = 0;
+    for (const row of parsedAll) {
+      if (row.item.kind === "income") inc++;
+      if (row.item.kind === "expense") exp++;
+      if (row.bill.paymentGroup === "cash") cash++;
+      if (row.bill.paymentGroup === "transfer") qr++;
+      if (row.item.src === "slip") slip++;
+    }
+    return { all: parsedAll.length, income: inc, expense: exp, cash, qr, slip };
+  }, [parsedAll]);
+
+  const filtered = useMemo<EnrichedRow[]>(() => {
     const query = q.trim().toLowerCase();
-    return items.filter((item) => {
-      const ch = detectChannel(item);
+    return parsedAll.filter(({ item, bill, seqNo }) => {
       if (filter === "income" && item.kind !== "income") return false;
       if (filter === "expense" && item.kind !== "expense") return false;
-      if (filter === "cash" && ch.kind !== "cash") return false;
-      if (filter === "qr" && ch.kind !== "qr" && ch.kind !== "slip") return false;
-      if (filter === "slip" && ch.kind !== "slip") return false;
+      if (filter === "cash" && bill.paymentGroup !== "cash") return false;
+      if (filter === "qr" && bill.paymentGroup !== "transfer") return false;
+      if (filter === "slip" && item.src !== "slip") return false;
       if (!query) return true;
-      return `${item.label} ${item.sub} ${item.amount}`.toLowerCase().includes(query);
+      return `#${seqNo} ${item.label} ${item.sub} ${bill.actorName} ${bill.memberName ?? ""} ${item.amount}`
+        .toLowerCase()
+        .includes(query);
     });
-  }, [items, filter, q]);
+  }, [parsedAll, filter, q]);
 
   const groupedByDay = useMemo(() => {
     const map = new Map<
@@ -265,112 +323,174 @@ export function TransactionHistoryList({
         dayLabel: string;
         inSum: number;
         outSum: number;
-        rows: FeedItem[];
+        cashSum: number;
+        transferSum: number;
+        rows: EnrichedRow[];
       }
     >();
-    for (const item of filtered) {
-      const key = fmtDayKey(item.at);
+    for (const row of filtered) {
+      const key = fmtDayKey(row.item.at);
       let g = map.get(key);
       if (!g) {
-        g = { dayKey: key, dayLabel: fmtDayLabel(item.at), inSum: 0, outSum: 0, rows: [] };
+        g = {
+          dayKey: key,
+          dayLabel: fmtDayLabel(row.item.at),
+          inSum: 0,
+          outSum: 0,
+          cashSum: 0,
+          transferSum: 0,
+          rows: [],
+        };
         map.set(key, g);
       }
-      if (item.kind === "income" && item.counted) g.inSum += item.amount;
-      if (item.kind === "expense") g.outSum += item.amount;
-      g.rows.push(item);
+      if (row.item.kind === "income" && row.item.counted) {
+        g.inSum += row.item.amount;
+        if (row.bill.paymentGroup === "cash") g.cashSum += row.item.amount;
+        if (row.bill.paymentGroup === "transfer") g.transferSum += row.item.amount;
+      }
+      if (row.item.kind === "expense") g.outSum += row.item.amount;
+      g.rows.push(row);
     }
     return Array.from(map.values());
   }, [filtered]);
 
-  const counts = useMemo(() => {
-    let inc = 0;
-    let exp = 0;
-    let cash = 0;
-    let qr = 0;
-    let slip = 0;
-    for (const i of items) {
-      const ch = detectChannel(i);
-      if (i.kind === "income") inc++;
-      if (i.kind === "expense") exp++;
-      if (ch.kind === "cash") cash++;
-      if (ch.kind === "qr" || ch.kind === "slip") qr++;
-      if (ch.kind === "slip") slip++;
-    }
-    return { all: items.length, income: inc, expense: exp, cash, qr, slip };
-  }, [items]);
-
+  // Concise, short filter chips with distinct mini-icons
   const FILTERS: {
     id: TxFilter;
     label: string;
     count: number;
-    icon: BadgeIconName;
+    activeCls: string;
+    idleCls: string;
+    renderIcon: () => React.ReactNode;
   }[] = [
-    { id: "all", label: "ทั้งหมด", count: counts.all, icon: "ui-list" },
-    { id: "income", label: "รายรับ", count: counts.income, icon: "ui-chart" },
-    { id: "expense", label: "รายจ่าย", count: counts.expense, icon: "ui-ledger" },
-    { id: "cash", label: "เงินสด", count: counts.cash, icon: "ui-cash" },
-    { id: "qr", label: "โอน/QR", count: counts.qr, icon: "ui-qr-scan" },
-    { id: "slip", label: "สลิปโอน", count: counts.slip, icon: "ui-slip" },
+    {
+      id: "all",
+      label: "ทั้งหมด",
+      count: counts.all,
+      activeCls: "border-[#A6FF00] bg-[#A6FF00] text-[#050816]",
+      idleCls: "border-[var(--fy-border)] bg-[var(--fy-surface-2)] text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]",
+      renderIcon: () => <ReceiptText size={13} />,
+    },
+    {
+      id: "cash",
+      label: "เงินสด",
+      count: counts.cash,
+      activeCls: "border-[#00E676] bg-[#00E676] text-[#05120A]",
+      idleCls: "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300",
+      renderIcon: () => <MoneyBagMiniIcon size={14} />,
+    },
+    {
+      id: "qr",
+      label: "เงินโอน",
+      count: counts.qr,
+      activeCls: "border-[#00D4FF] bg-[#00D4FF] text-[#041019]",
+      idleCls: "border-sky-500/30 bg-sky-500/10 text-sky-600 dark:text-sky-300",
+      renderIcon: () => <Landmark size={13} />,
+    },
+    {
+      id: "expense",
+      label: "รายจ่าย",
+      count: counts.expense,
+      activeCls: "border-[#FF3B5C] bg-[#FF3B5C] text-white",
+      idleCls: "border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-300",
+      renderIcon: () => <Wallet size={13} />,
+    },
   ];
 
-  // TanStack Data Table Columns
-  const tableColumns = useMemo<ColumnDef<FeedItem>[]>(
+  // TanStack Data Table Columns (compact & airy)
+  const tableColumns = useMemo<ColumnDef<EnrichedRow>[]>(
     () => [
       {
-        id: "at",
-        accessorKey: "at",
-        header: "วัน-เวลา",
-        size: 115,
+        id: "seq",
+        accessorKey: "seqNo",
+        header: "รายการที่",
+        size: 110,
         cell: ({ row }) => (
-          <div className="font-mono text-[11px] text-[var(--fy-fg-m)]">
-            <span className="block font-bold text-[var(--fy-fg)]">{row.original.at.slice(5, 10)}</span>
-            <span>{fmtClock(row.original.at)}</span>
+          <div>
+            <span className="inline-flex items-center rounded-lg border border-[#FFC400]/40 bg-[#FFC400]/14 px-2 py-0.5 font-mono text-xs font-black text-[#FFC400]">
+              #{row.original.seqNo}
+            </span>
+            <span className="mt-0.5 block font-mono text-[10.5px] text-[var(--fy-fg-m)]">
+              {fmtClockShort(row.original.item.at)} น.
+            </span>
           </div>
         ),
       },
       {
+        id: "actor",
+        accessorFn: (r) => r.bill.actorName,
+        header: "ผู้ทำรายการ",
+        size: 125,
+        cell: ({ row }) => (
+          <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2.5 py-1 text-xs font-bold text-[var(--fy-fg)]">
+            <UserCheck size={12} className="text-[#00E676]" />
+            <span className="truncate">{row.original.bill.actorName}</span>
+          </span>
+        ),
+      },
+      {
         id: "channel",
-        accessorFn: (r) => detectChannel(r).label,
-        header: "หมวด/ช่องทาง",
-        size: 130,
+        accessorFn: (r) => r.bill.paymentLabel,
+        header: "ชำระเงิน",
+        size: 115,
         cell: ({ row }) => {
-          const ch = detectChannel(row.original);
+          const th = getPaymentTheme(row.original.bill.paymentGroup);
           return (
-            <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold ${ch.badgeCls}`}>
-              {ch.label}
+            <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold ${th.pillCls}`}>
+              {th.group === "cash" ? (
+                <MoneyBagMiniIcon size={12} />
+              ) : th.group === "transfer" ? (
+                <Landmark size={12} />
+              ) : (
+                <Wallet size={12} />
+              )}
+              {row.original.bill.paymentLabel}
             </span>
           );
         },
       },
       {
-        id: "label",
-        accessorKey: "label",
-        header: "รายการ & รายละเอียด",
+        id: "items",
+        accessorFn: (r) => r.bill.lines.map((l) => l.shortName).join(", "),
+        header: "สินค้า",
         cell: ({ row }) => {
-          const it = row.original;
-          const ch = detectChannel(it);
+          const { bill } = row.original;
+          if (bill.lines.length === 0) {
+            return (
+              <span className="text-xs font-semibold text-[var(--fy-fg)]">
+                {bill.shortHeaderTitle}
+                {bill.cleanRemark ? ` · ${bill.cleanRemark}` : ""}
+              </span>
+            );
+          }
           return (
-            <div className="min-w-[180px]">
-              <p className={`font-display text-xs font-bold ${ch.textCls}`}>{it.label}</p>
-              <p className="line-clamp-1 text-[11px] text-[var(--fy-fg-m)]">{it.sub}</p>
-              {showNotesOnAll && it.amount >= 1 && (
-                <ThaiCashBreakdownStrip amount={it.amount} maxChips={4} size="xs" className="mt-1" />
-              )}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {bill.lines.map((ln, idx) => (
+                <span
+                  key={`${ln.shortName}-${idx}`}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2 py-1 text-xs font-bold text-[var(--fy-fg)]"
+                >
+                  <img src={ln.iconSrc} alt="" width={16} height={16} loading="lazy" decoding="async" className="size-4 object-contain" />
+                  <span>{ln.shortName}</span>
+                  <span className="font-mono text-[11px] text-[#FFC400]">×{ln.qty}</span>
+                </span>
+              ))}
             </div>
           );
         },
       },
       {
         id: "amount",
-        accessorKey: "amount",
-        header: "จำนวนเงิน (฿)",
+        accessorFn: (r) => r.item.amount,
+        header: "จำนวนเงิน",
         size: 120,
         meta: { align: "right" },
         cell: ({ row }) => {
-          const isInc = row.original.kind === "income";
+          const isInc = row.original.item.kind === "income";
+          const th = getPaymentTheme(row.original.bill.paymentGroup);
           return (
-            <span className={`font-mono text-sm font-black ${isInc ? "text-emerald-600 dark:text-emerald-300" : "text-rose-600 dark:text-rose-300"}`}>
-              {isInc ? "+" : "−"}฿{Math.round(row.original.amount).toLocaleString("th-TH")}
+            <span className={`inline-flex rounded-xl border px-2.5 py-1 font-mono text-sm font-black tabular-nums ${th.amountWellCls} ${th.amountTextCls}`}>
+              {isInc ? "+" : "−"}฿{Math.round(row.original.item.amount).toLocaleString("th-TH")}
             </span>
           );
         },
@@ -379,16 +499,16 @@ export function TransactionHistoryList({
         id: "actions",
         enableSorting: false,
         header: "จัดการ",
-        size: 95,
+        size: 86,
         meta: { align: "right" },
         cell: ({ row }) => {
-          const it = row.original;
+          const it = row.original.item;
           const editable = Boolean(onEdit && (it.id != null || it.orderCode));
           if (!editable) return <span className="text-[10px] text-[var(--fy-fg-m)]">—</span>;
           if (!canEdit) {
             return (
-              <span className="inline-flex items-center gap-1 rounded-full border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2.5 py-1 text-[10px] text-[var(--fy-fg-m)]">
-                <Lock size={10} /> ดูอย่างเดียว
+              <span className="inline-flex items-center gap-1 rounded-full border border-[var(--fy-border)] px-2 py-0.5 text-[10px] text-[var(--fy-fg-m)]">
+                <Lock size={10} /> ล็อก
               </span>
             );
           }
@@ -401,43 +521,37 @@ export function TransactionHistoryList({
                 setViewMode("timeline");
                 openEditor(it);
               }}
-              className="fy-ghost-btn !min-h-[38px] !min-w-[44px] !px-3 !text-xs"
+              className="jg-action-spring inline-flex min-h-9 items-center gap-1 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2.5 text-xs font-bold text-[var(--fy-fg)]"
             >
-              <Pencil size={12} /> แก้ไข
+              <Pencil size={12} /> แก้
             </button>
           );
         },
       },
     ],
-    [canEdit, onEdit, showNotesOnAll],
+    [canEdit, onEdit],
   );
 
   return (
-    <section
-      className="fy-card p-4 sm:p-5"
-      id="tx-history-section"
-    >
-      {/* Fintech Banking Header + View Switcher (Timeline vs Data Table) */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="flex items-center gap-2 font-display text-base font-bold tracking-tight text-[var(--fy-fg)]">
-              <ReceiptText size={17} className="text-[var(--fintech-cobalt)]" />
+    <section className="fy-card jg-3d-banner p-4 sm:p-5" id="tx-history-section">
+      {/* Top Bar: Short Title + View Switcher */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5">
+          <div className="jg-3d-tile grid size-10 shrink-0 place-items-center rounded-xl border border-[#00E676]/40 bg-[#00E676]/14 text-[#00E676]">
+            <ReceiptText size={18} />
+          </div>
+          <div>
+            <h2 className="font-display text-base font-extrabold tracking-tight text-[var(--fy-fg)] sm:text-lg">
               {title}
             </h2>
-            {!canEdit && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2.5 py-0.5 text-[10px] font-bold text-[var(--fy-fg-m)]">
-                <Lock size={10} /> โหมดดูข้อมูล (แก้ไขได้เฉพาะเจ้าของ)
-              </span>
-            )}
+            <p className="text-[11px] font-medium text-[var(--fy-fg-m)]">
+              ลำดับบิล · ผู้ทำรายการ · แยกสีเงินสด/เงินโอน
+            </p>
           </div>
-          <p className="mt-0.5 text-[11px] text-[var(--fy-fg-m)]">
-            เงินสด · โอน/QR · เดลิเวอรี่ · สลิป · รายจ่าย
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <div className="inline-flex rounded-xl border border-[#00A651]/25 bg-[#050816] p-1">
+          <div className="inline-flex rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] p-1">
             <button
               type="button"
               onClick={() => {
@@ -446,13 +560,13 @@ export function TransactionHistoryList({
                 setViewMode("timeline");
               }}
               id="tx-view-timeline"
-              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3.5 text-xs font-bold transition ${
+              className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-extrabold transition ${
                 viewMode === "timeline"
                   ? "bg-[#A6FF00] text-[#050816]"
-                  : "text-[#94A3B8] hover:text-white"
+                  : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
               }`}
             >
-              <BadgeIcon name="ui-list" size="xs" /> รายการ
+              บิลการ์ด
             </button>
             <button
               type="button"
@@ -462,13 +576,13 @@ export function TransactionHistoryList({
                 setViewMode("table");
               }}
               id="tx-view-table"
-              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3.5 text-xs font-bold transition ${
+              className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-extrabold transition ${
                 viewMode === "table"
                   ? "bg-[#A6FF00] text-[#050816]"
-                  : "text-[#94A3B8] hover:text-white"
+                  : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
               }`}
             >
-              <BadgeIcon name="ui-table" size="xs" /> ตาราง
+              ตารางรวม
             </button>
           </div>
 
@@ -479,20 +593,21 @@ export function TransactionHistoryList({
               playSfx("tap");
               setShowNotesOnAll((v) => !v);
             }}
-            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition ${
+            className={`jg-action-spring inline-flex min-h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold ${
               showNotesOnAll
-                ? "border-[#FFC400]/50 bg-[#112615] text-[#FFC400]"
-                : "border-[#00A651]/25 bg-[#050816] text-[#94A3B8]"
+                ? "border-[#FFC400]/55 bg-[#FFC400]/15 text-[#FFC400]"
+                : "border-[var(--fy-border)] bg-[var(--fy-surface-2)] text-[var(--fy-fg-m)]"
             }`}
             id="tx-toggle-banknotes"
+            title="แสดงหรือซ่อนธนบัตรเงินสด"
           >
             <Banknote size={14} className="shrink-0" />
-            <span className="hidden sm:inline">{showNotesOnAll ? "ซ่อนรูปแบงค์" : "แสดงรูปแบงค์"}</span>
+            <span className="hidden sm:inline">{showNotesOnAll ? "ซ่อนแบงก์" : "รูปแบงก์"}</span>
           </button>
         </div>
       </div>
 
-      {/* Search + Segmented Filter Pills */}
+      {/* Compact Search + Distinct Color-Grouped Filter Chips */}
       <div className="mt-3.5 grid gap-2.5">
         <div className="relative">
           <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2">
@@ -502,14 +617,14 @@ export function TransactionHistoryList({
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="ค้นหารหัสออเดอร์ SPK-XXXX, ยอดเงิน, หมายเหตุ..."
-            aria-label="ค้นหารหัสออเดอร์ ยอดเงิน หรือหมายเหตุ"
-            className="min-h-[42px] w-full rounded-xl border border-[#00A651]/25 bg-[#050816] pl-9 pr-3.5 text-base text-white placeholder:text-[#94A3B8] focus:border-[#A6FF00] focus:outline-none sm:text-xs"
+            placeholder="ค้นหา รายการที่ #, รหัสบิล, ผู้ทำรายการ, ยอดเงิน..."
+            aria-label="ค้นหารายการบิล"
+            className="min-h-[42px] w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] pl-9 pr-3.5 text-base text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-[#00E676] focus:outline-none sm:text-xs"
             id="tx-search"
           />
         </div>
 
-        <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+        <div className="flex gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {FILTERS.map((f) => {
             const on = filter === f.id;
             return (
@@ -522,17 +637,15 @@ export function TransactionHistoryList({
                   setFilter(f.id);
                 }}
                 id={`tx-filter-${f.id}`}
-                className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-bold transition ${
-                  on
-                    ? "border-[#A6FF00] bg-[#A6FF00] text-[#050816]"
-                    : "border-[#00A651]/25 bg-[#112615] text-[#94A3B8] hover:text-white"
+                className={`jg-action-spring inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-extrabold ${
+                  on ? f.activeCls : f.idleCls
                 }`}
               >
-                <BadgeIcon name={f.icon} size="xs" />
+                {f.renderIcon()}
                 <span>{f.label}</span>
                 <span
                   className={`rounded-full px-1.5 font-mono text-[10px] font-black tabular-nums ${
-                    on ? "bg-black/20 text-[#050816]" : "bg-[#050816] text-white"
+                    on ? "bg-black/20 text-current" : "bg-black/15 dark:bg-white/10"
                   }`}
                 >
                   {f.count}
@@ -545,50 +658,66 @@ export function TransactionHistoryList({
 
       {/* Mode A: Sortable Data Table */}
       {viewMode === "table" ? (
-        <div className="mt-3">
+        <div className="mt-3.5">
           <JaguarDataTable
             id="tx-data-table"
             data={filtered}
             columns={tableColumns}
-            getRowId={(r) => r.key}
+            getRowId={(r) => r.item.key}
             selectable
             emptyText={emptyText}
           />
         </div>
       ) : groupedByDay.length === 0 ? (
-        <div className="mt-4 flex flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed border-[#00A651]/28 bg-[#050816] py-10 text-center text-xs text-[#94A3B8]">
+        <div className="mt-4 flex flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed border-[var(--fy-border)] bg-[var(--fy-surface-2)] py-10 text-center text-xs text-[var(--fy-fg-m)]">
           <img
             src="/brand/mascot/3064.webp"
-            alt="ยังไม่มีรายการธุรกรรม"
+            alt="ยังไม่มีรายการบิล"
             className="h-20 w-20 object-contain opacity-90"
           />
           <span>{emptyText}</span>
         </div>
       ) : (
-        /* Mode B: Day Timeline */
-        <div className="mt-4 grid gap-3.5">
+        /* Mode B: Space-Action Hierarchical Bill Cards */
+        <div className="mt-4 grid gap-4">
           {groupedByDay.map((group) => (
-            <div key={group.dayKey} className="grid gap-2">
-              {/* Day Header Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#00A651]/22 bg-[#050816] px-3.5 py-2 text-xs">
-                <span className="font-display font-bold text-white">{group.dayLabel}</span>
-                <div className="flex items-center gap-3 font-mono text-[11px] font-bold tabular-nums">
-                  <span className="text-[#00A651]">
-                    +฿{Math.round(group.inSum).toLocaleString("th-TH")}
+            <div key={group.dayKey} className="grid gap-3">
+              {/* Day Summary Strip with Separated Cash vs Transfer Mini-Badges */}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-3.5 py-2.5 text-xs">
+                <div className="flex items-center gap-2">
+                  <span className="font-display text-sm font-extrabold text-[var(--fy-fg)]">
+                    {group.dayLabel}
                   </span>
+                  <span className="rounded-full border border-[var(--fy-border)] bg-[var(--fy-card)] px-2 py-0.5 font-mono text-[11px] font-bold text-[var(--fy-fg-m)]">
+                    {group.rows.length} รายการ
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] font-extrabold tabular-nums">
+                  {group.cashSum > 0 && (
+                    <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/35 bg-emerald-500/12 px-2 py-0.5 text-emerald-600 dark:text-[#00E676]">
+                      <MoneyBagMiniIcon size={12} />
+                      ฿{Math.round(group.cashSum).toLocaleString("th-TH")}
+                    </span>
+                  )}
+                  {group.transferSum > 0 && (
+                    <span className="inline-flex items-center gap-1 rounded-lg border border-sky-500/35 bg-sky-500/12 px-2 py-0.5 text-sky-600 dark:text-[#38BDF8]">
+                      <Landmark size={12} />
+                      ฿{Math.round(group.transferSum).toLocaleString("th-TH")}
+                    </span>
+                  )}
                   {group.outSum > 0 && (
-                    <span className="text-[#EF4444]">
+                    <span className="inline-flex items-center gap-1 rounded-lg border border-rose-500/35 bg-rose-500/12 px-2 py-0.5 text-rose-600 dark:text-rose-300">
                       −฿{Math.round(group.outSum).toLocaleString("th-TH")}
                     </span>
                   )}
-                  <span className="text-[#94A3B8]">{group.rows.length} รายการ</span>
                 </div>
               </div>
 
-              {/* Clean Single-Border Compact Transaction Cards */}
-              <ul className="grid gap-2" id={`tx-day-${group.dayKey}`}>
-                {group.rows.map((item) => {
-                  const ch = detectChannel(item);
+              {/* Hierarchical Space-Action Bill Cards */}
+              <ul className="grid gap-3.5" id={`tx-day-${group.dayKey}`}>
+                {group.rows.map(({ item, bill, seqNo }) => {
+                  const th = getPaymentTheme(bill.paymentGroup);
                   const isIncome = item.kind === "income";
                   const isEditing = editingKey === item.key;
                   const editable = Boolean(onEdit && (item.id != null || item.orderCode));
@@ -596,93 +725,195 @@ export function TransactionHistoryList({
                   return (
                     <li
                       key={item.key}
-                      className="relative overflow-hidden rounded-xl border border-[#00A651]/24 bg-[#050816] p-3 transition hover:border-[#00A651]/55"
+                      className={`jg-3d-tile relative overflow-hidden rounded-2xl border bg-[var(--fy-card)] p-3.5 pl-4 transition sm:p-4 sm:pl-5 ${th.cardBorderCls}`}
                     >
-                      <div className="flex items-start justify-between gap-2.5">
-                        {/* Left: 3D Medallion + Title + Meta */}
-                        <div className="flex min-w-0 flex-1 items-start gap-2.5">
-                          <div className="mt-0.5 shrink-0">
-                            <BadgeIcon
-                              name={
-                                ch.kind === "expense"
-                                  ? expenseCategoryIcon(item.category, item.note)
-                                  : ch.kind === "slip"
-                                    ? "ui-slip"
-                                    : ch.kind === "qr"
-                                      ? "ui-qr-scan"
-                                      : ch.kind === "cash"
-                                        ? "ui-cash"
-                                        : ch.kind === "delivery"
-                                          ? "staff-delivery"
-                                          : ch.kind === "telegram"
-                                            ? "ui-telegram"
-                                            : "ui-ledger"
-                              }
-                              size="md"
-                            />
-                          </div>
+                      {/* Full-height Color-Coded Payment Accent Stripe (Emerald=Cash, Cyan=Transfer, Crimson=Expense) */}
+                      <span
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute inset-y-0 left-0 w-1.5 ${th.leftBarCls}`}
+                      />
 
-                          <div className="min-w-0 flex-1">
+                      {/* ── TIER 1: "รายการที่ #" Header + Short Code + Dedicated "ผู้ทำรายการ" Slot ── */}
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex min-w-0 flex-wrap items-center gap-2">
+                          <span className="inline-flex items-center gap-1 rounded-xl border border-[#FFC400]/50 bg-[#FFC400]/16 px-2.5 py-1 font-display text-xs font-black tracking-tight text-amber-800 dark:text-[#FFC400]">
+                            รายการที่ #{seqNo}
+                          </span>
+                          {bill.billCode && (
+                            <span className="rounded-lg border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2 py-0.5 font-mono text-[11px] font-bold tracking-wide text-[var(--fy-fg-m)]">
+                              {bill.billCode}
+                            </span>
+                          )}
+                          <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold tabular-nums text-[var(--fy-fg-m)]">
+                            <Clock size={11} />
+                            {fmtClockShort(item.at)} น.
+                          </span>
+                        </div>
+
+                        {/* Separated "ผู้ทำรายการ" Trust Slot (+ Member Pill if attached) */}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {bill.memberName && (
+                            <span className="inline-flex items-center gap-1 rounded-xl border border-violet-400/45 bg-violet-500/14 px-2.5 py-1 text-[11px] font-extrabold text-violet-700 dark:text-violet-200">
+                              <Crown size={11} className="text-[#FFC400]" />
+                              <span className="max-w-[96px] truncate">{bill.memberName}</span>
+                            </span>
+                          )}
+                          <div className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2.5 py-1 text-[11px]">
+                            <UserCheck size={12} className="shrink-0 text-[#00E676]" />
+                            <span className="text-[var(--fy-fg-m)]">ผู้ทำรายการ</span>
+                            <span className="max-w-[110px] truncate font-extrabold text-[var(--fy-fg)]">
+                              {bill.actorName}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* ── TIER 2: Distinct Payment Group Band ("เงินสด" vs "เงินโอน") + High-Contrast Large "จำนวนเงิน" ── */}
+                      <div
+                        className={`mt-3 flex items-center justify-between gap-3 rounded-2xl border p-2.5 sm:px-3.5 sm:py-3 ${th.bandCls}`}
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <div
+                            className={`grid size-10 shrink-0 place-items-center rounded-xl border shadow-2xs ${th.iconBoxCls}`}
+                          >
+                            {th.group === "cash" ? (
+                              <MoneyBagMiniIcon size={19} />
+                            ) : th.group === "transfer" ? (
+                              <Landmark size={18} />
+                            ) : (
+                              <Wallet size={18} />
+                            )}
+                          </div>
+                          <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              {(() => {
-                                const miniImg = getProductMiniImage(`${item.label} ${item.sub ?? ""}`);
-                                return miniImg ? (
-                                  <img
-                                    src={miniImg}
-                                    alt=""
-                                    width={18}
-                                    height={18}
-                                    loading="lazy"
-                                    decoding="async"
-                                    className="size-[18px] shrink-0 object-contain"
-                                  />
-                                ) : null;
-                              })()}
-                              <span className="truncate font-display text-sm font-bold text-white">
-                                {item.label}
+                              <span
+                                className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-black ${th.pillCls}`}
+                              >
+                                {bill.paymentLabel}
                               </span>
-                              <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${ch.badgeCls}`}>
-                                {ch.label}
-                              </span>
-                              {item.kind === "expense" && (item.pocket === "advance" || item.pocket2 === "advance") && (
-                                <span
-                                  className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${advancePayerStyle(item.advancedBy).badgeCls}`}
-                                >
-                                  สำรองโดย {item.advancedBy || "ไม่ระบุ"} {item.advanceCleared ? "· คืนแล้ว" : "· รอคืน"}
-                                </span>
-                              )}
+                              {item.kind === "expense" &&
+                                (item.pocket === "advance" || item.pocket2 === "advance") && (
+                                  <span
+                                    className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${advancePayerStyle(item.advancedBy).badgeCls}`}
+                                  >
+                                    สำรอง {item.advancedBy || ""} {item.advanceCleared ? "· คืนแล้ว" : "· รอคืน"}
+                                  </span>
+                                )}
                               {!item.counted && (
-                                <span className="inline-flex items-center gap-0.5 rounded-full border border-[#00A651]/35 bg-[#00A651]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#A6FF00]">
-                                  <CheckCircle2 size={10} /> ผูกออเดอร์
+                                <span className="inline-flex items-center gap-0.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-[#A6FF00]">
+                                  <CheckCircle2 size={10} /> ผูกบิล
                                 </span>
                               )}
                             </div>
-
-                            <p className="mt-0.5 break-words text-xs text-[#94A3B8]">{item.sub}</p>
-
-                            <p className="mt-1 inline-flex items-center gap-1 font-mono text-[11px] tabular-nums text-[#94A3B8]">
-                              <Clock size={10} /> {fmtClock(item.at)} น.
-                            </p>
-
-                            {showNotesOnAll && ch.kind === "cash" && item.amount >= 1 && (
-                              <ThaiCashBreakdownStrip amount={item.amount} maxChips={5} size="xs" className="mt-2" />
+                            {bill.paymentSubLabel && (
+                              <p className="mt-0.5 truncate text-[11px] font-medium text-[var(--fy-fg-m)]">
+                                {bill.paymentSubLabel}
+                              </p>
                             )}
                           </div>
                         </div>
 
-                        {/* Right: Tabular-Nums Amount + Standalone 3D Edit / Delete Medallions */}
-                        <div className="flex shrink-0 flex-col items-end gap-1.5 text-right">
+                        {/* High-Contrast Large "จำนวนเงิน" Box */}
+                        <div
+                          className={`shrink-0 rounded-xl border px-3 py-1.5 text-right shadow-inner sm:px-4 ${th.amountWellCls}`}
+                        >
+                          <span className="block text-[9.5px] font-bold tracking-wider text-white/65 uppercase">
+                            จำนวนเงิน
+                          </span>
                           <span
-                            className={`inline-flex items-center gap-0.5 font-mono text-base font-extrabold tabular-nums sm:text-lg ${
-                              isIncome ? "text-[#00A651]" : "text-[#EF4444]"
-                            }`}
+                            className={`block font-mono text-lg font-black leading-tight tracking-tight tabular-nums sm:text-2xl ${th.amountTextCls}`}
                           >
-                            {isIncome ? <ArrowDownLeft size={14} /> : <ArrowUpRight size={14} />}
                             {isIncome ? "+" : "−"}฿{Math.round(item.amount).toLocaleString("th-TH")}
                           </span>
+                          {bill.priceOverrideNote && (
+                            <span className="mt-0.5 block font-mono text-[10px] font-bold text-[#FFC400]">
+                              {bill.priceOverrideNote}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* ── TIER 3: Airy Product Items Table with Cart & Product Mini-Icons ── */}
+                      {bill.lines.length > 0 ? (
+                        <div className="mt-3 overflow-hidden rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)]">
+                          <div className="flex items-center justify-between border-b border-[var(--fy-border)] px-3 py-1.5 text-[10.5px] font-bold text-[var(--fy-fg-m)]">
+                            <span className="inline-flex items-center gap-1.5">
+                              <ShoppingCart size={12} className="text-[#00E676]" />
+                              <span>รายการสินค้า ({bill.lines.length})</span>
+                            </span>
+                            <span>จำนวน</span>
+                          </div>
+                          <div className="divide-y divide-[var(--fy-border)]">
+                            {bill.lines.map((ln, idx) => (
+                              <div
+                                key={`${ln.shortName}-${idx}`}
+                                className="flex items-center justify-between gap-2.5 px-3 py-2 text-xs"
+                              >
+                                <div className="flex min-w-0 items-center gap-2.5">
+                                  <img
+                                    src={ln.iconSrc}
+                                    alt=""
+                                    width={22}
+                                    height={22}
+                                    loading="lazy"
+                                    decoding="async"
+                                    className="size-5.5 shrink-0 object-contain drop-shadow-2xs"
+                                  />
+                                  <span className="truncate font-bold text-[var(--fy-fg)]">
+                                    {ln.shortName}
+                                  </span>
+                                </div>
+                                <div className="flex shrink-0 items-center gap-2">
+                                  {typeof ln.price === "number" && ln.price > 0 && (
+                                    <span className="font-mono text-[11px] font-semibold tabular-nums text-[var(--fy-fg-m)]">
+                                      ฿{(ln.price * ln.qty).toLocaleString("th-TH")}
+                                    </span>
+                                  )}
+                                  <span className="inline-flex min-w-8 items-center justify-center rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] px-2 py-0.5 font-mono text-xs font-black tabular-nums text-[var(--fy-fg)]">
+                                    ×{ln.qty}
+                                  </span>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ) : (
+                        !bill.billCode && (
+                          <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-3 py-2 text-xs">
+                            <span className="font-bold text-[var(--fy-fg)]">{bill.shortHeaderTitle}</span>
+                            {bill.cleanRemark && (
+                              <span className="truncate text-[11px] text-[var(--fy-fg-m)]">
+                                {bill.cleanRemark}
+                              </span>
+                            )}
+                          </div>
+                        )
+                      )}
+
+                      {/* ── TIER 4: Clean Remark Chip + Banknote Breakdown + Space-Action Buttons ── */}
+                      {(bill.cleanRemark && (bill.lines.length > 0 || bill.billCode)) ||
+                      (showNotesOnAll && th.group === "cash" && item.amount >= 1) ||
+                      (editable && canEdit) ? (
+                        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                          <div className="min-w-0 flex-1">
+                            {bill.cleanRemark && (bill.lines.length > 0 || bill.billCode) && (
+                              <span className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-amber-400/35 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-amber-800 dark:text-amber-200">
+                                <FileText size={11} className="shrink-0" />
+                                <span className="truncate">{bill.cleanRemark}</span>
+                              </span>
+                            )}
+                            {showNotesOnAll && th.group === "cash" && item.amount >= 1 && (
+                              <ThaiCashBreakdownStrip
+                                amount={item.amount}
+                                maxChips={5}
+                                size="xs"
+                                className="mt-1.5"
+                              />
+                            )}
+                          </div>
 
                           {editable && canEdit && (
-                            <div className="flex items-center gap-1">
+                            <div className="flex shrink-0 items-center gap-1.5">
                               <button
                                 type="button"
                                 onClick={() => {
@@ -692,11 +923,11 @@ export function TransactionHistoryList({
                                   else openEditor(item);
                                 }}
                                 id={`tx-edit-${item.key}`}
-                                aria-label={`แก้ไข ${item.label}`}
-                                title={`แก้ไข ${item.label}`}
-                                className="jg-medallion-btn"
+                                aria-label={`แก้ไข รายการที่ #${seqNo}`}
+                                className="jg-action-spring inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-3 py-1 text-xs font-extrabold text-[var(--fy-fg)] hover:border-[#FFC400]/55"
                               >
-                                <BadgeIcon name="ui-edit" size="md" />
+                                <Pencil size={12} className="text-[#FFC400]" />
+                                <span>{isEditing ? "ปิด" : "แก้ไข"}</span>
                               </button>
                               {item.id != null && onDelete && (
                                 <button
@@ -708,45 +939,35 @@ export function TransactionHistoryList({
                                     playSfx("tap");
                                     onDelete(item.id as number);
                                   }}
-                                  className="jg-medallion-btn"
+                                  className="jg-action-spring inline-flex size-9 items-center justify-center rounded-xl border border-rose-500/35 bg-rose-500/10 text-rose-500 hover:bg-rose-500/20"
                                 >
-                                  <BadgeIcon name="ui-trash-red" size="md" />
+                                  <Trash2 size={13} />
                                 </button>
                               )}
                             </div>
                           )}
                         </div>
-                      </div>
+                      ) : null}
 
-                      {/* Inline Edit Drawer (Owner only) */}
+                      {/* Inline Edit Drawer */}
                       {isEditing && canEdit && (
                         <form
                           onSubmit={(e) => void submitEdit(e, item)}
-                          className="mt-3 grid gap-2.5 rounded-2xl border border-[#FFC400]/30 bg-[#0D1F10] p-3 pl-3.5"
+                          className="mt-3.5 grid gap-2.5 rounded-2xl border border-[#FFC400]/40 bg-[var(--fy-surface-2)] p-3.5"
                           id={`tx-edit-form-${item.key}`}
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="inline-flex min-w-0 items-center gap-1.5 text-xs font-extrabold text-white">
-                              <BadgeIcon name="ui-edit" size="xs" />
-                              <span className="truncate">แก้ไขรายการ: {item.label}</span>
+                            <span className="inline-flex min-w-0 items-center gap-1.5 text-xs font-extrabold text-[var(--fy-fg)]">
+                              <Pencil size={13} className="text-[#FFC400]" />
+                              <span className="truncate">
+                                แก้ไข รายการที่ #{seqNo} {bill.billCode ? `(${bill.billCode})` : ""}
+                              </span>
                             </span>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                unlockSfx();
-                                playSfx("tap");
-                                setEditingKey(null);
-                              }}
-                              className="jg-medallion-btn"
-                              aria-label="ปิดหน้าแก้ไข"
-                            >
-                              <BadgeIcon name="ui-close" size="md" />
-                            </button>
                           </div>
 
-                          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                             <label className="grid gap-1 text-[11px] font-semibold text-[var(--fy-fg-m)]">
-                              ยอดเงินจริง (฿)
+                              จำนวนเงินจริง (฿)
                               <input
                                 type="number"
                                 min={0}
@@ -759,7 +980,7 @@ export function TransactionHistoryList({
 
                             {item.src === "order" ? (
                               <label className="grid gap-1 text-[11px] font-semibold text-[var(--fy-fg-m)]">
-                                ช่องทาง / โซนส่ง
+                                ช่องทางชำระเงิน
                                 <input
                                   type="text"
                                   value={editArea}
@@ -793,8 +1014,8 @@ export function TransactionHistoryList({
 
                           {/* Pocket + Advance Payer (นอต / หนอน) Editor for Expenses */}
                           {item.kind === "expense" && item.id != null && (
-                            <div className="grid gap-2 rounded-xl border border-[#00A651]/25 bg-[#050816] p-2.5">
-                              <span className="text-[11px] font-bold text-[#94A3B8]">กระเป๋าเงินที่ตัดจ่าย</span>
+                            <div className="grid gap-2 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-2.5">
+                              <span className="text-[11px] font-bold text-[var(--fy-fg-m)]">กระเป๋าเงินที่ตัดจ่าย</span>
                               <div className="grid grid-cols-3 gap-1.5">
                                 {EXPENSE_POCKETS.map((p) => (
                                   <button
@@ -804,7 +1025,7 @@ export function TransactionHistoryList({
                                     className={`min-h-[38px] rounded-lg border px-2 text-[11px] font-extrabold transition ${
                                       editPocket === p.key
                                         ? "border-[#A6FF00] bg-[#A6FF00] text-[#050816]"
-                                        : "border-[#00A651]/25 bg-[#112615] text-white"
+                                        : "border-[var(--fy-border)] bg-[var(--fy-surface-2)] text-[var(--fy-fg)]"
                                     }`}
                                   >
                                     {p.short}
@@ -813,9 +1034,9 @@ export function TransactionHistoryList({
                               </div>
 
                               {editPocket === "advance" && (
-                                <div className="grid gap-2 border-t border-[#00A651]/20 pt-2">
-                                  <span className="text-[11px] font-bold text-[#7DD3FC]">
-                                    ผู้สำรองจ่าย (แก้ไขได้กรณีลงผิด)
+                                <div className="grid gap-2 border-t border-[var(--fy-border)] pt-2">
+                                  <span className="text-[11px] font-bold text-sky-400">
+                                    ผู้สำรองจ่าย
                                   </span>
                                   <div className="flex flex-wrap items-center gap-1.5">
                                     {ADVANCE_PAYERS.map((payer) => (
@@ -828,7 +1049,7 @@ export function TransactionHistoryList({
                                             ? payer === "นอต"
                                               ? "border-[#38BDF8] bg-[#38BDF8] text-[#050816]"
                                               : "border-[#C084FC] bg-[#C084FC] text-[#050816]"
-                                            : "border-[#00A651]/25 bg-[#112615] text-white"
+                                            : "border-[var(--fy-border)] bg-[var(--fy-surface-2)] text-[var(--fy-fg)]"
                                         }`}
                                       >
                                         สำรองโดย {payer}
@@ -840,10 +1061,10 @@ export function TransactionHistoryList({
                                       onChange={(e) => setEditAdvancedBy(e.target.value)}
                                       placeholder="หรือระบุชื่ออื่น..."
                                       maxLength={40}
-                                      className="min-h-[38px] min-w-[120px] flex-1 rounded-lg border border-[#00A651]/25 bg-[#0D1F10] px-2.5 text-base font-bold text-white sm:text-xs"
+                                      className="min-h-[38px] min-w-[120px] flex-1 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2.5 text-base font-bold text-[var(--fy-fg)] sm:text-xs"
                                     />
                                   </div>
-                                  <label className="inline-flex items-center gap-2 text-xs font-bold text-[#94A3B8]">
+                                  <label className="inline-flex items-center gap-2 text-xs font-bold text-[var(--fy-fg-m)]">
                                     <input
                                       type="checkbox"
                                       checked={editAdvanceCleared}
@@ -858,13 +1079,13 @@ export function TransactionHistoryList({
                           )}
 
                           <label className="grid gap-1 text-[11px] font-semibold text-[var(--fy-fg-m)]">
-                            หมายเหตุ / บันทึกเพิ่มเติม
+                            หมายเหตุ
                             <input
                               type="text"
                               value={editNote}
                               onChange={(e) => setEditNote(e.target.value)}
                               maxLength={120}
-                              placeholder="ระบุเหตุผลที่แก้ไขหรือรายละเอียดบิล..."
+                              placeholder="ระบุเหตุผลที่แก้ไข..."
                               className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 text-base text-[var(--fy-fg)] sm:text-xs"
                             />
                           </label>
@@ -877,17 +1098,17 @@ export function TransactionHistoryList({
                                 playSfx("tap");
                                 setEditingKey(null);
                               }}
-                              className="fy-ghost-btn !min-h-[44px] !px-4 !text-xs"
+                              className="fy-ghost-btn !min-h-[42px] !px-4 !text-xs"
                             >
                               ยกเลิก
                             </button>
                             <button
                               type="submit"
                               disabled={saving}
-                              className="fy-pill-btn !min-h-[44px] !px-4 !text-xs"
+                              className="fy-pill-btn !min-h-[42px] !px-4 !text-xs"
                             >
                               {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-                              บันทึกการแก้ไข
+                              บันทึก
                             </button>
                           </div>
                         </form>

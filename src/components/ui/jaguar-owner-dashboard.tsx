@@ -44,14 +44,18 @@ import {
   Bot,
   CheckCircle2,
   ClipboardList,
+  Crown,
+  Landmark,
   Loader2,
   RefreshCw,
   Save,
   ScrollText,
   Search,
+  ShoppingCart,
   Stamp,
   Store,
   TriangleAlert,
+  UserCheck,
   UserRound,
   Volume2,
   VolumeX,
@@ -59,6 +63,8 @@ import {
   Warehouse,
   type LucideIcon,
 } from "lucide-react";
+import { MoneyBagMiniIcon } from "@/components/ui/transaction-history";
+import { resolveMiniIconForName, shortenBillItemName } from "@/lib/bill-format";
 import { QueryClientProvider } from "@tanstack/react-query";
 import {
   staffUpdateOrder,
@@ -1325,9 +1331,9 @@ function JaguarOwnerDashboardInner({
                             { id: "all", label: "ทั้งหมด", icon: "ui-list" },
                             { id: "received", label: "รอยืนยัน", icon: "ui-hourglass" },
                             { id: "delivering", label: "กำลังเตรียม", icon: "pot-boil" },
-                            { id: "delivered", label: "พร้อมส่ง/สำเร็จ", icon: "ui-delivery" },
+                            { id: "delivered", label: "สำเร็จ", icon: "ui-delivery" },
                             { id: "cash", label: "เงินสด", icon: "ui-cash" },
-                            { id: "qr", label: "โอน/QR", icon: "ui-qr-scan" },
+                            { id: "qr", label: "เงินโอน", icon: "ui-qr-scan" },
                             { id: "cancelled", label: "ยกเลิก", icon: "ui-cancel" },
                           ] as const
                         ).map((f) => {
@@ -1387,6 +1393,29 @@ function JaguarOwnerDashboardInner({
                       </div>
                     ) : (
                       (() => {
+                        const seqByCode = new Map<string, number>();
+                        const byDay = new Map<string, OrderView[]>();
+                        for (const ord of orders) {
+                          let dayKey = ord.createdAt.slice(0, 10);
+                          try {
+                            dayKey = new Intl.DateTimeFormat("en-CA", {
+                              timeZone: "Asia/Bangkok",
+                              year: "numeric",
+                              month: "2-digit",
+                              day: "2-digit",
+                            }).format(new Date(ord.createdAt));
+                          } catch {
+                            // fallback ISO slice
+                          }
+                          const arr = byDay.get(dayKey);
+                          if (arr) arr.push(ord);
+                          else byDay.set(dayKey, [ord]);
+                        }
+                        for (const [, arr] of byDay) {
+                          const asc = [...arr].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+                          asc.forEach((ord, idx) => seqByCode.set(ord.orderCode, idx + 1));
+                        }
+
                         const visibleList = filteredOrders.filter((o) => {
                           if (orderFilter === "cancelled") return o.status === "cancelled";
                           if (o.status === "cancelled") return false;
@@ -1408,25 +1437,54 @@ function JaguarOwnerDashboardInner({
                                 alt="ยังไม่มีรายการออเดอร์"
                                 className="h-24 w-24 object-contain"
                               />
-                              <p className="text-sm font-bold text-[var(--fy-fg)]">ไม่มีรายการออเดอร์ในหมวดที่เลือก</p>
+                              <p className="text-sm font-bold text-[var(--fy-fg)]">ไม่มีรายการบิลในหมวดที่เลือก</p>
                               <p className="text-xs text-[var(--fy-fg-m)]">เมื่อมีบิลใหม่จากหน้าร้านหรือ POS จะแสดงที่นี่ทันที</p>
                             </div>
                           );
                         }
 
                         return (
-                          <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                            {visibleList.map((o) => {
+                          <div className="grid min-w-0 grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
+                            {visibleList.map((o, idx) => {
+                              const seqNo = seqByCode.get(o.orderCode) ?? visibleList.length - idx;
                               const isBusy = busyCode === o.orderCode;
                               const isEditingThis = editingOrder?.code === o.orderCode;
                               const areaStr = o.area || "เดลิเวอรี่";
+                              const isTransfer = /qr|โอน|สลิป/i.test(areaStr);
                               const isPosOrPaid =
-                                /qr|โอน|หน้าร้าน|pos/i.test(areaStr) || o.status === "delivered";
-                              const payLabel = /qr|โอน/i.test(areaStr)
-                                ? "โอน/QR"
-                                : /เงินสด|cash/i.test(areaStr)
-                                  ? "เงินสด"
-                                  : areaStr;
+                                isTransfer || /หน้าร้าน|pos|เงินสด|cash/i.test(areaStr) || o.status === "delivered";
+                              const payShortLabel = isTransfer ? "เงินโอน" : "เงินสด";
+                              const paySubChannel = /หน้าร้าน|เคาน์เตอร์|pos/i.test(areaStr)
+                                ? isTransfer
+                                  ? "QR / ธนาคาร"
+                                  : "รับสดเคาน์เตอร์"
+                                : shortenBillItemName(areaStr.replace(/\s*\(.*?\)\s*/g, "").trim() || "เดลิเวอรี่");
+                              const actorName = o.staffLabel?.trim() || "พนักงานกะ";
+
+                              // Extract member & clean remark from note
+                              let memberName: string | null = null;
+                              let priceOverrideNote: string | null = null;
+                              const cleanNoteParts: string[] = [];
+                              if (o.note) {
+                                for (const seg of o.note.split("·").map((s) => s.trim()).filter(Boolean)) {
+                                  const mm = seg.match(/^สมาชิก\s+(.+)$/);
+                                  if (mm) {
+                                    memberName = mm[1].trim();
+                                    continue;
+                                  }
+                                  if (/ราคาป้าย.*→.*รับจริง/.test(seg)) {
+                                    priceOverrideNote = seg
+                                      .replace("ราคาป้าย", "ป้าย")
+                                      .replace("รับจริง", "รับ")
+                                      .trim();
+                                    continue;
+                                  }
+                                  cleanNoteParts.push(seg);
+                                }
+                              }
+                              const cleanNote = cleanNoteParts.join(" · ") || null;
+                              const totalQty = o.items.reduce((s, i) => s + i.qty, 0);
+
                               const fulfilmentKind =
                                 o.status === "cancelled"
                                   ? "cancelled"
@@ -1446,69 +1504,207 @@ function JaguarOwnerDashboardInner({
                               return (
                                 <article
                                   key={o.orderCode}
-                                  className="fy-card flex flex-col justify-between p-4"
+                                  className={`fy-card relative flex flex-col justify-between overflow-hidden rounded-2xl border p-4 pl-5 shadow-sm transition ${
+                                    o.status === "cancelled"
+                                      ? "border-rose-500/30 opacity-80"
+                                      : isTransfer
+                                        ? "border-sky-500/30 hover:border-sky-400/55"
+                                        : "border-emerald-500/30 hover:border-emerald-400/55"
+                                  }`}
                                   id={`staff-order-${o.orderCode}`}
                                 >
-                                  <div>
-                                    <div className="flex items-start justify-between gap-2">
-                                      <div className="min-w-0">
-                                        <div className="flex flex-wrap items-center gap-1.5">
-                                          <span className="font-mono text-sm font-bold tabular-nums text-[var(--fy-fg)]">
-                                            {o.orderCode}
-                                          </span>
+                                  {/* Left Dimensional Payment Color Stripe */}
+                                  <span
+                                    aria-hidden="true"
+                                    className={`pointer-events-none absolute inset-y-0 left-0 w-1.5 ${
+                                      o.status === "cancelled"
+                                        ? "bg-gradient-to-b from-rose-400 via-rose-500 to-rose-700"
+                                        : isTransfer
+                                          ? "bg-gradient-to-b from-cyan-300 via-sky-400 to-blue-600 shadow-[0_0_12px_rgba(56,189,248,0.4)]"
+                                          : "bg-gradient-to-b from-[#A6FF00] via-emerald-400 to-emerald-600 shadow-[0_0_12px_rgba(16,185,129,0.4)]"
+                                    }`}
+                                  />
+
+                                  <div className="space-y-3">
+                                    {/* TIER 1: Prominent "รายการที่ #" + Short Code & Time + Separated "ผู้ทำรายการ" */}
+                                    <div className="space-y-2">
+                                      <div className="flex items-start justify-between gap-2">
+                                        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                                           <span
-                                            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${
-                                              payLabel === "โอน/QR"
-                                                ? "border-sky-500/40 bg-sky-500/12 text-[#0284C7] dark:text-[#38BDF8]"
-                                                : payLabel === "เงินสด"
-                                                  ? "border-emerald-500/45 bg-emerald-500/12 text-[var(--jg-emerald)]"
-                                                  : "border-[var(--fy-border)] bg-[var(--fy-surface-2)] text-[var(--fy-fg-m)]"
+                                            className={`inline-flex shrink-0 items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-black tracking-tight shadow-xs ${
+                                              isTransfer
+                                                ? "border-sky-400/45 bg-sky-500/16 text-sky-600 dark:text-sky-200"
+                                                : "border-emerald-400/45 bg-emerald-500/16 text-emerald-700 dark:text-[#A6FF00]"
                                             }`}
                                           >
-                                            <span>{payLabel}</span>
+                                            <span>รายการที่</span>
+                                            <span className="font-mono text-sm tabular-nums">#{seqNo}</span>
                                           </span>
-                                          {paymentKind && <BrandStatusBadge kind={paymentKind} size="xs" />}
+                                          <span className="font-mono text-xs font-extrabold tabular-nums text-[var(--fy-fg)]">
+                                            {o.orderCode}
+                                          </span>
+                                          <span className="font-mono text-[11px] tabular-nums text-[var(--fy-fg-m)]">
+                                            · {fmtTime(o.createdAt)}
+                                          </span>
                                         </div>
-                                        <p className="mt-0.5 font-mono text-[11px] tabular-nums text-[var(--fy-fg-m)]">
-                                          {fmtTime(o.createdAt)} · {areaStr}
-                                        </p>
+
+                                        <div className="flex shrink-0 items-center gap-1.5">
+                                          <BrandStatusBadge kind={fulfilmentKind} size="sm" />
+                                          {isOwner && (
+                                            <button
+                                              type="button"
+                                              onClick={() => {
+                                                unlockSfx();
+                                                playSfx("tap");
+                                                setEditingOrder(
+                                                  isEditingThis
+                                                    ? null
+                                                    : {
+                                                        code: o.orderCode,
+                                                        total: String(o.total),
+                                                        area: o.area ?? "",
+                                                        note: o.note ?? "",
+                                                        status: o.status,
+                                                      },
+                                                );
+                                              }}
+                                              className="jg-medallion-btn"
+                                              aria-label={`แก้ไขบิล ${o.orderCode}`}
+                                              title={`แก้ไขบิล ${o.orderCode}`}
+                                              id={`order-edit-btn-${o.orderCode}`}
+                                            >
+                                              <BadgeIcon name="ui-edit" size="md" />
+                                            </button>
+                                          )}
+                                        </div>
                                       </div>
 
-                                      <div className="flex shrink-0 items-center gap-1.5">
-                                        <BrandStatusBadge kind={fulfilmentKind} size="sm" />
-                                        {isOwner && (
-                                          <button
-                                            type="button"
-                                            onClick={() => {
-                                              unlockSfx();
-                                              playSfx("tap");
-                                              setEditingOrder(
-                                                isEditingThis
-                                                  ? null
-                                                  : {
-                                                      code: o.orderCode,
-                                                      total: String(o.total),
-                                                      area: o.area ?? "",
-                                                      note: o.note ?? "",
-                                                      status: o.status,
-                                                    },
-                                              );
-                                            }}
-                                            className="jg-medallion-btn"
-                                            aria-label={`แก้ไขบิล ${o.orderCode}`}
-                                            title={`แก้ไขบิล ${o.orderCode}`}
-                                            id={`order-edit-btn-${o.orderCode}`}
-                                          >
-                                            <BadgeIcon name="ui-edit" size="md" />
-                                          </button>
+                                      {/* Distinct Operator ("ผู้ทำรายการ") & Member Capsules */}
+                                      <div className="flex flex-wrap items-center gap-1.5">
+                                        <div className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2.5 py-1 text-[11px]">
+                                          <UserCheck size={12} className="shrink-0 text-amber-500 dark:text-[#FFC400]" />
+                                          <span className="text-[10px] font-semibold text-[var(--fy-fg-m)]">ผู้ทำรายการ</span>
+                                          <span className="font-extrabold text-[var(--fy-fg)]">{actorName}</span>
+                                        </div>
+                                        {memberName && (
+                                          <span className="inline-flex items-center gap-1 rounded-xl border border-amber-400/35 bg-amber-500/12 px-2.5 py-1 text-[11px] font-extrabold text-amber-600 dark:text-[#FFC400]">
+                                            <Crown size={11} className="shrink-0" />
+                                            <span>{memberName}</span>
+                                          </span>
                                         )}
+                                        {paymentKind && <BrandStatusBadge kind={paymentKind} size="xs" />}
+                                      </div>
+                                    </div>
+
+                                    {/* TIER 2: Color-Grouped Payment Band ("เงินสด" vs "เงินโอน") + High-Contrast "จำนวนเงิน" */}
+                                    <div
+                                      className={`flex items-center justify-between gap-2.5 rounded-2xl border p-2.5 ${
+                                        isTransfer
+                                          ? "border-sky-400/35 bg-gradient-to-r from-sky-500/15 via-cyan-500/6 to-transparent"
+                                          : "border-emerald-500/35 bg-gradient-to-r from-emerald-500/15 via-emerald-500/6 to-transparent"
+                                      }`}
+                                    >
+                                      <div className="flex min-w-0 items-center gap-2">
+                                        <span
+                                          className={`flex size-9 shrink-0 items-center justify-center rounded-xl border shadow-xs ${
+                                            isTransfer
+                                              ? "border-sky-400/45 bg-sky-500/20 text-sky-600 dark:text-sky-300"
+                                              : "border-emerald-400/45 bg-emerald-500/20 text-emerald-700 dark:text-[#A6FF00]"
+                                          }`}
+                                        >
+                                          {isTransfer ? <Landmark size={17} /> : <MoneyBagMiniIcon size={18} />}
+                                        </span>
+                                        <div className="min-w-0">
+                                          <span
+                                            className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-black ${
+                                              isTransfer
+                                                ? "border-sky-400/45 bg-sky-500/18 text-sky-700 dark:text-sky-200"
+                                                : "border-emerald-400/45 bg-emerald-500/18 text-emerald-800 dark:text-[#A6FF00]"
+                                            }`}
+                                          >
+                                            {payShortLabel}
+                                          </span>
+                                          <p className="mt-0.5 truncate text-[10px] font-semibold text-[var(--fy-fg-m)]">
+                                            {paySubChannel}
+                                          </p>
+                                        </div>
+                                      </div>
+
+                                      <div
+                                        className={`shrink-0 rounded-xl border px-3 py-1.5 text-right shadow-inner ${
+                                          isTransfer
+                                            ? "border-sky-400/40 bg-[#060C12]/90"
+                                            : "border-emerald-400/40 bg-[#060F0B]/90"
+                                        }`}
+                                      >
+                                        <p className="text-[9px] font-bold tracking-wider text-slate-400 uppercase">
+                                          จำนวนเงิน
+                                        </p>
+                                        <p
+                                          className={`font-mono text-lg leading-tight font-black tabular-nums sm:text-xl ${
+                                            o.status === "cancelled"
+                                              ? "text-rose-400 line-through"
+                                              : isTransfer
+                                                ? "text-sky-300"
+                                                : "text-[#A6FF00]"
+                                          }`}
+                                        >
+                                          ฿{o.total.toLocaleString("th-TH")}
+                                        </p>
+                                      </div>
+                                    </div>
+
+                                    {/* TIER 3: Airy Product Items Table + Mini-Icons */}
+                                    <div className="overflow-hidden rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)]/70">
+                                      <div className="flex items-center justify-between border-b border-[var(--fy-border)] px-3 py-1.5 text-[10px] font-bold text-[var(--fy-fg-m)]">
+                                        <span className="inline-flex items-center gap-1.5">
+                                          <ShoppingCart size={12} className="text-[var(--jg-emerald)]" />
+                                          <span>รายการสินค้า</span>
+                                        </span>
+                                        <span className="font-mono tabular-nums">รวม {totalQty} ชิ้น</span>
+                                      </div>
+                                      <div className="divide-y divide-[var(--fy-border)]/60">
+                                        {o.items.map((it, itemIdx) => {
+                                          const miniImg =
+                                            getProductMiniImage(it.id, it.name) || resolveMiniIconForName(it.name, it.id);
+                                          const shortName = shortenBillItemName(it.name, it.id);
+                                          return (
+                                            <div
+                                              key={`${it.id}-${itemIdx}`}
+                                              className="flex items-center justify-between gap-2 px-3 py-2 text-xs"
+                                            >
+                                              <span className="flex min-w-0 items-center gap-2.5 font-bold text-[var(--fy-fg)]">
+                                                {miniImg && (
+                                                  <img
+                                                    src={miniImg}
+                                                    alt=""
+                                                    width={24}
+                                                    height={24}
+                                                    loading="lazy"
+                                                    decoding="async"
+                                                    className="size-6 shrink-0 rounded-md object-contain"
+                                                  />
+                                                )}
+                                                <span className="truncate">{shortName}</span>
+                                              </span>
+                                              <div className="flex shrink-0 items-center gap-2">
+                                                <span className="rounded-md border border-[var(--fy-border)] bg-[var(--fy-card)] px-1.5 py-0.5 font-mono text-[11px] font-extrabold tabular-nums text-[var(--fy-fg)]">
+                                                  ×{it.qty}
+                                                </span>
+                                                <span className="min-w-[44px] text-right font-mono text-xs font-extrabold tabular-nums text-[var(--jg-gold)]">
+                                                  ฿{(it.price * it.qty).toLocaleString("th-TH")}
+                                                </span>
+                                              </div>
+                                            </div>
+                                          );
+                                        })}
                                       </div>
                                     </div>
 
                                     {o.status !== "cancelled" && (
-                                      <div className="mt-3 grid grid-cols-3 gap-1.5" aria-label="ความคืบหน้าการจัดส่ง">
-                                        {["รอยืนยัน", "กำลังเตรียม", "พร้อมส่ง"].map((lbl, idx) => {
-                                          const done = idx <= stepIdx;
+                                      <div className="grid grid-cols-3 gap-1.5 pt-0.5" aria-label="ความคืบหน้าการจัดส่ง">
+                                        {["รอยืนยัน", "กำลังเตรียม", "พร้อมส่ง"].map((lbl, sIdx) => {
+                                          const done = sIdx <= stepIdx;
                                           return (
                                             <div key={lbl} className="grid gap-1">
                                               <span
@@ -1533,39 +1729,15 @@ function JaguarOwnerDashboardInner({
                                       </div>
                                     )}
 
-                                    <ul className="mt-3 space-y-1.5 border-t border-[var(--fy-border)] pt-3 text-xs">
-                                      {o.items.map((it, idx) => {
-                                        const miniImg = getProductMiniImage(it.id, it.name);
-                                        return (
-                                          <li key={`${it.id}-${idx}`} className="flex items-center justify-between gap-2">
-                                            <span className="flex min-w-0 items-center gap-2 font-medium text-[var(--fy-fg)]">
-                                              {miniImg && (
-                                                <img
-                                                  src={miniImg}
-                                                  alt=""
-                                                  width={22}
-                                                  height={22}
-                                                  loading="lazy"
-                                                  decoding="async"
-                                                  className="size-[22px] shrink-0 object-contain"
-                                                />
-                                              )}
-                                              <span className="truncate">
-                                                {it.name} <span className="tabular-nums text-[var(--fy-fg-m)]">×{it.qty}</span>
-                                              </span>
-                                            </span>
-                                            <span className="shrink-0 font-mono tabular-nums text-[var(--jg-gold)]">
-                                              ฿{(it.price * it.qty).toLocaleString("th-TH")}
-                                            </span>
-                                          </li>
-                                        );
-                                      })}
-                                    </ul>
-
-                                    {o.note && (
-                                      <p className="mt-2.5 rounded-xl bg-[var(--fy-surface-2)] px-3 py-1.5 text-[11px] text-[var(--fy-fg-m)]">
-                                        หมายเหตุ: <span className="text-[var(--fy-fg)]">{o.note}</span>
-                                      </p>
+                                    {(priceOverrideNote || cleanNote) && (
+                                      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-3 py-1.5 text-[11px] text-[var(--fy-fg-m)]">
+                                        {priceOverrideNote && (
+                                          <span className="rounded-md border border-amber-400/35 bg-amber-500/12 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-600 dark:text-[#FFC400]">
+                                            {priceOverrideNote}
+                                          </span>
+                                        )}
+                                        {cleanNote && <span className="text-[var(--fy-fg)]">{cleanNote}</span>}
+                                      </div>
                                     )}
                                   </div>
 
@@ -1695,65 +1867,54 @@ function JaguarOwnerDashboardInner({
                                     </form>
                                   )}
 
-                                  {/* Footer: Total + Action Buttons */}
-                                  <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--fy-border)] pt-3">
-                                    <div>
-                                      <span className="text-[11px] tabular-nums text-[var(--fy-fg-m)]">
-                                        {o.items.reduce((s, i) => s + i.qty, 0)} ชิ้น
-                                      </span>
-                                      <p className="font-mono text-base font-extrabold tabular-nums text-[var(--jg-gold)]">
-                                        ฿{o.total.toLocaleString("th-TH")}
-                                      </p>
-                                    </div>
-
-                                    {(o.status === "received" || o.status === "delivering") && (
-                                      <div className="flex flex-wrap items-center gap-1.5">
-                                        {o.status === "received" && (
-                                          <button
-                                            type="button"
-                                            id={`order-ship-${o.orderCode}`}
-                                            disabled={isBusy}
-                                            onClick={() => void setOrderStatus(o.orderCode, "delivering")}
-                                            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#10B981]/50 bg-[#10B981]/18 px-3 text-xs font-bold text-[var(--jg-emerald)] transition hover:bg-[#10B981]/28 active:scale-95 disabled:opacity-50"
-                                          >
-                                            {isBusy ? (
-                                              <Loader2 size={13} className="animate-spin" />
-                                            ) : (
-                                              <BadgeIcon name="ui-verify" size="xs" />
-                                            )}
-                                            <span>รับออเดอร์</span>
-                                          </button>
-                                        )}
-                                        {o.status === "delivering" && (
-                                          <button
-                                            type="button"
-                                            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-[#A6FF00] px-3.5 text-xs font-extrabold text-[#0B1114] transition hover:brightness-105 active:scale-95 disabled:opacity-50"
-                                            disabled={isBusy}
-                                            onClick={() => void setOrderStatus(o.orderCode, "delivered")}
-                                            id={`order-done-${o.orderCode}`}
-                                          >
-                                            {isBusy ? (
-                                              <Loader2 size={13} className="animate-spin" />
-                                            ) : (
-                                              <BadgeIcon name="ui-verify" size="xs" />
-                                            )}
-                                            <span>ส่งสำเร็จ</span>
-                                          </button>
-                                        )}
+                                  {/* Footer: Fulfilment Action Buttons */}
+                                  {(o.status === "received" || o.status === "delivering") && (
+                                    <div className="mt-3.5 flex flex-wrap items-center justify-end gap-1.5 border-t border-[var(--fy-border)] pt-3">
+                                      {o.status === "received" && (
                                         <button
                                           type="button"
-                                          id={`order-cancel-${o.orderCode}`}
+                                          id={`order-ship-${o.orderCode}`}
                                           disabled={isBusy}
-                                          aria-label={`ยกเลิกบิล ${o.orderCode}`}
-                                          onClick={() => void setOrderStatus(o.orderCode, "cancelled")}
-                                          className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-rose-500/40 bg-rose-500/12 px-3 text-xs font-bold text-[var(--jg-crimson)] transition hover:border-rose-500/70 active:scale-95 disabled:opacity-50"
+                                          onClick={() => void setOrderStatus(o.orderCode, "delivering")}
+                                          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#10B981]/50 bg-[#10B981]/18 px-3 text-xs font-bold text-[var(--jg-emerald)] transition hover:bg-[#10B981]/28 active:scale-95 disabled:opacity-50"
                                         >
-                                          <BadgeIcon name="ui-trash-red" size="xs" />
-                                          <span>ยกเลิก</span>
+                                          {isBusy ? (
+                                            <Loader2 size={13} className="animate-spin" />
+                                          ) : (
+                                            <BadgeIcon name="ui-verify" size="xs" />
+                                          )}
+                                          <span>รับออเดอร์</span>
                                         </button>
-                                      </div>
-                                    )}
-                                  </div>
+                                      )}
+                                      {o.status === "delivering" && (
+                                        <button
+                                          type="button"
+                                          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-[#A6FF00] px-3.5 text-xs font-extrabold text-[#0B1114] transition hover:brightness-105 active:scale-95 disabled:opacity-50"
+                                          disabled={isBusy}
+                                          onClick={() => void setOrderStatus(o.orderCode, "delivered")}
+                                          id={`order-done-${o.orderCode}`}
+                                        >
+                                          {isBusy ? (
+                                            <Loader2 size={13} className="animate-spin" />
+                                          ) : (
+                                            <BadgeIcon name="ui-verify" size="xs" />
+                                          )}
+                                          <span>ส่งสำเร็จ</span>
+                                        </button>
+                                      )}
+                                      <button
+                                        type="button"
+                                        id={`order-cancel-${o.orderCode}`}
+                                        disabled={isBusy}
+                                        aria-label={`ยกเลิกบิล ${o.orderCode}`}
+                                        onClick={() => void setOrderStatus(o.orderCode, "cancelled")}
+                                        className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-rose-500/40 bg-rose-500/12 px-3 text-xs font-bold text-[var(--jg-crimson)] transition hover:border-rose-500/70 active:scale-95 disabled:opacity-50"
+                                      >
+                                        <BadgeIcon name="ui-trash-red" size="xs" />
+                                        <span>ยกเลิก</span>
+                                      </button>
+                                    </div>
+                                  )}
                                 </article>
                               );
                             })}

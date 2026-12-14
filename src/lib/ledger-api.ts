@@ -64,6 +64,8 @@ export type FeedItem = {
   advancedBy?: string | null;
   note?: string | null;
   area?: string | null;
+  staffLabel?: string | null;
+  items?: { id?: string; name: string; qty: number; price?: number }[];
   at: string;
   counted: boolean;
 };
@@ -294,17 +296,26 @@ export const staffLedgerSummary = createServerFn({ method: "POST" })
         const parsed = (() => {
           try {
             const v = JSON.parse(String(o.items_json || "[]")) as unknown;
-            return Array.isArray(v) ? (v as { name?: string; qty?: number }[]) : [];
+            return Array.isArray(v)
+              ? (v as { id?: string; name?: string; qty?: number; price?: number }[])
+              : [];
           } catch {
             return [];
           }
         })();
-        const itemLine = parsed
+        const cleanLines = parsed
+          .filter((i) => typeof i.name === "string" && i.name.trim().length > 0)
+          .map((i) => ({
+            id: typeof i.id === "string" ? i.id : undefined,
+            name: String(i.name).trim(),
+            qty: Math.max(1, Number(i.qty) || 1),
+            price: typeof i.price === "number" ? i.price : undefined,
+          }));
+        const itemLine = cleanLines
           .slice(0, 3)
-          .map((i) => `${i.name ?? ""}${i.qty && i.qty > 1 ? ` ×${i.qty}` : ""}`)
-          .filter(Boolean)
+          .map((i) => `${i.name}${i.qty > 1 ? ` ×${i.qty}` : ""}`)
           .join(", ");
-        const extra = parsed.length > 3 ? ` +${parsed.length - 3}` : "";
+        const extra = cleanLines.length > 3 ? ` +${cleanLines.length - 3}` : "";
         const subParts = [
           o.area ?? "เดลิเวอรี่",
           itemLine ? `${itemLine}${extra}` : null,
@@ -322,6 +333,8 @@ export const staffLedgerSummary = createServerFn({ method: "POST" })
           sub: subParts.join(" · "),
           area: o.area,
           note: o.note,
+          staffLabel: o.staff_label,
+          items: cleanLines,
           at: o.at,
           counted: true,
         };

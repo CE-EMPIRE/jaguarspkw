@@ -7,6 +7,7 @@ import {
   ChevronUp,
   Crown,
   History,
+  Landmark,
   Loader2,
   Minus,
   Plus,
@@ -15,11 +16,15 @@ import {
   ReceiptText,
   RotateCcw,
   Search,
+  ShoppingCart,
   Stamp,
   Ticket,
   Trash2,
+  UserCheck,
   X,
 } from "lucide-react";
+import { MoneyBagMiniIcon } from "@/components/ui/transaction-history";
+import { shortenBillItemName } from "@/lib/bill-format";
 import { COMBO, COMBO_DUO, COMBO_TRIO, LINE_ID } from "@/lib/catalog";
 import { useShop } from "@/lib/loyalty";
 import { staffSearchMembers, type StaffMemberRow } from "@/lib/loyalty-api";
@@ -2087,15 +2092,25 @@ export function JaguarPosCounter({
               </button>
 
               {recentOpen && (
-                <ul className="grid max-h-56 min-w-0 grid-cols-1 gap-1.5 overflow-y-auto pr-0.5">
-                  {mergedRecentBills.map((entry) => {
-                    const code = entry.kind === "session" ? entry.receipt.orderCode : entry.order.orderCode;
-                    const amt = entry.kind === "session" ? entry.receipt.total : entry.order.total;
-                    const createdAt = entry.kind === "session" ? entry.receipt.createdAt : entry.order.createdAt;
+                <ul className="grid max-h-64 min-w-0 grid-cols-1 gap-2 overflow-y-auto pr-0.5">
+                  {mergedRecentBills.map((entry, idx) => {
+                    const ord = entry.kind === "session" ? entry.receipt : entry.order;
+                    const code = ord.orderCode;
+                    const amt = ord.total;
+                    const createdAt = ord.createdAt;
+                    const actor = ord.staffLabel?.trim() || staffName || "พนักงานกะ";
+                    const seqNo = mergedRecentBills.length - idx;
                     const payMode =
                       entry.kind === "session"
                         ? entry.receipt.paymentMethod
                         : detectSlipPaymentMethod(entry.order.area);
+                    const isTransfer = payMode === "qr";
+                    const shortSummary = ord.items
+                      .slice(0, 2)
+                      .map((it) => `${shortenBillItemName(it.name, it.id)} ×${it.qty}`)
+                      .join(" · ");
+                    const extraCount = ord.items.length > 2 ? ` +${ord.items.length - 2}` : "";
+
                     return (
                       <li key={code} data-recent-pos-slip={code}>
                         <button
@@ -2105,26 +2120,83 @@ export function JaguarPosCounter({
                               ? openReceiptVipSlip(entry.receipt)
                               : openOrderVipSlip(entry.order)
                           }
-                          className="flex min-h-[42px] w-full items-center justify-between gap-2 rounded-xl border border-[var(--fy-border)] bg-[#060B08] px-2.5 py-1.5 text-left text-xs transition hover:border-[#00A651]/60 active:scale-[0.99]"
+                          className={`relative flex w-full flex-col gap-1.5 overflow-hidden rounded-xl border bg-[#060B08] p-2.5 pl-3.5 text-left text-xs transition active:scale-[0.99] ${
+                            isTransfer
+                              ? "border-sky-500/35 hover:border-sky-400/65"
+                              : "border-emerald-500/35 hover:border-emerald-400/65"
+                          }`}
                         >
-                          <div className="min-w-0">
-                            <p className="truncate font-mono text-xs font-bold text-white">
-                              {code}{" "}
-                              <span className="font-sans text-[10px] font-semibold text-[#94A3B8]">
-                                · {payMode === "qr" ? "โอน/QR" : "เงินสด"}
+                          <span
+                            aria-hidden="true"
+                            className={`pointer-events-none absolute inset-y-0 left-0 w-1 ${
+                              isTransfer
+                                ? "bg-gradient-to-b from-cyan-300 via-sky-400 to-blue-600"
+                                : "bg-gradient-to-b from-[#A6FF00] via-emerald-400 to-emerald-600"
+                            }`}
+                          />
+
+                          {/* Top Row: รายการที่ # + Code + Time + Operator */}
+                          <div className="flex flex-wrap items-center justify-between gap-1.5">
+                            <div className="flex min-w-0 items-center gap-1.5">
+                              <span
+                                className={`inline-flex shrink-0 items-center gap-0.5 rounded-md border px-1.5 py-0.5 text-[10px] font-black ${
+                                  isTransfer
+                                    ? "border-sky-400/40 bg-sky-500/15 text-sky-200"
+                                    : "border-emerald-400/40 bg-emerald-500/15 text-[#A6FF00]"
+                                }`}
+                              >
+                                <span>รายการที่</span>
+                                <span className="font-mono tabular-nums">#{seqNo}</span>
                               </span>
-                            </p>
-                            <p className="text-[10px] tabular-nums text-[#94A3B8]">
-                              {formatShortBangkokTime(createdAt)}
-                            </p>
+                              <span className="truncate font-mono text-[11px] font-bold text-white">{code}</span>
+                              <span className="text-[10px] tabular-nums text-[#94A3B8]">
+                                · {formatShortBangkokTime(createdAt)}
+                              </span>
+                            </div>
+                            <span className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[10px] font-bold text-slate-300">
+                              <UserCheck size={10} className="text-[#FFC400]" />
+                              <span>{actor}</span>
+                            </span>
                           </div>
-                          <div className="flex shrink-0 items-center gap-1.5">
-                            <span className="font-mono text-xs font-extrabold tabular-nums text-[#FFC400]">
-                              ฿{amt.toLocaleString("th-TH")}
-                            </span>
-                            <span className="rounded-lg border border-[#00A651]/45 bg-[#111D16] px-2 py-0.5 text-[10px] font-bold text-[#A6FF00]">
-                              สลิป PNG
-                            </span>
+
+                          {/* Bottom Row: Payment Pill + Short Items + High-Contrast Amount */}
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex min-w-0 items-center gap-1.5">
+                              <span
+                                className={`inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-extrabold ${
+                                  isTransfer
+                                    ? "border-sky-400/40 bg-sky-500/16 text-sky-300"
+                                    : "border-emerald-400/40 bg-emerald-500/16 text-[#A6FF00]"
+                                }`}
+                              >
+                                {isTransfer ? <Landmark size={11} /> : <MoneyBagMiniIcon size={11} />}
+                                <span>{isTransfer ? "เงินโอน" : "เงินสด"}</span>
+                              </span>
+                              {shortSummary && (
+                                <span className="inline-flex min-w-0 items-center gap-1 truncate text-[11px] font-medium text-slate-300">
+                                  <ShoppingCart size={10} className="shrink-0 text-emerald-400" />
+                                  <span className="truncate">
+                                    {shortSummary}
+                                    {extraCount}
+                                  </span>
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="flex shrink-0 items-center gap-1.5">
+                              <span
+                                className={`rounded-lg border px-2 py-0.5 font-mono text-xs font-black tabular-nums ${
+                                  isTransfer
+                                    ? "border-sky-400/40 bg-[#050C12] text-sky-300"
+                                    : "border-emerald-400/40 bg-[#05100B] text-[#A6FF00]"
+                                }`}
+                              >
+                                ฿{amt.toLocaleString("th-TH")}
+                              </span>
+                              <span className="rounded-lg border border-[#00A651]/45 bg-[#111D16] px-1.5 py-0.5 text-[10px] font-bold text-[#FFC400]">
+                                สลิป
+                              </span>
+                            </div>
                           </div>
                         </button>
                       </li>
