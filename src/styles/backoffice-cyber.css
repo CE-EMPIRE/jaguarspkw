@@ -20,32 +20,34 @@
   --jg-cat-ops: #b266ff;
 }
 
+html:has(.fy-root.fy-dark) {
+  background-color: #0b1114;
+}
+html:has(.fy-root:not(.fy-dark)) {
+  background-color: #f6faf7;
+}
+
 .fy-root.fy-dark.min-h-dvh,
 .fy-root.fy-dark[data-staff-theme="dark"] {
   --fy-bg: #0b1114;
   --fy-surface: #131c20;
   --fy-surface-2: #182328;
-  --fy-card: #131c20;
-  --fy-card-muted: #0e161a;
+  --fy-card: rgba(19, 28, 32, 0.9);
+  --fy-card-muted: rgba(14, 22, 26, 0.88);
   --fy-muted: #162126;
-  --fy-border: rgba(255, 255, 255, 0.09);
-  --fy-border-strong: rgba(255, 255, 255, 0.16);
+  --fy-border: rgba(255, 255, 255, 0.1);
+  --fy-border-strong: rgba(255, 255, 255, 0.18);
   --fy-fg: #f1f6f4;
   --fy-fg-m: #9ab0a8;
   --fy-fg-soft: #7f968e;
   --jg-matte-canvas: #0b1114;
-  --jg-matte-card: #131c20;
-  --jg-matte-border: rgba(255, 255, 255, 0.09);
+  --jg-matte-card: rgba(19, 28, 32, 0.9);
+  --jg-matte-border: rgba(255, 255, 255, 0.1);
   --jg-gold: #ffc400;
   --jg-emerald: #00e676;
   --jg-crimson: #ff3b5c;
-  background-color: #0b1114;
-  background-image:
-    linear-gradient(180deg, rgba(11, 17, 20, 0.9), rgba(11, 17, 20, 0.95)),
-    url("/assets/backgrounds/bg-staff-mobile-dark.jpg");
-  background-size: cover;
-  background-position: center top;
-  background-attachment: scroll;
+  background-color: transparent;
+  background-image: none;
   color: #f1f6f4;
 }
 
@@ -54,8 +56,8 @@
   --fy-bg: #f6faf7;
   --fy-surface: #ffffff;
   --fy-surface-2: #edf5ef;
-  --fy-card: #ffffff;
-  --fy-card-muted: #f2f7f3;
+  --fy-card: rgba(255, 255, 255, 0.92);
+  --fy-card-muted: rgba(242, 247, 243, 0.9);
   --fy-muted: #eef5f0;
   --fy-border: rgba(11, 17, 20, 0.1);
   --fy-border-strong: rgba(11, 17, 20, 0.18);
@@ -63,41 +65,65 @@
   --fy-fg-m: #40544b;
   --fy-fg-soft: #5f746b;
   --jg-matte-canvas: #f6faf7;
-  --jg-matte-card: #ffffff;
+  --jg-matte-card: rgba(255, 255, 255, 0.92);
   --jg-matte-border: rgba(11, 17, 20, 0.1);
   --jg-gold: #d97706;
   --jg-emerald: #059669;
   --jg-crimson: #e11d48;
-  background-color: #f6faf7;
-  background-image:
-    linear-gradient(180deg, rgba(246, 250, 247, 0.92), rgba(246, 250, 247, 0.97)),
-    url("/assets/backgrounds/bg-staff-mobile-light.jpg");
-  background-size: cover;
-  background-position: center top;
-  background-attachment: scroll;
+  background-color: transparent;
+  background-image: none;
   color: #0b1114;
 }
 
-@media (min-width: 768px) {
-  .fy-root.fy-dark.min-h-dvh,
-  .fy-root.fy-dark[data-staff-theme="dark"] {
-    background-image:
-      linear-gradient(180deg, rgba(11, 17, 20, 0.89), rgba(11, 17, 20, 0.95)),
-      url("/assets/backgrounds/bg-staff-desktop-dark.jpg");
-    background-attachment: scroll;
-  }
-  .fy-root:not(.fy-dark).min-h-dvh,
-  .fy-root[data-staff-theme="light"] {
-    background-image:
-      linear-gradient(180deg, rgba(246, 250, 247, 0.91), rgba(246, 250, 247, 0.96)),
-      url("/assets/backgrounds/bg-staff-desktop-light.jpg");
-    background-attachment: scroll;
-  }
-}
-
 .fy-root {
+  position: relative;
+  isolation: isolate;
   overflow-x: clip;
   max-width: 100vw;
+}
+
+.fy-root::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: center top;
+}
+
+.fy-root.fy-dark::before,
+.fy-root[data-staff-theme="dark"]::before {
+  background-color: #0b1114;
+  background-image:
+    linear-gradient(180deg, rgba(11, 17, 20, 0.08) 0%, rgba(11, 17, 20, 0.22) 100%),
+    url("/assets/backgrounds/bg-staff-mobile-dark.jpg");
+}
+
+.fy-root:not(.fy-dark)::before,
+.fy-root[data-staff-theme="light"]::before {
+  background-color: #f6faf7;
+  background-image:
+    linear-gradient(180deg, rgba(246, 250, 247, 0.05) 0%, rgba(246, 250, 247, 0.15) 100%),
+    url("/assets/backgrounds/bg-staff-mobile-light.jpg");
+}
+
+@media (min-width: 768px) {
+  .fy-root.fy-dark::before,
+  .fy-root[data-staff-theme="dark"]::before {
+    background-position: center;
+    background-image:
+      linear-gradient(180deg, rgba(11, 17, 20, 0.08) 0%, rgba(11, 17, 20, 0.2) 100%),
+      url("/assets/backgrounds/bg-staff-desktop-dark.jpg");
+  }
+  .fy-root:not(.fy-dark)::before,
+  .fy-root[data-staff-theme="light"]::before {
+    background-position: center;
+    background-image:
+      linear-gradient(180deg, rgba(246, 250, 247, 0.04) 0%, rgba(246, 250, 247, 0.12) 100%),
+      url("/assets/backgrounds/bg-staff-desktop-light.jpg");
+  }
 }
 
 /* Crisp flat 1px matte card override */

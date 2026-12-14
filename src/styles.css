@@ -67,19 +67,21 @@
   }
 
   body {
+    position: relative;
+    isolation: isolate;
     margin: 0;
     min-height: 100dvh;
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-size: 15px;
     line-height: 1.55;
-    background-color: var(--color-bg);
+    background-color: transparent;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
     overflow-x: clip;
   }
 
-  /* Storefront Cyber-Chill fixed subtle backdrop */
+  /* Storefront Cyber-Chill fixed viewport backdrop (from zip pack) */
   body::before {
     content: "";
     position: fixed;
@@ -87,15 +89,15 @@
     z-index: -1;
     pointer-events: none;
     background:
-      linear-gradient(180deg, rgb(5 8 22 / 0.72) 0%, rgb(13 31 16 / 0.78) 52%, rgb(5 8 22 / 0.9) 100%),
-      url("/assets/backgrounds/bg-front-menu-mobile.jpg") center top / cover no-repeat,
+      linear-gradient(180deg, rgb(5 8 22 / 0.12) 0%, rgb(13 31 16 / 0.16) 52%, rgb(5 8 22 / 0.22) 100%),
+      url("/assets/backgrounds/bg-front-menu-mobile.jpg") center / cover no-repeat,
       var(--color-bg);
   }
 
   body:has([data-track-stage="true"])::before {
     background:
-      linear-gradient(180deg, rgb(5 8 22 / 0.7) 0%, rgb(13 31 16 / 0.76) 55%, rgb(5 8 22 / 0.92) 100%),
-      url("/assets/backgrounds/bg-front-agegate-track-mobile.jpg") center top / cover no-repeat,
+      linear-gradient(180deg, rgb(5 8 22 / 0.1) 0%, rgb(13 31 16 / 0.14) 55%, rgb(5 8 22 / 0.2) 100%),
+      url("/assets/backgrounds/bg-front-agegate-track-mobile.jpg") center / cover no-repeat,
       var(--color-bg);
   }
 
@@ -5122,14 +5124,12 @@ p, .lede, .p-note {
 /* 3. Cyber-Chill Section Walls & Segmented Category Filter Bar */
 .wall-menu::before,
 .wall-club::before {
-  background-image: url("/assets/backgrounds/bg-front-menu-mobile.jpg");
-  background-position: center top;
-  background-size: cover;
-  opacity: 0.24;
+  content: none !important;
+  display: none !important;
 }
 .seg-wrap,
 .wall .seg-wrap {
-  background: linear-gradient(180deg, rgba(5, 8, 22, 0.94) 70%, rgba(5, 8, 22, 0)) !important;
+  background: linear-gradient(180deg, rgba(5, 8, 22, 0.55) 55%, rgba(5, 8, 22, 0)) !important;
 }
 .seg,
 .wall .seg {
@@ -5455,16 +5455,18 @@ p, .lede, .p-note {
 /* 8. Cyber Matte Dark PIN Gate & Toast */
 #staff-gate {
   background-image:
-    linear-gradient(180deg, rgba(11, 17, 20, 0.76), rgba(11, 17, 20, 0.92)),
+    linear-gradient(180deg, rgba(11, 17, 20, 0.08) 0%, rgba(11, 17, 20, 0.28) 100%),
     url("/assets/backgrounds/bg-staff-mobile-dark.jpg");
   background-size: cover;
-  background-position: center;
+  background-position: center top;
+  background-repeat: no-repeat;
 }
 @media (min-width: 768px) {
   #staff-gate {
     background-image:
-      linear-gradient(180deg, rgba(11, 17, 20, 0.72), rgba(11, 17, 20, 0.88)),
+      linear-gradient(180deg, rgba(11, 17, 20, 0.1) 0%, rgba(11, 17, 20, 0.24) 100%),
       url("/assets/backgrounds/bg-staff-desktop-dark.jpg");
+    background-position: center;
   }
 }
 .pinpad button,

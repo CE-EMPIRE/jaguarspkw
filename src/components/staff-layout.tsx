@@ -211,8 +211,8 @@ export function StaffLayout({
       <header
         className={`sticky top-0 z-30 border-b backdrop-blur-md ${
           isDark
-            ? "border-white/10 bg-[#0B1114]/94 text-[#F1F6F4]"
-            : "border-[#0B1114]/10 bg-[#F6FAF7]/94 text-[#0B1114]"
+            ? "border-white/10 bg-[#0B1114]/82 text-[#F1F6F4]"
+            : "border-[#0B1114]/10 bg-[#F6FAF7]/78 text-[#0B1114]"
         }`}
       >
         <div className="pointer-events-none h-2 w-full overflow-hidden opacity-85" aria-hidden="true">

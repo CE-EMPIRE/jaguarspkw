@@ -105,7 +105,8 @@ export function AgeGate() {
     <div
       className="fixed inset-0 z-[120] flex items-center justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
       style={{
-        backgroundImage: `radial-gradient(circle at 50% 35%, rgba(5, 8, 22, 0.58) 0%, rgba(5, 8, 22, 0.92) 78%), url(${BRAND_ASSETS.backgrounds.front_agegate_mobile})`,
+        backgroundColor: "#050816",
+        backgroundImage: `radial-gradient(circle at 50% 50%, rgba(5, 8, 22, 0.34) 0%, rgba(5, 8, 22, 0.06) 72%, rgba(5, 8, 22, 0.14) 100%), url(${BRAND_ASSETS.backgrounds.front_agegate_mobile})`,
         backgroundSize: "cover",
         backgroundPosition: "center",
       }}

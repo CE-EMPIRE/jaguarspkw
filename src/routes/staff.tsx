@@ -180,7 +180,7 @@ function StaffPage() {
       className={
         session
           ? "min-h-dvh w-full p-0"
-          : "relative flex min-h-dvh w-full flex-col items-center justify-center bg-[#0B1114] px-4 pt-16 pb-16 text-[#F1F6F4]"
+          : "relative flex min-h-dvh w-full flex-col items-center justify-center bg-[#0B1114] px-4 pt-24 pb-16 text-[#F1F6F4] md:pt-16"
       }
     >
       {!session && (
@@ -188,18 +188,20 @@ function StaffPage() {
           <Link
             to="/"
             onClick={() => playSfx("tap")}
-            className="fixed top-4 left-4 z-40 inline-flex min-h-11 items-center gap-2 rounded-full border border-white/15 bg-[#131C20]/95 px-3.5 py-1 text-xs font-bold text-[#F1F6F4] no-underline shadow-sm transition hover:border-[#A6FF00] active:scale-95 sm:top-6 sm:left-6"
+            className="fixed top-3 left-3 z-40 inline-flex min-h-9 items-center gap-1.5 rounded-full border border-white/15 bg-[#131C20]/90 px-2.5 py-0.5 text-[11px] font-bold text-[#F1F6F4] no-underline shadow-sm transition hover:border-[#A6FF00] active:scale-95 md:top-6 md:left-6 md:min-h-11 md:px-3.5 md:py-1 md:text-xs"
             id="staff-back"
           >
             <BadgeIcon name="ui-back" size="sm" />
             <span>กลับหน้าหลัก</span>
           </Link>
-          <CleanWordmark showAvatar showCrown />
-          <p className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[#00E676]/35 bg-[#131C20] px-3 py-1 text-[11px] font-extrabold text-[#A6FF00]">
+          <div className="hidden md:block">
+            <CleanWordmark showAvatar showCrown />
+          </div>
+          <p className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[#00E676]/35 bg-[#131C20]/92 px-3 py-1 text-[11px] font-extrabold text-[#A6FF00] md:mt-4">
             <BadgeIcon name="ui-unlock" size="2xs" />
             <span>JAGUAR SPK · ระบบหลังบ้านหน้าร้าน</span>
           </p>
-          <h1 className="mt-2.5 font-display text-2xl font-bold tracking-tight text-white">เข้าสู่ระบบพนักงาน &amp; เจ้าของร้าน</h1>
+          <h1 className="mt-2 font-display text-2xl font-bold tracking-tight text-white">เข้าสู่ระบบพนักงาน &amp; เจ้าของร้าน</h1>
         </>
       )}
 

@@ -335,17 +335,19 @@ export function StaffGate({
       <Link
         to="/"
         id="staff-back-home"
-        className="fixed top-4 left-4 z-40 inline-flex min-h-11 items-center gap-2 rounded-full border border-[#00D4FF]/30 bg-[#131C20]/92 px-3.5 py-1 text-xs font-bold text-[#F1F6F4] no-underline shadow-md backdrop-blur-md transition hover:border-[#A6FF00] active:scale-95 sm:top-6 sm:left-6"
+        className="fixed top-3 left-3 z-40 inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#00D4FF]/30 bg-[#131C20]/90 px-2.5 py-0.5 text-[11px] font-bold text-[#F1F6F4] no-underline shadow-md transition hover:border-[#A6FF00] active:scale-95 md:top-6 md:left-6 md:min-h-11 md:px-3.5 md:py-1 md:text-xs"
       >
         <BadgeIcon name="ui-back" size="sm" />
         <span>กลับหน้าหลัก</span>
       </Link>
-      <CleanWordmark showAvatar showCrown />
-      <p className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[#00D4FF]/35 bg-[#131C20]/90 px-3 py-1 text-[11px] font-extrabold text-[#00D4FF]">
+      <div className="hidden md:block">
+        <CleanWordmark showAvatar showCrown />
+      </div>
+      <p className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[#00D4FF]/35 bg-[#131C20]/90 px-3 py-1 text-[11px] font-extrabold text-[#00D4FF] md:mt-4">
         <BadgeIcon name="ui-unlock" size="2xs" />
         <span>เฉพาะพนักงานหน้าร้าน &amp; เจ้าของร้าน</span>
       </p>
-      <h1 className="mt-2.5 font-display text-2xl font-bold tracking-tight text-white">JAGUAR SPK · หลังบ้านร้าน</h1>
+      <h1 className="mt-2 font-display text-2xl font-bold tracking-tight text-white">JAGUAR SPK · หลังบ้านร้าน</h1>
       {state === "loading" || !mode ? (
         <div className="mt-8 text-[#00E676]">
           <Loader2 className="animate-spin" />

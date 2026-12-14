@@ -31,21 +31,7 @@
   --semantic-loss: #dc2626;
   --semantic-warn: #b47800;
   color: var(--fy-fg);
-  background-color: var(--fy-bg);
-  background-image:
-    linear-gradient(180deg, rgba(246, 250, 247, 0.72), rgba(246, 250, 247, 0.88)),
-    url("/brand/fx/clean-2026/bg-clean-mobile-9x16.webp");
-  background-size: cover;
-  background-position: center top;
-  background-attachment: scroll;
-}
-
-@media (min-width: 768px) {
-  .fy-root:not(.fy-dark) {
-    background-image:
-      linear-gradient(180deg, rgba(246, 250, 247, 0.72), rgba(246, 250, 247, 0.88)),
-      url("/brand/fx/clean-2026/bg-clean-desktop-16x9.webp");
-  }
+  background-color: transparent;
 }
 
 .fy-root,
