@@ -123,6 +123,15 @@ export const BRAND_ASSETS = {
     combo_150: "/assets/banners/banner-combo-150-cyber.jpg",
     vip_10plus1: "/assets/banners/banner-vip-10plus1-cyber.jpg",
   },
+  layouts_3d: {
+    sales: "/assets/layouts/layout-sales-3d.webp",
+    finance: "/assets/layouts/layout-finance-3d.webp",
+    ops: "/assets/layouts/layout-ops-3d.webp",
+    production: "/assets/layouts/layout-boil-3d.webp",
+    people: "/assets/layouts/layout-vip-3d.webp",
+    system: "/assets/layouts/layout-ops-3d.webp",
+    front: "/assets/layouts/layout-front-3d.webp",
+  },
   ui_chrome: {
     btn_primary: "/assets/ui-chrome/btn-primary-cyber.png",
     btn_gold: "/assets/ui-chrome/btn-gold-cyber.png",

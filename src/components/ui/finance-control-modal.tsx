@@ -13,6 +13,7 @@ import type { ManagedPocket, PocketBalances } from "@/lib/batch-constants";
 import type { BadgeIconName } from "@/lib/badge-icons";
 import { BadgeIcon } from "@/components/ui/badge-icon";
 import { playSfx, unlockSfx } from "@/lib/sfx";
+import { announceVoice } from "@/lib/voice";
 
 export type FinanceControlTab = "safe" | "reserve" | "cashier" | "transfer" | "setup";
 
@@ -218,6 +219,15 @@ export function FinanceControlModal({
         });
       }
       playSfx("save");
+      announceVoice(
+        activeManagedPocket === "safe"
+          ? mode === "out"
+            ? "vault_withdraw"
+            : "vault_deposit"
+          : activeManagedPocket === "working_capital"
+            ? "capital_saved"
+            : "record_saved",
+      );
       syncFromPockets(nextPockets, tab);
       onUpdated?.(nextPockets);
       if (mode !== "exact") setAmountStr("");
@@ -259,6 +269,13 @@ export function FinanceControlModal({
         },
       });
       playSfx("cash");
+      announceVoice(
+        toPocket === "safe"
+          ? "vault_deposit"
+          : fromPocket === "safe"
+            ? "vault_withdraw"
+            : "capital_saved",
+      );
       syncFromPockets(nextPockets, "transfer");
       onUpdated?.(nextPockets);
       setTransferAmtStr("");
@@ -288,6 +305,7 @@ export function FinanceControlModal({
         data: { token, ...payload },
       });
       playSfx("save");
+      announceVoice("record_saved");
       syncFromPockets(res.pockets, tab);
       onUpdated?.(res.pockets);
       setToast?.({ msg: "บันทึกค่าตั้งต้นระบบการเงินแล้ว" });
@@ -324,6 +342,7 @@ export function FinanceControlModal({
         });
       }
       playSfx("save");
+      announceVoice("record_saved");
       syncFromPockets(nextPockets, "setup");
       onUpdated?.(nextPockets);
       setResetTransferNow(false);

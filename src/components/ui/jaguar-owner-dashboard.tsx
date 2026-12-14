@@ -86,6 +86,7 @@ import {
   type StockSubTab,
 } from "@/lib/staff-views";
 import { SFX_CATALOG, playSfx, unlockSfx, useSfxMuted } from "@/lib/sfx";
+import { VOICE_PREVIEW_LIST, announceVoice, useVoiceAnnouncer } from "@/lib/voice";
 import { formatDateTime, formatNumber, relativeTime } from "@/components/admin/admin-ui";
 import { StaffLayout } from "@/components/staff-layout";
 import { MedallionSectionHeader } from "@/components/ui/medallion-section-header";
@@ -652,6 +653,7 @@ function JaguarOwnerDashboardInner({
   }, [activeView]);
 
   const [sfxMuted, toggleSfxMuted] = useSfxMuted();
+  const { voiceMuted, toggleVoice } = useVoiceAnnouncer();
   useEffect(() => {
     unlockSfx();
   }, []);
@@ -769,6 +771,7 @@ function JaguarOwnerDashboardInner({
           const fresh = incoming.filter((x) => !seenOrderIds.current!.has(x.orderCode));
           if (fresh.length > 0) {
             playSfx("newOrder");
+            announceVoice("order_new", { delayMs: 220 });
             setToast({ msg: `บิลสั่งจองหน้าร้านใหม่! ${fresh[0].orderCode} (฿${fresh[0].total})` });
           }
         }
@@ -857,6 +860,13 @@ function JaguarOwnerDashboardInner({
       });
       setOrders((prev) => prev.map((o) => (o.orderCode === orderCode ? updated : o)));
       playSfx(status === "delivered" ? "cashier" : status === "cancelled" ? "remove" : "stamp");
+      announceVoice(
+        status === "delivered"
+          ? "order_delivered"
+          : status === "cancelled"
+            ? "tx_cancelled"
+            : "order_updated",
+      );
       setToast({ msg: `${orderCode} → ${STATUS_LABEL[status]}` });
       void invalidateStaffGroups(["orders", "dashboard", "salesAnalysis", "ledger", "pockets", "shift"]);
       void fetchStaffDashboard(token, true).then(setDash).catch(() => {});
@@ -1582,6 +1592,13 @@ function JaguarOwnerDashboardInner({
                                             prev.map((x) => (x.orderCode === updated.orderCode ? updated : x)),
                                           );
                                           playSfx(editingOrder.status === "cancelled" ? "remove" : "save");
+                                          announceVoice(
+                                            editingOrder.status === "cancelled"
+                                              ? "tx_cancelled"
+                                              : editingOrder.status === "delivered"
+                                                ? "order_delivered"
+                                                : "order_updated",
+                                          );
                                           setEditingOrder(null);
                                           setToast({
                                             msg:
@@ -2149,8 +2166,71 @@ function JaguarOwnerDashboardInner({
                                   />
                                 </span>
                               </button>
+
+                              <button
+                                id="settings-voice-toggle"
+                                type="button"
+                                onClick={toggleVoice}
+                                aria-pressed={!voiceMuted}
+                                className={`mt-2 flex min-h-[48px] w-full items-center justify-between gap-3 rounded-xl border px-3.5 text-left text-xs font-extrabold transition active:scale-[0.99] ${
+                                  voiceMuted
+                                    ? "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg-m)]"
+                                    : "border-[#00E676]/55 bg-[#00E676]/14 text-[#00E676]"
+                                }`}
+                              >
+                                <span className="inline-flex items-center gap-2">
+                                  {voiceMuted ? <VolumeX size={15} /> : <Volume2 size={15} />}
+                                  <span>
+                                    {voiceMuted
+                                      ? "เสียงผู้หญิงแจ้งเตือนรายการ: ปิดอยู่ (แตะเพื่อเปิด)"
+                                      : "เสียงผู้หญิงแจ้งเตือนรายการ: เปิดอยู่ (พูดยืนยันทุกครั้งที่ทำรายการ)"}
+                                  </span>
+                                </span>
+                                <span
+                                  className={`inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition ${
+                                    voiceMuted ? "bg-slate-400/50" : "bg-[#00E676]"
+                                  }`}
+                                >
+                                  <span
+                                    className={`size-5 rounded-full bg-white shadow transition-transform ${
+                                      voiceMuted ? "translate-x-0" : "translate-x-5"
+                                    }`}
+                                  />
+                                </span>
+                              </button>
                             </div>
-                            <div id="settings-sfx-preview" className="mt-3">
+
+                            <div id="settings-voice-preview" className="mt-3.5">
+                              <p className="text-[11px] font-bold text-[#00E676]">
+                                ทดลองเสียงผู้หญิงแจ้งเตือน (AI Female Voice) · แตะเพื่อฟังเสียงจริง
+                              </p>
+                              <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                                {VOICE_PREVIEW_LIST.map((v) => (
+                                  <button
+                                    key={v.kind}
+                                    id={`voice-preview-${v.kind}`}
+                                    type="button"
+                                    onClick={() => {
+                                      unlockSfx();
+                                      announceVoice(v.kind, { force: true, delayMs: 0 });
+                                    }}
+                                    className="jg-action-spring flex min-h-[50px] min-w-0 items-center justify-between gap-2 rounded-xl border border-[#00E676]/30 bg-[var(--fy-muted)] px-3 py-2 text-left hover:border-[#00E676]/70"
+                                  >
+                                    <span className="min-w-0">
+                                      <span className="block truncate text-[11px] font-extrabold text-[var(--fy-fg)]">
+                                        {v.label}
+                                      </span>
+                                      <span className="block truncate text-[10.5px] text-[var(--fy-fg-m)]">
+                                        “{v.text}”
+                                      </span>
+                                    </span>
+                                    <Volume2 size={14} className="shrink-0 text-[#00E676]" />
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+
+                            <div id="settings-sfx-preview" className="mt-3.5">
                               <p className="text-[11px] font-bold text-[var(--fy-fg-m)]">
                                 ทดลองเสียง · แต่ละฟังก์ชันมีเสียงของตัวเอง แตะเพื่อฟัง
                               </p>

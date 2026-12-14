@@ -16,6 +16,7 @@ import { CyberLiveRadarGif, CyberSparkleGif } from "@/components/ui/cyber-motion
 import { BRAND_ASSETS } from "@/lib/brand-assets";
 import { prefetchStaffTab } from "@/lib/staff-query";
 import { playSfx, unlockSfx } from "@/lib/sfx";
+import { announceVoice, preloadHotVoices, useVoiceAnnouncer } from "@/lib/voice";
 import type { LegacyOwnerView, OwnerView } from "@/lib/staff-views";
 import "@/styles/backoffice-cyber.css";
 
@@ -144,9 +145,14 @@ export function StaffLayout({
   children,
 }: StaffLayoutProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const { speakingText, voiceMuted, toggleVoice } = useVoiceAnnouncer();
   const activeBottomTab = drawerOpen ? "menu" : resolveActiveBottomTab(activeView);
   const isDark = theme === "dark";
   const isWriteOn = writeEnabled ?? (isOwner || shiftRunning);
+
+  useEffect(() => {
+    preloadHotVoices();
+  }, []);
 
   const showSearch =
     activeView === "pos" ||
@@ -358,6 +364,28 @@ export function StaffLayout({
               <CyberSparkleGif size={12} className="hidden sm:block" />
             </button>
 
+            <button
+              type="button"
+              id="staff-voice-toggle-btn"
+              onClick={toggleVoice}
+              title={
+                voiceMuted
+                  ? "เสียงผู้หญิงแจ้งเตือนปิดอยู่ (แตะเพื่อเปิด)"
+                  : "เสียงผู้หญิงแจ้งเตือนเปิดอยู่ (แตะเพื่อปิด)"
+              }
+              aria-label={voiceMuted ? "เปิดเสียงผู้หญิงแจ้งเตือน" : "ปิดเสียงผู้หญิงแจ้งเตือน"}
+              className={`jg-action-spring inline-flex min-h-9 items-center gap-1.5 rounded-xl border px-2 py-1 text-[11px] font-extrabold ${
+                voiceMuted
+                  ? "border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg-m)] opacity-75"
+                  : speakingText
+                    ? "jg-voice-live-pill text-[#00E676]"
+                    : "border-[#00E676]/45 bg-[#00E676]/12 text-[#00E676]"
+              }`}
+            >
+              {voiceMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+              <span className="hidden lg:inline">{voiceMuted ? "ปิดเสียงพูด" : "เสียงพูด AI"}</span>
+            </button>
+
             {onRefresh && (
               <button
                 type="button"
@@ -392,6 +420,34 @@ export function StaffLayout({
             </button>
           </div>
         </div>
+
+        {/* Live Thai Female Voice Notification Equalizer Pill */}
+        {speakingText && (
+          <div
+            id="staff-voice-speaking-banner"
+            role="status"
+            aria-live="polite"
+            className="mx-auto max-w-[1440px] px-3 pb-1.5 sm:px-5 lg:px-6"
+          >
+            <div className="jg-voice-live-pill jg-pop-in flex items-center justify-between gap-2.5 rounded-xl px-3 py-1.5 text-xs font-extrabold">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="inline-flex h-3.5 items-end gap-[2px]" aria-hidden="true">
+                  <span className="jg-gif-eq-bar h-3.5 w-[2.5px] rounded-full bg-[#00E676]" />
+                  <span className="jg-gif-eq-bar jg-gif-eq-bar-2 h-2.5 w-[2.5px] rounded-full bg-[#A6FF00]" />
+                  <span className="jg-gif-eq-bar jg-gif-eq-bar-3 h-3.5 w-[2.5px] rounded-full bg-[#00D4FF]" />
+                </span>
+                <span className="truncate">เสียงแจ้งเตือน: “{speakingText}”</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => announceVoice("pos_stamp_sale", { force: true, delayMs: 0 })}
+                className="hidden shrink-0 rounded-lg border border-[#00E676]/40 bg-[#00E676]/15 px-2 py-0.5 text-[10px] font-black text-[#00E676] sm:inline-flex"
+              >
+                ฟังซ้ำ
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Subtle Cyber Header Divider Frame */}
         <div className="pointer-events-none h-2 w-full overflow-hidden opacity-75" aria-hidden="true">

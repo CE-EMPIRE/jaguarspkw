@@ -22,6 +22,7 @@ import {
   staffSaveMenuItem,
 } from "@/lib/ops-api";
 import { playSfx, unlockSfx } from "@/lib/sfx";
+import { announceVoice } from "@/lib/voice";
 import {
   BrandPngButton,
   BrandStatusBadge,
@@ -250,6 +251,7 @@ export function StaffMenuPanel({
       parsedQty,
     );
     playSfx("save");
+    announceVoice("menu_saved");
     setEditing(null);
     setCreating(false);
     setToast({ msg: `บันทึก "${trimmedName}" ทันทีแล้ว` });
@@ -288,6 +290,7 @@ export function StaffMenuPanel({
     if (!canEdit) return;
     unlockSfx();
     playSfx("remove");
+    announceVoice("menu_deleted");
 
     // 1) Instant 0ms removal from Storefront, POS, and Active Menu
     shop.optimisticDeleteMenu(item.id, permanent);
@@ -326,6 +329,7 @@ export function StaffMenuPanel({
     if (!canEdit) return;
     unlockSfx();
     playSfx("save");
+    announceVoice("menu_restored");
     shop.optimisticRestoreMenu(item.id);
     setToast({ msg: `กู้คืน "${item.name}" กลับขึ้นเมนูพร้อมขายแล้ว` });
 
@@ -344,6 +348,7 @@ export function StaffMenuPanel({
     if (!canEdit) return;
     unlockSfx();
     playSfx("tap");
+    announceVoice("menu_saved");
     shop.optimisticResetMenu(itemId);
     setEditing(null);
     setToast({ msg: `คืนค่าเริ่มต้น "${itemName}" แล้ว` });
@@ -364,6 +369,7 @@ export function StaffMenuPanel({
     unlockSfx();
     const nextInStock = !item.inStock;
     playSfx("save");
+    announceVoice("menu_saved");
 
     shop.optimisticUpsertMenu({
       id: item.id,

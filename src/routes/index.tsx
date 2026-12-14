@@ -562,31 +562,67 @@ function Home() {
           <TeslaMarketingShowcase />
         </Suspense>
 
-        {/* ── Menu ── */}
+        {/* ── Menu (3D Dimensional JAGUAR SPK Showcase Banner + Live Grid) ── */}
         <section id="menu" className="section wall wall-menu !mt-5" aria-labelledby="menu-title">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <BrandEyebrow>รับที่หน้าร้าน ซอยบุญศิริ 6 · เงินสด &amp; โอน QR · {STAMP_GOAL} แถม 1</BrandEyebrow>
-              <BrandDisplay as="h2" id="menu-title" className="mt-1 text-2xl sm:text-3xl">
-                เมนูหน้าร้านพร้อมหยิบวันนี้
-              </BrandDisplay>
+          <div
+            className="relative overflow-hidden rounded-3xl border border-[#A6FF00]/30 bg-[#07150C]/90 px-4 py-4 sm:px-6 sm:py-5"
+            style={{
+              boxShadow:
+                "inset 0 1.5px 0 rgba(166,255,0,0.24), inset 0 -1px 0 rgba(0,0,0,0.45), 0 20px 44px -18px rgba(0,230,118,0.34)",
+            }}
+          >
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 right-0 w-[62%] select-none overflow-hidden sm:w-[50%]"
+            >
+              <img
+                src={BRAND_ASSETS.layouts_3d.front}
+                alt=""
+                width={640}
+                height={360}
+                loading="lazy"
+                decoding="async"
+                className="h-full w-full object-cover object-right opacity-55 saturate-125"
+              />
+              <div
+                className="absolute inset-0"
+                style={{
+                  background:
+                    "linear-gradient(90deg, #07150C 0%, rgba(7,21,12,0.84) 38%, rgba(7,21,12,0.22) 80%, transparent 100%)",
+                }}
+              />
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <CyberLiveRadarGif label="LIVE 24 ชม." accent="#00E676" />
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#A6FF00]/30 bg-[#0D1F10]/95 px-2.5 py-1 text-[11px] font-bold text-[#A6FF00] shadow-2xs">
-                <img
-                  src={BRAND_ASSETS.decor_front.ice_splash}
-                  alt=""
-                  aria-hidden="true"
-                  width={32}
-                  height={32}
-                  loading="lazy"
-                  decoding="async"
-                  className="pointer-events-none size-5 shrink-0 select-none object-contain"
-                />
-                ต้มสด · แช่เย็นเจี๊ยบ
-              </span>
-              <p className="pb-0.5 font-mono text-xs font-semibold text-muted">{displayCount} รายการ</p>
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#00E676] via-[#A6FF00] to-[#FFC400]"
+            />
+
+            <div className="relative z-10 flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <BrandEyebrow>รับที่หน้าร้าน ซอยบุญศิริ 6 · เงินสด &amp; โอน QR · {STAMP_GOAL} แถม 1</BrandEyebrow>
+                <BrandDisplay as="h2" id="menu-title" className="mt-1 text-2xl sm:text-3xl">
+                  เมนูหน้าร้านพร้อมหยิบวันนี้
+                </BrandDisplay>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <CyberLiveRadarGif label="LIVE 24 ชม." accent="#00E676" />
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#A6FF00]/35 bg-[#0D1F10]/95 px-2.5 py-1 text-[11px] font-bold text-[#A6FF00] shadow-xs">
+                  <img
+                    src={BRAND_ASSETS.decor_front.ice_splash}
+                    alt=""
+                    aria-hidden="true"
+                    width={32}
+                    height={32}
+                    loading="lazy"
+                    decoding="async"
+                    className="pointer-events-none size-5 shrink-0 select-none object-contain"
+                  />
+                  ต้มสด · แช่เย็นเจี๊ยบ
+                </span>
+                <p className="rounded-full border border-[#FFC400]/35 bg-[#FFC400]/12 px-2.5 py-0.5 font-mono text-xs font-extrabold text-[#FFC400]">
+                  {displayCount} รายการ
+                </p>
+              </div>
             </div>
           </div>
 

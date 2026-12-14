@@ -4,6 +4,7 @@ import { Delete, Loader2 } from "lucide-react";
 import { BadgeIcon, CleanWordmark } from "@/components/ui/badge-icon";
 import { safeSessionStorageSet } from "@/lib/ops-validators";
 import { playSfx, unlockSfx } from "@/lib/sfx";
+import { announceVoice } from "@/lib/voice";
 
 // Staff backoffice pages are PIN-locked; every customer page is public.
 export const BACKOFFICE_PATHS = [
@@ -167,6 +168,7 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
         return;
       }
       playSfx(data.role === "owner" ? "vipFanfare" : "unlock");
+      announceVoice("staff_welcome", { delayMs: 220 });
       onUnlock({ token: data.token, expiresAt: data.expiresAt, role: data.role });
     } catch (e) {
       playSfx("error");

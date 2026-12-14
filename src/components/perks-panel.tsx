@@ -7,6 +7,7 @@ import { staffDeletePerk, staffRecordPerk, type PerkKind, type PerksListResult }
 import { fetchStaffPerks, fetchStaffStock, getCachedStaffStock, invalidateStaffGroups } from "@/lib/staff-query";
 import type { StockRow } from "@/lib/stock.server";
 import { playSfx, unlockSfx } from "@/lib/sfx";
+import { announceVoice } from "@/lib/voice";
 import { PERK_TAB_COLORS } from "@/lib/domain-colors";
 
 type Toast = { msg: string; error?: boolean } | null;
@@ -115,6 +116,7 @@ export function StaffPerksPanel({
         },
       });
       playSfx(tab === "quota" && res.paidAmount > 0 ? "cashier" : "stockOut");
+      announceVoice(tab === "quota" ? "pos_quota" : "pos_giveaway");
       setToast({
         msg:
           tab === "quota"
@@ -144,6 +146,7 @@ export function StaffPerksPanel({
       unlockSfx();
       await staffDeletePerk({ data: { token, id } });
       playSfx("tap");
+      announceVoice("tx_cancelled");
       setToast({ msg: "ลบรายการและคืนสต็อกแล้ว" });
       await Promise.all([
         invalidateStaffGroups(["perks", "stock", "salesAnalysis", "ledger", "pockets", "shift", "dashboard"]),

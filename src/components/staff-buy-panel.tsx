@@ -13,6 +13,7 @@ import {
 import { fetchStaffPerks, fetchStaffStock, getCachedStaffStock, invalidateStaffGroups } from "@/lib/staff-query";
 import type { StockRow } from "@/lib/stock.server";
 import { playSfx, unlockSfx } from "@/lib/sfx";
+import { announceVoice } from "@/lib/voice";
 import type { BadgeIconName } from "@/lib/badge-icons";
 
 type Toast = { msg: string; error?: boolean } | null;
@@ -185,6 +186,7 @@ export function StaffBuyPanel({
         },
       });
       playSfx(payMethod === "cash" ? "cash" : "qr");
+      announceVoice("pos_staff_buy");
       setToast({
         msg: `บันทึกพนงซื้อราคาทุนแล้ว (${selectedItem.name} ×${q}) · ยอด ฿${Math.round(res.totalCost).toLocaleString("th-TH")}`,
       });
@@ -229,6 +231,7 @@ export function StaffBuyPanel({
         },
       });
       playSfx("save");
+      announceVoice("record_saved");
       setToast({ msg: "อัปเดตยอดพนงซื้อราคาทุนและซิงก์บัญชีแล้ว" });
       setEditId(null);
       await Promise.all([
@@ -248,6 +251,7 @@ export function StaffBuyPanel({
       unlockSfx();
       await staffDeletePerk({ data: { token, id } });
       playSfx("tap");
+      announceVoice("tx_cancelled");
       setToast({ msg: "ลบรายการและคืนสต็อกแล้ว" });
       await Promise.all([
         invalidateStaffGroups(["perks", "stock", "salesAnalysis", "ledger", "pockets", "dashboard"]),

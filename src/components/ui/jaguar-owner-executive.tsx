@@ -396,42 +396,77 @@ export function JaguarOwnerExecutive({
   const crimsonText = isDark ? "text-rose-400" : "text-rose-600";
 
   return (
-    <div className="grid grid-cols-1 min-w-0 gap-3.5" data-overview-root="true">
-      {/* 1. Branch & Live Status Bar */}
+    <div className="grid grid-cols-1 min-w-0 gap-4" data-overview-root="true">
+      {/* 1. 3D JAGUAR SPK Executive Command Banner (Branch & Live Status) */}
       <section
         aria-label="แถบสาขาและสถานะสด"
-        className={`flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 ${cardSurface}`}
+        className={`jg-3d-banner relative flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5 sm:py-4 ${cardSurface}`}
+        style={{
+          borderColor: isDark ? "rgba(0, 230, 118, 0.36)" : "rgba(5, 150, 105, 0.28)",
+        }}
       >
-        <div className="flex min-w-0 items-center gap-2.5">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 w-[58%] select-none overflow-hidden sm:w-[46%]"
+        >
           <img
-            src={BRAND_ASSETS.extra_ops.live_status}
+            src={BRAND_ASSETS.layouts_3d.sales}
             alt=""
-            aria-hidden="true"
-            width={20}
-            height={20}
-            loading="lazy"
+            width={640}
+            height={360}
             decoding="async"
-            className="size-5 shrink-0 object-contain"
+            className="h-full w-full object-cover object-right opacity-55 saturate-125"
           />
-          <div className="flex min-w-0 items-center gap-1.5 text-xs font-extrabold sm:text-sm">
-            <MapPin size={14} className={`shrink-0 ${emeraldText}`} />
-            <span className="truncate">สาขา ซอยบุญศิริ 6 · ปากน้ำ</span>
+          <div
+            className="absolute inset-0"
+            style={{
+              background: isDark
+                ? "linear-gradient(90deg, #101A20 0%, rgba(16,26,32,0.82) 38%, rgba(16,26,32,0.2) 78%, transparent 100%)"
+                : "linear-gradient(90deg, #FFFFFF 0%, rgba(255,255,255,0.88) 42%, rgba(255,255,255,0.28) 80%, transparent 100%)",
+            }}
+          />
+        </div>
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#00E676] via-[#A6FF00] to-[#FFC400]"
+        />
+
+        <div className="relative z-10 flex min-w-0 items-center gap-3">
+          <div className="jg-3d-tile grid size-11 shrink-0 place-items-center rounded-2xl border border-emerald-400/45 bg-gradient-to-br from-emerald-500/25 to-emerald-500/5">
+            <img
+              src={BRAND_ASSETS.extra_ops.live_status}
+              alt=""
+              aria-hidden="true"
+              width={26}
+              height={26}
+              decoding="async"
+              className="jg-medallion-float size-6.5 shrink-0 object-contain"
+            />
           </div>
-          <span className={`rounded-full border border-emerald-500/35 bg-emerald-500/12 px-2 py-0.5 text-[10px] font-black ${emeraldText}`}>
-            LIVE 24 ชม.
-          </span>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <CyberLiveRadarGif label="LIVE 24 ชม." accent="#00E676" />
+              <span className="rounded-full border border-[#FFC400]/45 bg-[#FFC400]/15 px-2 py-0.5 text-[10px] font-black text-[#FFC400]">
+                JAGUAR SPK 3D
+              </span>
+            </div>
+            <div className="mt-1 flex min-w-0 items-center gap-1.5 text-xs font-extrabold sm:text-base">
+              <MapPin size={14} className={`shrink-0 ${emeraldText}`} />
+              <span className="truncate">สาขา ซอยบุญศิริ 6 · ปากน้ำ สมุทรปราการ</span>
+            </div>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs">
+        <div className="relative z-10 flex flex-wrap items-center gap-2 text-xs">
           <button
             type="button"
             onClick={() => onViewChange("orders")}
             onMouseEnter={() => effectiveToken && prefetchStaffTab("orders", effectiveToken)}
-            className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-extrabold transition active:scale-95 ${
+            className={`jg-action-spring inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-extrabold backdrop-blur-xs ${
               pendingOrdersCount > 0
                 ? isDark
-                  ? "border-amber-400/55 bg-amber-500/15 text-amber-300"
-                  : "border-amber-600/45 bg-amber-500/15 text-amber-800"
+                  ? "border-amber-400/65 bg-amber-500/22 text-amber-200 shadow-sm"
+                  : "border-amber-600/50 bg-amber-500/18 text-amber-900"
                 : `${subSurface} ${mutedText}`
             }`}
           >
@@ -439,16 +474,16 @@ export function JaguarOwnerExecutive({
               src={BRAND_ASSETS.ops_modern.orders_list}
               alt=""
               aria-hidden="true"
-              width={14}
-              height={14}
+              width={15}
+              height={15}
               loading="lazy"
               decoding="async"
-              className="size-3.5 shrink-0 object-contain"
+              className="size-4 shrink-0 object-contain"
             />
             <span>บิลรอทำ {pendingOrdersCount}</span>
           </button>
-          <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${subSurface}`}>
-            <Sparkles size={12} className="text-amber-500" />
+          <span className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold backdrop-blur-xs ${subSurface}`}>
+            <Sparkles size={13} className="text-[#FFC400]" />
             แต้มวันนี้ +{dash?.todayStamps ?? 0}
           </span>
         </div>
@@ -595,15 +630,15 @@ export function JaguarOwnerExecutive({
         )}
       </section>
 
-      {/* 3. Hero Finance Card 2 ฝั่ง (Left: Green Income + Red Expense + Mini Donut | Right: Gold Net Profit / Working Capital) */}
+      {/* 3. Hero Finance Card 2 ฝั่ง (Left: Green Income + Red Expense + Mini Donut | Right: 3D Gold Vault Net Profit / Working Capital) */}
       <section
         aria-label="สรุปการเงินร้าน"
-        className={`grid grid-cols-1 gap-3 rounded-2xl p-3.5 sm:p-4 lg:grid-cols-12 ${cardSurface}`}
+        className={`jg-3d-banner grid grid-cols-1 gap-3.5 p-4 sm:p-5 lg:grid-cols-12 ${cardSurface}`}
       >
         {/* Left side: Income Green + Expense Red + Mini Donut */}
         <div className="grid gap-3 lg:col-span-7 sm:grid-cols-12">
-          <div className="grid gap-2.5 sm:col-span-7">
-            <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/12 p-3">
+          <div className="grid gap-3 sm:col-span-7">
+            <div className="jg-3d-emerald rounded-2xl border border-emerald-400/45 bg-gradient-to-br from-emerald-500/20 via-emerald-500/10 to-transparent p-3.5">
               <div className="flex items-center justify-between">
                 <span className={`inline-flex items-center gap-2 text-xs font-extrabold ${emeraldText}`}>
                   <img
@@ -630,7 +665,7 @@ export function JaguarOwnerExecutive({
               </p>
             </div>
 
-            <div className="rounded-xl border border-rose-500/35 bg-rose-500/12 p-3">
+            <div className="jg-3d-crimson rounded-2xl border border-rose-400/45 bg-gradient-to-br from-rose-500/20 via-rose-500/10 to-transparent p-3.5">
               <div className="flex items-center justify-between">
                 <span className={`inline-flex items-center gap-2 text-xs font-extrabold ${crimsonText}`}>
                   <img
@@ -668,7 +703,7 @@ export function JaguarOwnerExecutive({
           </div>
 
           {/* Mini Donut Ring */}
-          <div className={`flex flex-col items-center justify-center rounded-xl p-2.5 sm:col-span-5 ${subSurface}`}>
+          <div className={`jg-3d-tile flex flex-col items-center justify-center rounded-2xl p-3 sm:col-span-5 ${subSurface}`}>
             <JaguarDonutChart
               slices={donutSlices}
               centerTitle="สัดส่วนเงิน"
@@ -678,9 +713,31 @@ export function JaguarOwnerExecutive({
           </div>
         </div>
 
-        {/* Right side: Gold Net Profit / Working Capital */}
-        <div className="flex flex-col justify-between gap-3 rounded-xl border border-amber-400/40 bg-gradient-to-br from-amber-500/16 via-amber-500/8 to-transparent p-3.5 lg:col-span-5">
-          <div>
+        {/* Right side: 3D Gold Vault Net Profit / Working Capital */}
+        <div className="jg-3d-gold relative flex flex-col justify-between gap-3 overflow-hidden rounded-2xl border border-amber-400/55 bg-gradient-to-br from-amber-500/22 via-amber-500/10 to-transparent p-4 lg:col-span-5">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 right-0 w-[62%] select-none overflow-hidden"
+          >
+            <img
+              src={BRAND_ASSETS.layouts_3d.finance}
+              alt=""
+              width={640}
+              height={360}
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-cover object-right opacity-38 saturate-125"
+            />
+            <div
+              className="absolute inset-0"
+              style={{
+                background: isDark
+                  ? "linear-gradient(90deg, rgba(16,26,32,0.92) 0%, rgba(16,26,32,0.62) 48%, rgba(16,26,32,0.18) 100%)"
+                  : "linear-gradient(90deg, rgba(255,251,235,0.95) 0%, rgba(255,251,235,0.75) 52%, rgba(255,251,235,0.25) 100%)",
+              }}
+            />
+          </div>
+          <div className="relative z-10">
             <div className="flex items-center justify-between gap-2">
               <span className={`inline-flex items-center gap-2 text-xs font-extrabold ${goldText}`}>
                 <img
@@ -739,12 +796,12 @@ export function JaguarOwnerExecutive({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 text-xs">
+          <div className="relative z-10 grid grid-cols-2 gap-2 text-xs">
             <button
               type="button"
               onClick={() => onViewChange("shift")}
               onMouseEnter={() => effectiveToken && prefetchStaffTab("shift", effectiveToken)}
-              className={`flex items-center justify-between gap-1.5 rounded-xl px-2.5 py-2 font-bold ${subSurface}`}
+              className={`jg-3d-tile jg-action-spring flex items-center justify-between gap-1.5 rounded-xl px-2.5 py-2 font-bold backdrop-blur-xs ${subSurface}`}
             >
               <span className={`inline-flex items-center gap-1.5 ${mutedText}`}>
                 <img
@@ -765,7 +822,7 @@ export function JaguarOwnerExecutive({
               type="button"
               onClick={() => onViewChange("vault")}
               onMouseEnter={() => effectiveToken && prefetchStaffTab("vault", effectiveToken)}
-              className={`flex items-center justify-between gap-1.5 rounded-xl px-2.5 py-2 font-bold ${subSurface}`}
+              className={`jg-3d-tile jg-action-spring flex items-center justify-between gap-1.5 rounded-xl px-2.5 py-2 font-bold backdrop-blur-xs ${subSurface}`}
             >
               <span className={`inline-flex items-center gap-1.5 ${mutedText}`}>
                 <img
@@ -788,12 +845,12 @@ export function JaguarOwnerExecutive({
 
       <StaffCyberDivider />
 
-      {/* 4. 4x2 Quick Grid (operations_grid_8 all 8 icons with vibrant domain accents) */}
-      <section aria-label="เมนูด่วน 8 รายการหลัก" className={`rounded-2xl p-3.5 sm:p-4.5 ${cardSurface}`}>
+      {/* 4. 4x2 Quick Grid (operations_grid_8 all 8 icons with vibrant 3D domain accents) */}
+      <section aria-label="เมนูด่วน 8 รายการหลัก" className={`jg-3d-banner p-4 sm:p-5 ${cardSurface}`}>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Layers size={15} className={emeraldText} />
-            <h2 className="text-xs font-extrabold tracking-wide sm:text-sm">เมนูด่วนปฏิบัติการ (8 ปุ่มไว)</h2>
+            <h2 className="text-xs font-extrabold tracking-wide sm:text-sm">เมนูด่วนปฏิบัติการ (8 ปุ่มไว · มิติ 3D)</h2>
             <CyberLiveRadarGif label="0ms" accent="#00D4FF" className="hidden sm:inline-flex" />
           </div>
           <button
@@ -848,8 +905,15 @@ export function JaguarOwnerExecutive({
                 }}
                 onPointerEnter={() => effectiveToken && prefetchStaffTab(op.targetView, effectiveToken)}
                 onTouchStart={() => effectiveToken && prefetchStaffTab(op.targetView, effectiveToken)}
-                className={`jg-action-spring group relative flex min-w-0 flex-col items-center justify-center gap-1.5 overflow-hidden rounded-2xl p-2.5 text-center sm:p-3.5 ${subSurface}`}
-                style={{ borderColor: `${opAccent}40` } as CSSProperties}
+                className={`jg-3d-tile jg-action-spring group relative flex min-w-0 flex-col items-center justify-center gap-1.5 overflow-hidden rounded-2xl p-2.5 text-center sm:p-3.5 ${subSurface}`}
+                style={
+                  {
+                    borderColor: `${opAccent}4d`,
+                    background: isDark
+                      ? `linear-gradient(155deg, ${opAccent}18 0%, rgba(16,26,32,0.88) 72%)`
+                      : `linear-gradient(155deg, ${opAccent}14 0%, rgba(255,255,255,0.95) 75%)`,
+                  } as CSSProperties
+                }
               >
                 <span
                   aria-hidden="true"

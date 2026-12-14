@@ -28,6 +28,7 @@ import {
 } from "@/lib/ledger-api";
 import { staffUpdateOrder } from "@/lib/ops-api";
 import { playSfx, unlockSfx } from "@/lib/sfx";
+import { announceVoice } from "@/lib/voice";
 import { ocrSlip, type SlipInfo } from "@/lib/slip-ocr";
 import {
   ADVANCE_PAYERS,
@@ -295,6 +296,7 @@ export function StaffLedgerPanel({
         },
       });
       playSfx("save");
+      announceVoice("capital_saved");
       setToast({
         msg: `เติม${topupPocket === "counter_cash" ? "สดหน้าเคาน์เตอร์" : "เงินพักทุน"} +${baht(amt)} แล้ว`,
       });
@@ -318,6 +320,7 @@ export function StaffLedgerPanel({
     try {
       await staffSetWorkingCapitalStart({ data: { token, sinceIsoOrDate: sinceInput.trim() } });
       playSfx("save");
+      announceVoice("record_saved");
       setToast({ msg: "อัปเดตวันเริ่มนับยอดโอนเข้าเงินพักทุนเรียบร้อยแล้ว" });
       setEditSinceOpen(false);
       await load(true);
@@ -339,6 +342,7 @@ export function StaffLedgerPanel({
         data: { token, payFromPocket, payer: payer ?? null, staffLabel: staffName || undefined },
       });
       playSfx("save");
+      announceVoice("advance_saved");
       setToast({
         msg: `เคลียร์คืนสำรองจ่าย${payer ? ` (${payer})` : ""} ${baht(r.cleared)} จาก${payFromPocket === "counter_cash" ? "สดหน้าเคาน์เตอร์" : "เงินพักทุน"} แล้ว`,
       });
@@ -400,6 +404,7 @@ export function StaffLedgerPanel({
       setExCustomP1("");
       setExPocket2(null);
       playSfx("save");
+      announceVoice("expense_saved");
       setToast({
         msg: usesAdv
           ? `บันทึกรายจ่าย "${exCat}" (สำรองโดย ${exAdvBy.trim()}) แล้ว`
@@ -455,6 +460,7 @@ export function StaffLedgerPanel({
         },
       });
       playSfx("save");
+      announceVoice("expense_saved");
       setToast({ msg: `บันทึก ${r.desc} (${baht(r.amount)} · ${r.pocketLabel}) แล้ว` });
       setActiveMixer(null);
       await load(true);
@@ -516,6 +522,7 @@ export function StaffLedgerPanel({
         },
       });
       playSfx("save");
+      announceVoice("expense_saved");
       setToast({
         msg: `บันทึก "${emp}" เบิก ${baht(amt)} (${res.pocketLabel}) แล้ว · เดือนนี้รวม ${baht(res.monthTotal)}`,
       });
@@ -596,6 +603,7 @@ export function StaffLedgerPanel({
         });
         setCompletedReceipt(res.receipt);
         playSfx("cashier");
+        announceVoice("order_updated");
         setToast({ msg: `ยืนยันออเดอร์ ${res.receipt.orderCode} (+${baht(res.receipt.incomeAmount)}) เสร็จสิ้น!` });
       } else {
         await staffAddEntry({
@@ -610,6 +618,7 @@ export function StaffLedgerPanel({
           },
         });
         playSfx("cashier");
+        announceVoice("capital_saved");
         setToast({ msg: "บันทึกรายรับจากสลิป และเพิ่มเข้าเงินพักทุนอัตโนมัติแล้ว" });
       }
       setSlip(null);
@@ -727,6 +736,7 @@ export function StaffLedgerPanel({
         });
       }
       playSfx("save");
+      announceVoice("record_saved");
       setToast({ msg: `แก้ไขรายการ "${payload.item.label}" เรียบร้อยแล้ว` });
       await load(true);
     } catch (e) {
@@ -742,6 +752,7 @@ export function StaffLedgerPanel({
         try {
           await staffDeleteEntry({ data: { token, id } });
           playSfx("remove");
+          announceVoice("tx_cancelled");
           setToast({ msg: "ลบรายการบัญชีแล้ว" });
           await load(true);
         } catch (e) {

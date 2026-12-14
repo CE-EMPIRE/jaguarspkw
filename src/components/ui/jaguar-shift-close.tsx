@@ -7,6 +7,7 @@ import {
   type ShiftSummary,
 } from "@/lib/ops-api";
 import { playSfx, unlockSfx } from "@/lib/sfx";
+import { announceVoice } from "@/lib/voice";
 import {
   FastCashCounter,
   THAI_DENOMS,
@@ -113,6 +114,7 @@ export function JaguarShiftClose({
       setDenomCounts({});
       setSafeTransfer("0");
       playSfx("shiftClose");
+      announceVoice("shift_closed", { delayMs: 180 });
       setToast({
         msg:
           rec.safeTransferAmount > 0

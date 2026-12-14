@@ -19,6 +19,7 @@ import { cleanReferralCode } from "@/lib/marketing-api";
 import { createGuestOrder, createMemberOrder, type OrderView } from "@/lib/ops-api";
 import { LAST_ORDER_KEY } from "@/routes/track";
 import { playSfx, unlockSfx } from "@/lib/sfx";
+import { announceVoice } from "@/lib/voice";
 import {
   ACTIVE_PROMO_STORAGE_KEY,
   REFERRAL_STORAGE_KEY,
@@ -95,6 +96,7 @@ export function CartSheet() {
         : await createGuestOrder({ data: payload });
       setCreated(o);
       playSfx("cashier");
+      announceVoice("front_order_ok", { delayMs: 120 });
       pushDataLayer("purchase", {
         transaction_id: o.orderCode,
         currency: "THB",

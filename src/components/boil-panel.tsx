@@ -12,6 +12,7 @@ import { staffAddEntry } from "@/lib/ledger-api";
 import type { BatchOverviewData, ExpensePocket, FlavorKey } from "@/lib/batch-constants";
 import type { BoilPlanFlavorRow } from "@/lib/batch.server";
 import { playSfx, unlockSfx } from "@/lib/sfx";
+import { announceVoice } from "@/lib/voice";
 import { BOIL_TAB_COLORS, DOMAIN_STYLES } from "@/lib/domain-colors";
 
 type Toast = { msg: string; error?: boolean } | null;
@@ -181,6 +182,7 @@ export function StaffBoilPanel({
         },
       });
       playSfx("cashier");
+      announceVoice("expense_saved");
       setToast({ msg: `ส่งยอดต้นทุนรวม ${baht(sheetSummary.total)} เข้าบัญชีรายจ่ายเรียบร้อยแล้ว` });
       await load();
     } catch (e) {

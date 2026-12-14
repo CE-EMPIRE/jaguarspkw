@@ -51,6 +51,11 @@ function getCtx(): AudioContext | null {
   return ensureCtx(true);
 }
 
+/** Shared unlocked AudioContext for zero-latency decoded voice announcements (src/lib/voice.ts). */
+export function getSharedAudioContext(): AudioContext | null {
+  return ensureCtx(true);
+}
+
 function trySilentBufferUnlock(ctx: AudioContext): void {
   if (silentUnlockedCtx.has(ctx)) return;
   try {

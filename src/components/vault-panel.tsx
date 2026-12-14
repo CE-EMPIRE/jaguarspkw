@@ -51,6 +51,7 @@ import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/fin
 import { EcosystemFilterBar } from "@/components/ui/ecosystem-filter-bar";
 import { useEcosystemFilter } from "@/lib/ecosystem-filter";
 import { playSfx, unlockSfx } from "@/lib/sfx";
+import { announceVoice } from "@/lib/voice";
 
 type Toast = { msg: string; error?: boolean } | null;
 
@@ -241,6 +242,7 @@ export function StaffVaultPanel({
         },
       });
       playSfx("cashier");
+      announceVoice("vault_deposit");
       setAmount("");
       setNote("");
       setDeductWorkingCapital(false);
@@ -286,6 +288,7 @@ export function StaffVaultPanel({
         },
       });
       playSfx("save");
+      announceVoice("record_saved");
       setEditing(null);
       setToast({ msg: "แก้ไขรายการโอนเก็บแล้ว" });
       await Promise.all([
@@ -309,6 +312,7 @@ export function StaffVaultPanel({
     try {
       await staffDeleteProfitSweep({ data: { token, id: item.id } });
       playSfx("remove");
+      announceVoice("tx_cancelled");
       setToast({ msg: "ลบรายการโอนเก็บแล้ว" });
       await Promise.all([
         invalidateStaffGroups(["vault", "pockets", "ledger", "dashboard"]),

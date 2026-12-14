@@ -179,25 +179,60 @@ function TrackPage() {
         <ArrowLeft size={16} /> กลับหน้าร้าน
       </Link>
 
-      <div className="mt-4 flex items-center gap-3.5">
-        <div className="relative grid size-20 shrink-0 place-items-center">
+      <div
+        className="relative mt-4 overflow-hidden rounded-3xl border border-[#A6FF00]/30 bg-[#07150C]/90 p-4 sm:p-5"
+        style={{
+          boxShadow:
+            "inset 0 1.5px 0 rgba(255,196,0,0.24), inset 0 -1px 0 rgba(0,0,0,0.45), 0 20px 44px -18px rgba(0,230,118,0.35)",
+        }}
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 w-[58%] select-none overflow-hidden"
+        >
           <img
-            src="/brand/mascot/3062.webp"
-            alt="มาสคอตเสือ JAGUAR SPK ยืนต้อนรับหน้าร้าน"
-            width={900}
-            height={900}
+            src={BRAND_ASSETS.layouts_3d.front}
+            alt=""
+            width={640}
+            height={360}
             decoding="async"
-            className="pointer-events-none relative z-10 size-16 select-none object-contain drop-shadow-[0_6px_16px_rgba(0,0,0,0.65)]"
+            className="h-full w-full object-cover object-right opacity-50 saturate-125"
+          />
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                "linear-gradient(90deg, #07150C 0%, rgba(7,21,12,0.86) 40%, rgba(7,21,12,0.25) 82%, transparent 100%)",
+            }}
           />
         </div>
-        <div>
-          <p className="eyebrow">เช็กคิวรับสินค้าหน้าร้าน</p>
-          <h1 className="street-title mt-1 text-4xl">
-            <span className="hl">ตรวจรหัส</span> <span className="gold">ออเดอร์</span>
-          </h1>
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#00E676] via-[#FFC400] to-[#B266FF]"
+        />
+
+        <div className="relative z-10 flex items-center gap-3.5">
+          <div className="relative grid size-20 shrink-0 place-items-center rounded-2xl border border-[#FFC400]/35 bg-[#0D1F10]/85 shadow-md">
+            <img
+              src="/brand/mascot/3062.webp"
+              alt="มาสคอตเสือ JAGUAR SPK ยืนต้อนรับหน้าร้าน"
+              width={900}
+              height={900}
+              decoding="async"
+              className="pointer-events-none relative z-10 size-16 select-none object-contain drop-shadow-[0_6px_16px_rgba(0,0,0,0.65)]"
+            />
+          </div>
+          <div>
+            <p className="eyebrow">เช็กคิวรับสินค้าหน้าร้าน · 3D LIVE</p>
+            <h1 className="street-title mt-1 text-4xl">
+              <span className="hl">ตรวจรหัส</span> <span className="gold">ออเดอร์</span>
+            </h1>
+          </div>
         </div>
+        <p className="relative z-10 mt-2.5 text-sm text-muted">
+          ใส่รหัสออเดอร์ (SPK-XXXX) เพื่อตรวจสถานะรายการจองรับที่หน้าร้านซอยบุญศิริ 6
+        </p>
       </div>
-      <p className="mt-2.5 text-sm text-muted">ใส่รหัสออเดอร์ (SPK-XXXX) เพื่อตรวจสถานะรายการจองรับที่หน้าร้านซอยบุญศิริ 6</p>
 
       <form onSubmit={onSubmit} className="mt-5 flex gap-2" id="track-form">
         <input

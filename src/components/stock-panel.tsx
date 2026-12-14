@@ -38,6 +38,7 @@ import { JaguarDataTable } from "@/components/ui/jaguar-data-table";
 import { BadgeIcon, GreenYellowChips, productBadgeIconName, type BadgeIconName } from "@/components/ui/badge-icon";
 import { BrandStatusBadge } from "@/components/ui/brand-locked-assets";
 import { playSfx, unlockSfx } from "@/lib/sfx";
+import { announceVoice } from "@/lib/voice";
 import { BRAND_ASSETS, getModernProductIcon } from "@/lib/brand-assets";
 import { PRODUCT_CAT_COLORS } from "@/lib/domain-colors";
 
@@ -263,6 +264,7 @@ export function StaffStockPanel({
       if (!canEdit) return;
       unlockSfx();
       playSfx("remove");
+      announceVoice("menu_deleted");
       setConfirmDiscontinueId(null);
 
       // 0ms instant removal from Stock view + Storefront/POS menu
@@ -425,6 +427,7 @@ export function StaffStockPanel({
         },
       });
       playSfx("cashier");
+      announceVoice("stock_audit");
       setToast({ msg: `บันทึกเช็กสต๊อกรวดเดียว ${res.updated} รายการเรียบร้อย!` });
       setCheckMode(false);
       await Promise.all([
@@ -456,6 +459,13 @@ export function StaffStockPanel({
         },
       });
       playSfx(open.mode === "waste" ? "remove" : "save");
+      announceVoice(
+        open.mode === "receive"
+          ? "stock_in"
+          : open.mode === "waste"
+            ? "stock_waste"
+            : "stock_audit",
+      );
       setToast({ msg: MODE_META[open.mode].ok });
       setOpen(null);
       setAmount("");

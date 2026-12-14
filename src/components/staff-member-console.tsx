@@ -39,6 +39,7 @@ import {
   type StampKind,
 } from "@/lib/loyalty-api";
 import { playSfx, unlockSfx } from "@/lib/sfx";
+import { announceVoice } from "@/lib/voice";
 import { MedallionSectionHeader } from "@/components/ui/medallion-section-header";
 import {
   BrandPngButton,
@@ -453,10 +454,15 @@ export function StaffMemberConsole({
         const nextPoints = next.balances[kind];
         if (action === "redeem") {
           playSfx("vipFanfare");
+          announceVoice("stamp_redeemed", { delayMs: 180 });
         } else if (action === "stamp") {
           playSfx(nextPoints >= STAMP_GOAL ? "vipFanfare" : "stamp");
+          announceVoice(nextPoints >= STAMP_GOAL ? "pos_vip_reward" : "stamp_added", {
+            delayMs: nextPoints >= STAMP_GOAL ? 180 : 90,
+          });
         } else {
           playSfx("remove");
+          announceVoice("record_saved");
         }
 
         const deltaStamps = action === "stamp" ? count : 0;
@@ -1378,6 +1384,7 @@ export function StaffMemberConsole({
           onError={onError}
           onSaved={(updated) => {
             playSfx("save");
+            announceVoice("record_saved");
             setEditTarget(null);
             setSelected((prev) => {
               if (!prev) return prev;
@@ -1405,6 +1412,7 @@ export function StaffMemberConsole({
           onError={onError}
           onCreated={(member) => {
             playSfx("vipFanfare");
+            announceVoice("member_created", { delayMs: 180 });
             setSelected(member);
             setFilter("all");
             setSearchInput("");

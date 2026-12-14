@@ -33,6 +33,7 @@ import {
 } from "@/lib/ops-api";
 import { isSixDigitPin } from "@/lib/ops-validators";
 import { playSfx } from "@/lib/sfx";
+import { announceVoice } from "@/lib/voice";
 import {
   detectSlipPaymentMethod,
   formatSlipPhone,
@@ -638,6 +639,7 @@ export function JaguarPosCounter({
           },
         });
         playSfx(quotaPaidNum > 0 ? "cashier" : "stockOut");
+        announceVoice("pos_quota");
         setReceipt(null);
         setQuotaReceipt({
           employeeName: empClean,
@@ -696,6 +698,12 @@ export function JaguarPosCounter({
         (submittedMember && isSixDigitPin(submittedMember) ? undefined : submittedMember);
       const completedReceipt = { ...sale, memberCode: safeMemberCode };
       playSfx("cashier");
+      const didStampOrCard =
+        (sale.kratomEarned ?? 0) > 0 ||
+        (sale.cannabisEarned ?? 0) > 0 ||
+        Boolean(sale.memberSnapshot) ||
+        Boolean(submittedMember);
+      announceVoice(didStampOrCard ? "pos_stamp_sale" : "pos_sale");
       setQuotaReceipt(null);
       setReceipt(completedReceipt);
       setSessionReceipts((prev) => [completedReceipt, ...prev.filter((x) => x.orderCode !== sale.orderCode)].slice(0, 12));

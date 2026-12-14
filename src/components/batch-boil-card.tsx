@@ -23,6 +23,7 @@ import { fetchStaffBatch, getCachedStaffBatch, invalidateStaffGroups } from "@/l
 import { EMPTY_POCKETS, ExpensePocketPicker } from "@/components/expense-pocket-picker";
 import { BadgeIcon, type BadgeIconName } from "@/components/ui/badge-icon";
 import { playSfx } from "@/lib/sfx";
+import { announceVoice } from "@/lib/voice";
 
 const FLAVOR_ICON: Record<FlavorKey, BadgeIconName> = {
   red: "krt-red",
@@ -225,6 +226,7 @@ export function BatchBoilCard({
         },
       });
       playSfx("cashier");
+      announceVoice("boil_saved");
       setToast({
         msg: `บันทึกหม้อ ${res.batchCode} (${FLAVOR_META[res.flavor].label} +${res.bottlesYield} ขวด · ต้นทุน ฿${res.costPerBottle}/ขวด)${addToStock ? " นำเข้าคลัง & ลงบัญชีแล้ว" : ""}`,
       });
