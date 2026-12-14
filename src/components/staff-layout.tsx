@@ -1,16 +1,18 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "@tanstack/react-router";
 import {
   FileText,
   LayoutGrid,
   Moon,
+  Pencil,
   RefreshCw,
   Sun,
   Volume2,
   VolumeX,
   X,
 } from "lucide-react";
+import { CyberLiveRadarGif, CyberSparkleGif } from "@/components/ui/cyber-motion-badges";
 import { BRAND_ASSETS } from "@/lib/brand-assets";
 import { prefetchStaffTab } from "@/lib/staff-query";
 import { playSfx, unlockSfx } from "@/lib/sfx";
@@ -269,12 +271,18 @@ export function StaffLayout({
               id="staff-header-write-badge"
               className="h-6 w-auto shrink-0 select-none object-contain"
             />
+
+            <CyberLiveRadarGif
+              label="ซิงก์สด"
+              accent={isWriteOn ? "#00E676" : "#FFC400"}
+              className="hidden xl:inline-flex"
+            />
           </div>
 
           {/* Center: Desktop 5-Tab Pill Dock */}
           <nav
             aria-label="แถบเมนูหลัก 5 หมวด"
-            className="hidden items-center gap-1 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-1 md:flex"
+            className="hidden items-center gap-1.5 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-1.5 md:flex"
           >
             {PRIMARY_5_NAV.map((tab) => {
               const active = activeBottomTab === tab.id;
@@ -288,11 +296,11 @@ export function StaffLayout({
                   onPointerEnter={() => handlePrefetch(tab.targetView)}
                   onTouchStart={() => handlePrefetch(tab.targetView)}
                   aria-current={active ? "page" : undefined}
-                  className={`relative inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                  className={`jg-action-spring relative inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-extrabold ${
                     active
                       ? isDark
-                        ? "border border-[#00D4FF]/50 bg-[#00D4FF]/15 text-[#A6FF00]"
-                        : "border border-[#059669]/40 bg-[#059669]/12 text-[#065F46]"
+                        ? "border border-[#00D4FF]/60 bg-gradient-to-r from-[#00D4FF]/20 to-[#00E676]/15 text-[#A6FF00] shadow-xs"
+                        : "border border-[#059669]/45 bg-[#059669]/14 text-[#065F46]"
                       : isDark
                         ? "border border-transparent text-[#9AB0A8] hover:bg-white/5 hover:text-white"
                         : "border border-transparent text-[#40544B] hover:bg-black/5 hover:text-[#0B1114]"
@@ -305,7 +313,7 @@ export function StaffLayout({
                     width={20}
                     height={20}
                     decoding="async"
-                    className="size-4.5 shrink-0 object-contain"
+                    className={`size-4.5 shrink-0 object-contain transition-transform ${active ? "scale-110" : ""}`}
                   />
                   <span className="whitespace-nowrap">{tab.label}</span>
                   {badge > 0 && (
@@ -331,7 +339,7 @@ export function StaffLayout({
                 }
               }}
               onPointerEnter={() => handlePrefetch("shift")}
-              className="jg-gold-cash-pill inline-flex min-h-9 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-extrabold transition active:scale-95 sm:px-3"
+              className="jg-gold-cash-pill jg-action-spring inline-flex min-h-9 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-extrabold sm:px-3"
               title="ยอดเงินสดเก๊ะ & กระเป๋าเงินร้าน"
             >
               <img
@@ -347,6 +355,7 @@ export function StaffLayout({
               <span className="font-mono font-black tabular-nums">
                 ฿{cashDisplay.toLocaleString("th-TH")}
               </span>
+              <CyberSparkleGif size={12} className="hidden sm:block" />
             </button>
 
             {onRefresh && (
@@ -358,11 +367,11 @@ export function StaffLayout({
                   onRefresh();
                 }}
                 aria-label="รีเฟรชข้อมูลหลังบ้าน"
-                className="inline-flex size-9 items-center justify-center rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] transition active:scale-95"
+                className="jg-action-spring inline-flex size-9 items-center justify-center rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)]"
               >
                 <RefreshCw
                   size={15}
-                  className={loading ? "animate-spin text-[#00E676]" : ""}
+                  className={loading ? "animate-spin text-[#00E676]" : "text-[#00E676]"}
                 />
               </button>
             )}
@@ -377,7 +386,7 @@ export function StaffLayout({
               }}
               aria-label="เปิดเมนูด่วน 4x2 และตั้งค่า"
               aria-expanded={drawerOpen}
-              className="inline-flex size-9 items-center justify-center rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] transition active:scale-95"
+              className="jg-action-spring inline-flex size-9 items-center justify-center rounded-xl border border-[#00D4FF]/35 bg-[var(--fy-card)]"
             >
               <LayoutGrid size={17} className="text-[#00D4FF]" />
             </button>
@@ -385,7 +394,7 @@ export function StaffLayout({
         </div>
 
         {/* Subtle Cyber Header Divider Frame */}
-        <div className="pointer-events-none h-2 w-full overflow-hidden opacity-70" aria-hidden="true">
+        <div className="pointer-events-none h-2 w-full overflow-hidden opacity-75" aria-hidden="true">
           <img
             src={BRAND_ASSETS.decor_staff.divider}
             alt=""
@@ -399,7 +408,7 @@ export function StaffLayout({
 
         {/* Optional contextual search bar */}
         {showSearch && onSearchChange && (
-          <div className="mx-auto max-w-[1440px] px-3 pb-2 sm:px-5 lg:px-6">
+          <div className="mx-auto max-w-[1440px] px-3 pb-2.5 sm:px-5 lg:px-6">
             <label className="relative block">
               <img
                 src={BRAND_ASSETS.extra_ops.search}
@@ -409,14 +418,14 @@ export function StaffLayout({
                 height={16}
                 loading="lazy"
                 decoding="async"
-                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 object-contain opacity-80"
+                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 object-contain opacity-85"
               />
               <input
                 type="search"
                 value={search}
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder="ค้นหาสินค้า, รหัสบิล, สมาชิก..."
-                className="h-9 w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] pr-3 pl-9 text-sm font-medium outline-none focus:border-[#00D4FF]/60"
+                className="h-10 w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] pr-3 pl-9.5 text-sm font-medium outline-none focus:border-[#00D4FF]/70"
               />
             </label>
           </div>
@@ -424,7 +433,7 @@ export function StaffLayout({
       </header>
 
       {/* ── Main Content Stage (1440x900 2-col ready, 390x844 overflow-x = 0) ── */}
-      <main className="mx-auto w-full max-w-[1440px] px-3 pt-3 pb-24 sm:px-5 lg:px-6 lg:pb-10">
+      <main className="mx-auto w-full max-w-[1440px] px-3.5 pt-4 pb-26 sm:px-5 sm:pt-5 lg:px-6 lg:pb-12">
         {children}
       </main>
 
@@ -543,10 +552,11 @@ export function StaffLayout({
                 </button>
               </div>
 
-              {/* 4×2 Quick Grid (8 Modules strictly per Master Prompt §5.1) */}
-              <div className="mt-3.5 grid grid-cols-2 gap-2.5 overflow-y-auto pr-0.5 sm:grid-cols-4" id="staff-4x2-quick-grid">
+              {/* 4×2 Quick Grid (8 Modules with Vibrant Domain Accents) */}
+              <div className="mt-4 grid grid-cols-2 gap-3 overflow-y-auto pr-0.5 sm:grid-cols-4" id="staff-4x2-quick-grid">
                 {BRAND_ASSETS.menu_quick_grid_8.map((item) => {
                   const isCurrent = activeView === item.targetView;
+                  const accent = item.accent ?? "#00D4FF";
                   const postEvent =
                     "action" in item && item.action === "ocr_slip"
                       ? "jg-open-slip-ocr"
@@ -563,25 +573,40 @@ export function StaffLayout({
                       onPointerEnter={() => handlePrefetch(item.targetView)}
                       onTouchStart={() => handlePrefetch(item.targetView)}
                       onClick={() => handleSelect(item.targetView, postEvent)}
-                      className={`group relative flex min-h-[104px] flex-col items-start justify-between rounded-2xl border p-3 text-left transition active:scale-[0.98] ${
-                        isCurrent
-                          ? isDark
-                            ? "border-[#00D4FF]/60 bg-[#131C20] ring-1 ring-[#00D4FF]/30"
-                            : "border-[#059669]/55 bg-white ring-1 ring-[#059669]/25"
-                          : "border-[var(--fy-border)] bg-[var(--fy-card)] hover:border-[#00D4FF]/40"
-                      }`}
+                      className="jg-action-spring group relative flex min-h-[108px] flex-col items-start justify-between overflow-hidden rounded-2xl border bg-[var(--fy-card)] p-3.5 text-left"
+                      style={
+                        {
+                          borderColor: isCurrent ? accent : `${accent}42`,
+                          boxShadow: isCurrent ? `0 0 0 1px ${accent}55` : undefined,
+                        } as CSSProperties
+                      }
                     >
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px]"
+                        style={{ backgroundColor: accent }}
+                      />
                       <div className="flex w-full items-start justify-between gap-1">
-                        <img
-                          src={item.icon}
-                          alt=""
-                          aria-hidden="true"
-                          width={38}
-                          height={38}
-                          loading="lazy"
-                          decoding="async"
-                          className="size-9 shrink-0 object-contain transition group-hover:scale-105"
-                        />
+                        <span
+                          className="grid size-10 shrink-0 place-items-center rounded-xl border"
+                          style={
+                            {
+                              borderColor: `${accent}45`,
+                              backgroundColor: `${accent}16`,
+                            } as CSSProperties
+                          }
+                        >
+                          <img
+                            src={item.icon}
+                            alt=""
+                            aria-hidden="true"
+                            width={34}
+                            height={34}
+                            loading="lazy"
+                            decoding="async"
+                            className="size-8 shrink-0 object-contain transition-transform group-hover:scale-110"
+                          />
+                        </span>
                         {"subIcon" in item && item.subIcon && (
                           <img
                             src={item.subIcon}
@@ -612,14 +637,47 @@ export function StaffLayout({
                         )}
                       </div>
 
-                      <div className="mt-2 min-w-0">
+                      <div className="mt-2.5 min-w-0">
                         <p className="truncate text-xs font-extrabold sm:text-[13px]">{item.label}</p>
-                        <p className="mt-0.5 line-clamp-1 text-[10px] opacity-70">{item.hint}</p>
+                        <p className="mt-0.5 line-clamp-1 text-[10px] opacity-75">{item.hint}</p>
                       </div>
                     </button>
                   );
                 })}
               </div>
+
+              {/* Direct 1-Tap Menu & Product Editor Banner inside Quick Menu */}
+              <button
+                type="button"
+                id="drawer-btn-manage-menu"
+                onPointerEnter={() => handlePrefetch("menu")}
+                onTouchStart={() => handlePrefetch("menu")}
+                onClick={() => handleSelect("menu")}
+                className="jg-action-spring mt-3 flex min-h-11 w-full items-center justify-between gap-2 rounded-2xl border border-[#A6FF00]/45 bg-gradient-to-r from-[#00E676]/18 via-[#A6FF00]/12 to-[#00D4FF]/16 px-3.5 py-2.5 text-left"
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <img
+                    src={BRAND_ASSETS.products_modern.pro_green_yellow}
+                    alt=""
+                    width={28}
+                    height={28}
+                    loading="lazy"
+                    decoding="async"
+                    className="size-7 shrink-0 object-contain"
+                  />
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-black text-[#A6FF00]">
+                      จัดการเมนู &amp; เพิ่ม / แก้ไข / ลบสินค้า
+                    </p>
+                    <p className="truncate text-[10.5px] opacity-80">
+                      ปรับราคา เปลี่ยนไอคอน พักของหมด หรือลบเมนูที่เลิกขายแล้วได้ทันที
+                    </p>
+                  </div>
+                </div>
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-[#A6FF00] px-2.5 py-1 text-[11px] font-black text-[#050816]">
+                  <Pencil size={11} /> แก้ไขเมนู
+                </span>
+              </button>
 
               {/* Utility Strip: Vault, Logs, Daylight Paper / Matte Dark Toggle, Sound & Lock Shift */}
               <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--fy-border)] pt-3">

@@ -44,13 +44,21 @@ export function staffPin(): string | null {
   return isPreview() ? PREVIEW_PIN : null;
 }
 
+export function hasExplicitOwnerPin(): boolean {
+  const pin = process.env.OWNER_PIN?.trim();
+  return Boolean(pin && /^\d{4,12}$/.test(pin));
+}
+
 export function ownerPin(): string | null {
   const pin = process.env.OWNER_PIN?.trim();
-  return pin && /^\d{4,12}$/.test(pin) ? pin : null;
+  if (pin && /^\d{4,12}$/.test(pin)) return pin;
+  // Single-PIN shop or preview mode: when no separate OWNER_PIN is configured,
+  // the single configured PIN grants full owner/menu-management permissions.
+  return staffPin();
 }
 
 export function staffMode() {
-  const configured = staffPin() !== null || ownerPin() !== null;
+  const configured = staffPin() !== null || hasExplicitOwnerPin();
   const usingPreviewPin = configured && !process.env.STAFF_PIN && !process.env.OWNER_PIN && isPreview();
   return { configured, previewPin: usingPreviewPin ? PREVIEW_PIN : null };
 }
@@ -186,10 +194,23 @@ export function assertStaff(token?: string): StaffRole {
   return verified.role;
 }
 
-/** Require a verified `owner` session on the server — rejects `staff` role with 403-equivalent error. */
+/** In single-PIN mode (no separate OWNER_PIN), upgrade an existing `staff.` cookie to `owner.` seamlessly. */
+export function upgradeSinglePinSessionIfNeeded(
+  session: { role: StaffRole; expiresAt: number; token: string } | null,
+): { role: StaffRole; expiresAt: number; token: string } | null {
+  if (!session || session.role === "owner" || hasExplicitOwnerPin()) return session;
+  const oPin = ownerPin();
+  if (!oPin) return session;
+  const payload = `owner.${session.expiresAt}`;
+  const token = `${payload}.${sign(oPin, payload)}`;
+  writeStaffAuthCookie(token, session.expiresAt);
+  return { role: "owner", expiresAt: session.expiresAt, token };
+}
+
+/** Require a verified `owner` session on the server — rejects `staff` role when a separate OWNER_PIN is configured. */
 export function assertOwner(token?: string): "owner" {
   const role = assertStaff(token);
-  if (role !== "owner") {
+  if (role !== "owner" && hasExplicitOwnerPin()) {
     throw new StaffError("เฉพาะเจ้าของร้าน (Owner) เท่านั้น", "forbidden");
   }
   return "owner";

@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useMemo, useState, type CSSProperties } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   ChevronDown,
@@ -8,6 +8,7 @@ import {
   ExternalLink,
   Layers,
   MapPin,
+  Pencil,
   Sparkles,
   TrendingDown,
   TrendingUp,
@@ -16,6 +17,7 @@ import {
 import { BRAND_ASSETS, getModernProductIcon } from "@/lib/brand-assets";
 import { readStaffSession } from "@/components/staff-gate";
 import { StaffCyberDivider } from "@/components/staff-layout";
+import { CyberLiveRadarGif } from "@/components/ui/cyber-motion-badges";
 import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/finance-control-modal";
 import { JaguarDonutChart } from "@/components/ui/jaguar-donut-chart";
 import { TransactionHistoryList, type TxEditPayload } from "@/components/ui/transaction-history";
@@ -786,54 +788,102 @@ export function JaguarOwnerExecutive({
 
       <StaffCyberDivider />
 
-      {/* 4. 4x2 Quick Grid (operations_grid_8 all 8 icons) */}
-      <section aria-label="เมนูด่วน 8 รายการหลัก" className={`rounded-2xl p-3 sm:p-4 ${cardSurface}`}>
-        <div className="mb-2.5 flex items-center justify-between gap-2">
+      {/* 4. 4x2 Quick Grid (operations_grid_8 all 8 icons with vibrant domain accents) */}
+      <section aria-label="เมนูด่วน 8 รายการหลัก" className={`rounded-2xl p-3.5 sm:p-4.5 ${cardSurface}`}>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Layers size={15} className={emeraldText} />
             <h2 className="text-xs font-extrabold tracking-wide sm:text-sm">เมนูด่วนปฏิบัติการ (8 ปุ่มไว)</h2>
+            <CyberLiveRadarGif label="0ms" accent="#00D4FF" className="hidden sm:inline-flex" />
           </div>
-          <span className={`text-[11px] font-semibold ${mutedText}`}>แตะสลับทันที</span>
+          <button
+            type="button"
+            id="overview-manage-menu-btn"
+            onClick={() => {
+              unlockSfx();
+              playSfx("tap");
+              onViewChange("menu");
+            }}
+            onPointerEnter={() => effectiveToken && prefetchStaffTab("menu", effectiveToken)}
+            className="jg-action-spring inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[#A6FF00]/50 bg-[#A6FF00]/14 px-3 py-1 text-[11px] font-extrabold text-[#A6FF00]"
+          >
+            <Pencil size={11} />
+            <span>แก้ไข/ลบเมนูสินค้า</span>
+          </button>
         </div>
-        <div className="grid grid-cols-4 gap-2 sm:gap-3" id="overview-operations-grid-8">
-          {BRAND_ASSETS.operations_grid_8.map((op) => (
-            <button
-              key={op.id}
-              type="button"
-              id={`op-grid-${op.id}`}
-              onClick={() => {
-                unlockSfx();
-                playSfx("tap");
-                onViewChange(op.targetView);
-                if (typeof window !== "undefined") {
-                  if (op.id === "scan_qr") {
-                    window.setTimeout(() => window.dispatchEvent(new CustomEvent("jg-open-slip-ocr")), 60);
-                  } else if (op.id === "expense") {
-                    window.setTimeout(() => window.dispatchEvent(new CustomEvent("jg-focus-expense")), 60);
+        <div className="grid grid-cols-4 gap-2.5 sm:gap-3.5" id="overview-operations-grid-8">
+          {BRAND_ASSETS.operations_grid_8.map((op) => {
+            const opAccent =
+              op.id === "pos"
+                ? "#00E676"
+                : op.id === "orders"
+                  ? "#00D4FF"
+                  : op.id === "shift"
+                    ? "#FFC400"
+                    : op.id === "expense"
+                      ? "#FF3B5C"
+                      : op.id === "boil"
+                        ? "#FF9F1C"
+                        : op.id === "stock"
+                          ? "#38BDF8"
+                          : op.id === "vip"
+                            ? "#B266FF"
+                            : "#A6FF00";
+            return (
+              <button
+                key={op.id}
+                type="button"
+                id={`op-grid-${op.id}`}
+                onClick={() => {
+                  unlockSfx();
+                  playSfx("tap");
+                  onViewChange(op.targetView);
+                  if (typeof window !== "undefined") {
+                    if (op.id === "scan_qr") {
+                      window.setTimeout(() => window.dispatchEvent(new CustomEvent("jg-open-slip-ocr")), 60);
+                    } else if (op.id === "expense") {
+                      window.setTimeout(() => window.dispatchEvent(new CustomEvent("jg-focus-expense")), 60);
+                    }
                   }
-                }
-              }}
-              onPointerEnter={() => effectiveToken && prefetchStaffTab(op.targetView, effectiveToken)}
-              onTouchStart={() => effectiveToken && prefetchStaffTab(op.targetView, effectiveToken)}
-              className={`group flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl p-2 text-center transition hover:border-emerald-400/50 active:scale-95 sm:p-3 ${subSurface}`}
-            >
-              <img
-                src={op.icon}
-                alt={op.label}
-                width={44}
-                height={44}
-                loading="lazy"
-                decoding="async"
-                className="size-9 shrink-0 object-contain transition group-hover:scale-105 sm:size-11"
-              />
-              <span className="w-full truncate text-[11px] font-extrabold leading-tight sm:text-xs">
-                {op.label}
-              </span>
-              <span className={`hidden w-full truncate text-[10px] font-medium sm:block ${mutedText}`}>
-                {op.hint}
-              </span>
-            </button>
-          ))}
+                }}
+                onPointerEnter={() => effectiveToken && prefetchStaffTab(op.targetView, effectiveToken)}
+                onTouchStart={() => effectiveToken && prefetchStaffTab(op.targetView, effectiveToken)}
+                className={`jg-action-spring group relative flex min-w-0 flex-col items-center justify-center gap-1.5 overflow-hidden rounded-2xl p-2.5 text-center sm:p-3.5 ${subSurface}`}
+                style={{ borderColor: `${opAccent}40` } as CSSProperties}
+              >
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px]"
+                  style={{ backgroundColor: opAccent }}
+                />
+                <span
+                  className="grid size-10 shrink-0 place-items-center rounded-xl border sm:size-12"
+                  style={
+                    {
+                      borderColor: `${opAccent}40`,
+                      backgroundColor: `${opAccent}14`,
+                    } as CSSProperties
+                  }
+                >
+                  <img
+                    src={op.icon}
+                    alt={op.label}
+                    width={42}
+                    height={42}
+                    loading="lazy"
+                    decoding="async"
+                    className="size-8 shrink-0 object-contain transition-transform group-hover:scale-110 sm:size-10"
+                  />
+                </span>
+                <span className="w-full truncate text-[11px] font-extrabold leading-tight sm:text-xs">
+                  {op.label}
+                </span>
+                <span className={`hidden w-full truncate text-[10px] font-medium sm:block ${mutedText}`}>
+                  {op.hint}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </section>
 

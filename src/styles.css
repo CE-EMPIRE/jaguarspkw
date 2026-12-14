@@ -5455,8 +5455,11 @@ p, .lede, .p-note {
 /* 8. Cyber Matte Dark PIN Gate & Toast */
 #staff-gate {
   background-image:
-    linear-gradient(180deg, rgba(11, 17, 20, 0.08) 0%, rgba(11, 17, 20, 0.28) 100%),
-    url("/assets/backgrounds/bg-staff-mobile-dark.jpg");
+    linear-gradient(180deg, rgba(8, 15, 20, 0.08) 0%, rgba(8, 15, 20, 0.28) 100%),
+    image-set(
+      url("/assets/backgrounds/bg-staff-mobile-dark.webp") type("image/webp"),
+      url("/assets/backgrounds/bg-staff-mobile-dark.jpg") type("image/jpeg")
+    );
   background-size: cover;
   background-position: center top;
   background-repeat: no-repeat;
@@ -5464,8 +5467,11 @@ p, .lede, .p-note {
 @media (min-width: 768px) {
   #staff-gate {
     background-image:
-      linear-gradient(180deg, rgba(11, 17, 20, 0.1) 0%, rgba(11, 17, 20, 0.24) 100%),
-      url("/assets/backgrounds/bg-staff-desktop-dark.jpg");
+      linear-gradient(180deg, rgba(8, 15, 20, 0.08) 0%, rgba(8, 15, 20, 0.24) 100%),
+      image-set(
+        url("/assets/backgrounds/bg-staff-desktop-dark.webp") type("image/webp"),
+        url("/assets/backgrounds/bg-staff-desktop-dark.jpg") type("image/jpeg")
+      );
     background-position: center;
   }
 }

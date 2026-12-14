@@ -25,6 +25,7 @@ export type CartLine = { id: string; qty: number };
 export type LiveMenuItem = MenuItem & {
   inStock: boolean;
   isCustom?: boolean;
+  isDeleted?: boolean;
   /** Remaining units when stock is tracked, otherwise undefined. */
   stockQty?: number;
   stockLow?: number;
@@ -52,12 +53,22 @@ const MODERN_BOTTLE_IMAGES: Record<string, string> = {
 
 const RETIRED_SKU_IDS = new Set(["ice-cup", "roll-kit"]);
 
-function mergeMenu(overrides: MenuOverride[], stock: PublicStock, hot: HotSeller[]): LiveMenuItem[] {
+function mergeMenuWithDeleted(
+  overrides: MenuOverride[],
+  stock: PublicStock,
+  hot: HotSeller[],
+): { active: LiveMenuItem[]; deleted: LiveMenuItem[] } {
   const byId = new Map(overrides.filter((o) => !RETIRED_SKU_IDS.has(o.id)).map((o) => [o.id, o]));
   const hotById = new Map(hot.map((h) => [h.id, h]));
-  const base: LiveMenuItem[] = MENU.map((item) => {
+  const active: LiveMenuItem[] = [];
+  const deleted: LiveMenuItem[] = [];
+
+  for (const item of MENU) {
     const ov = byId.get(item.id);
-    if (!ov) return { ...item, inStock: true };
+    if (!ov) {
+      active.push({ ...item, inStock: true, isCustom: false, isDeleted: false });
+      continue;
+    }
     byId.delete(item.id);
     const nextImg =
       SMOKE_3D_IMAGES[item.id] && (!ov.image || ov.image.startsWith("/brand/menu/smoke-"))
@@ -65,20 +76,46 @@ function mergeMenu(overrides: MenuOverride[], stock: PublicStock, hot: HotSeller
         : MODERN_BOTTLE_IMAGES[item.id] && (!ov.image || ov.image.startsWith("/brand/menu/kratom-"))
           ? MODERN_BOTTLE_IMAGES[item.id]
           : ov.image;
-    return { ...ov, image: nextImg, isCustom: false };
-  });
-  for (const extra of byId.values()) {
-    base.push({ ...extra, isCustom: true });
+    const merged: LiveMenuItem = {
+      ...ov,
+      image: nextImg,
+      isCustom: false,
+      isDeleted: Boolean(ov.isDeleted),
+    };
+    if (merged.isDeleted) {
+      deleted.push({ ...merged, inStock: false });
+    } else {
+      active.push(merged);
+    }
   }
-  return base.map((m) => {
+
+  for (const extra of byId.values()) {
+    const merged: LiveMenuItem = {
+      ...extra,
+      isCustom: true,
+      isDeleted: Boolean(extra.isDeleted),
+    };
+    if (merged.isDeleted) {
+      deleted.push({ ...merged, inStock: false });
+    } else {
+      active.push(merged);
+    }
+  }
+
+  const enrich = (m: LiveMenuItem): LiveMenuItem => {
     const st = stock[m.id];
     const h = hotById.get(m.id);
     return {
       ...m,
-      ...(st ? { stockQty: st.qty, stockLow: st.low, inStock: m.inStock && st.qty > 0 } : {}),
-      ...(h ? { hotRank: h.rank, soldCount: h.sold } : {}),
+      ...(st && !m.isDeleted ? { stockQty: st.qty, stockLow: st.low, inStock: m.inStock && st.qty > 0 } : {}),
+      ...(h && !m.isDeleted ? { hotRank: h.rank, soldCount: h.sold } : {}),
     };
-  });
+  };
+
+  return {
+    active: active.map(enrich),
+    deleted,
+  };
 }
 
 function sanitize(raw: unknown): ShopState {
@@ -98,8 +135,14 @@ function sanitize(raw: unknown): ShopState {
 export type ShopMenuApi = {
   ready: boolean;
   menu: LiveMenuItem[];
+  deletedMenu: LiveMenuItem[];
   findLiveProduct: (id: string) => (Priced & { image?: string; cat?: string }) | undefined;
   refreshMenu: () => void;
+  /** 0ms optimistic menu state mutators so UI responds instantaneously before server ACK. */
+  optimisticUpsertMenu: (ov: MenuOverride, stockQty?: number | null) => void;
+  optimisticDeleteMenu: (id: string, permanent?: boolean) => void;
+  optimisticRestoreMenu: (id: string) => void;
+  optimisticResetMenu: (id: string) => void;
 };
 
 export type ShopCartApi = {
@@ -188,7 +231,82 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     }
   }, [ready, state]);
 
-  const menu = useMemo(() => mergeMenu(overrides, stock, hot), [overrides, stock, hot]);
+  const { active: menu, deleted: deletedMenu } = useMemo(
+    () => mergeMenuWithDeleted(overrides, stock, hot),
+    [overrides, stock, hot],
+  );
+
+  const optimisticUpsertMenu = useCallback((ov: MenuOverride, stockQty?: number | null) => {
+    setOverrides((prev) => {
+      const idx = prev.findIndex((p) => p.id === ov.id);
+      const clean: MenuOverride = { ...ov, isDeleted: false };
+      if (idx === -1) return [...prev, clean];
+      const next = [...prev];
+      next[idx] = clean;
+      return next;
+    });
+    if (stockQty !== undefined && stockQty !== null && Number.isFinite(stockQty)) {
+      setStock((prev) => ({
+        ...prev,
+        [ov.id]: { qty: Math.max(0, Math.floor(stockQty)), low: prev[ov.id]?.low ?? 5 },
+      }));
+    } else if (ov.inStock) {
+      setStock((prev) => {
+        const cur = prev[ov.id];
+        if (!cur) return { ...prev, [ov.id]: { qty: 20, low: 5 } };
+        if (cur.qty <= 0) return { ...prev, [ov.id]: { ...cur, qty: 20 } };
+        return prev;
+      });
+    }
+  }, []);
+
+  const optimisticDeleteMenu = useCallback((id: string, permanent = false) => {
+    const baseItem = MENU.find((m) => m.id === id);
+    setOverrides((prev) => {
+      if (permanent && !baseItem) {
+        return prev.filter((p) => p.id !== id);
+      }
+      const existing = prev.find((p) => p.id === id);
+      const seed = existing ?? baseItem;
+      if (!seed) return prev;
+      const tomb: MenuOverride = {
+        id: seed.id,
+        name: seed.name,
+        tag: seed.tag,
+        price: seed.price,
+        cat: seed.cat,
+        image: seed.image,
+        note: seed.note,
+        inStock: false,
+        isDeleted: true,
+      };
+      const idx = prev.findIndex((p) => p.id === id);
+      if (idx === -1) return [...prev, tomb];
+      const next = [...prev];
+      next[idx] = tomb;
+      return next;
+    });
+    // Also remove deleted SKU from local cart if present
+    setState((prev) => ({
+      ...prev,
+      cart: prev.cart.filter((line) => line.id !== id),
+    }));
+  }, []);
+
+  const optimisticRestoreMenu = useCallback((id: string) => {
+    setOverrides((prev) =>
+      prev.map((p) => (p.id === id ? { ...p, isDeleted: false, inStock: true } : p)),
+    );
+    setStock((prev) => {
+      const cur = prev[id];
+      if (!cur || cur.qty <= 0) return { ...prev, [id]: { qty: 20, low: cur?.low ?? 5 } };
+      return prev;
+    });
+  }, []);
+
+  const optimisticResetMenu = useCallback((id: string) => {
+    setOverrides((prev) => prev.filter((p) => p.id !== id));
+  }, []);
 
   const findLiveProduct = useCallback(
     (id: string): (Priced & { image?: string; cat?: string }) | undefined => {
@@ -287,8 +405,28 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   );
 
   const menuApi = useMemo<ShopMenuApi>(
-    () => ({ ready, menu, findLiveProduct, refreshMenu }),
-    [ready, menu, findLiveProduct, refreshMenu],
+    () => ({
+      ready,
+      menu,
+      deletedMenu,
+      findLiveProduct,
+      refreshMenu,
+      optimisticUpsertMenu,
+      optimisticDeleteMenu,
+      optimisticRestoreMenu,
+      optimisticResetMenu,
+    }),
+    [
+      ready,
+      menu,
+      deletedMenu,
+      findLiveProduct,
+      refreshMenu,
+      optimisticUpsertMenu,
+      optimisticDeleteMenu,
+      optimisticRestoreMenu,
+      optimisticResetMenu,
+    ],
   );
 
   const cartApi = useMemo<ShopCartApi>(

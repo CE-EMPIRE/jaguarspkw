@@ -1,14 +1,7 @@
 /* ==========================================================================
-   JAGUAR SPK Backoffice (/staff) — Cyber-Chill Matte Dark & Daylight Paper
-   - Dark surface:  #0B1114 canvas · #131C20 card · bg-staff-mobile-dark.jpg / bg-staff-desktop-dark.jpg
-   - Light surface: #F6FAF7 Daylight Paper canvas · #FFFFFF card · bg-staff-mobile-light.jpg / bg-staff-desktop-light.jpg
-   - 6 Category Accent Tokens:
-       Navigation:      #00D4FF
-       Revenue:         #00E676
-       Expenses:        #FF3B5C
-       Production:      #FF9F1C
-       Products/Profit: #FFC400
-       Staff Ops:       #B266FF
+   JAGUAR SPK Backoffice (/staff) — Vibrant Cyber-Emerald & Daylight Botanical
+   - Bespoke 2026 WebP backgrounds (with JPEG fallback) for Desktop & Mobile
+   - Rich 6-Domain Color Accents, Generous Spacing & Locked 60fps GPU Motion
    ========================================================================== */
 
 :root {
@@ -21,58 +14,58 @@
 }
 
 html:has(.fy-root.fy-dark) {
-  background-color: #0b1114;
+  background-color: #080f14;
 }
 html:has(.fy-root:not(.fy-dark)) {
-  background-color: #f6faf7;
+  background-color: #f4faf6;
 }
 
 .fy-root.fy-dark.min-h-dvh,
 .fy-root.fy-dark[data-staff-theme="dark"] {
-  --fy-bg: #0b1114;
-  --fy-surface: #131c20;
-  --fy-surface-2: #182328;
-  --fy-card: rgba(19, 28, 32, 0.9);
-  --fy-card-muted: rgba(14, 22, 26, 0.88);
-  --fy-muted: #162126;
-  --fy-border: rgba(255, 255, 255, 0.1);
-  --fy-border-strong: rgba(255, 255, 255, 0.18);
-  --fy-fg: #f1f6f4;
-  --fy-fg-m: #9ab0a8;
-  --fy-fg-soft: #7f968e;
-  --jg-matte-canvas: #0b1114;
-  --jg-matte-card: rgba(19, 28, 32, 0.9);
-  --jg-matte-border: rgba(255, 255, 255, 0.1);
+  --fy-bg: #080f14;
+  --fy-surface: #101a20;
+  --fy-surface-2: #15232b;
+  --fy-card: rgba(16, 26, 32, 0.86);
+  --fy-card-muted: rgba(11, 19, 24, 0.86);
+  --fy-muted: #142229;
+  --fy-border: rgba(0, 212, 255, 0.15);
+  --fy-border-strong: rgba(166, 255, 0, 0.28);
+  --fy-fg: #f3f8f6;
+  --fy-fg-m: #a3bdb4;
+  --fy-fg-soft: #7f9a90;
+  --jg-matte-canvas: #080f14;
+  --jg-matte-card: rgba(16, 26, 32, 0.86);
+  --jg-matte-border: rgba(0, 212, 255, 0.16);
   --jg-gold: #ffc400;
   --jg-emerald: #00e676;
   --jg-crimson: #ff3b5c;
   background-color: transparent;
   background-image: none;
-  color: #f1f6f4;
+  color: #f3f8f6;
 }
 
 .fy-root:not(.fy-dark).min-h-dvh,
 .fy-root[data-staff-theme="light"] {
-  --fy-bg: #f6faf7;
+  --fy-bg: #f4faf6;
   --fy-surface: #ffffff;
-  --fy-surface-2: #edf5ef;
-  --fy-card: rgba(255, 255, 255, 0.92);
-  --fy-card-muted: rgba(242, 247, 243, 0.9);
-  --fy-muted: #eef5f0;
-  --fy-border: rgba(11, 17, 20, 0.1);
-  --fy-border-strong: rgba(11, 17, 20, 0.18);
-  --fy-fg: #0b1114;
-  --fy-fg-m: #40544b;
-  --fy-fg-soft: #5f746b;
-  --jg-matte-canvas: #f6faf7;
-  --jg-matte-card: rgba(255, 255, 255, 0.92);
-  --jg-matte-border: rgba(11, 17, 20, 0.1);
+  --fy-surface-2: #eaf5ee;
+  --fy-card: rgba(255, 255, 255, 0.88);
+  --fy-card-muted: rgba(242, 249, 245, 0.9);
+  --fy-muted: #ebf5ef;
+  --fy-border: rgba(16, 185, 129, 0.18);
+  --fy-border-strong: rgba(6, 182, 212, 0.28);
+  --fy-fg: #0b1316;
+  --fy-fg-m: #3b5249;
+  --fy-fg-soft: #5b736a;
+  --jg-matte-canvas: #f4faf6;
+  --jg-matte-card: rgba(255, 255, 255, 0.88);
+  --jg-matte-border: rgba(16, 185, 129, 0.18);
   --jg-gold: #d97706;
   --jg-emerald: #059669;
   --jg-crimson: #e11d48;
   background-color: transparent;
   background-image: none;
-  color: #0b1114;
+  color: #0b1316;
 }
 
 .fy-root {
@@ -95,18 +88,29 @@ html:has(.fy-root:not(.fy-dark)) {
 
 .fy-root.fy-dark::before,
 .fy-root[data-staff-theme="dark"]::before {
-  background-color: #0b1114;
+  background-color: #080f14;
   background-image:
-    linear-gradient(180deg, rgba(11, 17, 20, 0.08) 0%, rgba(11, 17, 20, 0.22) 100%),
-    url("/assets/backgrounds/bg-staff-mobile-dark.jpg");
+    radial-gradient(circle at 14% 12%, rgba(0, 212, 255, 0.1), transparent 38%),
+    radial-gradient(circle at 86% 14%, rgba(178, 102, 255, 0.1), transparent 36%),
+    radial-gradient(circle at 18% 88%, rgba(0, 230, 118, 0.1), transparent 42%),
+    linear-gradient(180deg, rgba(8, 15, 20, 0.06) 0%, rgba(8, 15, 20, 0.24) 100%),
+    image-set(
+      url("/assets/backgrounds/bg-staff-mobile-dark.webp") type("image/webp"),
+      url("/assets/backgrounds/bg-staff-mobile-dark.jpg") type("image/jpeg")
+    );
 }
 
 .fy-root:not(.fy-dark)::before,
 .fy-root[data-staff-theme="light"]::before {
-  background-color: #f6faf7;
+  background-color: #f4faf6;
   background-image:
-    linear-gradient(180deg, rgba(246, 250, 247, 0.05) 0%, rgba(246, 250, 247, 0.15) 100%),
-    url("/assets/backgrounds/bg-staff-mobile-light.jpg");
+    radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.08), transparent 38%),
+    radial-gradient(circle at 88% 12%, rgba(245, 158, 11, 0.08), transparent 36%),
+    linear-gradient(180deg, rgba(244, 250, 246, 0.03) 0%, rgba(244, 250, 246, 0.14) 100%),
+    image-set(
+      url("/assets/backgrounds/bg-staff-mobile-light.webp") type("image/webp"),
+      url("/assets/backgrounds/bg-staff-mobile-light.jpg") type("image/jpeg")
+    );
 }
 
 @media (min-width: 768px) {
@@ -114,124 +118,269 @@ html:has(.fy-root:not(.fy-dark)) {
   .fy-root[data-staff-theme="dark"]::before {
     background-position: center;
     background-image:
-      linear-gradient(180deg, rgba(11, 17, 20, 0.08) 0%, rgba(11, 17, 20, 0.2) 100%),
-      url("/assets/backgrounds/bg-staff-desktop-dark.jpg");
+      radial-gradient(circle at 12% 10%, rgba(0, 212, 255, 0.11), transparent 36%),
+      radial-gradient(circle at 88% 12%, rgba(255, 196, 0, 0.08), transparent 34%),
+      radial-gradient(circle at 15% 88%, rgba(0, 230, 118, 0.11), transparent 40%),
+      linear-gradient(180deg, rgba(8, 15, 20, 0.05) 0%, rgba(8, 15, 20, 0.2) 100%),
+      image-set(
+        url("/assets/backgrounds/bg-staff-desktop-dark.webp") type("image/webp"),
+        url("/assets/backgrounds/bg-staff-desktop-dark.jpg") type("image/jpeg")
+      );
   }
   .fy-root:not(.fy-dark)::before,
   .fy-root[data-staff-theme="light"]::before {
     background-position: center;
     background-image:
-      linear-gradient(180deg, rgba(246, 250, 247, 0.04) 0%, rgba(246, 250, 247, 0.12) 100%),
-      url("/assets/backgrounds/bg-staff-desktop-light.jpg");
+      radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.08), transparent 36%),
+      radial-gradient(circle at 88% 12%, rgba(6, 182, 212, 0.08), transparent 36%),
+      linear-gradient(180deg, rgba(244, 250, 246, 0.02) 0%, rgba(244, 250, 246, 0.12) 100%),
+      image-set(
+        url("/assets/backgrounds/bg-staff-desktop-light.webp") type("image/webp"),
+        url("/assets/backgrounds/bg-staff-desktop-light.jpg") type("image/jpeg")
+      );
   }
 }
 
-/* Crisp flat 1px matte card override */
+/* Vibrant Cards with Specular Rim & Spacious Breathing Room */
+.fy-root .fy-card {
+  border-radius: 18px;
+  border: 1px solid var(--fy-border);
+  background: var(--fy-card);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 12px 28px -16px rgba(0, 0, 0, 0.45);
+  transition:
+    border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fy-root:not(.fy-dark) .fy-card {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 10px 26px -16px rgba(16, 185, 129, 0.22);
+}
+
 .jg-matte-card {
   background: var(--jg-matte-card);
   border: 1px solid var(--jg-matte-border);
-  border-radius: 16px;
+  border-radius: 18px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 10px 24px -16px rgba(0, 0, 0, 0.4);
+}
+
+/* Tactile Spring Action Pop (0ms input response, GPU transform only) */
+.jg-action-spring {
+  transition:
+    transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+.jg-action-spring:hover:not(:disabled) {
+  transform: translateY(-1.5px);
+}
+.jg-action-spring:active:not(:disabled) {
+  transform: scale(0.96);
 }
 
 /* Cyber UI-Chrome Button Skins for /staff (POS Primary, Shift Gold, Expense Danger) */
 .jg-staff-btn-primary-cyber {
   position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
   border-radius: 9999px;
-  border: 1px solid rgba(0, 230, 118, 0.5);
+  border: 1px solid rgba(0, 230, 118, 0.58);
   background:
     url("/assets/ui-chrome/btn-primary-cyber.png") center / 100% 100% no-repeat,
-    linear-gradient(180deg, #0d3620 0%, #071f12 100%);
+    linear-gradient(135deg, #00c853 0%, #0d3620 55%, #071f12 100%);
   color: #ffffff !important;
   font-weight: 900;
   text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
-  box-shadow: 0 8px 20px -6px rgba(0, 230, 118, 0.45);
-  transition: transform 140ms ease, filter 140ms ease;
+  box-shadow: 0 8px 22px -6px rgba(0, 230, 118, 0.5);
+  transition: transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1), filter 150ms ease;
 }
 .jg-staff-btn-primary-cyber:hover:not(:disabled) {
-  filter: brightness(1.08);
+  filter: brightness(1.1);
+  transform: translateY(-1px);
 }
 .jg-staff-btn-primary-cyber:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: scale(0.96);
 }
 
 .jg-staff-btn-gold-cyber {
   position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
   border-radius: 9999px;
-  border: 1px solid rgba(255, 196, 0, 0.55);
+  border: 1px solid rgba(255, 196, 0, 0.62);
   background:
     url("/assets/ui-chrome/btn-gold-cyber.png") center / 100% 100% no-repeat,
-    linear-gradient(180deg, #422c06 0%, #1f1402 100%);
+    linear-gradient(135deg, #5c3d08 0%, #2a1b04 100%);
   color: #fffbeb !important;
   font-weight: 900;
   text-shadow: 0 2px 6px rgba(0, 0, 0, 0.92);
-  box-shadow: 0 8px 20px -6px rgba(255, 196, 0, 0.45);
-  transition: transform 140ms ease, filter 140ms ease;
+  box-shadow: 0 8px 22px -6px rgba(255, 196, 0, 0.5);
+  transition: transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1), filter 150ms ease;
 }
 .jg-staff-btn-gold-cyber:hover:not(:disabled) {
-  filter: brightness(1.08);
+  filter: brightness(1.1);
+  transform: translateY(-1px);
 }
 .jg-staff-btn-gold-cyber:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: scale(0.96);
 }
 
 .jg-staff-btn-danger-cyber {
   position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
   border-radius: 9999px;
-  border: 1px solid rgba(255, 59, 92, 0.55);
+  border: 1px solid rgba(255, 59, 92, 0.62);
   background:
     url("/assets/ui-chrome/btn-danger-cyber.png") center / 100% 100% no-repeat,
-    linear-gradient(180deg, #4c0519 0%, #26020c 100%);
+    linear-gradient(135deg, #640722 0%, #26020c 100%);
   color: #fff1f2 !important;
   font-weight: 900;
   text-shadow: 0 2px 6px rgba(0, 0, 0, 0.92);
-  box-shadow: 0 8px 20px -6px rgba(255, 59, 92, 0.45);
-  transition: transform 140ms ease, filter 140ms ease;
+  box-shadow: 0 8px 22px -6px rgba(255, 59, 92, 0.5);
+  transition: transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1), filter 150ms ease;
 }
 .jg-staff-btn-danger-cyber:hover:not(:disabled) {
-  filter: brightness(1.08);
+  filter: brightness(1.1);
+  transform: translateY(-1px);
 }
 .jg-staff-btn-danger-cyber:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: scale(0.96);
 }
 
-/* Gold top cash capsule */
+/* Gold top cash capsule with subtle sheen */
 .jg-gold-cash-pill {
-  background: linear-gradient(135deg, rgba(255, 196, 0, 0.18), rgba(245, 158, 11, 0.1));
-  border: 1px solid rgba(255, 196, 0, 0.55);
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, rgba(255, 196, 0, 0.24), rgba(245, 158, 11, 0.12));
+  border: 1px solid rgba(255, 196, 0, 0.65);
   color: #ffd54f;
+  box-shadow: 0 4px 16px -4px rgba(255, 196, 0, 0.35);
 }
 
 .fy-root:not(.fy-dark) .jg-gold-cash-pill {
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.16), rgba(253, 224, 71, 0.2));
-  border: 1px solid rgba(217, 119, 6, 0.5);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(253, 224, 71, 0.28));
+  border: 1px solid rgba(217, 119, 6, 0.55);
   color: #92400e;
 }
 
-/* Preserve readable light/dark form controls on #0B1114 and Daylight Paper */
-.fy-root.fy-dark input:not([type="checkbox"]):not([type="radio"]),
-.fy-root.fy-dark select,
-.fy-root.fy-dark textarea {
-  background-color: #0b1114;
-  border-color: rgba(255, 255, 255, 0.14);
-  color: #f1f6f4;
+/* ── 60fps GPU-Only "GIF-Feel" Micro-Animations (transform & opacity only) ── */
+@keyframes jgGifRadar {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.85;
+  }
+  75%,
+  100% {
+    transform: scale(2.35);
+    opacity: 0;
+  }
 }
 
-.fy-root:not(.fy-dark) input:not([type="checkbox"]):not([type="radio"]),
-.fy-root:not(.fy-dark) select,
-.fy-root:not(.fy-dark) textarea {
-  background-color: #ffffff;
-  border-color: rgba(11, 17, 20, 0.14);
-  color: #0b1114;
+@keyframes jgGifEq {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes jgGifSparkle {
+  0%,
+  100% {
+    transform: scale(0.92) rotate(0deg);
+    opacity: 0.88;
+  }
+  50% {
+    transform: scale(1.14) rotate(12deg);
+    opacity: 1;
+  }
+}
+
+@keyframes jgFloatMedallion {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+
+@keyframes jgCardPopIn {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.jg-gif-radar-ring {
+  animation: jgGifRadar 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.jg-gif-eq-bar {
+  transform-origin: bottom;
+  animation: jgGifEq 0.9s ease-in-out infinite;
+  will-change: transform;
+}
+.jg-gif-eq-bar-2 {
+  animation-delay: 0.22s;
+}
+.jg-gif-eq-bar-3 {
+  animation-delay: 0.42s;
+}
+
+.jg-gif-sparkle {
+  animation: jgGifSparkle 2.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.jg-medallion-float {
+  animation: jgFloatMedallion 3.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.jg-pop-in {
+  animation: jgCardPopIn 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jg-gif-radar-ring,
+  .jg-gif-eq-bar,
+  .jg-gif-sparkle,
+  .jg-medallion-float,
+  .jg-pop-in {
+    animation: none !important;
+  }
+  .jg-action-spring {
+    transition: none !important;
+  }
+}
+
+/* Mobile 390x844 horizontal overflow protection */
+.fy-root main,
+.fy-root section,
+.fy-root article {
+  min-width: 0;
 }

@@ -1145,6 +1145,7 @@ function JaguarOwnerDashboardInner({
                         onOpenShift={() => onViewChange("shift")}
                         onOpenQuickWorkingCapital={() => setQuickWcOpen(true)}
                         onOpenLedger={() => onViewChange("ledger")}
+                        onManageMenu={() => onViewChange("menu")}
                         onSaleRecorded={() => void loadData(true, true)}
                         onError={onError}
                         setToast={setToast}
@@ -1877,7 +1878,7 @@ function JaguarOwnerDashboardInner({
                 )}
 
                 {mountedStockSub.has("menu") && (
-                  <div className={route.stockSub === "menu" ? "grid min-w-0 grid-cols-1 gap-3.5" : "hidden"} id="staff-menu-panel">
+                  <div className={route.stockSub === "menu" ? "grid min-w-0 grid-cols-1 gap-3.5" : "hidden"} id="staff-menu-workspace">
                     <MedallionSectionHeader
                       domain="ops"
                       icon={BRAND_ASSETS.products_modern.pro_green_yellow}

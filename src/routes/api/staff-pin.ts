@@ -4,6 +4,7 @@ import {
   clearStaffAuthCookie,
   loginStaff,
   staffMode,
+  upgradeSinglePinSessionIfNeeded,
   verifyStaffToken,
 } from "@/lib/staff.server";
 
@@ -25,7 +26,7 @@ export const Route = createFileRoute("/api/staff-pin")({
     handlers: {
       GET: async () => {
         const mode = staffMode();
-        const session = verifyStaffToken();
+        const session = upgradeSinglePinSessionIfNeeded(verifyStaffToken());
         return json({
           ...mode,
           authenticated: Boolean(session),

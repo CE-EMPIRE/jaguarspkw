@@ -396,4 +396,34 @@ describe("tier5-db-ops (Real PGLite A-03 Concurrency/Atomic CTEs & A-04 Unified 
     assert.equal(sumLedger, 27);
     assert.ok(ledgerRows.every((r) => r.category === "โควต้าพนักงาน" && r.method === "cash"));
   });
+
+  it("allows editing with /assets/ mini-icons, deleting discontinued default catalog SKUs, and restoring them cleanly", async () => {
+    const { listStock, toPublicPackStock } = await import("./stock.server.ts");
+
+    // 1. Discontinue/delete a default base SKU ('texas-blue')
+    await sql`
+      insert into menu_items_custom (id, name, tag, price, cat, image, note, in_stock, is_deleted, updated_at)
+      values ('texas-blue', 'บุหรี่ TEXAS ฟ้า', 'ซองละ 40', 40, 'smoke', '/assets/icons/pos_mini/smoke-texas-blue.webp', 'เลิกขาย', false, true, now())
+      on conflict (id) do update set in_stock = false, is_deleted = true, updated_at = now()`;
+
+    const stockAfterDelete = await listStock(sql);
+    assert.equal(stockAfterDelete.some((s) => s.id === "texas-blue"), false);
+
+    const levels = await sql<{ item_id: string; qty: number; low_threshold: number }>`
+      select item_id, qty, low_threshold from stock_levels`;
+    const publicAfterDelete = toPublicPackStock(levels, new Set(["texas-blue"]));
+    assert.equal("texas-blue" in publicAfterDelete, false);
+
+    // 2. Restore 'texas-blue' with updated price 45 THB and /assets/ icon
+    await sql`
+      update menu_items_custom
+      set price = 45, in_stock = true, is_deleted = false, updated_at = now()
+      where id = 'texas-blue'`;
+
+    const stockAfterRestore = await listStock(sql);
+    const restored = stockAfterRestore.find((s) => s.id === "texas-blue");
+    assert.ok(restored);
+    assert.equal(restored.price, 45);
+    assert.equal(restored.image, "/assets/icons/pos_mini/smoke-texas-blue.webp");
+  });
 });

@@ -329,7 +329,7 @@ export function StaffGate({
   if (state === "open" || !isStaffPath) return <>{children}</>;
   return (
     <div
-      className="relative flex min-h-screen w-full flex-col items-center justify-center bg-[#0B1114] bg-[url('/assets/backgrounds/bg-staff-mobile-dark.jpg')] bg-cover bg-center px-4 pt-16 pb-10 text-[#F1F6F4] md:bg-[url('/assets/backgrounds/bg-staff-desktop-dark.jpg')]"
+      className="relative flex min-h-screen w-full flex-col items-center justify-center bg-[#080F14] bg-[url('/assets/backgrounds/bg-staff-mobile-dark.webp')] bg-cover bg-center px-4 pt-16 pb-10 text-[#F1F6F4] md:bg-[url('/assets/backgrounds/bg-staff-desktop-dark.webp')]"
       id="staff-gate"
     >
       <Link

@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getSql, type Sql } from "@/lib/db";
-import type { MenuCat, MenuItem } from "@/lib/catalog";
+import { MENU, type MenuCat, type MenuItem } from "@/lib/catalog";
 import type { PosMemberSnapshot } from "@/lib/loyalty-api";
 import { resolveProductUnitMeta } from "./sales-analysis.ts";
 import {
@@ -65,6 +65,7 @@ export type OrderView = {
 
 export type MenuOverride = MenuItem & {
   inStock: boolean;
+  isDeleted?: boolean;
   updatedAt?: string;
 };
 
@@ -925,6 +926,19 @@ function rankHotSellersFromOrderRows(rows: { items_json: string }[]): HotSeller[
   return ranked;
 }
 
+async function ensureMenuCustomSchema(sql: Awaited<ReturnType<typeof getSql>>) {
+  const key = sql as unknown as object;
+  if (ensuredMenuCatSql.has(key)) return;
+  await sql`alter table menu_items_custom add column if not exists is_deleted boolean not null default false`.catch(
+    () => {},
+  );
+  await sql`alter table menu_items_custom drop constraint if exists menu_items_custom_cat_check`.catch(() => {});
+  await sql`alter table menu_items_custom add constraint menu_items_custom_cat_check check (cat in ('bottle', 'flower', 'smoke', 'addon', 'promo_gy'))`.catch(
+    () => {},
+  );
+  ensuredMenuCatSql.add(key);
+}
+
 /** Combined single-request storefront & POS catalog bootstrap (overrides + stock + hot sellers) with 5s memory cache. */
 export const getStorefrontBootstrap = createServerFn({ method: "GET" }).handler(
   async (): Promise<StorefrontBootstrap> => {
@@ -936,7 +950,7 @@ export const getStorefrontBootstrap = createServerFn({ method: "GET" }).handler(
 
     const sql = await getSql();
     const { ensureFullCatalogStockLinked, toPublicPackStock } = await import("@/lib/stock.server");
-    await ensureFullCatalogStockLinked(sql);
+    await Promise.all([ensureFullCatalogStockLinked(sql), ensureMenuCustomSchema(sql)]);
     const [overrideRows, stockRows, hotRows] = await Promise.all([
       sql<{
         id: string;
@@ -947,9 +961,10 @@ export const getStorefrontBootstrap = createServerFn({ method: "GET" }).handler(
         image: string;
         note: string;
         in_stock: boolean;
+        is_deleted: boolean;
         updated_at: string;
       }>`
-        select id, name, tag, price, cat, image, note, in_stock, updated_at::text as updated_at
+        select id, name, tag, price, cat, image, note, in_stock, coalesce(is_deleted, false) as is_deleted, updated_at::text as updated_at
         from menu_items_custom
         order by updated_at asc`,
       sql<{ item_id: string; qty: number; low_threshold: number }>`
@@ -961,6 +976,8 @@ export const getStorefrontBootstrap = createServerFn({ method: "GET" }).handler(
         limit 250`.catch(() => [] as { items_json: string }[]),
     ]);
 
+    const deletedIds = new Set(overrideRows.filter((r) => r.is_deleted).map((r) => r.id));
+
     const data: StorefrontBootstrap = {
       overrides: overrideRows.map((r) => ({
         id: r.id,
@@ -971,10 +988,11 @@ export const getStorefrontBootstrap = createServerFn({ method: "GET" }).handler(
         image: r.image,
         note: r.note,
         inStock: r.in_stock,
+        isDeleted: Boolean(r.is_deleted),
         updatedAt: r.updated_at,
       })),
-      stock: toPublicPackStock(stockRows),
-      hot: rankHotSellersFromOrderRows(hotRows),
+      stock: toPublicPackStock(stockRows, deletedIds),
+      hot: rankHotSellersFromOrderRows(hotRows).filter((h) => !deletedIds.has(h.id)),
     };
 
     cachedBootstrap = {
@@ -988,6 +1006,7 @@ export const getStorefrontBootstrap = createServerFn({ method: "GET" }).handler(
 
 export const getMenuOverrides = createServerFn({ method: "GET" }).handler(async (): Promise<MenuOverride[]> => {
   const sql = await getSql();
+  await ensureMenuCustomSchema(sql);
   const rows = await sql<{
     id: string;
     name: string;
@@ -997,9 +1016,10 @@ export const getMenuOverrides = createServerFn({ method: "GET" }).handler(async 
     image: string;
     note: string;
     in_stock: boolean;
+    is_deleted: boolean;
     updated_at: string;
   }>`
-    select id, name, tag, price, cat, image, note, in_stock, updated_at::text as updated_at
+    select id, name, tag, price, cat, image, note, in_stock, coalesce(is_deleted, false) as is_deleted, updated_at::text as updated_at
     from menu_items_custom
     order by updated_at asc`;
   return rows.map((r) => ({
@@ -1011,6 +1031,7 @@ export const getMenuOverrides = createServerFn({ method: "GET" }).handler(async 
     image: r.image,
     note: r.note,
     inStock: r.in_stock,
+    isDeleted: Boolean(r.is_deleted),
     updatedAt: r.updated_at,
   }));
 });
@@ -1042,6 +1063,8 @@ export const staffSaveMenuItem = createServerFn({ method: "POST" })
       image: string;
       note: string;
       inStock: boolean;
+      cost?: number | null;
+      qty?: number | null;
     }) => {
       const id = String(input?.id ?? "")
         .trim()
@@ -1052,14 +1075,30 @@ export const staffSaveMenuItem = createServerFn({ method: "POST" })
       const tag = String(input?.tag ?? "").trim().slice(0, 30) || "เมนูใหม่";
       const price = Math.floor(Number(input?.price ?? 0));
       const cat = input?.cat;
-      const image = String(input?.image ?? "").trim().slice(0, 140);
+      const image = String(input?.image ?? "").trim().slice(0, 180);
       const note = String(input?.note ?? "").trim().slice(0, 120);
       if (!id || !name) throw new Error("กรุณากรอกรหัสและชื่อสินค้า");
       if (cat !== "bottle" && cat !== "promo_gy" && cat !== "flower" && cat !== "smoke" && cat !== "addon") {
         throw new Error("หมวดหมู่ไม่ถูกต้อง");
       }
       if (!(price >= 1 && price <= 9999)) throw new Error("ราคาต้องอยู่ระหว่าง 1–9,999 บาท");
-      if (!image.startsWith("/brand/") && !image.startsWith("/icons/3d/")) throw new Error("รูปสินค้าไม่ถูกต้อง");
+      if (
+        !image.startsWith("/assets/") &&
+        !image.startsWith("/brand/") &&
+        !image.startsWith("/icons/")
+      ) {
+        throw new Error("รูปสินค้าไม่ถูกต้อง");
+      }
+      const rawCost = input?.cost;
+      const cost =
+        rawCost !== undefined && rawCost !== null && Number.isFinite(Number(rawCost))
+          ? Math.max(0, Math.min(9999, Math.floor(Number(rawCost))))
+          : null;
+      const rawQty = input?.qty;
+      const qty =
+        rawQty !== undefined && rawQty !== null && Number.isFinite(Number(rawQty))
+          ? Math.max(0, Math.min(99999, Math.floor(Number(rawQty))))
+          : null;
       return {
         token: String(input?.token ?? ""),
         id,
@@ -1070,6 +1109,8 @@ export const staffSaveMenuItem = createServerFn({ method: "POST" })
         image,
         note,
         inStock: Boolean(input?.inStock ?? true),
+        cost,
+        qty,
       };
     },
   )
@@ -1077,14 +1118,7 @@ export const staffSaveMenuItem = createServerFn({ method: "POST" })
     const { assertOwner } = await import("@/lib/staff.server");
     assertOwner(data.token);
     const sql = await getSql();
-    const key = sql as unknown as object;
-    if ((data.cat === "addon" || data.cat === "promo_gy") && !ensuredMenuCatSql.has(key)) {
-      await sql`alter table menu_items_custom drop constraint if exists menu_items_custom_cat_check`.catch(() => {});
-      await sql`alter table menu_items_custom add constraint menu_items_custom_cat_check check (cat in ('bottle', 'flower', 'smoke', 'addon', 'promo_gy'))`.catch(
-        () => {},
-      );
-      ensuredMenuCatSql.add(key);
-    }
+    await ensureMenuCustomSchema(sql);
     const rows = await sql<{
       id: string;
       name: string;
@@ -1094,10 +1128,11 @@ export const staffSaveMenuItem = createServerFn({ method: "POST" })
       image: string;
       note: string;
       in_stock: boolean;
+      is_deleted: boolean;
       updated_at: string;
     }>`
-      insert into menu_items_custom (id, name, tag, price, cat, image, note, in_stock, updated_at)
-      values (${data.id}, ${data.name}, ${data.tag}, ${data.price}, ${data.cat}, ${data.image}, ${data.note}, ${data.inStock}, now())
+      insert into menu_items_custom (id, name, tag, price, cat, image, note, in_stock, is_deleted, updated_at)
+      values (${data.id}, ${data.name}, ${data.tag}, ${data.price}, ${data.cat}, ${data.image}, ${data.note}, ${data.inStock}, false, now())
       on conflict (id) do update set
         name = excluded.name,
         tag = excluded.tag,
@@ -1106,8 +1141,21 @@ export const staffSaveMenuItem = createServerFn({ method: "POST" })
         image = excluded.image,
         note = excluded.note,
         in_stock = excluded.in_stock,
+        is_deleted = false,
         updated_at = now()
-      returning id, name, tag, price, cat, image, note, in_stock, updated_at::text as updated_at`;
+      returning id, name, tag, price, cat, image, note, in_stock, coalesce(is_deleted, false) as is_deleted, updated_at::text as updated_at`;
+
+    // Ensure every custom/edited item is linked in stock_levels (and optionally update cost/qty in 1 roundtrip)
+    const fallbackCost = data.cost ?? Math.max(1, Math.round(data.price * 0.45));
+    const fallbackQty = data.qty ?? (data.inStock ? 20 : 0);
+    await sql`
+      insert into stock_levels (item_id, qty, low_threshold, cost, updated_at)
+      values (${data.id}, ${fallbackQty}, 5, ${fallbackCost}, now())
+      on conflict (item_id) do update set
+        qty = coalesce(${data.qty}::int, stock_levels.qty),
+        cost = coalesce(${data.cost}::int, stock_levels.cost),
+        updated_at = now()`;
+
     const { invalidatePublicCaches } = await import("@/lib/bg-task.server");
     invalidatePublicCaches();
     const r = rows[0];
@@ -1120,7 +1168,157 @@ export const staffSaveMenuItem = createServerFn({ method: "POST" })
       image: r.image,
       note: r.note,
       inStock: r.in_stock,
+      isDeleted: Boolean(r.is_deleted),
       updatedAt: r.updated_at,
+    };
+  });
+
+/**
+ * Delete / discontinue ANY menu item (works for both default 18 MENU SKUs and custom items).
+ * - Soft-deletes (`is_deleted = true, in_stock = false`) by default so historical orders/ledger stay intact
+ *   and accidental deletes can be restored in 1 tap.
+ * - When `permanent: true` on a custom (non-default) item, removes the custom row completely.
+ */
+export const staffDeleteMenuItem = createServerFn({ method: "POST" })
+  .validator((input: { token: string; id: string; permanent?: boolean }) => ({
+    token: String(input?.token ?? ""),
+    id: String(input?.id ?? "")
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9-]/g, "")
+      .slice(0, 32),
+    permanent: Boolean(input?.permanent ?? false),
+  }))
+  .handler(async ({ data }): Promise<{ ok: true; id: string; permanent: boolean; override: MenuOverride | null }> => {
+    const { assertOwner } = await import("@/lib/staff.server");
+    assertOwner(data.token);
+    if (!data.id) throw new Error("ไม่พบรหัสสินค้าที่ต้องการลบ");
+    const sql = await getSql();
+    await ensureMenuCustomSchema(sql);
+
+    const baseItem = MENU.find((m) => m.id === data.id) ?? null;
+
+    if (data.permanent && !baseItem) {
+      await Promise.all([
+        sql`delete from menu_items_custom where id = ${data.id}`,
+        sql`delete from menu_item_subcats where item_id = ${data.id}`.catch(() => {}),
+        sql`delete from stock_levels where item_id = ${data.id}`.catch(() => {}),
+      ]);
+      const { invalidatePublicCaches } = await import("@/lib/bg-task.server");
+      invalidatePublicCaches();
+      return { ok: true, id: data.id, permanent: true, override: null };
+    }
+
+    const existing = await sql<{
+      id: string;
+      name: string;
+      tag: string;
+      price: number;
+      cat: MenuCat;
+      image: string;
+      note: string;
+    }>`select id, name, tag, price, cat, image, note from menu_items_custom where id = ${data.id} limit 1`;
+
+    const seed = existing[0] ?? baseItem;
+    if (!seed) {
+      return { ok: true, id: data.id, permanent: true, override: null };
+    }
+
+    const rows = await sql<{
+      id: string;
+      name: string;
+      tag: string;
+      price: number;
+      cat: MenuCat;
+      image: string;
+      note: string;
+      in_stock: boolean;
+      is_deleted: boolean;
+      updated_at: string;
+    }>`
+      insert into menu_items_custom (id, name, tag, price, cat, image, note, in_stock, is_deleted, updated_at)
+      values (${seed.id}, ${seed.name}, ${seed.tag}, ${seed.price}, ${seed.cat}, ${seed.image}, ${seed.note}, false, true, now())
+      on conflict (id) do update set
+        in_stock = false,
+        is_deleted = true,
+        updated_at = now()
+      returning id, name, tag, price, cat, image, note, in_stock, coalesce(is_deleted, false) as is_deleted, updated_at::text as updated_at`;
+
+    const { invalidatePublicCaches } = await import("@/lib/bg-task.server");
+    invalidatePublicCaches();
+    const r = rows[0];
+    return {
+      ok: true,
+      id: data.id,
+      permanent: false,
+      override: {
+        id: r.id,
+        name: r.name,
+        tag: r.tag,
+        price: r.price,
+        cat: r.cat,
+        image: r.image,
+        note: r.note,
+        inStock: r.in_stock,
+        isDeleted: Boolean(r.is_deleted),
+        updatedAt: r.updated_at,
+      },
+    };
+  });
+
+/** Restore a previously deleted / discontinued menu item back onto Storefront, POS, and Stock. */
+export const staffRestoreMenuItem = createServerFn({ method: "POST" })
+  .validator((input: { token: string; id: string }) => ({
+    token: String(input?.token ?? ""),
+    id: String(input?.id ?? "")
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9-]/g, "")
+      .slice(0, 32),
+  }))
+  .handler(async ({ data }): Promise<{ ok: true; override: MenuOverride | null }> => {
+    const { assertOwner } = await import("@/lib/staff.server");
+    assertOwner(data.token);
+    if (!data.id) throw new Error("ไม่พบรหัสสินค้า");
+    const sql = await getSql();
+    await ensureMenuCustomSchema(sql);
+
+    const rows = await sql<{
+      id: string;
+      name: string;
+      tag: string;
+      price: number;
+      cat: MenuCat;
+      image: string;
+      note: string;
+      in_stock: boolean;
+      is_deleted: boolean;
+      updated_at: string;
+    }>`
+      update menu_items_custom
+      set is_deleted = false, in_stock = true, updated_at = now()
+      where id = ${data.id}
+      returning id, name, tag, price, cat, image, note, in_stock, coalesce(is_deleted, false) as is_deleted, updated_at::text as updated_at`;
+
+    const { invalidatePublicCaches } = await import("@/lib/bg-task.server");
+    invalidatePublicCaches();
+    const r = rows[0];
+    return {
+      ok: true,
+      override: r
+        ? {
+            id: r.id,
+            name: r.name,
+            tag: r.tag,
+            price: r.price,
+            cat: r.cat,
+            image: r.image,
+            note: r.note,
+            inStock: r.in_stock,
+            isDeleted: Boolean(r.is_deleted),
+            updatedAt: r.updated_at,
+          }
+        : null,
     };
   });
 

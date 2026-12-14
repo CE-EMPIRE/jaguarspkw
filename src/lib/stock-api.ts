@@ -17,8 +17,13 @@ export const getPublicStock = createServerFn({ method: "GET" }).handler(async ()
   const sql = await getSql();
   const { ensureFullCatalogStockLinked, toPublicPackStock } = await import("@/lib/stock.server");
   await ensureFullCatalogStockLinked(sql);
-  const rows = await sql<{ item_id: string; qty: number; low_threshold: number }>`select item_id, qty, low_threshold from stock_levels`;
-  return toPublicPackStock(rows);
+  const [rows, deletedRows] = await Promise.all([
+    sql<{ item_id: string; qty: number; low_threshold: number }>`select item_id, qty, low_threshold from stock_levels`,
+    sql<{ id: string }>`select id from menu_items_custom where coalesce(is_deleted, false) = true`.catch(
+      () => [] as { id: string }[],
+    ),
+  ]);
+  return toPublicPackStock(rows, new Set(deletedRows.map((d) => d.id)));
 });
 
 export const staffStockOverview = createServerFn({ method: "POST" })

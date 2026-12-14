@@ -193,7 +193,9 @@ const SECTION_META: Record<
   },
 };
 
-function posProductImageFor(id: string, cat: Exclude<PosCat, "all">, _fallback: string): string {
+function posProductImageFor(id: string, cat: Exclude<PosCat, "all">, fallback: string): string {
+  if (fallback && fallback.startsWith("/assets/icons/pos_mini/")) return fallback;
+  if (!POS_SKU_CUE[id] && fallback) return fallback;
   return getPosMiniIcon(id, cat);
 }
 
@@ -232,6 +234,7 @@ export interface JaguarPosCounterProps {
   onOpenShift?: () => void;
   onOpenQuickWorkingCapital?: () => void;
   onOpenLedger?: () => void;
+  onManageMenu?: () => void;
 }
 
 export function JaguarPosCounter({
@@ -247,6 +250,7 @@ export function JaguarPosCounter({
   onOpenShift,
   onOpenQuickWorkingCapital,
   onOpenLedger,
+  onManageMenu,
 }: JaguarPosCounterProps) {
   const shop = useShop();
   const [cat, setCat] = useState<PosCat>("all");
@@ -857,6 +861,20 @@ export function JaguarPosCounter({
                 <span>ลงรายจ่าย</span>
               </button>
             )}
+            {onManageMenu && (
+              <button
+                type="button"
+                id="pos-shortcut-menu"
+                onClick={() => {
+                  playSfx("tap");
+                  onManageMenu();
+                }}
+                className="jg-action-spring inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#00D4FF]/55 bg-[#00D4FF]/15 px-3 text-xs font-extrabold text-[#00D4FF] hover:border-[#00D4FF]"
+              >
+                <BadgeIcon name="ui-edit" size="2xs" />
+                <span>แก้ไข/ลบเมนู</span>
+              </button>
+            )}
             {onOpenShift && (
               <button
                 type="button"
@@ -865,7 +883,7 @@ export function JaguarPosCounter({
                   playSfx("tap");
                   onOpenShift();
                 }}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#FFC400]/65 bg-[#FFC400]/16 px-3 text-xs font-extrabold text-[#FFC400] transition hover:border-[#FFC400] hover:bg-[#FFC400]/26 active:scale-95"
+                className="jg-action-spring inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#FFC400]/65 bg-[#FFC400]/16 px-3 text-xs font-extrabold text-[#FFC400] hover:border-[#FFC400] hover:bg-[#FFC400]/26"
               >
                 <BadgeIcon name="staff-cashbox" size="2xs" />
                 <span>ปิดกะด่วน</span>

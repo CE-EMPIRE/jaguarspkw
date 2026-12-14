@@ -111,6 +111,7 @@ const ensuredStockSeedSql = new WeakSet<object>();
 export async function ensureFullCatalogStockLinked(sql: Sql): Promise<void> {
   const key = sql as unknown as object;
   if (ensuredStockSeedSql.has(key)) return;
+  await sql`alter table menu_items_custom add column if not exists is_deleted boolean not null default false`.catch(() => {});
   await sql`delete from menu_items_custom where id in ('ice-cup', 'roll-kit')`.catch(() => {});
   await sql`delete from stock_levels where item_id in ('ice-cup', 'roll-kit')`.catch(() => {});
   for (const m of MENU) {
@@ -132,14 +133,18 @@ export function computeTotalStockCostValue(items: Pick<StockRow, "tracked" | "sh
 }
 
 /** Derive storefront/POS pack availability map (`superboof` = floor(pool/3), promo sets = min(component availability)). */
-export function toPublicPackStock(rows: { item_id: string; qty: number; low_threshold: number }[]): Record<string, { qty: number; low: number }> {
+export function toPublicPackStock(
+  rows: { item_id: string; qty: number; low_threshold: number }[],
+  deletedIds?: ReadonlySet<string>,
+): Record<string, { qty: number; low: number }> {
   const byId = new Map(rows.map((r) => [r.item_id, r]));
   const out: Record<string, { qty: number; low: number }> = {};
   for (const r of rows) {
-    if (RETIRED_STOCK_IDS.has(r.item_id)) continue;
+    if (RETIRED_STOCK_IDS.has(r.item_id) || deletedIds?.has(r.item_id)) continue;
     out[r.item_id] = { qty: r.qty, low: r.low_threshold };
   }
   for (const [aliasId, spec] of Object.entries(FLOWER_POOL_MAP)) {
+    if (deletedIds?.has(aliasId)) continue;
     const master = byId.get(spec.poolId);
     if (master) {
       out[aliasId] = {
@@ -149,6 +154,7 @@ export function toPublicPackStock(rows: { item_id: string; qty: number; low_thre
     }
   }
   for (const [bundleId, comps] of Object.entries(BUNDLE_COMPONENTS_MAP)) {
+    if (deletedIds?.has(bundleId)) continue;
     if (comps.every((c) => byId.has(c.itemId))) {
       const avail = Math.min(
         ...comps.map((c) => Math.max(0, Math.floor((byId.get(c.itemId)?.qty ?? 0) / c.qty))),
@@ -159,12 +165,12 @@ export function toPublicPackStock(rows: { item_id: string; qty: number; low_thre
   return out;
 }
 
-/** Catalog merged with custom menu rows and 100%-linked stock levels. */
+/** Catalog merged with custom menu rows and 100%-linked stock levels (omitting deleted/discontinued items). */
 export async function listStock(sql?: Sql): Promise<StockRow[]> {
   const q = sql ?? (await (await import("@/lib/db")).getSql());
   await ensureFullCatalogStockLinked(q);
-  const custom = await q<{ id: string; name: string; cat: string; image: string; price: number }>`
-    select id, name, cat, image, price from menu_items_custom`;
+  const custom = await q<{ id: string; name: string; cat: string; image: string; price: number; is_deleted: boolean }>`
+    select id, name, cat, image, price, coalesce(is_deleted, false) as is_deleted from menu_items_custom`;
   const levels = await q<{ item_id: string; qty: number; low_threshold: number; cost: number }>`
     select item_id, qty, low_threshold, cost from stock_levels`;
   const lv = new Map(levels.map((l) => [l.item_id, l]));
@@ -172,6 +178,10 @@ export async function listStock(sql?: Sql): Promise<StockRow[]> {
   for (const m of MENU) map.set(m.id, { id: m.id, name: m.name, cat: m.cat, image: m.image, price: m.price });
   for (const c of custom) {
     if (RETIRED_STOCK_IDS.has(c.id)) continue;
+    if (c.is_deleted) {
+      map.delete(c.id);
+      continue;
+    }
     map.set(c.id, { id: c.id, name: c.name, cat: c.cat, image: c.image, price: c.price });
   }
   return [...map.values()].map((m, idx) => {
