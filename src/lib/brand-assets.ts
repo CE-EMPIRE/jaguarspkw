@@ -282,50 +282,96 @@ export const BRAND_ASSETS = {
     monthly_30d: "/assets/icons/extra_ops/ic-30days-monthly.png",
     time_count: "/assets/icons/extra_ops/ic-today-daily.png",
   },
+  /**
+   * Dedicated 1-to-1 true-to-product POS Mini-Icons (`160×160` crisp WebP, ~6 KB each).
+   * Every single store SKU and POS combo has its own unmistakable visual silhouette.
+   */
+  pos_mini: {
+    kratom_red_1l: "/assets/icons/pos_mini/kratom-red-1l.webp",
+    kratom_silver_1l: "/assets/icons/pos_mini/kratom-silver-1l.webp",
+    kratom_kai_1l: "/assets/icons/pos_mini/kratom-kai-1l.webp",
+    palm_fresh: "/assets/icons/pos_mini/palm-fresh.webp",
+    pro_cap_gy: "/assets/icons/pos_mini/pro-cap-gy.webp",
+    pro_fatech: "/assets/icons/pos_mini/pro-fatech.webp",
+    pro_set_150: "/assets/icons/pos_mini/pro-set-150.webp",
+    pro_set_200: "/assets/icons/pos_mini/pro-set-200.webp",
+    flower_king_1g: "/assets/icons/pos_mini/flower-king-1g.webp",
+    flower_superboof_3g: "/assets/icons/pos_mini/flower-superboof-3g.webp",
+    flower_superboof_1g: "/assets/icons/pos_mini/flower-superboof-1g.webp",
+    flower_mochi_1g: "/assets/icons/pos_mini/flower-mochi-1g.webp",
+    flower_miami_1g: "/assets/icons/pos_mini/flower-miami-1g.webp",
+    flower_trim_1g: "/assets/icons/pos_mini/flower-trim-1g.webp",
+    smoke_vess_red: "/assets/icons/pos_mini/smoke-vess-red.webp",
+    smoke_vess_green: "/assets/icons/pos_mini/smoke-vess-green.webp",
+    smoke_krongthip: "/assets/icons/pos_mini/smoke-krongthip.webp",
+    smoke_texas_blue: "/assets/icons/pos_mini/smoke-texas-blue.webp",
+    combo_150: "/assets/icons/pos_mini/combo-150.webp",
+    combo_trio_3x1l: "/assets/icons/pos_mini/combo-trio-3x1l.webp",
+    combo_duo_120: "/assets/icons/pos_mini/combo-duo-120.webp",
+    cat_bottle: "/assets/icons/pos_mini/cat-bottle.webp",
+    cat_promo_gy: "/assets/icons/pos_mini/cat-promo-gy.webp",
+    cat_smoke: "/assets/icons/pos_mini/cat-smoke.webp",
+  },
 } as const;
 
 /**
- * Maps any of the 18 store SKUs (or combo IDs) to its modern Cyber-Chill icon
- * in `/assets/icons/products_modern/`.
+ * Maps every one of the 18 store SKUs and 3 POS combos to its exact 1-to-1
+ * true-to-product mini-icon in `/assets/icons/pos_mini/*.webp`.
  */
-export function getModernProductIcon(id: string, cat?: string): string {
+export function getPosMiniIcon(id: string, cat?: string): string {
   switch (id) {
     case "red":
-      return BRAND_ASSETS.products_modern.kratom_red_1l;
+      return BRAND_ASSETS.pos_mini.kratom_red_1l;
     case "silver":
-      return BRAND_ASSETS.products_modern.kratom_silver_1l;
+      return BRAND_ASSETS.pos_mini.kratom_silver_1l;
     case "kai":
-      return BRAND_ASSETS.products_modern.kratom_gold_1l;
+      return BRAND_ASSETS.pos_mini.kratom_kai_1l;
     case "cap-gy":
+      return BRAND_ASSETS.pos_mini.pro_cap_gy;
     case "fatech-syrup":
+      return BRAND_ASSETS.pos_mini.pro_fatech;
     case "set-150-cap2fa1":
+      return BRAND_ASSETS.pos_mini.pro_set_150;
     case "set-200-cap3fa1":
-      return BRAND_ASSETS.products_modern.pro_green_yellow;
+      return BRAND_ASSETS.pos_mini.pro_set_200;
     case "king":
+      return BRAND_ASSETS.pos_mini.flower_king_1g;
     case "superboof":
-    case "mochi":
-    case "miami":
-      return BRAND_ASSETS.products_modern.cannabis_jar;
+      return BRAND_ASSETS.pos_mini.flower_superboof_3g;
     case "superboof1":
+      return BRAND_ASSETS.pos_mini.flower_superboof_1g;
+    case "mochi":
+      return BRAND_ASSETS.pos_mini.flower_mochi_1g;
+    case "miami":
+      return BRAND_ASSETS.pos_mini.flower_miami_1g;
     case "trim":
-      return BRAND_ASSETS.products_modern.gram_scale;
+      return BRAND_ASSETS.pos_mini.flower_trim_1g;
     case "vess-red":
+      return BRAND_ASSETS.pos_mini.smoke_vess_red;
     case "vess-green":
+      return BRAND_ASSETS.pos_mini.smoke_vess_green;
     case "kruengthip":
+      return BRAND_ASSETS.pos_mini.smoke_krongthip;
     case "texas-blue":
-      return BRAND_ASSETS.products_modern.cigarettes;
-    case "combo-150":
-    case "pos-trio-mix":
-    case "combo-120":
-      return BRAND_ASSETS.products_modern.combo_150;
+      return BRAND_ASSETS.pos_mini.smoke_texas_blue;
     case "palm-fresh":
-      return BRAND_ASSETS.extra_ops.sugar_sweetener;
+      return BRAND_ASSETS.pos_mini.palm_fresh;
+    case "combo-150":
+      return BRAND_ASSETS.pos_mini.combo_150;
+    case "pos-trio-mix":
+      return BRAND_ASSETS.pos_mini.combo_trio_3x1l;
+    case "combo-120":
+      return BRAND_ASSETS.pos_mini.combo_duo_120;
     default:
-      if (cat === "bottle") return BRAND_ASSETS.products_modern.kratom_red_1l;
-      if (cat === "promo_gy") return BRAND_ASSETS.products_modern.pro_green_yellow;
-      if (cat === "flower") return BRAND_ASSETS.products_modern.cannabis_jar;
-      if (cat === "smoke") return BRAND_ASSETS.products_modern.cigarettes;
-      if (cat === "addon") return BRAND_ASSETS.extra_ops.sugar_sweetener;
-      return BRAND_ASSETS.products_modern.combo_150;
+      if (cat === "bottle") return BRAND_ASSETS.pos_mini.cat_bottle;
+      if (cat === "promo_gy") return BRAND_ASSETS.pos_mini.cat_promo_gy;
+      if (cat === "flower") return BRAND_ASSETS.pos_mini.flower_king_1g;
+      if (cat === "smoke") return BRAND_ASSETS.pos_mini.cat_smoke;
+      if (cat === "addon") return BRAND_ASSETS.pos_mini.palm_fresh;
+      return BRAND_ASSETS.pos_mini.combo_150;
   }
+}
+
+export function getModernProductIcon(id: string, cat?: string): string {
+  return getPosMiniIcon(id, cat);
 }

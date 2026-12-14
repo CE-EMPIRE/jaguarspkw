@@ -47,7 +47,7 @@ import { invalidateStaffGroups } from "@/lib/staff-query";
 import { BrandStatusBadge } from "@/components/ui/brand-locked-assets";
 import { BadgeIcon, GreenYellowChips, badgeIconSrc, productBadgeIconName } from "@/components/ui/badge-icon";
 import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/finance-control-modal";
-import { BRAND_ASSETS, getModernProductIcon } from "@/lib/brand-assets";
+import { BRAND_ASSETS, getPosMiniIcon } from "@/lib/brand-assets";
 import { computePosEarnedStamps } from "@/lib/member-helpers";
 import { DOMAIN_STYLES, PRODUCT_CAT_COLORS } from "@/lib/domain-colors";
 
@@ -72,6 +72,31 @@ function formatShortCode(index: number): string {
   return `JSPK-${index + 1}`;
 }
 
+/** Short visual cue matching each SKU's bespoke mini-icon for instant 0.1s cashier recognition */
+const POS_SKU_CUE: Record<string, string> = {
+  red: "ฝาแดง · ขวด 1 ลิตร",
+  silver: "ฝาเงิน · ขวด 1 ลิตร",
+  kai: "ฝาเขียวตราไก่ · เข้มสุด",
+  "cap-gy": "แคปซูล 1 แผง",
+  "fatech-syrup": "ขวดยาน้ำ · 1 ขวด",
+  "set-150-cap2fa1": "แคป 2 แผง + ฟาเทค 1",
+  "set-200-cap3fa1": "แคป 3 แผง + ฟาเทค 1",
+  king: "ดอกท็อปเชลฟ์ · 1G",
+  superboof: "โหลม่วงโปรร้อย · 3G",
+  superboof1: "ดอกม่วงคัด · 1G",
+  mochi: "ดอกขาวมิ้นต์ · 1G",
+  miami: "ดอกเขียวซิตรัส · 1G",
+  trim: "ถาดเศษใบทริม · 1G",
+  "vess-red": "ซองขาว-แดง",
+  "vess-green": "ซองขาว-เขียวมินต์",
+  kruengthip: "ซองแดงตราดอกบัวทอง",
+  "texas-blue": "ซองขาว-แถบฟ้า",
+  "palm-fresh": "ขวดแช่เย็น · มิกเซอร์",
+  "combo-150": "น้ำ 1L + โหลดอก",
+  "pos-trio-mix": "น้ำ 1L × 3 ขวดคละฝา",
+  "combo-120": "น้ำ 1L + ซองดอก 1G",
+};
+
 const CAT_TABS: {
   id: PosCat;
   label: string;
@@ -89,38 +114,38 @@ const CAT_TABS: {
     id: "bottle",
     label: "น้ำสมุนไพร",
     cue: "เขียวสดชื่น · ดับกระหาย",
-    icon: BRAND_ASSETS.products_modern.kratom_red_1l,
+    icon: BRAND_ASSETS.pos_mini.cat_bottle,
   },
   {
     id: "promo_gy",
     label: "โปรเขียว-เหลือง",
     cue: "แคปซูล 50 · ฟาเทค 70 · เซต 150/200",
-    icon: BRAND_ASSETS.products_modern.pro_green_yellow,
+    icon: BRAND_ASSETS.pos_mini.cat_promo_gy,
     gy: true,
   },
   {
     id: "flower",
     label: "ดอกกัญชา",
     cue: "คัดเกรด 20+ · พรีเมียม",
-    icon: BRAND_ASSETS.products_modern.cannabis_jar,
+    icon: BRAND_ASSETS.pos_mini.flower_king_1g,
   },
   {
     id: "smoke",
     label: "บุหรี่",
     cue: "ซองพร้อมหยิบ · แยกชัด",
-    icon: BRAND_ASSETS.products_modern.cigarettes,
+    icon: BRAND_ASSETS.pos_mini.cat_smoke,
   },
   {
     id: "addon",
     label: "มิกเซอร์",
     cue: "น้ำตาลสดแท้แช่เย็น",
-    icon: BRAND_ASSETS.extra_ops.sugar_sweetener,
+    icon: BRAND_ASSETS.pos_mini.palm_fresh,
   },
   {
     id: "combo",
     label: "ชุดโปร/คอมโบ",
     cue: "ชุดคุ้ม · ตัดสินใจไว",
-    icon: BRAND_ASSETS.products_modern.combo_150,
+    icon: BRAND_ASSETS.pos_mini.combo_150,
   },
 ];
 
@@ -135,39 +160,39 @@ const SECTION_META: Record<
 > = {
   bottle: {
     title: "หมวดน้ำสมุนไพร 1 ลิตร",
-    icon: BRAND_ASSETS.products_modern.kratom_red_1l,
-    badge: "สมุนไพร 1 ลิตร · สดชื่นธรรมชาติ",
+    icon: BRAND_ASSETS.pos_mini.cat_bottle,
+    badge: "สมุนไพร 1 ลิตร · แยกสีฝาชัดเจน",
   },
   promo_gy: {
     title: "หมวดโปรเขียว-เหลือง (แคปซูล · ฟาเทค · เซตคุ้ม)",
-    icon: BRAND_ASSETS.products_modern.pro_green_yellow,
+    icon: BRAND_ASSETS.pos_mini.cat_promo_gy,
     badge: "แคปซูล ฿50 · ยาน้ำฟาเทค ฿70 · เซต 150/200",
     gy: true,
   },
   flower: {
     title: "หมวดดอกกัญชาคัดเกรด",
-    icon: BRAND_ASSETS.products_modern.cannabis_jar,
-    badge: "ดอกคัดเกรด 20+ · ตัดคลังรวมเป็นกรัม (G)",
+    icon: BRAND_ASSETS.pos_mini.flower_king_1g,
+    badge: "ดอกคัดเกรด 20+ · แยกสายพันธุ์ & 3G/1G/ทริม",
   },
   smoke: {
     title: "หมวดบุหรี่ซอง",
-    icon: BRAND_ASSETS.products_modern.cigarettes,
-    badge: "บุหรี่ 20+ · คูลชัดจำง่าย",
+    icon: BRAND_ASSETS.pos_mini.cat_smoke,
+    badge: "บุหรี่ 20+ · แยกสีซองตรงยี่ห้อจริง",
   },
   addon: {
     title: "หมวดมิกเซอร์",
-    icon: BRAND_ASSETS.extra_ops.sugar_sweetener,
+    icon: BRAND_ASSETS.pos_mini.palm_fresh,
     badge: "น้ำตาลสดแท้แช่เย็น",
   },
   combo: {
     title: "หมวดชุดคอมโบ & โปรเคาน์เตอร์",
-    icon: BRAND_ASSETS.products_modern.combo_150,
+    icon: BRAND_ASSETS.pos_mini.combo_150,
     badge: "โปรชุดคุ้ม · ตัดสินใจไว",
   },
 };
 
 function posProductImageFor(id: string, cat: Exclude<PosCat, "all">, _fallback: string): string {
-  return getModernProductIcon(id, cat);
+  return getPosMiniIcon(id, cat);
 }
 
 function formatShortBangkokTime(iso: string): string {
@@ -345,10 +370,10 @@ export function JaguarPosCounter({
       {
         id: COMBO.id,
         name: COMBO.name,
-        sub: "น้ำสมุนไพร 1L + ดอกคัดเกรด",
+        sub: "น้ำสมุนไพร 1L + โหลดอกคัดเกรด",
         price: COMBO.price,
         cat: "combo",
-        image: BRAND_ASSETS.products_modern.combo_150,
+        image: BRAND_ASSETS.pos_mini.combo_150,
         inStock: true,
       },
       {
@@ -357,7 +382,7 @@ export function JaguarPosCounter({
         sub: "น้ำสมุนไพร 3 × 1L (คละสูตรได้)",
         price: COMBO_TRIO.price,
         cat: "combo",
-        image: BRAND_ASSETS.products_modern.combo_150,
+        image: BRAND_ASSETS.pos_mini.combo_trio_3x1l,
         inStock: Boolean((red?.inStock ?? true) || (silver?.inStock ?? true) || (kai?.inStock ?? true)),
         ...(red && silver && kai
           ? {
@@ -372,10 +397,10 @@ export function JaguarPosCounter({
       {
         id: COMBO_DUO.id,
         name: COMBO_DUO.name,
-        sub: "น้ำ 1L + โมชิ/ไมอามี่ + มิกเซอร์",
+        sub: "น้ำ 1L + ซองดอก 1G คู่คุ้ม",
         price: COMBO_DUO.price,
         cat: "combo",
-        image: BRAND_ASSETS.products_modern.combo_150,
+        image: BRAND_ASSETS.pos_mini.combo_duo_120,
         inStock: true,
       },
     ];
@@ -717,7 +742,7 @@ export function JaguarPosCounter({
           {/* 1-Tap Quick-Sell Top 3 Strip */}
           {quickTop3.length > 0 && (
             <div
-              className="grid grid-cols-3 gap-2.5"
+              className="grid grid-cols-3 gap-2"
               id="pos-quick-top3"
               aria-label="ปุ่มลัดสินค้าขายดี 3 อันดับ"
             >
@@ -730,11 +755,11 @@ export function JaguarPosCounter({
                     key={`quick-${item.id}`}
                     type="button"
                     onClick={() => addItem(item)}
-                    className={`fy-card relative flex min-h-[84px] flex-col items-center justify-center gap-1.5 overflow-hidden p-2.5 text-center transition duration-150 sm:min-h-[64px] sm:flex-row sm:justify-start sm:gap-2.5 sm:text-left ${
+                    className={`fy-card relative flex min-h-[76px] flex-col items-center justify-center gap-1 overflow-hidden p-2 text-center transition duration-150 sm:min-h-[64px] sm:flex-row sm:justify-start sm:gap-2.5 sm:px-3 sm:text-left ${
                       isFlash
                         ? "scale-[0.97] !border-[#A6FF00]"
                         : qty > 0
-                          ? "!border-[#A6FF00]/70"
+                          ? "!border-[#00E676]"
                           : "hover:border-[#00A651]/55 active:scale-95"
                     }`}
                   >
@@ -745,20 +770,22 @@ export function JaguarPosCounter({
                     <img
                       src={item.image}
                       alt={item.name}
-                      loading="lazy"
+                      width={48}
+                      height={48}
+                      loading="eager"
                       decoding="async"
-                      className="size-10 shrink-0 object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.45)]"
+                      className="size-11 shrink-0 rounded-xl object-contain"
                     />
                     <div className="w-full min-w-0 flex-1">
-                      <p className="truncate text-xs font-semibold leading-tight text-white">
+                      <p className="truncate text-[11px] font-extrabold leading-tight text-[var(--fy-fg)] sm:text-xs">
                         {item.name}
                       </p>
-                      <span className="mt-0.5 inline-block font-mono text-xs font-bold tabular-nums text-[#FFC400]">
+                      <span className="mt-0.5 inline-block font-mono text-xs font-black tabular-nums text-[var(--jg-gold)]">
                         ฿{item.price}
                       </span>
                     </div>
                     {qty > 0 && (
-                      <span className="absolute right-2 top-2 grid min-w-5 place-items-center rounded-full bg-[#A6FF00] px-1.5 font-mono text-[10px] font-extrabold tabular-nums text-[#050816]">
+                      <span className="absolute right-1.5 top-1.5 grid min-w-5 place-items-center rounded-full bg-[#A6FF00] px-1.5 font-mono text-[10px] font-extrabold tabular-nums text-[#050816] shadow-xs">
                         ×{qty}
                       </span>
                     )}
@@ -770,7 +797,7 @@ export function JaguarPosCounter({
 
           {/* Color-Coded Product Category Pill Bar */}
           <div
-            className="flex items-center gap-1.5 overflow-x-auto rounded-2xl border border-white/10 bg-[#0A120E] p-1.5 sm:w-fit [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="flex items-center gap-1.5 overflow-x-auto rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card-muted)] p-1.5 sm:w-fit [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             role="tablist"
             aria-label="หมวดสินค้าเคาน์เตอร์"
           >
@@ -790,11 +817,11 @@ export function JaguarPosCounter({
                     setCat(t.id);
                   }}
                   id={`pos-cat-${t.id}`}
-                  className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold whitespace-nowrap transition active:scale-95 ${
+                  className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold whitespace-nowrap transition active:scale-95 ${
                     on ? pc.activeCls : pc.idleCls
                   }`}
                 >
-                  <img src={t.icon} alt="" loading="lazy" decoding="async" className="size-5 shrink-0 object-contain" />
+                  <img src={t.icon} alt="" width={22} height={22} loading="lazy" decoding="async" className="size-5 shrink-0 rounded-md object-contain" />
                   <span>{t.label}</span>
                   {t.gy && <GreenYellowChips size="xs" />}
                   <span
@@ -809,9 +836,9 @@ export function JaguarPosCounter({
             })}
           </div>
 
-          {/* Grouped Product Grids */}
+          {/* Grouped Product Mini-Icon Grids */}
           {grouped.length === 0 ? (
-            <div className="fy-card flex flex-col items-center justify-center gap-2.5 p-8 text-center text-xs text-[#94A3B8]">
+            <div className="fy-card flex flex-col items-center justify-center gap-2.5 p-8 text-center text-xs text-[var(--fy-fg-m)]">
               <img
                 src="/brand/mascot/3064.webp"
                 alt="ไม่พบสินค้า"
@@ -819,7 +846,7 @@ export function JaguarPosCounter({
                 decoding="async"
                 className="h-20 w-20 object-contain"
               />
-              <p className="font-semibold text-white">ไม่พบสินค้าที่ตรงกับคำค้นหา</p>
+              <p className="font-semibold text-[var(--fy-fg)]">ไม่พบสินค้าที่ตรงกับคำค้นหา</p>
             </div>
           ) : (
             grouped.map((group) => {
@@ -827,7 +854,7 @@ export function JaguarPosCounter({
               return (
               <section
                 key={group.key}
-                className="grid min-w-0 grid-cols-1 gap-2.5"
+                className="grid min-w-0 grid-cols-1 gap-2"
                 aria-label={group.meta.title}
               >
                 <div className="flex items-center justify-between gap-2 px-0.5">
@@ -836,7 +863,7 @@ export function JaguarPosCounter({
                       aria-hidden="true"
                       className={`h-4 w-1 shrink-0 rounded-full ${gc.sectionBarCls}`}
                     />
-                    <img src={group.meta.icon} alt="" loading="lazy" decoding="async" className="size-6 shrink-0 object-contain" />
+                    <img src={group.meta.icon} alt="" width={24} height={24} loading="lazy" decoding="async" className="size-6 shrink-0 rounded-md object-contain" />
                     <h2 className={`flex items-center gap-1.5 truncate text-xs font-extrabold ${gc.sectionTextCls}`}>
                       <span>{group.meta.title}</span>
                       {group.meta.gy && <GreenYellowChips size="xs" />}
@@ -847,10 +874,15 @@ export function JaguarPosCounter({
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
                   {group.items.map((item) => {
                     const qty = ticket.get(item.id)?.qty ?? 0;
                     const isFlash = flashId === item.id;
+                    const isLowStock =
+                      item.inStock &&
+                      item.stockQty !== undefined &&
+                      item.stockQty <= (item.stockLow ?? 5);
+                    const cueText = POS_SKU_CUE[item.id] ?? item.sub;
                     return (
                       <button
                         key={item.id}
@@ -858,64 +890,67 @@ export function JaguarPosCounter({
                         disabled={!item.inStock}
                         onClick={() => addItem(item)}
                         id={`pos-item-${item.id}`}
-                        className={`fy-card group relative flex flex-col justify-between p-3 text-left transition duration-150 ${
+                        className={`fy-card group relative flex min-h-[76px] items-center gap-2 overflow-hidden p-2 text-left transition duration-150 sm:gap-2.5 sm:p-2.5 ${
                           !item.inStock
                             ? "cursor-not-allowed opacity-45"
                             : isFlash
                               ? "scale-[0.97] !border-[#A6FF00]"
                               : qty > 0
-                                ? "!border-[#A6FF00]/75"
-                                : "hover:border-[#00A651]/55"
+                                ? "!border-[#00E676] ring-1 ring-[#00E676]/40"
+                                : "hover:border-[#00A651]/55 active:scale-[0.98]"
                         }`}
                       >
+                        <span
+                          aria-hidden="true"
+                          className={`pointer-events-none absolute inset-y-2 left-0 w-[3px] rounded-r-full ${gc.sectionBarCls}`}
+                        />
+
                         {qty > 0 && (
-                          <span className="absolute right-2.5 top-2.5 z-10 grid min-w-6 place-items-center rounded-full bg-[#A6FF00] px-1.5 py-0.5 font-mono text-[11px] font-extrabold tabular-nums text-[#050816]">
+                          <span className="absolute right-1.5 top-1.5 z-10 grid min-w-5 place-items-center rounded-full bg-[#A6FF00] px-1.5 py-0.5 font-mono text-[10px] font-extrabold tabular-nums text-[#050816] shadow-xs">
                             ×{qty}
                           </span>
                         )}
                         {!item.inStock && (
-                          <span className="absolute right-2 top-2 z-10">
-                            <BrandStatusBadge kind="out-stock" size="xs" />
+                          <span className="absolute right-1.5 top-1.5 z-10 rounded-full bg-rose-500/90 px-1.5 py-0.5 text-[9px] font-extrabold text-white">
+                            หมด
                           </span>
                         )}
-                        {item.inStock &&
-                          item.stockQty !== undefined &&
-                          item.stockQty <= (item.stockLow ?? 5) && (
-                            <span
-                              className={`absolute ${
-                                qty > 0 ? "left-2 top-2" : "right-2 top-2"
-                              } z-10`}
-                              title={`เหลือ ${item.stockQty}`}
-                            >
-                              <BrandStatusBadge
-                                kind="low-stock"
-                                size="xs"
-                                alt={`สต็อกใกล้หมด (เหลือ ${item.stockQty})`}
-                              />
-                            </span>
-                          )}
 
-                        <div>
-                          <div className="grid h-24 w-full place-items-center rounded-xl border border-white/5 bg-[#060B08] p-2">
-                            <img
-                              src={item.image}
-                              alt={item.shortCode}
-                              className="h-20 w-20 object-contain transition-transform duration-200 group-hover:scale-105"
-                              loading="lazy"
-                              decoding="async"
-                            />
-                          </div>
-                          <p className="mt-2.5 truncate text-xs font-semibold text-white sm:text-sm">
+                        <img
+                          src={item.image}
+                          alt={item.name}
+                          width={56}
+                          height={56}
+                          className="size-11 shrink-0 rounded-xl object-contain transition-transform duration-150 group-hover:scale-105 sm:size-[54px]"
+                          loading="lazy"
+                          decoding="async"
+                        />
+
+                        <div className="min-w-0 flex-1">
+                          <p
+                            className={`line-clamp-2 text-[11.5px] font-extrabold leading-tight text-[var(--fy-fg)] sm:text-[13px] ${
+                              qty > 0 || !item.inStock ? "pr-6" : ""
+                            }`}
+                          >
                             {item.name}
                           </p>
-                          <p className="truncate text-[11px] text-[#94A3B8]">{item.sub}</p>
-                        </div>
-
-                        <div className="mt-2 flex w-full items-center justify-between pt-1">
-                          <span className="font-mono text-sm font-bold tabular-nums text-[#FFC400]">
-                            ฿{item.price}
-                          </span>
-                          <BadgeIcon name="ui-plus" size="md" />
+                          <p className="mt-0.5 truncate text-[10px] font-semibold text-[var(--fy-fg-m)]">
+                            {cueText}
+                          </p>
+                          <div className="mt-1 flex items-center justify-between gap-1">
+                            <span className="font-mono text-sm font-black tabular-nums text-[var(--jg-gold)]">
+                              ฿{item.price}
+                            </span>
+                            {isLowStock ? (
+                              <span className="rounded-full border border-amber-400/45 bg-amber-500/15 px-1.5 py-0.5 font-mono text-[9px] font-extrabold text-amber-400">
+                                เหลือ {item.stockQty}
+                              </span>
+                            ) : (
+                              <span className="inline-flex size-5 items-center justify-center rounded-full bg-[#00A651]/18 text-[#00E676] transition group-hover:bg-[#00A651] group-hover:text-white">
+                                <Plus size={12} strokeWidth={2.75} />
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </button>
                     );
@@ -935,7 +970,7 @@ export function JaguarPosCounter({
           <div className="flex items-center justify-between border-b border-[var(--fy-border)] pb-3">
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <p className="text-sm font-bold text-white">บิลปัจจุบัน</p>
+                <p className="text-sm font-bold text-[var(--fy-fg)]">บิลปัจจุบัน</p>
                 {totalCount > 0 && <BrandStatusBadge kind="preparing" size="xs" />}
               </div>
               <p className="text-xs tabular-nums text-[#94A3B8]">{totalCount} ชิ้นในรายการ</p>
@@ -1031,7 +1066,7 @@ export function JaguarPosCounter({
 
           {/* Itemized list */}
           {ticketEntries.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[var(--fy-border)] py-6 text-center text-xs text-[#94A3B8]">
+            <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[var(--fy-border)] py-6 text-center text-xs text-[var(--fy-fg-m)]">
               <img
                 src="/brand/mascot/3064.webp"
                 alt="ยังไม่มีรายการในบิล"
@@ -1047,18 +1082,21 @@ export function JaguarPosCounter({
               {ticketEntries.map(({ item, qty }) => (
                 <li
                   key={item.id}
-                  className="flex items-center justify-between gap-2.5 rounded-xl border border-[var(--fy-border)] bg-[#060B08] p-2"
+                  className="flex items-center justify-between gap-2.5 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card-muted)] p-2"
                 >
                   <img
                     src={item.image}
                     alt=""
-                    className="size-9 shrink-0 object-contain"
+                    width={40}
+                    height={40}
+                    decoding="async"
+                    className="size-10 shrink-0 rounded-lg object-contain"
                   />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-semibold text-white">
+                    <p className="truncate text-xs font-bold text-[var(--fy-fg)]">
                       {item.name}
                     </p>
-                    <p className="font-mono text-xs font-bold tabular-nums text-[#FFC400]">
+                    <p className="font-mono text-xs font-bold tabular-nums text-[var(--jg-gold)]">
                       ฿{item.price * qty}
                     </p>
                   </div>
@@ -1067,16 +1105,16 @@ export function JaguarPosCounter({
                       type="button"
                       onClick={() => decItem(item.id)}
                       aria-label={`ลด ${item.name}`}
-                      className="grid size-11 place-items-center rounded-xl border border-[var(--fy-border)] bg-[#111D16] text-white transition active:scale-95"
+                      className="grid size-10 place-items-center rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg)] transition active:scale-95"
                     >
                       <Minus size={14} />
                     </button>
-                    <span className="w-6 text-center font-mono text-xs font-bold tabular-nums text-white">{qty}</span>
+                    <span className="w-6 text-center font-mono text-xs font-extrabold tabular-nums text-[var(--fy-fg)]">{qty}</span>
                     <button
                       type="button"
                       onClick={() => addItem(item)}
                       aria-label={`เพิ่ม ${item.name}`}
-                      className="grid size-11 place-items-center rounded-xl bg-[#A6FF00] text-[#050816] transition active:scale-95"
+                      className="grid size-10 place-items-center rounded-xl bg-[#A6FF00] text-[#050816] transition active:scale-95"
                     >
                       <Plus size={14} />
                     </button>

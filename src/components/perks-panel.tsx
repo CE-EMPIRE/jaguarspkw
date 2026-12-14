@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { EcosystemFilterBar } from "@/components/ui/ecosystem-filter-bar";
-import { BadgeIcon, productBadgeIconName } from "@/components/ui/badge-icon";
+import { BadgeIcon } from "@/components/ui/badge-icon";
+import { getPosMiniIcon } from "@/lib/brand-assets";
 import { useEcosystemFilter } from "@/lib/ecosystem-filter";
 import { staffDeletePerk, staffRecordPerk, type PerkKind, type PerksListResult } from "@/lib/perks-api";
 import { fetchStaffPerks, fetchStaffStock, getCachedStaffStock, invalidateStaffGroups } from "@/lib/staff-query";
@@ -199,6 +200,42 @@ export function StaffPerksPanel({
           ))}
         </div>
 
+        {/* 1-tap Mini-Icon Product Quick Strip */}
+        {stock.length > 0 && (
+          <div className="mb-3 flex items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {stock.map((s) => {
+              const on = itemId === s.id;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => {
+                    unlockSfx();
+                    playSfx("tap");
+                    setItemId(s.id);
+                  }}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-2 py-1.5 text-left transition active:scale-95 ${
+                    on
+                      ? "border-[#A6FF00] bg-[#142B1B] text-white ring-1 ring-[#A6FF00]/40"
+                      : "border-white/12 bg-[#060B08] text-slate-300 hover:border-white/30"
+                  }`}
+                >
+                  <img
+                    src={getPosMiniIcon(s.id, s.cat)}
+                    alt=""
+                    width={32}
+                    height={32}
+                    loading="lazy"
+                    decoding="async"
+                    className="size-7 shrink-0 rounded-lg object-contain"
+                  />
+                  <span className="max-w-[96px] truncate text-[11px] font-bold">{s.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         <form onSubmit={submit} className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
           <select
             value={itemId}
@@ -264,7 +301,15 @@ export function StaffPerksPanel({
               className="flex items-center justify-between gap-3 rounded-xl border border-white/8 bg-[#060B08] px-3 py-2.5"
             >
               <div className="flex min-w-0 items-center gap-2.5">
-                <BadgeIcon name={productBadgeIconName(r.itemId, r.cat)} size="sm" />
+                <img
+                  src={getPosMiniIcon(r.itemId, r.cat)}
+                  alt=""
+                  width={36}
+                  height={36}
+                  loading="lazy"
+                  decoding="async"
+                  className="size-9 shrink-0 rounded-lg object-contain"
+                />
                 <div className="min-w-0">
                   <p className="truncate text-xs font-extrabold text-white">
                     {r.itemName} ×{r.qty}

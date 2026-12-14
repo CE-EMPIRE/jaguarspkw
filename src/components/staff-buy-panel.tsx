@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { EcosystemFilterBar } from "@/components/ui/ecosystem-filter-bar";
-import { BadgeIcon, GreenYellowChips, productBadgeIconName } from "@/components/ui/badge-icon";
+import { BadgeIcon, GreenYellowChips } from "@/components/ui/badge-icon";
+import { getPosMiniIcon } from "@/lib/brand-assets";
 import { useEcosystemFilter } from "@/lib/ecosystem-filter";
 import {
   staffDeletePerk,
@@ -380,11 +381,56 @@ export function StaffBuyPanel({
           </datalist>
         </div>
 
-        <form onSubmit={submit} className="mt-3.5 grid grid-cols-1 gap-3 rounded-2xl border border-emerald-600/15 bg-[#F6FAF7] p-3.5 sm:grid-cols-2 lg:grid-cols-12">
+        {/* 1-tap Mini-Icon Product Quick Strip */}
+        {filteredStock.length > 0 && (
+          <div className="mt-3 flex items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {filteredStock.map((s) => {
+              const on = (selectedItem?.id ?? itemId) === s.id;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => {
+                    unlockSfx();
+                    playSfx("tap");
+                    selectProduct(s.id);
+                  }}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-2 py-1.5 text-left transition active:scale-95 ${
+                    on
+                      ? "border-[#00A651] bg-[#E8F8EE] text-[#0A1F14] ring-1 ring-[#00A651]/35"
+                      : "border-slate-200 bg-[#F6FAF7] text-slate-700 hover:border-emerald-500/40"
+                  }`}
+                >
+                  <img
+                    src={getPosMiniIcon(s.id, s.cat)}
+                    alt=""
+                    width={32}
+                    height={32}
+                    loading="lazy"
+                    decoding="async"
+                    className="size-7 shrink-0 rounded-lg object-contain"
+                  />
+                  <span className="max-w-[96px] truncate text-[11px] font-extrabold">{s.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        <form onSubmit={submit} className="mt-3 grid grid-cols-1 gap-3 rounded-2xl border border-emerald-600/15 bg-[#F6FAF7] p-3.5 sm:grid-cols-2 lg:grid-cols-12">
           {/* 1. Product Select */}
           <label className="flex flex-col gap-1 lg:col-span-3">
-            <span className="flex items-center gap-1 text-[11px] font-extrabold text-slate-700">
-              {selectedItem && <BadgeIcon name={productBadgeIconName(selectedItem.id, selectedItem.cat)} size="2xs" />}
+            <span className="flex items-center gap-1.5 text-[11px] font-extrabold text-slate-700">
+              {selectedItem && (
+                <img
+                  src={getPosMiniIcon(selectedItem.id, selectedItem.cat)}
+                  alt=""
+                  width={20}
+                  height={20}
+                  decoding="async"
+                  className="size-5 shrink-0 rounded-md object-contain"
+                />
+              )}
               <span>รายการสินค้า</span>
             </span>
             <select
@@ -535,7 +581,15 @@ export function StaffBuyPanel({
                 {!isEditing ? (
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-2.5">
-                      <BadgeIcon name={productBadgeIconName(r.itemId, r.cat)} size="sm" />
+                      <img
+                        src={getPosMiniIcon(r.itemId, r.cat)}
+                        alt=""
+                        width={36}
+                        height={36}
+                        loading="lazy"
+                        decoding="async"
+                        className="size-9 shrink-0 rounded-lg object-contain"
+                      />
                       <div className="min-w-0">
                         <p className="flex items-center gap-1.5 truncate text-xs font-black text-[#0A1F14]">
                           <span>{r.itemName} ×{r.qty}</span>
