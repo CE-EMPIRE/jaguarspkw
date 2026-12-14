@@ -127,11 +127,11 @@ export function FloatingMascot() {
         id="floating-mascot-btn"
       >
         <img
-          src="/brand/mascot/3067.png"
+          src="/brand/mascot/3067.webp"
           alt="มาสคอตลอย JAGUAR SPK"
           width={64}
           height={64}
-          loading="lazy"
+          loading="eager"
           decoding="async"
           className="jg-float-avatar pointer-events-none size-full select-none rounded-full object-cover"
         />

@@ -901,7 +901,7 @@ export function StaffMemberConsole({
           ) : items.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-[var(--fy-border)] py-10 text-center">
               <img
-                src="/brand/mascot/3064.png"
+                src="/brand/mascot/3064.webp"
                 alt="ไม่พบสมาชิก"
                 className="h-20 w-20 object-contain"
               />

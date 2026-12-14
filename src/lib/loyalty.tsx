@@ -10,6 +10,7 @@ import {
 } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { COMBO, COMBO_DUO, COMBO_TRIO, FREE_SHIP, MENU, type MenuItem, type Priced } from "@/lib/catalog";
+import { pushDataLayer, toGtmItem } from "@/lib/gtm";
 import { getStorefrontBootstrap, type HotSeller, type MenuOverride } from "@/lib/ops-api";
 import type { PublicStock } from "@/lib/stock-api";
 import { playSfx } from "@/lib/sfx";
@@ -43,6 +44,12 @@ const SMOKE_3D_IMAGES: Record<string, string> = {
   "texas-blue": "/icons/3d/smk-texas-blue.webp",
 };
 
+const MODERN_BOTTLE_IMAGES: Record<string, string> = {
+  red: "/brand/products_modern/kratom-red-1l.webp",
+  silver: "/brand/products_modern/kratom-silver-1l.webp",
+  kai: "/brand/products_modern/kratom-kai-1l.webp",
+};
+
 const RETIRED_SKU_IDS = new Set(["ice-cup", "roll-kit"]);
 
 function mergeMenu(overrides: MenuOverride[], stock: PublicStock, hot: HotSeller[]): LiveMenuItem[] {
@@ -55,7 +62,9 @@ function mergeMenu(overrides: MenuOverride[], stock: PublicStock, hot: HotSeller
     const nextImg =
       SMOKE_3D_IMAGES[item.id] && (!ov.image || ov.image.startsWith("/brand/menu/smoke-"))
         ? SMOKE_3D_IMAGES[item.id]
-        : ov.image;
+        : MODERN_BOTTLE_IMAGES[item.id] && (!ov.image || ov.image.startsWith("/brand/menu/kratom-"))
+          ? MODERN_BOTTLE_IMAGES[item.id]
+          : ov.image;
     return { ...ov, image: nextImg, isCustom: false };
   });
   for (const extra of byId.values()) {
@@ -89,7 +98,7 @@ function sanitize(raw: unknown): ShopState {
 export type ShopMenuApi = {
   ready: boolean;
   menu: LiveMenuItem[];
-  findLiveProduct: (id: string) => (Priced & { image?: string }) | undefined;
+  findLiveProduct: (id: string) => (Priced & { image?: string; cat?: string }) | undefined;
   refreshMenu: () => void;
 };
 
@@ -182,10 +191,10 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const menu = useMemo(() => mergeMenu(overrides, stock, hot), [overrides, stock, hot]);
 
   const findLiveProduct = useCallback(
-    (id: string): (Priced & { image?: string }) | undefined => {
-      if (id === COMBO.id) return { ...COMBO, image: "/brand/menu-v2/kratom-red.webp" };
-      if (id === COMBO_TRIO.id) return { ...COMBO_TRIO, image: "/brand/menu-v2/kratom-red.webp" };
-      if (id === COMBO_DUO.id) return { ...COMBO_DUO, image: "/brand/pos/pos-cat-combo.webp" };
+    (id: string): (Priced & { image?: string; cat?: string }) | undefined => {
+      if (id === COMBO.id) return { ...COMBO, cat: "combo", image: "/assets/icons/products_modern/ic-combo-150.png" };
+      if (id === COMBO_TRIO.id) return { ...COMBO_TRIO, cat: "combo", image: "/assets/icons/products_modern/ic-kratom-red-1l.png" };
+      if (id === COMBO_DUO.id) return { ...COMBO_DUO, cat: "combo", image: "/assets/icons/products_modern/ic-combo-150.png" };
       return menu.find((item) => item.id === id);
     },
     [menu],
@@ -194,15 +203,26 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const findLiveProductRef = useRef(findLiveProduct);
   findLiveProductRef.current = findLiveProduct;
 
+  const cartRef = useRef(state.cart);
+  cartRef.current = state.cart;
+
   const qty = useCallback(
     (id: string) => state.cart.find((line) => line.id === id)?.qty ?? 0,
     [state.cart],
   );
 
   const add = useCallback((id: string) => {
-    if (!findLiveProductRef.current(id)) return;
+    const product = findLiveProductRef.current(id);
+    if (!product) return;
+    const currentQty = cartRef.current.find((line) => line.id === id)?.qty ?? 0;
+    if (currentQty >= 99) return;
     playSfx("icePop");
     setPulseTick((t) => t + 1);
+    pushDataLayer("add_to_cart", {
+      currency: "THB",
+      value: product.price,
+      items: [toGtmItem(product, 1)],
+    });
     setState((prev) => {
       const hit = prev.cart.find((line) => line.id === id);
       const cart = hit
@@ -213,7 +233,16 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const remove = useCallback((id: string) => {
+    const product = findLiveProductRef.current(id);
+    const currentQty = cartRef.current.find((line) => line.id === id)?.qty ?? 0;
     playSfx("remove");
+    if (product && currentQty >= 1) {
+      pushDataLayer("remove_from_cart", {
+        currency: "THB",
+        value: product.price,
+        items: [toGtmItem(product, 1)],
+      });
+    }
     setState((prev) => ({
       ...prev,
       cart: prev.cart.flatMap((line) => {
@@ -235,6 +264,22 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       }, 0),
     [state.cart, findLiveProduct],
   );
+
+  const prevCartOpenRef = useRef(false);
+  useEffect(() => {
+    if (cartOpen && !prevCartOpenRef.current && !pathname.startsWith("/staff")) {
+      const cartItems = state.cart.flatMap((line) => {
+        const product = findLiveProduct(line.id);
+        return product ? [toGtmItem(product, line.qty)] : [];
+      });
+      pushDataLayer("begin_checkout", {
+        currency: "THB",
+        value: total,
+        items: cartItems,
+      });
+    }
+    prevCartOpenRef.current = cartOpen;
+  }, [cartOpen, pathname, state.cart, total, findLiveProduct]);
 
   const count = useMemo(
     () => state.cart.reduce((sum, line) => sum + line.qty, 0),

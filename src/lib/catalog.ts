@@ -24,7 +24,7 @@ export const MENU: MenuItem[] = [
     tag: "ขายดีอันดับ 1",
     price: 50,
     cat: "bottle",
-    image: "/brand/menu/kratom-red.webp",
+    image: "/assets/icons/products_modern/ic-kratom-red-1l.png",
     note: "สูตรดั้งเดิม เข้มกลมกล่อม แช่เย็นจัด",
   },
   {
@@ -33,7 +33,7 @@ export const MENU: MenuItem[] = [
     tag: "นุ่มละมุน",
     price: 50,
     cat: "bottle",
-    image: "/brand/menu/kratom-silver.webp",
+    image: "/assets/icons/products_modern/ic-kratom-silver-1l.png",
     note: "รสนุ่ม ดื่มง่าย หวานน้อย",
   },
   {
@@ -42,7 +42,7 @@ export const MENU: MenuItem[] = [
     tag: "เข้มข้นจัดเต็ม",
     price: 50,
     cat: "bottle",
-    image: "/brand/menu/kratom-kai.webp",
+    image: "/assets/icons/products_modern/ic-kratom-gold-1l.png",
     note: "เข้มข้นที่สุด สำหรับสายจัดเต็ม",
   },
   {

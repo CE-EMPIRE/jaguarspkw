@@ -1,0 +1,331 @@
+/**
+ * Centralized Cyber-Chill & Daylight Paper asset registry (`public/assets/`).
+ * Maps every storefront, 20+ Age Gate, `/track`, VIP 10+1, and `/staff` backoffice
+ * icon, background, banner, and UI chrome frame to verified `/assets/...` static paths.
+ */
+export const BRAND_ASSETS = {
+  ops_modern: {
+    pos_tablet: "/assets/icons/ops_modern/ic-pos-tablet.png",
+    orders_list: "/assets/icons/ops_modern/ic-orders-list.png",
+    shift_safe: "/assets/icons/ops_modern/ic-shift-safe.png",
+    expense_out: "/assets/icons/ops_modern/ic-expense-out.png",
+    herbal_boiler: "/assets/icons/ops_modern/ic-herbal-boiler.png",
+    stock_crate: "/assets/icons/ops_modern/ic-stock-crate.png",
+    vip_card: "/assets/icons/ops_modern/ic-vip-card.png",
+    scan_qr: "/assets/icons/ops_modern/ic-scan-qr.png",
+  },
+  products_modern: {
+    kratom_red_1l: "/assets/icons/products_modern/ic-kratom-red-1l.png",
+    kratom_silver_1l: "/assets/icons/products_modern/ic-kratom-silver-1l.png",
+    kratom_gold_1l: "/assets/icons/products_modern/ic-kratom-gold-1l.png",
+    pro_green_yellow: "/assets/icons/products_modern/ic-pro-green-yellow.png",
+    cannabis_jar: "/assets/icons/products_modern/ic-cannabis-jar.png",
+    gram_scale: "/assets/icons/products_modern/ic-gram-scale.png",
+    cigarettes: "/assets/icons/products_modern/ic-cigarettes.png",
+    combo_150: "/assets/icons/products_modern/ic-combo-150.png",
+    // Backwards-compatible aliases
+    bottle_1l: "/assets/icons/extra_ops/ic-bottle-yield.png",
+    formula_red: "/assets/icons/products_modern/ic-kratom-red-1l.png",
+    formula_silver: "/assets/icons/products_modern/ic-kratom-silver-1l.png",
+    formula_kai: "/assets/icons/products_modern/ic-kratom-gold-1l.png",
+    flower_jar: "/assets/icons/products_modern/ic-cannabis-jar.png",
+    unit_combo_set: "/assets/icons/products_modern/ic-combo-150.png",
+    unit_pack: "/assets/icons/products_modern/ic-cigarettes.png",
+  },
+  extra_ops: {
+    overview: "/assets/icons/extra_ops/ic-overview.png",
+    settings: "/assets/icons/extra_ops/ic-settings.png",
+    search: "/assets/icons/extra_ops/ic-search.png",
+    total_revenue: "/assets/icons/extra_ops/ic-total-revenue.png",
+    total_expenses: "/assets/icons/extra_ops/ic-total-expenses.png",
+    cash_in_hand: "/assets/icons/extra_ops/ic-cash-in-hand.png",
+    pending_capital: "/assets/icons/extra_ops/ic-pending-capital.png",
+    today_daily: "/assets/icons/extra_ops/ic-today-daily.png",
+    weekly_7d: "/assets/icons/extra_ops/ic-7days-weekly.png",
+    monthly_30d: "/assets/icons/extra_ops/ic-30days-monthly.png",
+    export_csv: "/assets/icons/extra_ops/ic-export-csv.png",
+    live_status: "/assets/icons/extra_ops/ic-live-status.png",
+    wallet: "/assets/icons/extra_ops/ic-wallet.png",
+    expense_ice: "/assets/icons/extra_ops/ic-expense-ice.png",
+    expense_herbal_leaves: "/assets/icons/extra_ops/ic-expense-herbal-leaves.png",
+    expense_mixer_syrup: "/assets/icons/extra_ops/ic-expense-mixer-syrup.png",
+    petty_cash: "/assets/icons/extra_ops/ic-petty-cash.png",
+    empty_bottles: "/assets/icons/extra_ops/ic-empty-bottles.png",
+    temperature: "/assets/icons/extra_ops/ic-temperature.png",
+    boil_timer: "/assets/icons/extra_ops/ic-boil-timer.png",
+    cost_calculator: "/assets/icons/extra_ops/ic-cost-calculator.png",
+    sugar_sweetener: "/assets/icons/extra_ops/ic-sugar-sweetener.png",
+    bottle_yield: "/assets/icons/extra_ops/ic-bottle-yield.png",
+    gas_burner: "/assets/icons/extra_ops/ic-gas-burner.png",
+    staff_shift: "/assets/icons/extra_ops/ic-staff-shift.png",
+    restock: "/assets/icons/extra_ops/ic-restock.png",
+    waste_damage: "/assets/icons/extra_ops/ic-waste-damage.png",
+    stock_audit: "/assets/icons/extra_ops/ic-stock-audit.png",
+    telegram_bot: "/assets/icons/extra_ops/ic-telegram-bot.png",
+    loyalty_points: "/assets/icons/extra_ops/ic-loyalty-points.png",
+    logout_lock: "/assets/icons/extra_ops/ic-logout-lock.png",
+  },
+  decor_front: {
+    hero: "/assets/decor/front_storefront/hero-spk-cyber-chill.jpg",
+    badge_24h: "/assets/decor/front_storefront/badge-24h-cyber.png",
+    badge_hex: "/assets/decor/front_storefront/badge-hex-deal-frame.png",
+    badge_vip: "/assets/decor/front_storefront/badge-vip-cyber-crest.png",
+    card_vip_emerald: "/assets/decor/front_storefront/card-vip-emerald-cyber.jpg",
+    card_vip_gold: "/assets/decor/front_storefront/card-vip-gold-cyber.jpg",
+    ice_splash: "/assets/decor/front_storefront/prop-cyber-ice-splash.png",
+    crown_banner: "/assets/decor/front_storefront/prop-frosted-crown-banner.png",
+    icicle_corner: "/assets/decor/front_storefront/prop-icicle-corner.png",
+    divider: "/assets/decor/back_staff/chrome-cyber-divider.png",
+    bracket_left: "/assets/decor/back_staff/chrome-cyber-bracket-left.png",
+    bracket_right: "/assets/decor/back_staff/chrome-cyber-bracket-right.png",
+  },
+  decor_staff: {
+    bg_matte_dark: "/assets/decor/back_staff/bg-staff-matte-dark.jpg",
+    bg_daylight_paper: "/assets/decor/back_staff/bg-staff-daylight-paper.jpg",
+    header_ribbon: "/assets/decor/back_staff/chrome-cyber-crown-ribbon.png",
+    divider: "/assets/decor/back_staff/chrome-cyber-divider.png",
+    bracket_left: "/assets/decor/back_staff/chrome-cyber-bracket-left.png",
+    bracket_right: "/assets/decor/back_staff/chrome-cyber-bracket-right.png",
+  },
+  screens_front: {
+    badge_20plus: "/assets/screens/front_track_vip_gate/badge-20plus-cyber.png",
+    status_received: "/assets/screens/front_track_vip_gate/status-order-received.png",
+    status_packing_ice: "/assets/screens/front_track_vip_gate/status-packing-ice.png",
+    status_ready_pickup: "/assets/screens/front_track_vip_gate/status-ready-pickup.png",
+    stamp_coin_active: "/assets/screens/front_track_vip_gate/stamp-coin-active.png",
+    stamp_slot_empty: "/assets/screens/front_track_vip_gate/stamp-slot-empty.png",
+  },
+  screens_staff: {
+    pin_shield: "/assets/screens/back_pin_ocr_status/staff-pin-shield.png",
+    badge_write_on: "/assets/screens/back_pin_ocr_status/badge-write-on.png",
+    badge_write_off: "/assets/screens/back_pin_ocr_status/badge-write-off.png",
+    badge_ocr_verified: "/assets/screens/back_pin_ocr_status/badge-ocr-verified.png",
+    badge_telegram_alert: "/assets/screens/back_pin_ocr_status/badge-telegram-alert.png",
+    state_shift_done: "/assets/screens/back_pin_ocr_status/state-shift-done.png",
+  },
+  vip: {
+    vip_gold: "/assets/decor/front_storefront/card-vip-gold-cyber.jpg",
+    vip_emerald: "/assets/decor/front_storefront/card-vip-emerald-cyber.jpg",
+    badge_vip: "/assets/decor/front_storefront/badge-vip-cyber-crest.png",
+    banner_10plus1: "/assets/banners/banner-vip-10plus1-cyber.jpg",
+  },
+  backgrounds: {
+    front_menu_mobile: "/assets/backgrounds/bg-front-menu-mobile.jpg",
+    front_agegate_mobile: "/assets/backgrounds/bg-front-agegate-track-mobile.jpg",
+    staff_mobile_dark: "/assets/backgrounds/bg-staff-mobile-dark.jpg",
+    staff_desktop_dark: "/assets/backgrounds/bg-staff-desktop-dark.jpg",
+    staff_mobile_light: "/assets/backgrounds/bg-staff-mobile-light.jpg",
+    staff_desktop_light: "/assets/backgrounds/bg-staff-desktop-light.jpg",
+    staff_matte_dark: "/assets/decor/back_staff/bg-staff-matte-dark.jpg",
+    staff_daylight_paper: "/assets/decor/back_staff/bg-staff-daylight-paper.jpg",
+  },
+  banners: {
+    combo_150: "/assets/banners/banner-combo-150-cyber.jpg",
+    vip_10plus1: "/assets/banners/banner-vip-10plus1-cyber.jpg",
+  },
+  ui_chrome: {
+    btn_primary: "/assets/ui-chrome/btn-primary-cyber.png",
+    btn_gold: "/assets/ui-chrome/btn-gold-cyber.png",
+    btn_danger: "/assets/ui-chrome/btn-danger-cyber.png",
+    tag_price: "/assets/ui-chrome/tag-price-cyber.png",
+    ribbon_top1: "/assets/ui-chrome/ribbon-top1-gold.png",
+    progress_neon_bar: "/assets/ui-chrome/ui-progress-neon-bar.png",
+  },
+  /**
+   * 4×2 Quick Grid ("เมนู" Sheet + Overview Quick Grid) covering all 8 remaining modules
+   */
+  menu_quick_grid_8: [
+    {
+      id: "expense",
+      label: "รายจ่าย",
+      hint: "ลงบิลค่าของ & เบิกเงิน",
+      icon: "/assets/icons/ops_modern/ic-expense-out.png",
+      targetView: "ledger" as const,
+      accent: "#FF3B5C",
+    },
+    {
+      id: "boil",
+      label: "ต้ม/สูตร",
+      hint: "อุณหภูมิ เวลา & ต้นทุนขวด",
+      icon: "/assets/icons/ops_modern/ic-herbal-boiler.png",
+      targetView: "boil" as const,
+      accent: "#FF9F1C",
+    },
+    {
+      id: "stock",
+      label: "สต็อก/นับของ",
+      hint: "เติมของ นับจริง & ตัดเสีย",
+      icon: "/assets/icons/ops_modern/ic-stock-crate.png",
+      targetView: "stock" as const,
+      accent: "#00D4FF",
+    },
+    {
+      id: "vip",
+      label: "สมาชิก VIP",
+      hint: "ปั๊มแต้ม 10+1 & เช็กบัตร",
+      icon: "/assets/icons/ops_modern/ic-vip-card.png",
+      targetView: "stamp" as const,
+      accent: "#FFC400",
+    },
+    {
+      id: "scan_qr",
+      label: "สแกน QR / สลิป",
+      hint: "AI OCR ตรวจสลิปอัตโนมัติ",
+      icon: "/assets/icons/ops_modern/ic-scan-qr.png",
+      targetView: "ledger" as const,
+      action: "ocr_slip" as const,
+      accent: "#00E676",
+    },
+    {
+      id: "telegram",
+      label: "แจ้งเตือน Telegram",
+      hint: "สถานะบอท & ส่งสรุปกะ",
+      icon: "/assets/icons/extra_ops/ic-telegram-bot.png",
+      badgeIcon: "/assets/screens/back_pin_ocr_status/badge-telegram-alert.png",
+      targetView: "bot" as const,
+      accent: "#00D4FF",
+    },
+    {
+      id: "export_csv",
+      label: "ส่งออก CSV",
+      hint: "ดาวน์โหลดบัญชี & สต็อก",
+      icon: "/assets/icons/extra_ops/ic-export-csv.png",
+      targetView: "ledger" as const,
+      action: "export_csv" as const,
+      accent: "#00E676",
+    },
+    {
+      id: "settings",
+      label: "ตั้งค่า & ล็อก",
+      hint: "ตั้งค่าระบบ Log & ล็อกกะ",
+      icon: "/assets/icons/extra_ops/ic-settings.png",
+      subIcon: "/assets/icons/extra_ops/ic-logout-lock.png",
+      targetView: "settings" as const,
+      accent: "#B266FF",
+    },
+  ],
+  operations_grid_8: [
+    {
+      id: "pos",
+      label: "POS ขาย",
+      hint: "คิดเงิน ตัดสต๊อกไว",
+      icon: "/assets/icons/ops_modern/ic-pos-tablet.png",
+      targetView: "pos" as const,
+      tone: "emerald" as const,
+    },
+    {
+      id: "orders",
+      label: "ออเดอร์",
+      hint: "คิวสด & อัปเดตรับของ",
+      icon: "/assets/icons/ops_modern/ic-orders-list.png",
+      targetView: "orders" as const,
+      tone: "cyan" as const,
+    },
+    {
+      id: "expense",
+      label: "รายจ่าย",
+      hint: "ค่าของ & พนักงานเบิก",
+      icon: "/assets/icons/ops_modern/ic-expense-out.png",
+      targetView: "ledger" as const,
+      tone: "rose" as const,
+    },
+    {
+      id: "boil",
+      label: "ต้ม/สูตร",
+      hint: "อุณหภูมิ & ต้นทุนขวด",
+      icon: "/assets/icons/ops_modern/ic-herbal-boiler.png",
+      targetView: "boil" as const,
+      tone: "gold" as const,
+    },
+    {
+      id: "stock",
+      label: "สต็อก/นับของ",
+      hint: "18 SKU เติม & นับจริง",
+      icon: "/assets/icons/ops_modern/ic-stock-crate.png",
+      targetView: "stock" as const,
+      tone: "cyan" as const,
+    },
+    {
+      id: "vip",
+      label: "สมาชิก VIP",
+      hint: "สะสมแต้ม 10 แถม 1",
+      icon: "/assets/icons/ops_modern/ic-vip-card.png",
+      targetView: "stamp" as const,
+      tone: "gold" as const,
+    },
+    {
+      id: "scan_qr",
+      label: "สแกน QR / สลิป",
+      hint: "ตรวจสลิป AI OCR",
+      icon: "/assets/icons/ops_modern/ic-scan-qr.png",
+      targetView: "ledger" as const,
+      tone: "emerald" as const,
+    },
+    {
+      id: "shift",
+      label: "ปิดกะ/เงิน",
+      hint: "นับเก๊ะ & ตัดเข้าเซฟ",
+      icon: "/assets/icons/ops_modern/ic-shift-safe.png",
+      targetView: "shift" as const,
+      tone: "gold" as const,
+    },
+  ],
+  staff_icons: {
+    income_qr: "/assets/icons/ops_modern/ic-scan-qr.png",
+    income_delivery: "/assets/icons/extra_ops/ic-live-status.png",
+    expense_alt: "/assets/icons/extra_ops/ic-total-expenses.png",
+    herbal_leaves: "/assets/icons/extra_ops/ic-expense-herbal-leaves.png",
+    gas_burner: "/assets/icons/extra_ops/ic-gas-burner.png",
+    shift_close: "/assets/icons/extra_ops/ic-staff-shift.png",
+    scan_qr: "/assets/icons/ops_modern/ic-scan-qr.png",
+    settings: "/assets/icons/extra_ops/ic-settings.png",
+    monthly_30d: "/assets/icons/extra_ops/ic-30days-monthly.png",
+    time_count: "/assets/icons/extra_ops/ic-today-daily.png",
+  },
+} as const;
+
+/**
+ * Maps any of the 18 store SKUs (or combo IDs) to its modern Cyber-Chill icon
+ * in `/assets/icons/products_modern/`.
+ */
+export function getModernProductIcon(id: string, cat?: string): string {
+  switch (id) {
+    case "red":
+      return BRAND_ASSETS.products_modern.kratom_red_1l;
+    case "silver":
+      return BRAND_ASSETS.products_modern.kratom_silver_1l;
+    case "kai":
+      return BRAND_ASSETS.products_modern.kratom_gold_1l;
+    case "cap-gy":
+    case "fatech-syrup":
+    case "set-150-cap2fa1":
+    case "set-200-cap3fa1":
+      return BRAND_ASSETS.products_modern.pro_green_yellow;
+    case "king":
+    case "superboof":
+    case "mochi":
+    case "miami":
+      return BRAND_ASSETS.products_modern.cannabis_jar;
+    case "superboof1":
+    case "trim":
+      return BRAND_ASSETS.products_modern.gram_scale;
+    case "vess-red":
+    case "vess-green":
+    case "kruengthip":
+    case "texas-blue":
+      return BRAND_ASSETS.products_modern.cigarettes;
+    case "combo-150":
+    case "pos-trio-mix":
+    case "combo-120":
+      return BRAND_ASSETS.products_modern.combo_150;
+    case "palm-fresh":
+      return BRAND_ASSETS.extra_ops.sugar_sweetener;
+    default:
+      if (cat === "bottle") return BRAND_ASSETS.products_modern.kratom_red_1l;
+      if (cat === "promo_gy") return BRAND_ASSETS.products_modern.pro_green_yellow;
+      if (cat === "flower") return BRAND_ASSETS.products_modern.cannabis_jar;
+      if (cat === "smoke") return BRAND_ASSETS.products_modern.cigarettes;
+      if (cat === "addon") return BRAND_ASSETS.extra_ops.sugar_sweetener;
+      return BRAND_ASSETS.products_modern.combo_150;
+  }
+}

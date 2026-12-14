@@ -6,15 +6,12 @@ export interface StepItem {
   label: string;
   sub?: string;
   icon?: LucideIcon;
+  imageSrc?: string;
 }
 
 /**
- * NameThatUI Steps (`<ol>` + `aria-current="step"`):
- *  - Semantic `<ol>` where completed, current, and upcoming states are derived
- *    from a single zero-based `activeStep` index (if `activeStep >= items.length`, all are completed).
- *  - Completed stages swap their 1-based number for a checkmark (`✓`).
- *  - Only the single active stage carries `aria-current="step"`.
- *  - StepConnector is tinted behind the active stage and muted ahead.
+ * Cyber-Chill Semantic Steps (`<ol>` + `aria-current="step"`):
+ * Supports both Lucide icons and 3D Cyber PNG badges (`imageSrc`).
  */
 export function Steps({
   items,
@@ -45,42 +42,57 @@ export function Steps({
               aria-current={current ? "step" : undefined}
               className="relative flex items-start gap-3.5 pb-5 last:pb-0"
             >
-                {/* Connector rail */}
               {!isLast && (
                 <span
                   aria-hidden="true"
-                  className={`absolute left-[17px] top-9 bottom-0 w-0.5 transition-colors ${
-                    completed ? "bg-[#00A651]" : "bg-slate-200"
+                  className={`absolute top-11 bottom-0 left-[21px] w-0.5 transition-colors ${
+                    completed ? "bg-[#A6FF00]" : "bg-white/15"
                   }`}
                 />
               )}
 
-              {/* Circular Step Indicator */}
               <span
                 aria-hidden="true"
-                className={`relative z-10 grid size-9 shrink-0 place-items-center rounded-full border-2 font-mono text-xs font-black transition ${
+                className={`relative z-10 grid size-11 shrink-0 place-items-center rounded-2xl border font-mono text-xs font-black transition ${
                   completed
-                    ? "border-[#00A651] bg-[#00A651] text-white"
+                    ? "border-[#A6FF00]/70 bg-[#00A651]/25 text-[#A6FF00] shadow-[0_0_14px_rgba(0,166,81,0.35)]"
                     : current
-                      ? "border-amber-500 bg-amber-100 text-amber-950 ring-4 ring-amber-400/20"
-                      : "border-slate-300 bg-white text-slate-500"
+                      ? "border-[#FFC400] bg-[#FFC400]/18 text-[#FFC400] ring-4 ring-[#FFC400]/20"
+                      : "border-white/15 bg-[#050816]/80 text-slate-400 opacity-70"
                 }`}
               >
-                {completed ? <Check size={16} strokeWidth={3} /> : Icon ? <Icon size={16} /> : idx + 1}
+                {step.imageSrc ? (
+                  <img
+                    src={step.imageSrc}
+                    alt=""
+                    width={36}
+                    height={36}
+                    loading="lazy"
+                    decoding="async"
+                    className="size-7 object-contain"
+                  />
+                ) : completed ? (
+                  <Check size={16} strokeWidth={3} />
+                ) : Icon ? (
+                  <Icon size={16} />
+                ) : (
+                  idx + 1
+                )}
               </span>
 
-              {/* Step Label & Subtitle */}
-              <div className="min-w-0 pt-0.5">
+              <div className="min-w-0 pt-1">
                 <p
                   className={`font-display text-sm font-extrabold ${
-                    completed ? "text-[#007A3D]" : current ? "text-amber-900" : "text-slate-500"
+                    completed ? "text-[#A6FF00]" : current ? "text-[#FFC400]" : "text-slate-400"
                   }`}
                 >
                   <span className="sr-only">ขั้นตอนที่ {idx + 1}: </span>
                   {step.label}
                 </p>
                 {step.sub && (
-                  <p className={`mt-0.5 text-xs ${current ? "text-slate-700" : "text-slate-500"}`}>{step.sub}</p>
+                  <p className={`mt-0.5 text-xs ${current || completed ? "text-slate-200" : "text-slate-400"}`}>
+                    {step.sub}
+                  </p>
                 )}
               </div>
             </li>
@@ -90,7 +102,6 @@ export function Steps({
     );
   }
 
-  // Horizontal wizard steps
   return (
     <ol
       id={id}
@@ -108,32 +119,45 @@ export function Steps({
             aria-current={current ? "step" : undefined}
             className="relative flex flex-1 flex-col items-center text-center"
           >
-            {/* Horizontal StepConnector to next stage */}
             {!isLast && (
               <span
                 aria-hidden="true"
-                className={`absolute left-[calc(50%+16px)] right-[calc(-50%+16px)] top-3.5 h-0.5 transition-colors ${
-                  completed ? "bg-[#00A651]" : "bg-slate-200"
+                className={`absolute top-5 right-[calc(-50%+22px)] left-[calc(50%+22px)] h-0.5 transition-colors ${
+                  completed ? "bg-[#A6FF00]" : "bg-white/15"
                 }`}
               />
             )}
 
             <span
               aria-hidden="true"
-              className={`relative z-10 grid size-7 place-items-center rounded-full border-2 font-mono text-[11px] font-black transition ${
+              className={`relative z-10 grid size-10 place-items-center rounded-2xl border font-mono text-[11px] font-black transition ${
                 completed
-                  ? "border-[#00A651] bg-[#00A651] text-white"
+                  ? "border-[#A6FF00]/70 bg-[#00A651]/25 text-[#A6FF00]"
                   : current
-                    ? "border-amber-500 bg-amber-100 text-amber-950 ring-3 ring-amber-400/20"
-                    : "border-slate-300 bg-white text-slate-500"
+                    ? "border-[#FFC400] bg-[#FFC400]/18 text-[#FFC400] ring-3 ring-[#FFC400]/20"
+                    : "border-white/15 bg-[#050816]/80 text-slate-400"
               }`}
             >
-              {completed ? <Check size={13} strokeWidth={3} /> : idx + 1}
+              {step.imageSrc ? (
+                <img
+                  src={step.imageSrc}
+                  alt=""
+                  width={28}
+                  height={28}
+                  loading="lazy"
+                  decoding="async"
+                  className="size-6 object-contain"
+                />
+              ) : completed ? (
+                <Check size={13} strokeWidth={3} />
+              ) : (
+                idx + 1
+              )}
             </span>
 
             <span
               className={`mt-1.5 line-clamp-1 text-[11px] font-bold ${
-                completed ? "text-[#007A3D]" : current ? "text-amber-900" : "text-slate-500"
+                completed ? "text-[#A6FF00]" : current ? "text-[#FFC400]" : "text-slate-400"
               }`}
             >
               {step.label}

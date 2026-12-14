@@ -4,13 +4,12 @@ import { BadgeIcon, GreenYellowChips, productBadgeIconName } from "@/components/
 import { useEcosystemFilter } from "@/lib/ecosystem-filter";
 import {
   staffDeletePerk,
-  staffPerksList,
   staffRecordPerk,
   staffUpdatePerk,
   type PerkItem,
   type PerksListResult,
 } from "@/lib/perks-api";
-import { staffStockOverview } from "@/lib/stock-api";
+import { fetchStaffPerks, fetchStaffStock, getCachedStaffStock, invalidateStaffGroups } from "@/lib/staff-query";
 import type { StockRow } from "@/lib/stock.server";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import type { BadgeIconName } from "@/lib/badge-icons";
@@ -41,7 +40,7 @@ export function StaffBuyPanel({
 }) {
   const eco = useEcosystemFilter();
   const [data, setData] = useState<PerksListResult | null>(null);
-  const [stock, setStock] = useState<StockRow[]>([]);
+  const [stock, setStock] = useState<StockRow[]>(() => getCachedStaffStock()?.items ?? []);
   const [catFilter, setCatFilter] = useState("all");
   const [itemId, setItemId] = useState("red");
   const [qty, setQty] = useState("1");
@@ -61,12 +60,12 @@ export function StaffBuyPanel({
   const [editPay, setEditPay] = useState<"cash" | "qr" | "deduct">("cash");
   const [editNote, setEditNote] = useState("");
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (force = false) => {
     try {
       const [res, ov] = await Promise.all([
-        staffPerksList({
-          data: {
-            token,
+        fetchStaffPerks(
+          token,
+          {
             preset: eco.query.preset,
             from: eco.query.from,
             to: eco.query.to,
@@ -75,8 +74,9 @@ export function StaffBuyPanel({
             employee: eco.query.employee,
             category: eco.query.category,
           },
-        }),
-        stock.length ? Promise.resolve(null) : staffStockOverview({ data: { token } }),
+          force,
+        ),
+        stock.length && !force ? Promise.resolve(null) : fetchStaffStock(token, force),
       ]);
       setData(res);
       if (ov?.items?.length) setStock(ov.items);
@@ -190,7 +190,10 @@ export function StaffBuyPanel({
       setQty("1");
       setManualPriceMode("auto");
       setNote("");
-      await load();
+      await Promise.all([
+        invalidateStaffGroups(["perks", "stock", "salesAnalysis", "ledger", "pockets", "dashboard"]),
+        load(true),
+      ]);
     } catch (err) {
       onError(err);
     } finally {
@@ -227,7 +230,10 @@ export function StaffBuyPanel({
       playSfx("save");
       setToast({ msg: "อัปเดตยอดพนงซื้อราคาทุนและซิงก์บัญชีแล้ว" });
       setEditId(null);
-      await load();
+      await Promise.all([
+        invalidateStaffGroups(["perks", "stock", "salesAnalysis", "ledger", "pockets", "dashboard"]),
+        load(true),
+      ]);
     } catch (err) {
       onError(err);
     } finally {
@@ -242,7 +248,10 @@ export function StaffBuyPanel({
       await staffDeletePerk({ data: { token, id } });
       playSfx("tap");
       setToast({ msg: "ลบรายการและคืนสต็อกแล้ว" });
-      await load();
+      await Promise.all([
+        invalidateStaffGroups(["perks", "stock", "salesAnalysis", "ledger", "pockets", "dashboard"]),
+        load(true),
+      ]);
     } catch (err) {
       onError(err);
     }
@@ -635,7 +644,7 @@ export function StaffBuyPanel({
           })}
           {(!data || data.rows.length === 0) && (
             <div className="flex flex-col items-center justify-center gap-2 py-6 text-center">
-              <img src="/brand/mascot/3064.png" alt="ยังไม่มีรายการ" className="h-16 w-16 object-contain" />
+              <img src="/brand/mascot/3064.webp" alt="ยังไม่มีรายการ" className="h-16 w-16 object-contain" />
               <p className="text-xs font-semibold text-slate-500">ยังไม่มีรายการพนงซื้อราคาทุนในช่วงเวลาที่เลือก</p>
             </div>
           )}

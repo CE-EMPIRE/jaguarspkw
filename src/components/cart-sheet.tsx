@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { COMBO, LINE_ID, lineMessage, lineOrderUrl } from "@/lib/catalog";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
+import { pushDataLayer, toGtmItem } from "@/lib/gtm";
 import { useShop, type CartLine } from "@/lib/loyalty";
 import { cleanReferralCode } from "@/lib/marketing-api";
 import { createGuestOrder, createMemberOrder, type OrderView } from "@/lib/ops-api";
@@ -94,6 +95,12 @@ export function CartSheet() {
         : await createGuestOrder({ data: payload });
       setCreated(o);
       playSfx("cashier");
+      pushDataLayer("purchase", {
+        transaction_id: o.orderCode,
+        currency: "THB",
+        value: o.total,
+        items: lines.map((l) => toGtmItem(l, l.qty)),
+      });
       try {
         localStorage.setItem(LAST_ORDER_KEY, o.orderCode);
         localStorage.setItem(LAST_CART_KEY, JSON.stringify(shop.cart));
@@ -360,6 +367,13 @@ export function CartSheet() {
                   type="button"
                   className="min-h-11 px-3 text-xs font-semibold text-sub hover:text-ink"
                   onClick={() => {
+                    if (!created && lines.length > 0) {
+                      pushDataLayer("remove_from_cart", {
+                        currency: "THB",
+                        value: netTotal,
+                        items: lines.map((l) => toGtmItem(l, l.qty)),
+                      });
+                    }
                     shop.clear();
                     setCreated(null);
                   }}

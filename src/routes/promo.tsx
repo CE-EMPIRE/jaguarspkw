@@ -115,7 +115,7 @@ function PromoPage() {
               </BrandDisplay>
             </div>
             <img
-              src="/brand/mascot/3063.png"
+              src="/brand/mascot/3063.webp"
               alt="มาสคอตเสือ JAGUAR SPK ชูขวดขยิบตา"
               width={900}
               height={900}
@@ -177,7 +177,7 @@ function PromoPage() {
               </div>
               <div className="deal-body">
                 <h3 className="deal-title">ชุดคอมโบหน้าร้าน ฿{COMBO.price}</h3>
-                <p className="deal-note">น้ำสมุนไพร 1L + ดอก เลือกสูตรได้ตามใจ แวะรับที่หน้าร้านซอยบุญศิริ 6</p>
+                <p className="deal-note">น้ำสมุนไพร 1L (สูตรแดง/เงิน/ไก่) + ดอกคัดเกรด (ซุปเปอร์บูฟ/โมชิ/คิง/ไมอามี่/ทริม) แวะรับที่หน้าร้านซอยบุญศิริ 6</p>
                 <div className="deal-foot">
                   <p className="price deal-price">฿{COMBO.price}</p>
                   <button

@@ -1,0 +1,134 @@
+{
+  "version": "2026.2",
+  "style": "cyber-chill",
+  "decor_front": {
+    "hero": "/brand/decor/front_storefront/hero-spk-cyber-chill.jpg",
+    "badge_24h": "/brand/decor/front_storefront/badge-24h-cyber.png",
+    "ice_splash": "/brand/decor/front_storefront/prop-cyber-ice-splash.png",
+    "icicle_corner": "/brand/decor/front_storefront/prop-icicle-corner.png",
+    "crown_banner": "/brand/decor/front_storefront/chrome-cyber-crown-ribbon.png",
+    "badge_hex": "/brand/decor/front_storefront/badge-hex-deal-frame.png",
+    "divider": "/brand/decor/front_storefront/chrome-cyber-divider.png",
+    "bracket_left": "/brand/decor/front_storefront/chrome-cyber-bracket-left.png",
+    "bracket_right": "/brand/decor/front_storefront/chrome-cyber-bracket-right.png"
+  },
+  "decor_staff": {
+    "header_ribbon": "/brand/decor/staff/chrome-cyber-crown-ribbon.png",
+    "divider": "/brand/decor/staff/chrome-cyber-divider.png",
+    "bracket_left": "/brand/decor/staff/chrome-cyber-bracket-left.png",
+    "bracket_right": "/brand/decor/staff/chrome-cyber-bracket-right.png"
+  },
+  "products_modern": {
+    "bottle_1l": "/brand/products_modern/ic-unit-bottle-1l.png",
+    "formula_red": "/brand/products_modern/kratom-red-1l.webp",
+    "formula_silver": "/brand/products_modern/kratom-silver-1l.webp",
+    "formula_kai": "/brand/products_modern/kratom-kai-1l.webp",
+    "flower_jar": "/brand/products_modern/flower-jar-stash.png",
+    "gram_scale": "/brand/products_modern/ic-gram-scale.png",
+    "pro_green_yellow": "/brand/products_modern/ic-pro-green-yellow.png",
+    "cigarettes": "/brand/products_modern/ic-cigarettes.png",
+    "combo_150": "/brand/products_modern/ic-combo-150.png",
+    "unit_combo_set": "/brand/products_modern/ic-unit-combo-set.png",
+    "unit_pack": "/brand/products_modern/ic-unit-pack.png"
+  },
+  "vip": {
+    "vip_gold": "/brand/vip/card-vip-gold-cyber.jpg",
+    "vip_emerald": "/brand/vip/card-vip-emerald-cyber.jpg",
+    "badge_vip": "/brand/vip/badge-vip-cyber-crest.png",
+    "banner_10plus1": "/brand/banners/banner-vip-10plus1-cyber.jpg"
+  },
+  "operations_grid_8": [
+    {
+      "id": "pos",
+      "label": "ขาย POS",
+      "hint": "คิดเงิน ตัดสต๊อกไว",
+      "icon": "/brand/operations_grid_8/ic-pos-tablet.png",
+      "targetView": "pos"
+    },
+    {
+      "id": "orders",
+      "label": "รายการบิล",
+      "hint": "รับออเดอร์ & สลิป",
+      "icon": "/brand/operations_grid_8/ic-orders-list.png",
+      "targetView": "orders"
+    },
+    {
+      "id": "income",
+      "label": "เงินสด / QR",
+      "hint": "รายรับเข้าร้าน",
+      "icon": "/brand/operations_grid_8/ic-income-cash.png",
+      "targetView": "ledger"
+    },
+    {
+      "id": "expense",
+      "label": "ลงรายจ่าย",
+      "hint": "ค่าของ & พนักงานเบิก",
+      "icon": "/brand/operations_grid_8/ic-expense-out.png",
+      "targetView": "ledger"
+    },
+    {
+      "id": "stock",
+      "label": "สต็อก 18 SKU",
+      "hint": "เติมของ & ตรวจนับ",
+      "icon": "/brand/operations_grid_8/ic-stock-crate.png",
+      "targetView": "stock"
+    },
+    {
+      "id": "boil",
+      "label": "หม้อต้มสมุนไพร",
+      "hint": "สูตร & ต้นทุนต่อขวด",
+      "icon": "/brand/operations_grid_8/ic-herbal-boiler.png",
+      "targetView": "boil"
+    },
+    {
+      "id": "vault",
+      "label": "ตู้เซฟ & พักทุน",
+      "hint": "โอนกำไร & ดูยอดสะสม",
+      "icon": "/brand/operations_grid_8/ic-profit-vault.png",
+      "targetView": "vault"
+    },
+    {
+      "id": "shift",
+      "label": "ปิดกะส่งยอด",
+      "hint": "นับเก๊ะ & ตัดเข้าเซฟ",
+      "icon": "/brand/operations_grid_8/ic-shift-safe.png",
+      "targetView": "shift"
+    }
+  ],
+  "staff_icons": {
+    "income_qr": "/brand/operations_grid_8/ic-income-qr.png",
+    "income_delivery": "/brand/operations_grid_8/ic-income-delivery.png",
+    "expense_alt": "/brand/operations_grid_8/ic-expense-out-alt.png",
+    "herbal_leaves": "/brand/operations_grid_8/ic-expense-herbal-leaves.png",
+    "gas_burner": "/brand/operations_grid_8/ic-gas-burner.png",
+    "shift_close": "/brand/operations_grid_8/ic-profit-shift-close.png",
+    "scan_qr": "/brand/operations_grid_8/ic-scan-qr.png",
+    "settings": "/brand/operations_grid_8/ic-settings.png",
+    "monthly_30d": "/brand/operations_grid_8/ic-30days-monthly.png",
+    "time_count": "/brand/operations_grid_8/ic-other-time-count.png"
+  },
+  "backgrounds": {
+    "front_menu_mobile": "/brand/backgrounds/bg-front-menu-mobile.jpg",
+    "front_agegate_mobile": "/brand/backgrounds/bg-front-agegate-track-mobile.jpg",
+    "staff_desktop_dark": "/brand/backgrounds/bg-staff-desktop-dark.jpg",
+    "staff_desktop_light": "/brand/backgrounds/bg-staff-desktop-light.jpg",
+    "staff_mobile_dark": "/brand/backgrounds/bg-staff-mobile-dark.jpg",
+    "staff_mobile_light": "/brand/backgrounds/bg-staff-mobile-light.jpg",
+    "staff_matte_dark": "/brand/backgrounds/bg-staff-matte-dark.jpg",
+    "staff_daylight_paper": "/brand/backgrounds/bg-staff-daylight-paper.jpg",
+    "matte_dark_mobile": "/brand/backgrounds/bg-matte-dark-mobile.jpg",
+    "daylight_paper_mobile": "/brand/backgrounds/bg-daylight-paper-mobile.jpg"
+  },
+  "banners": {
+    "combo_150": "/brand/banners/banner-combo-150-cyber.jpg",
+    "vip_10plus1": "/brand/banners/banner-vip-10plus1-cyber.jpg"
+  },
+  "ui_chrome": {
+    "btn_primary": "/brand/ui-chrome/btn-primary-cyber.png",
+    "btn_gold": "/brand/ui-chrome/btn-gold-cyber.png",
+    "btn_danger": "/brand/ui-chrome/btn-danger-cyber.png",
+    "tag_price": "/brand/ui-chrome/tag-price-cyber.png",
+    "ribbon_top1": "/brand/ui-chrome/ribbon-top1-gold.png",
+    "progress_neon_bar": "/brand/ui-chrome/ui-progress-neon-bar.png"
+  }
+}

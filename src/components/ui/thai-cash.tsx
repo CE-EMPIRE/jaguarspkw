@@ -160,7 +160,7 @@ export function ThaiMoneyIcon({
         alt={`เหรียญ ${denom} บาท`}
         width={dim}
         height={dim}
-        loading="lazy"
+        loading="eager"
         decoding="async"
         style={{ width: dim, height: dim }}
         className={`shrink-0 select-none object-contain drop-shadow-[0_2px_4px_rgb(0_0_0/0.45)] ${className}`}
@@ -177,7 +177,7 @@ export function ThaiMoneyIcon({
       alt={`ธนบัตร ${denom} บาท`}
       width={w}
       height={h}
-      loading="lazy"
+      loading="eager"
       decoding="async"
       style={{ width: w, height: h }}
       className={`shrink-0 select-none object-contain drop-shadow-[0_3px_5px_rgb(0_0_0/0.45)] ${className}`}

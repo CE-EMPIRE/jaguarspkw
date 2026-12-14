@@ -1,644 +1,1113 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { Calculator, CheckCircle2, ChevronDown, ChevronUp, Loader2, Lock } from "lucide-react";
+import { Fragment, useMemo, useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
-  staffCloseShift,
-  staffShiftSummary,
-  type OrderView,
-  type ShiftSummary,
-  type StaffDashboardData,
-} from "@/lib/ops-api";
-import type { FeedItem } from "@/lib/ledger-api";
-import type { LegacyOwnerView } from "@/lib/staff-views";
-import { playSfx, unlockSfx } from "@/lib/sfx";
-import { readStaffSession, STAFF_EVENT } from "@/components/staff-gate";
-import { TransactionHistoryList, type TxEditPayload } from "@/components/ui/transaction-history";
-import { BrandPngButton } from "@/components/ui/brand-locked-assets";
-import { BadgeIcon } from "@/components/ui/badge-icon";
-import { MedallionSectionHeader } from "@/components/ui/medallion-section-header";
-import { SalesAnalysisPanel } from "@/components/ui/sales-analysis-panel";
-import { FastCashCounter, type DenomCounts } from "@/components/ui/thai-cash";
+  ChevronDown,
+  ChevronRight,
+  Clock3,
+  Download,
+  ExternalLink,
+  Layers,
+  MapPin,
+  Sparkles,
+  TrendingDown,
+  TrendingUp,
+  Wallet,
+} from "lucide-react";
+import { BRAND_ASSETS, getModernProductIcon } from "@/lib/brand-assets";
+import { readStaffSession } from "@/components/staff-gate";
+import { StaffCyberDivider } from "@/components/staff-layout";
 import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/finance-control-modal";
-import { advancePayerStyle, type PocketBalances } from "@/lib/batch-constants";
-
-export type StaffToast = { msg: string; error?: boolean } | null;
+import { JaguarDonutChart } from "@/components/ui/jaguar-donut-chart";
+import { TransactionHistoryList, type TxEditPayload } from "@/components/ui/transaction-history";
+import { staffSalesAnalysis } from "@/lib/analysis-api";
+import { staffQuickPocketsSnapshot } from "@/lib/batch-api";
+import { pocketMeta, type PocketBalances } from "@/lib/batch-constants";
+import type { DatePreset, Granularity } from "@/lib/date-range";
+import { useEcosystemFilter } from "@/lib/ecosystem-filter";
+import { staffLedgerSummary, type FeedItem } from "@/lib/ledger-api";
+import type { OrderView, StaffDashboardData } from "@/lib/ops-api";
+import type { AnalysisPeriod, AnalysisUnitKind, ProductSalesRow } from "@/lib/sales-analysis";
+import { playSfx, unlockSfx } from "@/lib/sfx";
+import {
+  invalidateStaffGroups,
+  prefetchStaffTab,
+  STAFF_GC_MS,
+  STAFF_QUERY_KEYS,
+  STAFF_STALE_MS,
+} from "@/lib/staff-query";
+import type { LegacyOwnerView, OwnerView } from "@/lib/staff-views";
 
 export interface JaguarOwnerExecutiveProps {
   isOwner?: boolean;
   theme?: "dark" | "light";
   dash: StaffDashboardData | null;
   orders: OrderView[];
-  completionPct: number;
-  maxBar: number;
+  completionPct?: number;
+  maxBar?: number;
   pockets?: PocketBalances | null;
-  onPocketsUpdated?: (p: PocketBalances) => void;
   onOpenQuickWorkingCapital?: () => void;
-  onViewChange: (v: LegacyOwnerView) => void;
-  onPickMember: (code: string) => void;
-  onExportCsv: () => void;
-  onRequestOwnerUnlock?: () => void;
+  onPocketsUpdated?: (p?: PocketBalances) => void;
+  onViewChange: (v: OwnerView) => void;
+  onPickMember?: (code: string) => void;
+  onExportCsv?: () => void;
+  onRequestOwnerUnlock?: (nextView?: LegacyOwnerView) => void;
   onEditOrder?: (payload: TxEditPayload) => Promise<void>;
   token?: string;
   staffName?: string;
-  setToast?: (t: StaffToast) => void;
+  setToast?: (t: { msg: string; error?: boolean } | null) => void;
   onError?: (e: unknown) => void;
+}
+
+type TimeTier1 = "day" | "week" | "month";
+type TimeTier2 = "today" | "yesterday" | "7d" | "30d" | "custom";
+type UnitTab = "all" | AnalysisUnitKind;
+
+const UNIT_META: {
+  key: AnalysisUnitKind;
+  label: string;
+  title: string;
+  icon: string;
+  accentCls: string;
+}[] = [
+  {
+    key: "bottle",
+    label: "ขวด",
+    title: "น้ำสมุนไพร (1L)",
+    icon: BRAND_ASSETS.products_modern.bottle_1l,
+    accentCls: "text-emerald-400 border-emerald-500/30 bg-emerald-500/10",
+  },
+  {
+    key: "gram",
+    label: "กรัม",
+    title: "ดอกกัญชาคัดเกรด",
+    icon: BRAND_ASSETS.products_modern.flower_jar,
+    accentCls: "text-lime-300 border-lime-500/30 bg-lime-500/10",
+  },
+  {
+    key: "pack",
+    label: "ซอง",
+    title: "บุหรี่ซอง",
+    icon: BRAND_ASSETS.products_modern.cigarettes,
+    accentCls: "text-sky-400 border-sky-500/30 bg-sky-500/10",
+  },
+  {
+    key: "piece",
+    label: "ชุด",
+    title: "โปรเขียว-เหลือง / คอมโบ",
+    icon: BRAND_ASSETS.products_modern.unit_combo_set,
+    accentCls: "text-amber-400 border-amber-500/30 bg-amber-500/10",
+  },
+];
+
+function todayBkkIso(): string {
+  try {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
+  } catch {
+    return new Date().toISOString().slice(0, 10);
+  }
+}
+
+function addDaysIso(isoDate: string, delta: number): string {
+  const ms = Date.parse(`${isoDate}T12:00:00Z`) + delta * 86_400_000;
+  return new Date(ms).toISOString().slice(0, 10);
+}
+
+function baht(n: number): string {
+  return `฿${Math.round(Number(n) || 0).toLocaleString("th-TH")}`;
 }
 
 export function JaguarOwnerExecutive({
   isOwner = true,
+  theme = "dark",
   dash,
   orders,
   pockets: propPockets,
-  onPocketsUpdated,
   onOpenQuickWorkingCapital,
+  onPocketsUpdated,
   onViewChange,
   onExportCsv,
-  onRequestOwnerUnlock,
   onEditOrder,
   token,
   staffName = "พนักงานหน้าร้าน",
   setToast,
-  onError,
 }: JaguarOwnerExecutiveProps) {
-  const [fallbackToken, setFallbackToken] = useState<string>("");
-  const [localPockets, setLocalPockets] = useState<PocketBalances | null>(propPockets ?? null);
-  const [financeModalTab, setFinanceModalTab] = useState<FinanceControlTab | null>(null);
-  const [shiftSum, setShiftSum] = useState<ShiftSummary | null>(null);
-  const [quickCounted, setQuickCounted] = useState<string>("");
-  const [quickSafe, setQuickSafe] = useState<string>("0");
-  const [quickDenoms, setQuickDenoms] = useState<DenomCounts>({});
-  const [showQuickDenoms, setShowQuickDenoms] = useState<boolean>(false);
-  const [closingBusy, setClosingBusy] = useState<boolean>(false);
-
-  useEffect(() => {
-    if (propPockets) setLocalPockets(propPockets);
-  }, [propPockets]);
-
-  const pockets = localPockets ?? propPockets ?? null;
-
-  useEffect(() => {
-    if (token !== undefined) return;
-    const sync = () => setFallbackToken(readStaffSession()?.token ?? "");
-    sync();
-    window.addEventListener(STAFF_EVENT, sync);
-    return () => window.removeEventListener(STAFF_EVENT, sync);
+  const sessionToken = useMemo(() => {
+    if (token) return token;
+    return readStaffSession()?.token ?? "";
   }, [token]);
+  const effectiveToken = token || sessionToken;
+  const isDark = theme === "dark";
 
-  const effectiveToken = token !== undefined ? token : fallbackToken;
-
-  const loadQuickShift = useCallback(async () => {
-    if (!effectiveToken) return;
-    try {
-      const s = await staffShiftSummary({ data: { token: effectiveToken } });
-      setShiftSum(s);
-      setQuickCounted((cur) => (cur === "" ? String(s.cashExpected) : cur));
-    } catch {
-      /* non-fatal on overview */
+  const eco = useEcosystemFilter();
+  const [tier1, setTier1] = useState<TimeTier1>(() =>
+    eco.granularity === "week" ? "week" : eco.granularity === "month" ? "month" : "day",
+  );
+  const [tier2, setTier2] = useState<TimeTier2>(() => {
+    if (eco.preset === "yesterday" || eco.preset === "7d" || eco.preset === "30d" || eco.preset === "custom") {
+      return eco.preset;
     }
-  }, [effectiveToken]);
+    return "today";
+  });
 
-  useEffect(() => {
-    void loadQuickShift();
-  }, [loadQuickShift]);
+  const todayIso = useMemo(() => todayBkkIso(), []);
+  const [customFromDate, setCustomFromDate] = useState<string>(todayIso);
+  const [customToDate, setCustomToDate] = useState<string>(todayIso);
+  const [customStartTime, setCustomStartTime] = useState<string>("00:00");
+  const [customEndTime, setCustomEndTime] = useState<string>("23:59");
 
-  const validOrders = useMemo(
-    () => orders.filter((o) => o.status !== "cancelled"),
+  const [unitFilter, setUnitFilter] = useState<UnitTab>("all");
+  const [expandedRowId, setExpandedRowId] = useState<string | null>(null);
+  const [financeModalTab, setFinanceModalTab] = useState<FinanceControlTab | null>(null);
+
+  const handleSelectTier1 = (next: TimeTier1) => {
+    unlockSfx();
+    playSfx("filter");
+    setTier1(next);
+    const gran: Granularity = next;
+    let nextPreset: DatePreset = eco.preset;
+    if (next === "week" && tier2 === "today") {
+      setTier2("7d");
+      nextPreset = "7d";
+    } else if (next === "month" && (tier2 === "today" || tier2 === "yesterday" || tier2 === "7d")) {
+      setTier2("30d");
+      nextPreset = "30d";
+    } else if (next === "day" && (tier2 === "7d" || tier2 === "30d")) {
+      setTier2("today");
+      nextPreset = "today";
+    }
+    eco.set({ granularity: gran, preset: nextPreset });
+  };
+
+  const handleSelectTier2 = (next: TimeTier2) => {
+    unlockSfx();
+    playSfx("filter");
+    setTier2(next);
+    if (next === "custom") {
+      eco.set({ preset: "custom", from: customFromDate, to: customToDate });
+    } else {
+      eco.set({
+        preset: next,
+        from: null,
+        to: null,
+        granularity: next === "30d" ? "month" : next === "7d" ? "week" : "day",
+      });
+      if (next === "30d") setTier1("month");
+      else if (next === "7d") setTier1("week");
+      else setTier1("day");
+    }
+  };
+
+  const analysisFilter = useMemo(() => {
+    if (tier2 === "custom") {
+      return {
+        period: "custom" as AnalysisPeriod,
+        fromDate: customFromDate,
+        toDate: customToDate,
+        startTime: customStartTime,
+        endTime: customEndTime,
+      };
+    }
+    if (tier2 === "yesterday") {
+      const y = addDaysIso(todayIso, -1);
+      return {
+        period: "custom" as AnalysisPeriod,
+        fromDate: y,
+        toDate: y,
+        startTime: "00:00",
+        endTime: "23:59",
+      };
+    }
+    if (tier2 === "7d" || tier1 === "week") {
+      return { period: "weekly" as AnalysisPeriod, fromDate: null, toDate: null, startTime: null, endTime: null };
+    }
+    if (tier2 === "30d" || tier1 === "month") {
+      return { period: "monthly" as AnalysisPeriod, fromDate: null, toDate: null, startTime: null, endTime: null };
+    }
+    return { period: "daily" as AnalysisPeriod, fromDate: null, toDate: null, startTime: null, endTime: null };
+  }, [tier1, tier2, todayIso, customFromDate, customToDate, customStartTime, customEndTime]);
+
+  const ledgerFilter = useMemo(
+    () => ({
+      preset: (tier2 === "custom" ? "custom" : tier2) as DatePreset,
+      from: tier2 === "custom" ? customFromDate : null,
+      to: tier2 === "custom" ? customToDate : null,
+      granularity: tier1 as Granularity,
+    }),
+    [tier1, tier2, customFromDate, customToDate],
+  );
+
+  // SWR React Query: 0ms from cache + background stale refresh
+  const pocketsQuery = useQuery({
+    queryKey: STAFF_QUERY_KEYS.pockets(),
+    queryFn: () => staffQuickPocketsSnapshot({ data: { token: effectiveToken, preset: "today" } }),
+    enabled: Boolean(effectiveToken),
+    staleTime: STAFF_STALE_MS,
+    gcTime: STAFF_GC_MS,
+    placeholderData: keepPreviousData,
+  });
+
+  const analysisQuery = useQuery({
+    queryKey: STAFF_QUERY_KEYS.salesAnalysis(analysisFilter),
+    queryFn: () =>
+      staffSalesAnalysis({
+        data: {
+          token: effectiveToken,
+          period: analysisFilter.period,
+          fromDate: analysisFilter.fromDate,
+          toDate: analysisFilter.toDate,
+          startTime: analysisFilter.startTime,
+          endTime: analysisFilter.endTime,
+        },
+      }),
+    enabled: Boolean(effectiveToken),
+    staleTime: STAFF_STALE_MS,
+    gcTime: STAFF_GC_MS,
+    placeholderData: keepPreviousData,
+  });
+
+  const ledgerQuery = useQuery({
+    queryKey: STAFF_QUERY_KEYS.ledger(ledgerFilter),
+    queryFn: () =>
+      staffLedgerSummary({
+        data: {
+          token: effectiveToken,
+          preset: ledgerFilter.preset,
+          from: ledgerFilter.from,
+          to: ledgerFilter.to,
+          granularity: ledgerFilter.granularity,
+        },
+      }),
+    enabled: Boolean(effectiveToken),
+    staleTime: STAFF_STALE_MS,
+    gcTime: STAFF_GC_MS,
+    placeholderData: keepPreviousData,
+  });
+
+  const pockets: PocketBalances | null =
+    pocketsQuery.data?.pockets ?? propPockets ?? ledgerQuery.data?.pockets ?? null;
+  const analysis = analysisQuery.data?.analysis ?? null;
+  const ledger = ledgerQuery.data ?? null;
+
+  const pendingOrdersCount = useMemo(
+    () => orders.filter((o) => o.status === "received" || o.status === "delivering").length,
     [orders],
   );
 
-  const navigate = (view: LegacyOwnerView) => {
-    playSfx("tap");
-    onViewChange(view);
-  };
+  const periodIncome = Math.round(ledger?.income ?? analysis?.totalRevenue ?? dash?.todayRevenue ?? 0);
+  const periodCashIn = Math.round(ledger?.incomeByMethod.cash ?? analysis?.channels.cash.revenue ?? 0);
+  const periodQrIn = Math.round(ledger?.incomeByMethod.qr ?? analysis?.channels.qr.revenue ?? 0);
+  const periodExpense = Math.round(ledger?.expense ?? 0);
+  const periodNet = Math.round(
+    analysis
+      ? periodIncome - periodExpense - Math.max(0, analysis.totalCogs ?? 0)
+      : periodIncome - periodExpense,
+  );
+  const counterCash = Math.round(pockets?.counterCash.available ?? 0);
+  const workingCapital = Math.round(pockets?.workingCapital.available ?? 0);
+  const safeBalance = Math.round(pockets?.safe?.available ?? 0);
 
-  const openFinance = (tab: FinanceControlTab) => {
-    unlockSfx();
-    playSfx("drawerOpen");
-    setFinanceModalTab(tab);
-  };
+  const donutSlices = useMemo(() => {
+    return [
+      { id: "cash", label: "เงินสด", value: Math.max(0, periodCashIn), color: "#10B981" },
+      { id: "qr", label: "โอน QR", value: Math.max(0, periodQrIn), color: "#38BDF8" },
+      { id: "expense", label: "รายจ่าย", value: Math.max(0, periodExpense), color: "#F43F5E" },
+    ];
+  }, [periodCashIn, periodQrIn, periodExpense]);
 
-  const stdFloat = pockets?.config?.defaultOpeningFloat ?? shiftSum?.defaultOpeningFloat ?? 200;
-  const expectedCash = shiftSum?.cashExpected ?? Math.round(pockets?.counterCash.available ?? 0);
-  const countedCashNum =
-    quickCounted === "" ? expectedCash : Math.max(0, Math.floor(Number(quickCounted) || 0));
-  const cashDiff = countedCashNum - expectedCash;
-  const safeTransferNum = Math.min(countedCashNum, Math.max(0, Math.floor(Number(quickSafe) || 0)));
-  const nextFloatNum = Math.max(0, countedCashNum - safeTransferNum);
-
-  const handleQuickCloseSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!effectiveToken || closingBusy) return;
-    unlockSfx();
-    setClosingBusy(true);
-    try {
-      const rec = await staffCloseShift({
-        data: {
-          token: effectiveToken,
-          cashCounted: countedCashNum,
-          safeTransferAmount: safeTransferNum,
-          staffLabel: staffName,
+  // Real-unit summary (ขวด / กรัม / ซอง / ชุด) + expandable channel % breakdown
+  const unitGroups = useMemo(() => {
+    const products = analysis?.products ?? [];
+    return UNIT_META.map((u) => {
+      const skus = products.filter((p) => p.unitKind === u.key);
+      const qty =
+        u.key === "bottle"
+          ? analysis?.totalBottles ?? skus.reduce((s, r) => s + r.displayQty, 0)
+          : u.key === "gram"
+            ? analysis?.totalGrams ?? skus.reduce((s, r) => s + r.displayQty, 0)
+            : u.key === "pack"
+              ? analysis?.totalSmokePacks ?? skus.reduce((s, r) => s + r.displayQty, 0)
+              : analysis?.totalOtherPieces ?? skus.reduce((s, r) => s + r.displayQty, 0);
+      const rev = skus.reduce((s, r) => s + r.revenue, 0);
+      const cashRev = skus.reduce((s, r) => s + r.channels.cash.revenue, 0);
+      const qrRev = skus.reduce((s, r) => s + r.channels.qr.revenue, 0);
+      const delRev = skus.reduce((s, r) => s + r.channels.delivery.revenue, 0);
+      const cashUnits = skus.reduce((s, r) => s + r.channels.cash.units, 0);
+      const qrUnits = skus.reduce((s, r) => s + r.channels.qr.units, 0);
+      const delUnits = skus.reduce((s, r) => s + r.channels.delivery.units, 0);
+      const totalChRev = Math.max(1, cashRev + qrRev + delRev);
+      return {
+        ...u,
+        qty,
+        revenue: Math.round(rev),
+        skuCount: skus.length,
+        skus,
+        channels: {
+          cash: { pct: Math.round((cashRev / totalChRev) * 100), revenue: Math.round(cashRev), units: cashUnits },
+          qr: { pct: Math.round((qrRev / totalChRev) * 100), revenue: Math.round(qrRev), units: qrUnits },
+          delivery: { pct: Math.round((delRev / totalChRev) * 100), revenue: Math.round(delRev), units: delUnits },
         },
-      });
-      playSfx("shiftClose");
-      setQuickDenoms({});
-      setShowQuickDenoms(false);
-      setQuickSafe("0");
-      setToast?.({
-        msg:
-          rec.safeTransferAmount > 0
-            ? `ปิดกะ #${rec.id} เรียบร้อย · ส่งเซฟ ฿${rec.safeTransferAmount.toLocaleString("th-TH")} · ตั้งต้นกะหน้า ฿${rec.nextOpeningFloat.toLocaleString("th-TH")}`
-            : `ปิดกะ #${rec.id} เรียบร้อย · ตั้งต้นกะหน้า ฿${rec.nextOpeningFloat.toLocaleString("th-TH")}`,
-      });
-      const fresh = await staffShiftSummary({ data: { token: effectiveToken } });
-      setShiftSum(fresh);
-      setQuickCounted(String(fresh.cashExpected));
-    } catch (err) {
-      onError?.(err);
-    } finally {
-      setClosingBusy(false);
-    }
-  };
+      };
+    });
+  }, [analysis]);
+
+  const visibleProductRows: ProductSalesRow[] = useMemo(() => {
+    const all = analysis?.products ?? [];
+    if (unitFilter === "all") return all;
+    return all.filter((r) => r.unitKind === unitFilter);
+  }, [analysis, unitFilter]);
+
+  const quickTxFeed: FeedItem[] = useMemo(() => {
+    if (ledger?.feed?.length) return ledger.feed.slice(0, 10);
+    return orders.slice(0, 8).map<FeedItem>((o) => {
+      const itemsText = o.items.map((it) => `${it.name}×${it.qty}`).join(", ");
+      const isQr = (o.area ?? "").includes("QR") || (o.area ?? "").includes("โอน");
+      return {
+        key: `ord-${o.orderCode}`,
+        id: o.id,
+        kind: "income",
+        src: "manual",
+        amount: o.total,
+        label: `บิล ${o.orderCode}`,
+        sub: [itemsText || "ขายหน้าร้าน", o.area].filter(Boolean).join(" · "),
+        category: "ยอดขาย POS",
+        method: isQr ? "qr" : "cash",
+        note: o.note,
+        at: o.createdAt,
+        counted: o.status !== "cancelled",
+        orderCode: o.orderCode,
+        orderArea: o.area,
+        orderStatus: o.status,
+        orderItems: o.items,
+      };
+    });
+  }, [ledger, orders]);
+
+  const cardSurface = isDark
+    ? "border border-white/10 bg-[#131C20] text-[#F1F6F4]"
+    : "border border-[#0B1114]/10 bg-white text-[#0B1114]";
+  const subSurface = isDark
+    ? "border border-white/8 bg-[#0B1114] text-[#F1F6F4]"
+    : "border border-[#0B1114]/8 bg-[#F6FAF7] text-[#0B1114]";
+  const mutedText = isDark ? "text-[#9AB0A8]" : "text-[#40544B]";
+  const goldText = isDark ? "text-amber-300" : "text-amber-700";
+  const emeraldText = isDark ? "text-emerald-400" : "text-emerald-700";
+  const crimsonText = isDark ? "text-rose-400" : "text-rose-600";
 
   return (
-    <div className="grid min-w-0 grid-cols-1 gap-3.5" id="staff-dash-panel">
-      {!isOwner && (
-        <div
-          className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-400/50 bg-amber-50/80 px-4 py-2.5 text-xs"
-          id="dash-staff-readonly-banner"
-        >
-          <span className="inline-flex items-center gap-1.5 font-extrabold text-amber-900">
-            <CheckCircle2 size={14} /> โหมดพนักงานหน้าร้าน · รับเงินสด–เงินโอน จัดการเซฟ สำรองทุน และแคชเชียร์ได้ครบในที่เดียว
+    <div className="grid grid-cols-1 min-w-0 gap-3.5" data-overview-root="true">
+      {/* 1. Branch & Live Status Bar */}
+      <section
+        aria-label="แถบสาขาและสถานะสด"
+        className={`flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 ${cardSurface}`}
+      >
+        <div className="flex min-w-0 items-center gap-2.5">
+          <img
+            src={BRAND_ASSETS.extra_ops.live_status}
+            alt=""
+            aria-hidden="true"
+            width={20}
+            height={20}
+            loading="lazy"
+            decoding="async"
+            className="size-5 shrink-0 object-contain"
+          />
+          <div className="flex min-w-0 items-center gap-1.5 text-xs font-extrabold sm:text-sm">
+            <MapPin size={14} className={`shrink-0 ${emeraldText}`} />
+            <span className="truncate">สาขา ซอยบุญศิริ 6 · ปากน้ำ</span>
+          </div>
+          <span className={`rounded-full border border-emerald-500/35 bg-emerald-500/12 px-2 py-0.5 text-[10px] font-black ${emeraldText}`}>
+            LIVE 24 ชม.
           </span>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 font-semibold text-slate-600">
-              <Lock size={11} /> แก้ไขบิลย้อนหลังเฉพาะเจ้าของร้าน
-            </span>
-            {onRequestOwnerUnlock && (
-              <BrandPngButton
-                id="dash-enable-write-btn"
-                asset="enable-write"
-                size="xs"
-                ariaLabel="ปลดล็อกสิทธิ์เจ้าของร้าน (ENABLE WRITE)"
-                onClick={onRequestOwnerUnlock}
-              />
-            )}
-          </div>
         </div>
-      )}
 
-      {/* Clean Compact Executive Header + Self-Service Finance Controls */}
-      <MedallionSectionHeader
-        domain="sales"
-        icon="/icons/3d/staff-chart.webp"
-        title="ภาพรวมหน้าร้าน & ศูนย์ควบคุมการเงิน JAGUAR SPK"
-        subtitle={
-          dash
-            ? `ขายหน้าร้านวันนี้ ${dash.todayDelivered} บิล (รับเงินสด & เงินโอน)${dash.activeOrders > 0 ? ` · รอดำเนินการ ${dash.activeOrders} บิล` : ""} · สมาชิก ${dash.totalMembers.toLocaleString("th-TH")} คน`
-            : "ธุรกิจหน้าร้านรับเฉพาะเงินสดและเงินโอน — ตั้งค่าเซฟ สำรองทุน และแคชเชียร์ได้เองตลอดเวลา"
-        }
-        actions={
-          <>
-            <button
-              type="button"
-              id="dash-open-finance-setup"
-              onClick={() => openFinance("setup")}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#00A651] bg-[#A6FF00] px-3.5 text-xs font-black text-[#0A1F14] shadow-2xs transition hover:brightness-105 active:scale-95"
-            >
-              <BadgeIcon name="fin-setup" size="xs" />
-              <span>ตั้งต้น/แก้ยอดการเงิน</span>
-            </button>
-            <button
-              type="button"
-              id="dash-quick-close-shift"
-              onClick={() => navigate("shift")}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-amber-400 bg-amber-100 px-3.5 text-xs font-extrabold text-amber-950 transition hover:bg-amber-200 active:scale-95"
-            >
-              <BadgeIcon name="staff-cashbox" size="xs" />
-              <span>หน้าปิดกะ</span>
-            </button>
-            <button
-              type="button"
-              id="dash-goto-ledger"
-              onClick={() => navigate("ledger")}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-emerald-600/25 bg-white px-3 text-xs font-extrabold text-[#0A1F14] transition hover:border-emerald-600/60 active:scale-95"
-            >
-              <BadgeIcon name="ui-ledger" size="xs" />
-              <span>บัญชีรับ–จ่าย</span>
-            </button>
-            <button
-              type="button"
-              id="dash-export-csv"
-              onClick={() => {
-                playSfx("save");
-                onExportCsv();
-              }}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-emerald-600/25 bg-white px-3 text-xs font-extrabold text-[#0A1F14] transition hover:border-emerald-600/60 active:scale-95"
-            >
-              <BadgeIcon name="ui-export" size="xs" />
-              <span>ส่งออก CSV</span>
-            </button>
-          </>
-        }
-      />
-
-      {/* 4 Self-Service Financial Cards: ตู้เซฟ · สำรองทุน · แคชเชียร์ · สำรองจ่าย */}
-      {pockets && (
-        <section
-          id="dash-daily-pulse"
-          aria-label="ศูนย์ควบคุมเงินในเซฟ สำรองทุน และแคชเชียร์หน้าร้าน"
-          className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4"
-        >
-          {/* 1. Owner Safe Card */}
-          <div
-            id="dash-pulse-safe"
-            className="relative flex flex-col justify-between gap-2.5 overflow-hidden rounded-2xl border border-amber-400/50 bg-white p-3.5 pl-4 shadow-2xs"
-          >
-            <span aria-hidden="true" className="absolute inset-y-2.5 left-0 w-1.5 rounded-r-full bg-amber-500" />
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <span className="flex items-center gap-1.5 text-xs font-extrabold text-amber-800">
-                  <BadgeIcon name="fin-safe-edit" size="2xs" />
-                  เงินในเซฟเจ้าของ
-                </span>
-                <p className="mt-1 font-mono text-2xl font-black tabular-nums text-amber-900">
-                  ฿{Math.round(pockets.safe?.available ?? 0).toLocaleString("th-TH")}
-                </p>
-                <span className="text-[11px] font-semibold text-slate-500">
-                  ส่งเข้าเซฟสะสม ฿{Math.round(pockets.safe?.sweptIn ?? 0).toLocaleString("th-TH")}
-                </span>
-              </div>
-              <BadgeIcon name="fin-safe-edit" size="md" />
-            </div>
-            <div className="flex flex-wrap gap-1.5 border-t border-slate-100 pt-2">
-              <button
-                type="button"
-                id="dash-btn-safe-edit"
-                onClick={() => openFinance("safe")}
-                className="inline-flex min-h-[34px] flex-1 items-center justify-center gap-1 rounded-lg border border-amber-400 bg-amber-50 px-2.5 text-[11px] font-black text-amber-950 transition hover:bg-amber-100 active:scale-95"
-              >
-                <BadgeIcon name="fin-safe-edit" size="2xs" />
-                <span>แก้ไขยอดในเซฟ</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => openFinance("transfer")}
-                className="inline-flex min-h-[34px] items-center justify-center gap-1 rounded-lg border border-slate-200 bg-[#F6FAF7] px-2.5 text-[11px] font-extrabold text-slate-700 hover:border-amber-400 active:scale-95"
-              >
-                <BadgeIcon name="fin-transfer" size="2xs" />
-                <span>โยก</span>
-              </button>
-            </div>
-          </div>
-
-          {/* 2. Working Capital Reserve Card */}
-          <div
-            id="dash-pulse-wc"
-            className="relative flex flex-col justify-between gap-2.5 overflow-hidden rounded-2xl border border-emerald-500/35 bg-white p-3.5 pl-4 shadow-2xs"
-          >
-            <span aria-hidden="true" className="absolute inset-y-2.5 left-0 w-1.5 rounded-r-full bg-[#00A651]" />
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <span className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-800">
-                  <BadgeIcon name="fin-reserve" size="2xs" />
-                  สำรองทุน / เงินโอนหน้าร้าน
-                </span>
-                <p className="mt-1 font-mono text-2xl font-black tabular-nums text-[#00A651]">
-                  ฿{Math.round(pockets.workingCapital.available).toLocaleString("th-TH")}
-                </p>
-                <span className="text-[11px] font-semibold text-slate-500">
-                  ลูกค้าโอนวันนี้ <b className="text-sky-700">+฿{Math.round(pockets.workingCapital.transferInToday).toLocaleString("th-TH")}</b>
-                </span>
-              </div>
-              <BadgeIcon name="fin-reserve" size="md" />
-            </div>
-            <div className="flex flex-wrap gap-1.5 border-t border-slate-100 pt-2">
-              <button
-                type="button"
-                id="dash-btn-reserve-edit"
-                onClick={() => openFinance("reserve")}
-                className="inline-flex min-h-[34px] flex-1 items-center justify-center gap-1 rounded-lg border border-emerald-500/50 bg-[#E8F8EE] px-2.5 text-[11px] font-black text-emerald-950 transition hover:bg-emerald-100 active:scale-95"
-              >
-                <BadgeIcon name="fin-reserve" size="2xs" />
-                <span>ตั้งค่าสำรองทุน</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  playSfx("drawerOpen");
-                  if (onOpenQuickWorkingCapital) onOpenQuickWorkingCapital();
-                  else navigate("ledger");
-                }}
-                className="inline-flex min-h-[34px] items-center justify-center rounded-lg border border-slate-200 bg-[#F6FAF7] px-2.5 text-[11px] font-extrabold text-slate-700 hover:border-emerald-400 active:scale-95"
-              >
-                ดูโอน
-              </button>
-            </div>
-          </div>
-
-          {/* 3. Cashier Drawer Card */}
-          <div
-            id="dash-pulse-cash"
-            className="relative flex flex-col justify-between gap-2.5 overflow-hidden rounded-2xl border border-sky-400/45 bg-white p-3.5 pl-4 shadow-2xs"
-          >
-            <span aria-hidden="true" className="absolute inset-y-2.5 left-0 w-1.5 rounded-r-full bg-sky-500" />
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <span className="flex items-center gap-1.5 text-xs font-extrabold text-sky-800">
-                  <BadgeIcon name="fin-cashier" size="2xs" />
-                  เงินสดแคชเชียร์ (หน้าเก๊ะ)
-                </span>
-                <p className="mt-1 font-mono text-2xl font-black tabular-nums text-sky-900">
-                  ฿{Math.round(pockets.counterCash.available).toLocaleString("th-TH")}
-                </p>
-                <span className="text-[11px] font-semibold text-slate-500">
-                  เปิดเก๊ะ ฿{Math.round(pockets.counterCash.openingFloat).toLocaleString("th-TH")} · รับสด +฿{Math.round(pockets.counterCash.todayCashIn).toLocaleString("th-TH")}
-                </span>
-              </div>
-              <BadgeIcon name="fin-cashier" size="md" />
-            </div>
-            <div className="flex flex-wrap gap-1.5 border-t border-slate-100 pt-2">
-              <button
-                type="button"
-                id="dash-btn-cashier-edit"
-                onClick={() => openFinance("cashier")}
-                className="inline-flex min-h-[34px] flex-1 items-center justify-center gap-1 rounded-lg border border-sky-400 bg-sky-50 px-2.5 text-[11px] font-black text-sky-950 transition hover:bg-sky-100 active:scale-95"
-              >
-                <BadgeIcon name="fin-cashier" size="2xs" />
-                <span>จัดการแคชเชียร์</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate("shift")}
-                className="inline-flex min-h-[34px] items-center justify-center rounded-lg border border-slate-200 bg-[#F6FAF7] px-2.5 text-[11px] font-extrabold text-slate-700 hover:border-sky-400 active:scale-95"
-              >
-                ปิดกะ
-              </button>
-            </div>
-          </div>
-
-          {/* 4. Advance Reimbursement Card */}
-          <div
-            id="dash-pulse-advance"
-            className="relative flex flex-col justify-between gap-2.5 overflow-hidden rounded-2xl border border-purple-300 bg-white p-3.5 pl-4 shadow-2xs"
-          >
-            <span aria-hidden="true" className="absolute inset-y-2.5 left-0 w-1.5 rounded-r-full bg-purple-500" />
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <span className="flex items-center gap-1.5 text-xs font-extrabold text-purple-800">
-                  <BadgeIcon name="ui-shift" size="2xs" />
-                  สำรองจ่ายค้างคืน (นอต / หนอน)
-                </span>
-                <p className="mt-1 font-mono text-2xl font-black tabular-nums text-purple-900">
-                  ฿{Math.round(pockets.advance.pendingReimburse).toLocaleString("th-TH")}
-                </p>
-                <div className="mt-0.5 flex flex-wrap items-center gap-1">
-                  {pockets.advance.byPayer.slice(0, 2).map((bp) => {
-                    const st = advancePayerStyle(bp.payer);
-                    return (
-                      <span
-                        key={bp.payer}
-                        className={`rounded-full border px-1.5 py-0.5 font-mono text-[10px] font-bold ${st.badgeCls}`}
-                      >
-                        {bp.payer}: ฿{Math.round(bp.pending).toLocaleString("th-TH")}
-                      </span>
-                    );
-                  })}
-                </div>
-              </div>
-              <BadgeIcon name="ui-ledger" size="md" />
-            </div>
-            <div className="flex flex-wrap gap-1.5 border-t border-slate-100 pt-2">
-              <button
-                type="button"
-                onClick={() => navigate("ledger")}
-                className="inline-flex min-h-[34px] flex-1 items-center justify-center gap-1 rounded-lg border border-purple-300 bg-purple-50 px-2.5 text-[11px] font-black text-purple-950 transition hover:bg-purple-100 active:scale-95"
-              >
-                <BadgeIcon name="ui-ledger" size="2xs" />
-                <span>บันทึก/เคลียร์สำรองจ่าย</span>
-              </button>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* Centerpiece Time-Range Analytics & Native-Unit Product Breakdown */}
-      {effectiveToken && (
-        <SalesAnalysisPanel
-          token={effectiveToken}
-          isOwner={isOwner}
-          setToast={setToast}
-          onError={onError}
-        />
-      )}
-
-      {/* Compact Quick Shift-Closing Box */}
-      {effectiveToken && (
-        <form
-          onSubmit={handleQuickCloseSubmit}
-          id="dash-quick-shift-box"
-          className="grid gap-3 rounded-2xl border border-emerald-600/25 bg-white p-3.5 shadow-2xs sm:p-4"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <BadgeIcon name="staff-cashbox" size="sm" />
-              <div>
-                <h2 className="font-display text-sm font-black text-[#0A1F14]">
-                  สรุปปิดกะ &amp; นับเงินสดหน้าเก๊ะด่วน
-                </h2>
-                <p className="text-[11px] font-medium text-slate-600">
-                  กระทบยอดเงินสดในเคาน์เตอร์ ตัดยอดเข้าเซฟเจ้าของ และตั้งเงินทอนกะถัดไปในคลิกเดียว
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => openFinance("cashier")}
-                className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-sky-300 bg-sky-50 px-2.5 text-[11px] font-extrabold text-sky-900"
-              >
-                <BadgeIcon name="fin-cashier" size="2xs" />
-                <span>ตั้งค่าเงินทอน</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate("shift")}
-                className="min-h-[32px] rounded-lg border border-slate-200 bg-[#F6FAF7] px-2.5 text-[11px] font-extrabold text-slate-700 transition hover:border-emerald-500"
-              >
-                เปิดหน้าปิดกะเต็ม ›
-              </button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2 rounded-xl border border-emerald-600/20 bg-[#F6FAF7] p-2.5">
-            <div>
-              <span className="block text-[10px] font-bold text-slate-500">ตามระบบควรมี</span>
-              <span className="font-mono text-base font-black tabular-nums text-[#0A1F14] sm:text-lg">
-                ฿{expectedCash.toLocaleString("th-TH")}
-              </span>
-            </div>
-            <label className="border-x border-emerald-600/15 px-2">
-              <span className="block text-[10px] font-extrabold text-[#00A651]">นับได้จริง (฿)</span>
-              <input
-                type="number"
-                min={0}
-                max={1000000}
-                aria-label="เงินสดที่นับได้จริงในเก๊ะ"
-                value={quickCounted}
-                onChange={(e) => {
-                  setQuickCounted(e.target.value);
-                  setQuickDenoms({});
-                }}
-                className="mt-0.5 w-full rounded-lg border border-emerald-500/35 bg-white px-2 py-0.5 font-mono text-base font-black tabular-nums text-[#0A1F14] focus:outline-none sm:text-lg"
-              />
-            </label>
-            <div className="pl-1">
-              <span className="block text-[10px] font-bold text-slate-500">ส่วนต่าง</span>
-              <span
-                className={`font-mono text-sm font-black tabular-nums sm:text-base ${
-                  cashDiff === 0
-                    ? "text-[#00A651]"
-                    : cashDiff > 0
-                      ? "text-amber-700"
-                      : "text-rose-600"
-                }`}
-              >
-                {cashDiff === 0
-                  ? "฿0 / ลงตัว"
-                  : cashDiff > 0
-                    ? `+฿${cashDiff.toLocaleString("th-TH")}`
-                    : `−฿${Math.abs(cashDiff).toLocaleString("th-TH")}`}
-              </span>
-            </div>
-          </div>
-
-          {/* Collapsible 'นับแบงก์ละเอียด (ธนบัตร/เหรียญ)' Bar */}
+        <div className="flex flex-wrap items-center gap-2 text-xs">
           <button
             type="button"
-            aria-expanded={showQuickDenoms}
-            onClick={() => {
-              unlockSfx();
-              playSfx("tap");
-              setShowQuickDenoms((v) => !v);
-            }}
-            className="flex min-h-[40px] w-full items-center justify-between rounded-xl border border-slate-200 bg-[#F6FAF7] px-3.5 text-xs font-extrabold text-[#0A1F14] transition hover:border-emerald-500/50"
+            onClick={() => onViewChange("orders")}
+            onMouseEnter={() => effectiveToken && prefetchStaffTab("orders", effectiveToken)}
+            className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-extrabold transition active:scale-95 ${
+              pendingOrdersCount > 0
+                ? isDark
+                  ? "border-amber-400/55 bg-amber-500/15 text-amber-300"
+                  : "border-amber-600/45 bg-amber-500/15 text-amber-800"
+                : `${subSurface} ${mutedText}`
+            }`}
           >
-            <span className="inline-flex items-center gap-2">
-              <Calculator size={14} className="text-[#00A651]" />
-              <span>นับแบงก์ละเอียด (ธนบัตร/เหรียญ)</span>
-            </span>
-            {showQuickDenoms ? <ChevronUp size={15} className="text-slate-500" /> : <ChevronDown size={15} className="text-slate-500" />}
-          </button>
-
-          {showQuickDenoms && (
-            <FastCashCounter
-              counts={quickDenoms}
-              targetAmount={expectedCash}
-              title="คัดแบงก์ & เหรียญในเคาน์เตอร์"
-              onChange={(next, sumBaht) => {
-                setQuickDenoms(next);
-                setQuickCounted(String(sumBaht));
-              }}
+            <img
+              src={BRAND_ASSETS.ops_modern.orders_list}
+              alt=""
+              aria-hidden="true"
+              width={14}
+              height={14}
+              loading="lazy"
+              decoding="async"
+              className="size-3.5 shrink-0 object-contain"
             />
-          )}
+            <span>บิลรอทำ {pendingOrdersCount}</span>
+          </button>
+          <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${subSurface}`}>
+            <Sparkles size={12} className="text-amber-500" />
+            แต้มวันนี้ +{dash?.todayStamps ?? 0}
+          </span>
+        </div>
+      </section>
 
-          {/* Safe Transfer vs Next Shift Float Row */}
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-12 sm:items-center">
-            <div className="flex flex-wrap items-center gap-1.5 sm:col-span-5">
+      {/* 2. 2-Tier Time Filter (รายวัน/สัปดาห์/เดือน + วันนี้/เมื่อวาน/7 วัน/30 วัน/กำหนดเอง HH:MM) */}
+      <section
+        aria-label="ตัวกรองเวลา 2 ชั้น"
+        className={`grid gap-2.5 rounded-2xl p-3 sm:p-3.5 ${cardSurface}`}
+      >
+        {/* Tier 1 */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="inline-flex rounded-xl border border-[var(--fy-border)] bg-[var(--fy-bg)] p-1">
+            {(
+              [
+                { id: "day", label: "รายวัน", icon: BRAND_ASSETS.extra_ops.today_daily },
+                { id: "week", label: "รายสัปดาห์", icon: BRAND_ASSETS.extra_ops.weekly_7d },
+                { id: "month", label: "รายเดือน", icon: BRAND_ASSETS.extra_ops.monthly_30d },
+              ] as const
+            ).map((opt) => {
+              const active = tier1 === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  id={`overview-t1-${opt.id}`}
+                  onClick={() => handleSelectTier1(opt.id)}
+                  className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-extrabold transition ${
+                    active
+                      ? "bg-[#00E676] text-[#05110B]"
+                      : `${mutedText} hover:opacity-100`
+                  }`}
+                >
+                  <img
+                    src={opt.icon}
+                    alt=""
+                    aria-hidden="true"
+                    width={15}
+                    height={15}
+                    loading="lazy"
+                    decoding="async"
+                    className="size-3.5 shrink-0 object-contain"
+                  />
+                  <span>{opt.label}</span>
+                </button>
+              );
+            })}
+          </div>
+          <span className={`inline-flex items-center gap-1 text-[11px] font-semibold ${mutedText}`}>
+            <Clock3 size={12} />
+            {analysis?.window.label ?? eco.range.label}
+          </span>
+        </div>
+
+        {/* Tier 2 */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(
+            [
+              { id: "today", label: "วันนี้", icon: BRAND_ASSETS.extra_ops.today_daily },
+              { id: "yesterday", label: "เมื่อวาน", icon: undefined },
+              { id: "7d", label: "7 วัน", icon: BRAND_ASSETS.extra_ops.weekly_7d },
+              { id: "30d", label: "30 วัน", icon: BRAND_ASSETS.extra_ops.monthly_30d },
+              { id: "custom", label: "กำหนดเอง HH:MM", icon: undefined },
+            ] as const
+          ).map((opt) => {
+            const active = tier2 === opt.id;
+            return (
               <button
+                key={opt.id}
                 type="button"
-                onClick={() => {
-                  unlockSfx();
-                  playSfx("tap");
-                  setQuickSafe(String(Math.max(0, countedCashNum - stdFloat)));
-                }}
-                className="min-h-[36px] rounded-lg border border-amber-400 bg-amber-50 px-2.5 text-[11px] font-black text-amber-950 transition hover:bg-amber-100"
+                id={`overview-t2-${opt.id}`}
+                onClick={() => handleSelectTier2(opt.id)}
+                className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition ${
+                  active
+                    ? isDark
+                      ? "border-amber-400/60 bg-amber-400/20 text-amber-300"
+                      : "border-amber-600/50 bg-amber-500/18 text-amber-800"
+                    : `${subSurface} ${mutedText}`
+                }`}
               >
-                เหลือทอน ฿{stdFloat.toLocaleString("th-TH")}
+                {opt.icon && (
+                  <img
+                    src={opt.icon}
+                    alt=""
+                    aria-hidden="true"
+                    width={15}
+                    height={15}
+                    loading="lazy"
+                    decoding="async"
+                    className="size-3.5 shrink-0 object-contain"
+                  />
+                )}
+                <span>{opt.label}</span>
               </button>
-              {stdFloat !== 500 && (
+            );
+          })}
+        </div>
+
+        {tier2 === "custom" && (
+          <div className={`grid grid-cols-2 gap-2 rounded-xl p-2.5 sm:grid-cols-4 ${subSurface}`}>
+            <label className="grid gap-1 text-[11px] font-bold">
+              <span className={mutedText}>จากวันที่</span>
+              <input
+                type="date"
+                value={customFromDate}
+                onChange={(e) => {
+                  setCustomFromDate(e.target.value);
+                  eco.set({ preset: "custom", from: e.target.value, to: customToDate });
+                }}
+                className="min-h-10 rounded-lg border px-2 text-base font-semibold sm:text-xs"
+              />
+            </label>
+            <label className="grid gap-1 text-[11px] font-bold">
+              <span className={mutedText}>เวลาเริ่ม (HH:MM)</span>
+              <input
+                type="time"
+                value={customStartTime}
+                onChange={(e) => setCustomStartTime(e.target.value)}
+                className="min-h-10 rounded-lg border px-2 text-base font-semibold sm:text-xs"
+              />
+            </label>
+            <label className="grid gap-1 text-[11px] font-bold">
+              <span className={mutedText}>ถึงวันที่</span>
+              <input
+                type="date"
+                value={customToDate}
+                onChange={(e) => {
+                  setCustomToDate(e.target.value);
+                  eco.set({ preset: "custom", from: customFromDate, to: e.target.value });
+                }}
+                className="min-h-10 rounded-lg border px-2 text-base font-semibold sm:text-xs"
+              />
+            </label>
+            <label className="grid gap-1 text-[11px] font-bold">
+              <span className={mutedText}>ถึงเวลา (HH:MM)</span>
+              <input
+                type="time"
+                value={customEndTime}
+                onChange={(e) => setCustomEndTime(e.target.value)}
+                className="min-h-10 rounded-lg border px-2 text-base font-semibold sm:text-xs"
+              />
+            </label>
+          </div>
+        )}
+      </section>
+
+      {/* 3. Hero Finance Card 2 ฝั่ง (Left: Green Income + Red Expense + Mini Donut | Right: Gold Net Profit / Working Capital) */}
+      <section
+        aria-label="สรุปการเงินร้าน"
+        className={`grid grid-cols-1 gap-3 rounded-2xl p-3.5 sm:p-4 lg:grid-cols-12 ${cardSurface}`}
+      >
+        {/* Left side: Income Green + Expense Red + Mini Donut */}
+        <div className="grid gap-3 lg:col-span-7 sm:grid-cols-12">
+          <div className="grid gap-2.5 sm:col-span-7">
+            <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/12 p-3">
+              <div className="flex items-center justify-between">
+                <span className={`inline-flex items-center gap-2 text-xs font-extrabold ${emeraldText}`}>
+                  <img
+                    src={BRAND_ASSETS.extra_ops.total_revenue}
+                    alt=""
+                    aria-hidden="true"
+                    width={22}
+                    height={22}
+                    loading="lazy"
+                    decoding="async"
+                    className="size-5 shrink-0 object-contain"
+                  />
+                  <span>รายรับรวมช่วงนี้</span>
+                </span>
+                <span className={`font-mono text-[11px] font-bold ${emeraldText}`}>
+                  {analysis?.orderCount ?? ledger?.orderCount ?? 0} บิล
+                </span>
+              </div>
+              <p className={`mt-1 font-mono text-2xl font-black tabular-nums sm:text-3xl ${emeraldText}`}>
+                {baht(periodIncome)}
+              </p>
+              <p className={`mt-1 text-[11px] font-semibold ${mutedText}`}>
+                สด {baht(periodCashIn)} · โอน/QR {baht(periodQrIn)}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-rose-500/35 bg-rose-500/12 p-3">
+              <div className="flex items-center justify-between">
+                <span className={`inline-flex items-center gap-2 text-xs font-extrabold ${crimsonText}`}>
+                  <img
+                    src={BRAND_ASSETS.extra_ops.total_expenses}
+                    alt=""
+                    aria-hidden="true"
+                    width={22}
+                    height={22}
+                    loading="lazy"
+                    decoding="async"
+                    className="size-5 shrink-0 object-contain"
+                  />
+                  <span>รายจ่ายรวม</span>
+                </span>
                 <button
                   type="button"
                   onClick={() => {
-                    unlockSfx();
-                    playSfx("tap");
-                    setQuickSafe(String(Math.max(0, countedCashNum - 500)));
+                    onViewChange("ledger");
+                    if (typeof window !== "undefined") {
+                      window.setTimeout(() => window.dispatchEvent(new CustomEvent("jg-focus-expense")), 60);
+                    }
                   }}
-                  className="min-h-[36px] rounded-lg border border-slate-200 bg-[#F6FAF7] px-2.5 text-[11px] font-extrabold text-slate-700 transition hover:border-emerald-500"
+                  className={`text-[11px] font-bold underline decoration-rose-400/50 underline-offset-2 ${crimsonText}`}
                 >
-                  เหลือทอน ฿500
+                  ดูรายการ
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  unlockSfx();
-                  playSfx("tap");
-                  setQuickSafe("0");
-                }}
-                className="min-h-[36px] rounded-lg border border-slate-200 bg-[#F6FAF7] px-2.5 text-[11px] font-bold text-slate-600 transition hover:text-[#0A1F14]"
-              >
-                ไม่ตัดเซฟ
-              </button>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2 rounded-xl border border-emerald-600/20 bg-[#F6FAF7] px-3 py-2 text-xs sm:col-span-7">
-              <div>
-                <span className="block text-[10px] font-bold text-slate-500">นำส่งเซฟเจ้าของ</span>
-                <span className="font-mono text-sm font-black tabular-nums text-amber-800">
-                  ฿{safeTransferNum.toLocaleString("th-TH")}
-                </span>
               </div>
-              <div className="border-l border-emerald-600/15 pl-3">
-                <span className="block text-[10px] font-bold text-slate-500">คงเหลือทอนกะถัดไป</span>
-                <span className="font-mono text-sm font-black tabular-nums text-[#00A651]">
-                  ฿{nextFloatNum.toLocaleString("th-TH")}
-                </span>
-              </div>
+              <p className={`mt-1 font-mono text-xl font-black tabular-nums sm:text-2xl ${crimsonText}`}>
+                {baht(periodExpense)}
+              </p>
+              <p className={`mt-0.5 text-[11px] font-semibold ${mutedText}`}>
+                ต้นทุนขายสินค้า (COGS): {baht(analysis?.totalCogs ?? 0)}
+              </p>
             </div>
           </div>
 
-          <button
-            type="submit"
-            disabled={closingBusy}
-            id="dash-quick-shift-submit"
-            className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl border border-[#00A651] bg-[#A6FF00] px-5 text-sm font-black text-[#0A1F14] shadow-2xs transition hover:brightness-105 active:scale-[0.99] disabled:opacity-45"
-          >
-            {closingBusy ? <Loader2 size={16} className="animate-spin" /> : <BadgeIcon name="ui-verify" size="xs" />}
-            <span>
-              ยืนยันปิดกะ{safeTransferNum > 0 ? ` · ส่งเซฟ ฿${safeTransferNum.toLocaleString("th-TH")}` : ""}
-            </span>
-          </button>
-        </form>
-      )}
+          {/* Mini Donut Ring */}
+          <div className={`flex flex-col items-center justify-center rounded-xl p-2.5 sm:col-span-5 ${subSurface}`}>
+            <JaguarDonutChart
+              slices={donutSlices}
+              centerTitle="สัดส่วนเงิน"
+              unitPrefix="฿"
+              id="overview-mini-donut"
+            />
+          </div>
+        </div>
 
-      {/* Clean Single-Border Recent Bills */}
-      <TransactionHistoryList
-        title="ประวัติรายการขายหน้าร้านล่าสุด (เงินสด / เงินโอน)"
-        emptyText="ยังไม่มีรายการบิลขายหน้าร้านในระบบ"
-        canEdit={isOwner}
-        onEdit={isOwner ? onEditOrder : undefined}
-        items={validOrders.slice(0, 20).map<FeedItem>((o) => ({
-          key: `exec-o-${o.id}`,
-          id: null,
-          orderCode: o.orderCode,
-          kind: "income",
-          src: "order",
-          amount: o.total,
-          area: o.area,
-          note: o.note,
-          label: o.orderCode,
-          sub: [
-            o.items.map((i) => `${i.name}${i.qty > 1 ? ` ×${i.qty}` : ""}`).join(", "),
-            o.note ?? null,
-            o.staffLabel ? `โดย ${o.staffLabel}` : null,
-          ]
-            .filter(Boolean)
-            .join(" · "),
-          at: o.createdAt,
-          counted: true,
-        }))}
-      />
+        {/* Right side: Gold Net Profit / Working Capital */}
+        <div className="flex flex-col justify-between gap-3 rounded-xl border border-amber-400/40 bg-gradient-to-br from-amber-500/16 via-amber-500/8 to-transparent p-3.5 lg:col-span-5">
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <span className={`inline-flex items-center gap-2 text-xs font-extrabold ${goldText}`}>
+                <img
+                  src={BRAND_ASSETS.extra_ops.pending_capital}
+                  alt=""
+                  aria-hidden="true"
+                  width={22}
+                  height={22}
+                  loading="lazy"
+                  decoding="async"
+                  className="size-5 shrink-0 object-contain"
+                />
+                <span>กำไรสุทธิ &amp; เงินพักทุน</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  if (isOwner) setFinanceModalTab("safe");
+                  else onOpenQuickWorkingCapital?.();
+                }}
+                className={`inline-flex items-center gap-1 rounded-full border border-amber-500/45 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-extrabold transition active:scale-95 ${goldText}`}
+              >
+                จัดการกระเป๋า <ExternalLink size={11} />
+              </button>
+            </div>
 
-      {financeModalTab && effectiveToken && (
+            <div className="mt-2.5 grid grid-cols-2 gap-2.5">
+              <div className={`rounded-xl p-2.5 ${subSurface}`}>
+                <p className={`text-[11px] font-bold ${mutedText}`}>กำไรสุทธิ (หักทุน+จ่าย)</p>
+                <p className={`mt-0.5 font-mono text-xl font-black tabular-nums ${goldText}`}>
+                  {baht(periodNet)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onOpenQuickWorkingCapital?.()}
+                className={`rounded-xl p-2.5 text-left transition hover:border-amber-400/60 ${subSurface}`}
+              >
+                <p className={`inline-flex items-center gap-1 text-[11px] font-bold ${mutedText}`}>
+                  <img
+                    src={BRAND_ASSETS.extra_ops.pending_capital}
+                    alt=""
+                    aria-hidden="true"
+                    width={14}
+                    height={14}
+                    loading="lazy"
+                    decoding="async"
+                    className="size-3.5 shrink-0 object-contain"
+                  />
+                  <span>เงินพักทุนสีทอง</span>
+                </p>
+                <p className={`mt-0.5 font-mono text-xl font-black tabular-nums ${goldText}`}>
+                  {baht(workingCapital)}
+                </p>
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 text-xs">
+            <button
+              type="button"
+              onClick={() => onViewChange("shift")}
+              onMouseEnter={() => effectiveToken && prefetchStaffTab("shift", effectiveToken)}
+              className={`flex items-center justify-between gap-1.5 rounded-xl px-2.5 py-2 font-bold ${subSurface}`}
+            >
+              <span className={`inline-flex items-center gap-1.5 ${mutedText}`}>
+                <img
+                  src={BRAND_ASSETS.extra_ops.cash_in_hand}
+                  alt=""
+                  aria-hidden="true"
+                  width={16}
+                  height={16}
+                  loading="lazy"
+                  decoding="async"
+                  className="size-4 shrink-0 object-contain"
+                />
+                <span>{pocketMeta("counter_cash").short}</span>
+              </span>
+              <span className={`font-mono ${goldText}`}>{baht(counterCash)}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onViewChange("vault")}
+              onMouseEnter={() => effectiveToken && prefetchStaffTab("vault", effectiveToken)}
+              className={`flex items-center justify-between gap-1.5 rounded-xl px-2.5 py-2 font-bold ${subSurface}`}
+            >
+              <span className={`inline-flex items-center gap-1.5 ${mutedText}`}>
+                <img
+                  src={BRAND_ASSETS.ops_modern.shift_safe}
+                  alt=""
+                  aria-hidden="true"
+                  width={16}
+                  height={16}
+                  loading="lazy"
+                  decoding="async"
+                  className="size-4 shrink-0 object-contain"
+                />
+                <span>ตู้เซฟ</span>
+              </span>
+              <span className={`font-mono ${emeraldText}`}>{baht(safeBalance)}</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <StaffCyberDivider />
+
+      {/* 4. 4x2 Quick Grid (operations_grid_8 all 8 icons) */}
+      <section aria-label="เมนูด่วน 8 รายการหลัก" className={`rounded-2xl p-3 sm:p-4 ${cardSurface}`}>
+        <div className="mb-2.5 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Layers size={15} className={emeraldText} />
+            <h2 className="text-xs font-extrabold tracking-wide sm:text-sm">เมนูด่วนปฏิบัติการ (8 ปุ่มไว)</h2>
+          </div>
+          <span className={`text-[11px] font-semibold ${mutedText}`}>แตะสลับทันที</span>
+        </div>
+        <div className="grid grid-cols-4 gap-2 sm:gap-3" id="overview-operations-grid-8">
+          {BRAND_ASSETS.operations_grid_8.map((op) => (
+            <button
+              key={op.id}
+              type="button"
+              id={`op-grid-${op.id}`}
+              onClick={() => {
+                unlockSfx();
+                playSfx("tap");
+                onViewChange(op.targetView);
+                if (typeof window !== "undefined") {
+                  if (op.id === "scan_qr") {
+                    window.setTimeout(() => window.dispatchEvent(new CustomEvent("jg-open-slip-ocr")), 60);
+                  } else if (op.id === "expense") {
+                    window.setTimeout(() => window.dispatchEvent(new CustomEvent("jg-focus-expense")), 60);
+                  }
+                }
+              }}
+              onPointerEnter={() => effectiveToken && prefetchStaffTab(op.targetView, effectiveToken)}
+              onTouchStart={() => effectiveToken && prefetchStaffTab(op.targetView, effectiveToken)}
+              className={`group flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl p-2 text-center transition hover:border-emerald-400/50 active:scale-95 sm:p-3 ${subSurface}`}
+            >
+              <img
+                src={op.icon}
+                alt={op.label}
+                width={44}
+                height={44}
+                loading="lazy"
+                decoding="async"
+                className="size-9 shrink-0 object-contain transition group-hover:scale-105 sm:size-11"
+              />
+              <span className="w-full truncate text-[11px] font-extrabold leading-tight sm:text-xs">
+                {op.label}
+              </span>
+              <span className={`hidden w-full truncate text-[10px] font-medium sm:block ${mutedText}`}>
+                {op.hint}
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <StaffCyberDivider />
+
+      {/* 5. Real-Unit Sales Breakdown Table (ขวด / กรัม / ซอง / ชุด แตะแถวกางดู % ช่องทางได้) */}
+      <section aria-label="ตารางวิเคราะห์หน่วยขายจริง" className={`rounded-2xl p-3.5 sm:p-4 ${cardSurface}`}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-extrabold sm:text-base">
+              วิเคราะห์หน่วยขายจริง (ขวด · กรัม · ซอง · ชุด)
+            </h2>
+            <p className={`text-[11px] font-semibold ${mutedText}`}>
+              แตะที่แต่ละแถวเพื่อกางดูสัดส่วน % ช่องทางขาย (เงินสด / โอน QR / เดลิเวอรี่)
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: "all", label: "ทั้งหมด" },
+                { id: "bottle", label: "ขวด" },
+                { id: "gram", label: "กรัม" },
+                { id: "pack", label: "ซอง" },
+                { id: "piece", label: "ชุด" },
+              ] as const
+            ).map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setUnitFilter(t.id)}
+                className={`min-h-8 rounded-full border px-2.5 text-[11px] font-bold transition ${
+                  unitFilter === t.id
+                    ? isDark
+                      ? "border-emerald-400/60 bg-emerald-500/20 text-emerald-300"
+                      : "border-emerald-600/50 bg-emerald-500/15 text-emerald-800"
+                    : `${subSurface} ${mutedText}`
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* 4 Aggregate Unit Rows (Always expandable for instant channel % split) */}
+        <div className="mt-3 grid gap-2">
+          {unitGroups
+            .filter((g) => unitFilter === "all" || g.key === unitFilter)
+            .map((grp) => {
+              const rowKey = `unit-${grp.key}`;
+              const expanded = expandedRowId === rowKey;
+              return (
+                <div key={grp.key} className={`overflow-hidden rounded-xl ${subSurface}`}>
+                  <button
+                    type="button"
+                    aria-expanded={expanded}
+                    onClick={() => {
+                      unlockSfx();
+                      playSfx("tap");
+                      setExpandedRowId((cur) => (cur === rowKey ? null : rowKey));
+                    }}
+                    className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left transition hover:opacity-95"
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <img
+                        src={grp.icon}
+                        alt=""
+                        aria-hidden="true"
+                        width={28}
+                        height={28}
+                        loading="lazy"
+                        decoding="async"
+                        className="size-7 shrink-0 object-contain"
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-extrabold sm:text-sm">
+                          {grp.label} · {grp.title}
+                        </p>
+                        <p className={`text-[11px] font-semibold ${mutedText}`}>
+                          {grp.skuCount} รายการ · สด {grp.channels.cash.pct}% · โอน {grp.channels.qr.pct}%
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-3 text-right">
+                      <div>
+                        <p className="font-mono text-sm font-black tabular-nums">
+                          {grp.qty.toLocaleString("th-TH")} {grp.label}
+                        </p>
+                        <p className={`font-mono text-[11px] font-bold ${emeraldText}`}>
+                          {baht(grp.revenue)}
+                        </p>
+                      </div>
+                      {expanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                    </div>
+                  </button>
+
+                  {expanded && (
+                    <div className="border-t border-[var(--fy-border)] px-3 py-2.5 text-xs">
+                      <div className="grid gap-2 sm:grid-cols-3">
+                        <div className={`rounded-lg p-2 ${cardSurface}`}>
+                          <div className="flex justify-between font-bold">
+                            <span className={emeraldText}>เงินสดหน้าร้าน</span>
+                            <span className="font-mono">{grp.channels.cash.pct}%</span>
+                          </div>
+                          <p className={`mt-0.5 font-mono text-[11px] ${mutedText}`}>
+                            {grp.channels.cash.units.toLocaleString("th-TH")} {grp.label} · {baht(grp.channels.cash.revenue)}
+                          </p>
+                          <div className={`mt-1.5 h-1.5 w-full overflow-hidden rounded-full ${isDark ? "bg-white/10" : "bg-black/10"}`}>
+                            <div className="h-full bg-emerald-400" style={{ width: `${grp.channels.cash.pct}%` }} />
+                          </div>
+                        </div>
+                        <div className={`rounded-lg p-2 ${cardSurface}`}>
+                          <div className="flex justify-between font-bold">
+                            <span className="text-[#0284C7] dark:text-sky-400">โอน / QR</span>
+                            <span className="font-mono">{grp.channels.qr.pct}%</span>
+                          </div>
+                          <p className={`mt-0.5 font-mono text-[11px] ${mutedText}`}>
+                            {grp.channels.qr.units.toLocaleString("th-TH")} {grp.label} · {baht(grp.channels.qr.revenue)}
+                          </p>
+                          <div className={`mt-1.5 h-1.5 w-full overflow-hidden rounded-full ${isDark ? "bg-white/10" : "bg-black/10"}`}>
+                            <div className="h-full bg-sky-400" style={{ width: `${grp.channels.qr.pct}%` }} />
+                          </div>
+                        </div>
+                        <div className={`rounded-lg p-2 ${cardSurface}`}>
+                          <div className="flex justify-between font-bold">
+                            <span className={goldText}>เดลิเวอรี่ / อื่นๆ</span>
+                            <span className="font-mono">{grp.channels.delivery.pct}%</span>
+                          </div>
+                          <p className={`mt-0.5 font-mono text-[11px] ${mutedText}`}>
+                            {grp.channels.delivery.units.toLocaleString("th-TH")} {grp.label} · {baht(grp.channels.delivery.revenue)}
+                          </p>
+                          <div className={`mt-1.5 h-1.5 w-full overflow-hidden rounded-full ${isDark ? "bg-white/10" : "bg-black/10"}`}>
+                            <div className="h-full bg-amber-400" style={{ width: `${grp.channels.delivery.pct}%` }} />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+        </div>
+
+        {/* Individual SKU Breakdown Table inside Unit Table */}
+        {visibleProductRows.length > 0 && (
+          <div className="mt-3 overflow-x-auto rounded-xl border border-[var(--fy-border)]">
+            <table className="w-full min-w-[320px] border-collapse text-left text-xs">
+              <thead>
+                <tr className={`border-b border-[var(--fy-border)] ${subSurface} ${mutedText}`}>
+                  <th className="px-3 py-2 font-bold">สินค้า</th>
+                  <th className="px-2 py-2 text-right font-bold">จำนวนจริง</th>
+                  <th className="px-3 py-2 text-right font-bold">ยอดขาย</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibleProductRows.slice(0, 14).map((row) => {
+                  const key = `sku-${row.id}`;
+                  const isOpen = expandedRowId === key;
+                  const rowRev = Math.max(1, row.revenue);
+                  const cashP = Math.round((row.channels.cash.revenue / rowRev) * 100);
+                  const qrP = Math.round((row.channels.qr.revenue / rowRev) * 100);
+                  const delP = Math.max(0, 100 - cashP - qrP);
+                  return (
+                    <Fragment key={row.id}>
+                      <tr
+                        onClick={() => setExpandedRowId((cur) => (cur === key ? null : key))}
+                        className="cursor-pointer border-b border-[var(--fy-border)] transition hover:bg-white/[0.03]"
+                      >
+                        <td className="px-3 py-2 font-bold">
+                          <div className="flex items-center gap-1.5">
+                            {isOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} className="opacity-55" />}
+                            <img
+                              src={getModernProductIcon(row.id)}
+                              alt=""
+                              aria-hidden="true"
+                              width={18}
+                              height={18}
+                              loading="lazy"
+                              decoding="async"
+                              className="size-4.5 shrink-0 object-contain"
+                            />
+                            <span className="truncate">{row.name}</span>
+                          </div>
+                        </td>
+                        <td className="px-2 py-2 text-right font-mono font-bold tabular-nums">
+                          {row.displayQty.toLocaleString("th-TH")} {row.unitLabel}
+                        </td>
+                        <td className="px-3 py-2 text-right font-mono font-extrabold tabular-nums text-emerald-400">
+                          {baht(row.revenue)}
+                        </td>
+                      </tr>
+                      {isOpen && (
+                        <tr key={`${row.id}-detail`} className={`border-b border-[var(--fy-border)] ${subSurface}`}>
+                          <td colSpan={3} className="px-3 py-2 text-[11px]">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-emerald-400 font-bold">สด {cashP}% ({baht(row.channels.cash.revenue)})</span>
+                              <span className="text-sky-400 font-bold">โอน QR {qrP}% ({baht(row.channels.qr.revenue)})</span>
+                              {delP > 0 && (
+                                <span className="text-amber-300 font-bold">อื่นๆ {delP}% ({baht(row.channels.delivery.revenue)})</span>
+                              )}
+                              <span className={mutedText}>กำไรขั้นต้น {baht(row.grossProfit)}</span>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {/* 6. Desktop 2-col Bottom Summary & History */}
+      <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12">
+        <div className={`rounded-2xl p-3.5 lg:col-span-8 ${cardSurface}`}>
+          <TransactionHistoryList
+            items={quickTxFeed}
+            canEdit={isOwner}
+            onEdit={onEditOrder}
+            title="ความเคลื่อนไหวล่าสุด"
+            emptyText="ยังไม่มีรายการในช่วงเวลานี้"
+          />
+        </div>
+        <div className={`flex flex-col justify-between gap-3 rounded-2xl p-4 lg:col-span-4 ${cardSurface}`}>
+          <div>
+            <h3 className="text-sm font-extrabold">สรุปด่วน &amp; ส่งออกรายงาน</h3>
+            <p className={`mt-1 text-xs ${mutedText}`}>
+              บันทึกยอดส่งออก CSV หรือเปิดหน้าปิดกะเพื่อตรวจนับเงินสดในเก๊ะ
+            </p>
+          </div>
+          <div className="grid gap-2">
+            {onExportCsv && (
+              <button
+                type="button"
+                onClick={onExportCsv}
+                className={`flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs font-extrabold transition hover:border-emerald-400/50 ${subSurface}`}
+              >
+                <img
+                  src={BRAND_ASSETS.extra_ops.export_csv}
+                  alt=""
+                  aria-hidden="true"
+                  width={18}
+                  height={18}
+                  loading="lazy"
+                  decoding="async"
+                  className="size-4.5 shrink-0 object-contain"
+                />
+                <span>ดาวน์โหลดรายงานยอดขาย CSV</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => onViewChange("shift")}
+              className="jg-staff-btn-gold-cyber min-h-11 px-3 text-xs"
+            >
+              <img
+                src={BRAND_ASSETS.ops_modern.shift_safe}
+                alt=""
+                aria-hidden="true"
+                width={18}
+                height={18}
+                loading="lazy"
+                decoding="async"
+                className="size-4.5 shrink-0 object-contain"
+              />
+              <span>ปิดกะ &amp; ตัดยอดเข้าเซฟ</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {financeModalTab && (
         <FinanceControlModal
           open={Boolean(financeModalTab)}
           initialTab={financeModalTab}
@@ -647,12 +1116,11 @@ export function JaguarOwnerExecutive({
           isOwner={isOwner}
           staffName={staffName}
           pockets={pockets}
-          setToast={setToast}
           onUpdated={(next) => {
-            setLocalPockets(next);
             onPocketsUpdated?.(next);
-            void loadQuickShift();
+            void invalidateStaffGroups(["pockets", "ledger", "vault", "dashboard"]);
           }}
+          setToast={setToast}
         />
       )}
     </div>

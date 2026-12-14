@@ -212,11 +212,19 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
 
   return (
     <div
-      className="mx-auto mt-6 w-full max-w-sm rounded-[24px] border border-[#00A651]/28 bg-white/96 p-6 text-center shadow-[0_20px_50px_-20px_rgba(10,31,20,0.2)] backdrop-blur-xl"
+      className="mx-auto mt-5 w-full max-w-sm rounded-[24px] border border-white/12 bg-[#131C20]/94 p-6 text-center text-[#F1F6F4] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.8)] backdrop-blur-xl"
       id="staff-pin"
     >
-      <p className="font-display text-lg font-bold tracking-tight text-[#0A1F14]">ใส่รหัส PIN ร้าน / เจ้าของ</p>
-      <p className="mt-1 text-xs font-medium text-[#475569]">
+      <img
+        src="/assets/screens/back_pin_ocr_status/staff-pin-shield.png"
+        alt="ตรายืนยันสิทธิ์พนักงาน JAGUAR SPK"
+        width={88}
+        height={88}
+        decoding="async"
+        className="mx-auto mb-2.5 size-20 select-none object-contain drop-shadow-[0_10px_22px_rgba(0,212,255,0.3)]"
+      />
+      <p className="font-display text-lg font-bold tracking-tight text-white">ใส่รหัส PIN ร้าน / เจ้าของ</p>
+      <p className="mt-1 text-xs font-medium text-[#9AB0A8]">
         ปลดล็อกด้วยรหัสพนักงาน หรือรหัสเจ้าของร้าน <span className="whitespace-nowrap">(12 ชม.)</span>
       </p>
       <div className="pin-dots mt-5" aria-label={`ใส่แล้ว ${pin.length} หลัก`}>
@@ -225,14 +233,14 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
             key={i}
             className={
               i < pin.length
-                ? "on !border-[#00A651] !bg-[#00A651]"
-                : "!border-[#CBD5E1] !bg-[#EDF5F0]"
+                ? "on !border-[#A6FF00] !bg-[#A6FF00]"
+                : "!border-white/20 !bg-[#0B1114]"
             }
           />
         ))}
       </div>
       {error && (
-        <p className="mt-4 rounded-xl border border-rose-500/35 bg-rose-50 p-2.5 text-xs font-bold text-rose-700" role="alert" id="staff-pin-error">
+        <p className="mt-4 rounded-xl border border-rose-500/45 bg-rose-500/15 p-2.5 text-xs font-bold text-rose-200" role="alert" id="staff-pin-error">
           {error}
         </p>
       )}
@@ -251,7 +259,7 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
         <button
           type="button"
           aria-label="ยืนยัน"
-          className="pin-ok-btn !rounded-full !border-[#00A651]/45 !bg-[#A6FF00] !font-extrabold !text-[#0A1F14] hover:brightness-105"
+          className="pin-ok-btn !rounded-full !border-[#00E676]/55 !bg-[#A6FF00] !font-extrabold !text-[#050816] hover:brightness-105"
           disabled={pin.length < 4 || busy}
           onClick={() => void submit()}
           id="pin-ok"
@@ -260,8 +268,8 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
         </button>
       </div>
       {previewPin && (
-        <p className="mt-4 text-xs font-medium text-[#475569]" id="staff-preview-pin">
-          โหมดพรีวิว: PIN ทดลอง <b className="font-mono tabular-nums text-[#007A3D]">{previewPin}</b> (ใช้ไม่ได้บนเว็บจริง)
+        <p className="mt-4 text-xs font-medium text-[#9AB0A8]" id="staff-preview-pin">
+          โหมดพรีวิว: PIN ทดลอง <b className="font-mono tabular-nums text-[#A6FF00]">{previewPin}</b> (ใช้ไม่ได้บนเว็บจริง)
         </p>
       )}
     </div>
@@ -321,29 +329,29 @@ export function StaffGate({
   if (state === "open" || !isStaffPath) return <>{children}</>;
   return (
     <div
-      className="relative flex min-h-screen w-full flex-col items-center justify-center bg-[#F6FAF7] px-4 pb-10 pt-16 text-[#0A1F14]"
+      className="relative flex min-h-screen w-full flex-col items-center justify-center bg-[#0B1114] bg-[url('/assets/backgrounds/bg-staff-mobile-dark.jpg')] bg-cover bg-center px-4 pt-16 pb-10 text-[#F1F6F4] md:bg-[url('/assets/backgrounds/bg-staff-desktop-dark.jpg')]"
       id="staff-gate"
     >
       <Link
         to="/"
         id="staff-back-home"
-        className="fixed left-4 top-4 z-40 inline-flex min-h-11 items-center gap-2 rounded-full border border-[#00A651]/28 bg-white/95 px-3.5 py-1 text-xs font-bold text-[#0A1F14] no-underline shadow-sm transition hover:border-[#00A651] active:scale-95 sm:left-6 sm:top-6"
+        className="fixed top-4 left-4 z-40 inline-flex min-h-11 items-center gap-2 rounded-full border border-[#00D4FF]/30 bg-[#131C20]/92 px-3.5 py-1 text-xs font-bold text-[#F1F6F4] no-underline shadow-md backdrop-blur-md transition hover:border-[#A6FF00] active:scale-95 sm:top-6 sm:left-6"
       >
         <BadgeIcon name="ui-back" size="sm" />
         <span>กลับหน้าหลัก</span>
       </Link>
       <CleanWordmark showAvatar showCrown />
-      <p className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[#00A651]/35 bg-[#E8F8EE] px-3 py-1 text-[11px] font-extrabold text-[#007A3D]">
+      <p className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[#00D4FF]/35 bg-[#131C20]/90 px-3 py-1 text-[11px] font-extrabold text-[#00D4FF]">
         <BadgeIcon name="ui-unlock" size="2xs" />
         <span>เฉพาะพนักงานหน้าร้าน &amp; เจ้าของร้าน</span>
       </p>
-      <h1 className="mt-2.5 font-display text-2xl font-bold tracking-tight text-[#0A1F14]">JAGUAR SPK · หลังบ้านร้าน</h1>
+      <h1 className="mt-2.5 font-display text-2xl font-bold tracking-tight text-white">JAGUAR SPK · หลังบ้านร้าน</h1>
       {state === "loading" || !mode ? (
-        <div className="mt-8 text-[#00A651]">
+        <div className="mt-8 text-[#00E676]">
           <Loader2 className="animate-spin" />
         </div>
       ) : !mode.configured ? (
-        <p className="mt-6 text-sm font-medium text-[#475569]">ยังไม่ได้ตั้งรหัส PIN ในระบบ</p>
+        <p className="mt-6 text-sm font-medium text-[#9AB0A8]">ยังไม่ได้ตั้งรหัส PIN ในระบบ</p>
       ) : (
         <PinScreen
           previewPin={mode.previewPin}

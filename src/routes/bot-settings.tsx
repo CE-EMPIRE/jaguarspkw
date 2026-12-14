@@ -249,22 +249,33 @@ export function BotSettingsWorkspace({ token, isOwner }: { token: string; isOwne
     <div className="grid grid-cols-1 min-w-0 gap-4" id="staff-bot-panel">
       <MedallionSectionHeader
         domain="system"
-        icon="/icons/3d/ui-telegram.webp"
+        icon="/assets/icons/extra_ops/ic-telegram-bot.png"
         title="บอทแชทอัจฉริยะ · Telegram & Messenger"
         subtitle="JAGUAR SPK · AI Vision OCR & Group Relay"
         actions={
-          <button
-            type="button"
-            onClick={() => {
-              unlockSfx();
-              playSfx("tap");
-              void load();
-            }}
-            disabled={loading}
-            className="fy-ghost-btn !min-h-[38px] !px-3.5 !text-xs disabled:opacity-50"
-          >
-            <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> รีเฟรช
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <img
+              src="/assets/screens/back_pin_ocr_status/badge-telegram-alert.png"
+              alt="Telegram Alert Active"
+              width={92}
+              height={24}
+              loading="lazy"
+              decoding="async"
+              className="h-6 w-auto select-none object-contain"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                unlockSfx();
+                playSfx("tap");
+                void load();
+              }}
+              disabled={loading}
+              className="fy-ghost-btn !min-h-[38px] !px-3.5 !text-xs disabled:opacity-50"
+            >
+              <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> รีเฟรช
+            </button>
+          </div>
         }
       />
 

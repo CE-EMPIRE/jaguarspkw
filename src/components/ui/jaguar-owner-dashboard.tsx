@@ -4,8 +4,10 @@
  */
 import "@/styles/backoffice-fy.css";
 import "@/styles/backoffice-eye.css";
+import "@/styles/backoffice-cyber.css";
 import {
   lazy,
+  memo,
   Suspense,
   useCallback,
   useDeferredValue,
@@ -13,9 +15,31 @@ import {
   useMemo,
   useRef,
   useState,
+  type ComponentProps,
+  type ComponentType,
   type CSSProperties,
   type ReactNode,
 } from "react";
+
+const KeepAliveFreeze = memo(
+  function KeepAliveFreeze({
+    children,
+  }: {
+    active: boolean;
+    deps: readonly unknown[];
+    children: ReactNode;
+  }) {
+    return <>{children}</>;
+  },
+  (prev, next) => {
+    if (!next.active) return true;
+    if (prev.deps.length !== next.deps.length) return false;
+    for (let i = 0; i < prev.deps.length; i++) {
+      if (!Object.is(prev.deps[i], next.deps[i])) return false;
+    }
+    return true;
+  },
+);
 import {
   Bot,
   CheckCircle2,
@@ -35,9 +59,8 @@ import {
   Warehouse,
   type LucideIcon,
 } from "lucide-react";
+import { QueryClientProvider } from "@tanstack/react-query";
 import {
-  staffDashboard,
-  staffListOrders,
   staffUpdateOrder,
   staffUpdateOrderStatus,
   type OrderStatus,
@@ -51,10 +74,16 @@ import {
   type LogType,
 } from "@/lib/admin-api";
 import {
+  consolidateStaffView,
   resolveStaffView,
+  type LedgerSubTab,
   type LegacyOwnerView,
   type OwnerView,
+  type PosSaleMode,
+  type PosSubTab,
+  type PrimaryStaffTab,
   type SettingsSubTab,
+  type StockSubTab,
 } from "@/lib/staff-views";
 import { SFX_CATALOG, playSfx, unlockSfx, useSfxMuted } from "@/lib/sfx";
 import { formatDateTime, formatNumber, relativeTime } from "@/components/admin/admin-ui";
@@ -64,52 +93,97 @@ import { BrandPngButton, BrandStatusBadge } from "@/components/ui/brand-locked-a
 import { BadgeIcon, badgeIconSrc, productBadgeIconName, type BadgeIconName } from "@/components/ui/badge-icon";
 import { QuickWorkingCapitalDrawer } from "@/components/ui/quick-working-capital-drawer";
 import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/finance-control-modal";
-import { staffQuickPocketsSnapshot } from "@/lib/batch-api";
 import type { PocketBalances } from "@/lib/batch-constants";
 import { MENU } from "@/lib/catalog";
 import { ORDER_FILTER_COLORS } from "@/lib/domain-colors";
+import {
+  fetchStaffDashboard,
+  fetchStaffOrders,
+  fetchStaffPockets,
+  getCachedStaffStock,
+  invalidateStaffGroups,
+  prefetchAllStaffCoreTabs,
+  prefetchStaffTab,
+  STAFF_QUERY_KEYS,
+  staffQueryClient,
+} from "@/lib/staff-query";
+import { JaguarOwnerExecutive } from "@/components/ui/jaguar-owner-executive";
+import { BRAND_ASSETS, getModernProductIcon } from "@/lib/brand-assets";
 
 function getProductMiniImage(id: string, name: string): string | null {
-  const direct = productBadgeIconName(id);
-  if (direct) return badgeIconSrc(direct);
   const byId = MENU.find((m) => m.id === id);
   const resolved = byId ?? MENU.find((m) => m.name === name || name.includes(m.name));
-  if (!resolved) return null;
-  const iconName = productBadgeIconName(resolved.id, resolved.cat);
-  return iconName ? badgeIconSrc(iconName) : resolved.image ?? null;
+  return getModernProductIcon(resolved?.id ?? id, resolved?.cat);
 }
 
-const JaguarPosCounter = lazy(() =>
+const preloadBackofficeChunks = () =>
+  Promise.allSettled([
+    import("@/components/ui/jaguar-pos-counter"),
+    import("@/components/ledger-panel"),
+    import("@/components/stock-panel"),
+    import("@/components/ui/jaguar-shift-close"),
+    import("@/components/vault-panel"),
+    import("@/components/boil-panel"),
+    import("@/components/staff-panels"),
+    import("@/components/perks-panel"),
+    import("@/components/staff-buy-panel"),
+    import("@/routes/bot-settings"),
+  ]);
+
+function PanelLoader() {
+  return (
+    <div
+      role="status"
+      aria-busy="true"
+      aria-label="กำลังโหลดหน้าจอทำงาน"
+      className="flex justify-center py-12 text-[var(--fy-fg-m)]"
+    >
+      <Loader2 className="animate-spin" />
+    </div>
+  );
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function lazyPanel<T extends ComponentType<any>>(loader: () => Promise<{ default: T }>) {
+  const LazyComp = lazy(loader);
+  return function SuspendedPanel(props: ComponentProps<T>) {
+    return (
+      <Suspense fallback={<PanelLoader />}>
+        {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+        <LazyComp {...(props as any)} />
+      </Suspense>
+    );
+  };
+}
+
+const JaguarPosCounter = lazyPanel(() =>
   import("@/components/ui/jaguar-pos-counter").then((m) => ({ default: m.JaguarPosCounter })),
 );
-const JaguarOwnerExecutive = lazy(() =>
-  import("@/components/ui/jaguar-owner-executive").then((m) => ({ default: m.JaguarOwnerExecutive })),
-);
-const StaffMenuPanel = lazy(() =>
+const StaffMenuPanel = lazyPanel(() =>
   import("@/components/staff-panels").then((m) => ({ default: m.StaffMenuPanel })),
 );
-const StaffStockPanel = lazy(() =>
+const StaffStockPanel = lazyPanel(() =>
   import("@/components/stock-panel").then((m) => ({ default: m.StaffStockPanel })),
 );
-const StaffBoilPanel = lazy(() =>
+const StaffBoilPanel = lazyPanel(() =>
   import("@/components/boil-panel").then((m) => ({ default: m.StaffBoilPanel })),
 );
-const StaffPerksPanel = lazy(() =>
+const StaffPerksPanel = lazyPanel(() =>
   import("@/components/perks-panel").then((m) => ({ default: m.StaffPerksPanel })),
 );
-const StaffBuyPanel = lazy(() =>
+const StaffBuyPanel = lazyPanel(() =>
   import("@/components/staff-buy-panel").then((m) => ({ default: m.StaffBuyPanel })),
 );
-const StaffLedgerPanel = lazy(() =>
+const StaffLedgerPanel = lazyPanel(() =>
   import("@/components/ledger-panel").then((m) => ({ default: m.StaffLedgerPanel })),
 );
-const StaffVaultPanel = lazy(() =>
+const StaffVaultPanel = lazyPanel(() =>
   import("@/components/vault-panel").then((m) => ({ default: m.StaffVaultPanel })),
 );
-const JaguarShiftClose = lazy(() =>
+const JaguarShiftClose = lazyPanel(() =>
   import("@/components/ui/jaguar-shift-close").then((m) => ({ default: m.JaguarShiftClose })),
 );
-const BotSettingsWorkspace = lazy(() =>
+const BotSettingsWorkspace = lazyPanel(() =>
   import("@/routes/bot-settings").then((m) => ({ default: m.BotSettingsWorkspace })),
 );
 
@@ -170,17 +244,19 @@ function SubTabBar<T extends string>({
   value,
   onChange,
   options,
+  onHover,
 }: {
   ariaLabel: string;
   value: T;
   onChange: (next: T) => void;
-  options: { id: T; label: string; icon?: BadgeIconName }[];
+  options: { id: T; label: string; icon?: BadgeIconName; badge?: number }[];
+  onHover?: (id: T) => void;
 }) {
   return (
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className="inline-flex w-fit max-w-full flex-wrap items-center gap-1 rounded-2xl border border-[#00A651]/22 bg-white p-1 shadow-2xs"
+      className="inline-flex w-fit max-w-full flex-wrap items-center gap-1 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-1 shadow-2xs"
     >
       {options.map((opt) => {
         const active = value === opt.id;
@@ -190,6 +266,8 @@ function SubTabBar<T extends string>({
             type="button"
             role="tab"
             aria-selected={active}
+            onMouseEnter={() => onHover?.(opt.id)}
+            onTouchStart={() => onHover?.(opt.id)}
             onClick={() => {
               unlockSfx();
               playSfx("filter");
@@ -197,12 +275,17 @@ function SubTabBar<T extends string>({
             }}
             className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-4 text-xs font-extrabold transition active:scale-[0.98] ${
               active
-                ? "border border-[#00A651]/40 bg-[#A6FF00] text-[#0A1F14]"
-                : "text-[#475569] hover:bg-[#F2F8F4] hover:text-[#0A1F14]"
+                ? "border border-[#10B981]/50 bg-[#A6FF00] text-[#0B1114]"
+                : "text-[var(--fy-fg-m)] hover:bg-[var(--fy-surface-2)] hover:text-[var(--fy-fg)]"
             }`}
           >
             {opt.icon && <BadgeIcon name={opt.icon} size="xs" />}
             <span>{opt.label}</span>
+            {opt.badge !== undefined && opt.badge > 0 && (
+              <span className="ml-0.5 inline-flex min-w-4 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[10px] font-black text-white">
+                {opt.badge}
+              </span>
+            )}
           </button>
         );
       })}
@@ -495,7 +578,7 @@ function SettingsLogsSubTab({ token }: { token: string }) {
   );
 }
 
-export function JaguarOwnerDashboard({
+function JaguarOwnerDashboardInner({
   token,
   staffName,
   onStaffNameChange,
@@ -510,6 +593,51 @@ export function JaguarOwnerDashboard({
   const isOwner = token.startsWith("owner.");
   const resolved = resolveStaffView(activeView);
   const canonicalView: OwnerView = resolved.view;
+  const route = useMemo(() => consolidateStaffView(activeView), [activeView]);
+
+  const [mountedTabs, setMountedTabs] = useState<Set<PrimaryStaffTab>>(() => new Set([route.primaryTab]));
+  const [mountedPosSub, setMountedPosSub] = useState<Set<string>>(
+    () => new Set([route.primaryTab === "pos" ? `${route.posSub}:${route.posMode}` : "sale:normal"]),
+  );
+  const [mountedLedgerSub, setMountedLedgerSub] = useState<Set<LedgerSubTab>>(
+    () => new Set([route.ledgerSub]),
+  );
+  const [mountedStockSub, setMountedStockSub] = useState<Set<StockSubTab>>(
+    () => new Set([route.stockSub]),
+  );
+
+  useEffect(() => {
+    if (route.drawerView) return;
+    setMountedTabs((prev) => {
+      if (prev.has(route.primaryTab)) return prev;
+      const next = new Set(prev);
+      next.add(route.primaryTab);
+      return next;
+    });
+    if (route.primaryTab === "pos") {
+      const k = `${route.posSub}:${route.posMode}`;
+      setMountedPosSub((prev) => {
+        if (prev.has(k)) return prev;
+        const next = new Set(prev);
+        next.add(k);
+        return next;
+      });
+    } else if (route.primaryTab === "ledger") {
+      setMountedLedgerSub((prev) => {
+        if (prev.has(route.ledgerSub)) return prev;
+        const next = new Set(prev);
+        next.add(route.ledgerSub);
+        return next;
+      });
+    } else if (route.primaryTab === "stock") {
+      setMountedStockSub((prev) => {
+        if (prev.has(route.stockSub)) return prev;
+        const next = new Set(prev);
+        next.add(route.stockSub);
+        return next;
+      });
+    }
+  }, [route]);
 
   const [settingsTab, setSettingsTab] = useState<SettingsSubTab>(
     resolved.view === "settings" && resolved.subTab === "logs" ? "logs" : "general",
@@ -535,17 +663,44 @@ export function JaguarOwnerDashboard({
     });
   }, [sfxMuted, toggleSfxMuted, setToast]);
 
-  // JAGUAR Clean Light Brand Mode (Dark Mode removed per 2026 brand spec)
-  const theme: Theme = "light";
+  const [theme, setTheme] = useState<Theme>(() => {
+    try {
+      return window.localStorage.getItem("jg-staff-theme") === "light" ? "light" : "dark";
+    } catch {
+      return "dark";
+    }
+  });
+  const handleToggleTheme = useCallback(() => {
+    const next: Theme = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    try {
+      window.localStorage.setItem("jg-staff-theme", next);
+    } catch {
+      /* ignore storage errors */
+    }
+    setToast({
+      msg: next === "dark" ? "เปลี่ยนเป็นโหมดมืดด้าน (Matte Dark #0B1114)" : "เปลี่ยนเป็นโหมดสว่าง (Daylight Paper #F6FAF7)",
+    });
+  }, [theme, setToast]);
+
   const [financeModalTab, setFinanceModalTab] = useState<FinanceControlTab | null>(null);
   const [orderFilter, setOrderFilter] = useState<
     "all" | "received" | "delivering" | "delivered" | "cancelled" | "cash" | "qr"
   >("all");
   const [search, setSearch] = useState("");
   const deferredSearch = useDeferredValue(search);
-  const [dash, setDash] = useState<StaffDashboardData | null>(null);
-  const [orders, setOrders] = useState<OrderView[]>([]);
-  const [quickPockets, setQuickPockets] = useState<PocketBalances | null>(null);
+  const [dash, setDash] = useState<StaffDashboardData | null>(
+    () => staffQueryClient.getQueryData<StaffDashboardData>(STAFF_QUERY_KEYS.dashboard()) ?? null,
+  );
+  const [orders, setOrders] = useState<OrderView[]>(
+    () => staffQueryClient.getQueryData<OrderView[]>(STAFF_QUERY_KEYS.orders()) ?? [],
+  );
+  const [quickPockets, setQuickPockets] = useState<PocketBalances | null>(
+    () => staffQueryClient.getQueryData<{ pockets?: PocketBalances }>(STAFF_QUERY_KEYS.pockets())?.pockets ?? null,
+  );
+  const [lowStockCount, setLowStockCount] = useState<number>(
+    () => getCachedStaffStock()?.items.filter((i) => i.qty <= i.low).length ?? 0,
+  );
   const [quickWcOpen, setQuickWcOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [busyCode, setBusyCode] = useState<string | null>(null);
@@ -570,17 +725,41 @@ export function JaguarOwnerDashboard({
     onLogout();
   }, [onLogout, setToast]);
 
+  useEffect(() => {
+    let active = true;
+    const unsub = staffQueryClient.getQueryCache().subscribe((event) => {
+      if (event?.type !== "updated" || event?.action?.type !== "success") return;
+      queueMicrotask(() => {
+        if (!active) return;
+        const stockSnap = getCachedStaffStock();
+        if (stockSnap?.items) {
+          const lowCnt = stockSnap.items.filter((i) => i.qty <= i.low).length;
+          setLowStockCount((prev) => (prev === lowCnt ? prev : lowCnt));
+        }
+        const pktSnap = staffQueryClient.getQueryData<{ pockets?: PocketBalances }>(STAFF_QUERY_KEYS.pockets());
+        if (pktSnap?.pockets) {
+          const nextSig = JSON.stringify(pktSnap.pockets);
+          setQuickPockets((prev) => (prev && JSON.stringify(prev) === nextSig ? prev : pktSnap.pockets!));
+        }
+      });
+    });
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, []);
+
   const loadData = useCallback(
-    async (silent = false) => {
+    async (silent = false, force = !silent) => {
       if (silent && inFlightRef.current) return;
       const seq = ++reqSeqRef.current;
       inFlightRef.current = true;
       if (!silent) setLoading(true);
       try {
         const [d, o, pkt] = await Promise.all([
-          staffDashboard({ data: { token } }),
-          staffListOrders({ data: { token } }),
-          staffQuickPocketsSnapshot({ data: { token, preset: "today" } }).catch(() => null),
+          fetchStaffDashboard(token, force),
+          fetchStaffOrders(token, force),
+          fetchStaffPockets(token, force).catch(() => null),
         ]);
         if (seq !== reqSeqRef.current) return;
         lastFetchRef.current = Date.now();
@@ -593,7 +772,6 @@ export function JaguarOwnerDashboard({
           }
         }
         seenOrderIds.current = new Set(incoming.map((x) => x.orderCode));
-        // Skip re-rendering the whole back office when a poll returns identical data.
         if (d) {
           const dashSig = JSON.stringify(d);
           setDash((prev) => (prev && JSON.stringify(prev) === dashSig ? prev : d));
@@ -616,17 +794,24 @@ export function JaguarOwnerDashboard({
     [token, onError, setToast],
   );
 
+  // Trigger Promise.all background prefetch + lazy chunk preloading of all 5 primary tabs after mount/unlock
+  useEffect(() => {
+    void preloadBackofficeChunks();
+    if (!token) return;
+    void prefetchAllStaffCoreTabs(token, false);
+  }, [token]);
+
   // Visibility-aware 15s polling + instant refresh on tab return if >10s elapsed
   useEffect(() => {
-    void loadData(false);
+    void loadData(false, false);
     const id = window.setInterval(() => {
       if (document.visibilityState === "visible") {
-        void loadData(true);
+        void loadData(true, true);
       }
     }, 15_000);
     const onVisibility = () => {
       if (document.visibilityState === "visible" && Date.now() - lastFetchRef.current > 10_000) {
-        void loadData(true);
+        void loadData(true, true);
       }
     };
     document.addEventListener("visibilitychange", onVisibility);
@@ -672,11 +857,8 @@ export function JaguarOwnerDashboard({
       setOrders((prev) => prev.map((o) => (o.orderCode === orderCode ? updated : o)));
       playSfx(status === "delivered" ? "cashier" : status === "cancelled" ? "remove" : "stamp");
       setToast({ msg: `${orderCode} → ${STATUS_LABEL[status]}` });
-      staffDashboard({ data: { token } })
-        .then(setDash)
-        .catch(() => {
-          /* best-effort KPI refresh; next 15s poll resyncs */
-        });
+      void invalidateStaffGroups(["orders", "dashboard", "salesAnalysis", "ledger", "pockets", "shift"]);
+      void fetchStaffDashboard(token, true).then(setDash).catch(() => {});
     } catch (e) {
       onError(e);
     } finally {
@@ -714,9 +896,10 @@ export function JaguarOwnerDashboard({
 
   return (
     <div
-      className="fy-root min-h-dvh overflow-x-clip"
+      className={`fy-root min-h-dvh overflow-x-clip ${theme === "dark" ? "fy-dark" : ""}`}
       style={{ "--fy-a": FY_ACCENT } as CSSProperties}
       data-eye="jaguar"
+      data-staff-theme={theme}
       id="owner-dashboard"
     >
       <StaffLayout
@@ -725,23 +908,28 @@ export function JaguarOwnerDashboard({
         onViewChange={onViewChange}
         staffName={staffName}
         shiftRunning
+        writeEnabled={canManageFinance}
         search={search}
         onSearchChange={setSearch}
         loading={loading}
-        onRefresh={() => void loadData()}
+        onRefresh={() => void loadData(false, true)}
         soundOn={!sfxMuted}
         onToggleSound={handleToggleSound}
         theme={theme}
-        activeOrders={activeOrders}
+        onToggleTheme={handleToggleTheme}
+        token={token}
+        activeOrders={activeOrders.length}
+        lowStockCount={lowStockCount}
         todayRevenue={dash?.todayRevenue}
         todayStamps={dash?.todayStamps}
+        counterCashBalance={quickPockets?.counterCash.available}
         workingCapitalBalance={quickPockets?.workingCapital.available}
         safeBalance={quickPockets?.safe?.available}
         onOpenQuickWorkingCapital={() => setQuickWcOpen(true)}
         onLogout={onLogout}
       >
-        {/* Calm Corbel Incoming Order Notification Bar */}
-        {canonicalView !== "orders" &&
+        {/* Calm Incoming Order Notification Bar */}
+        {!(!route.drawerView && route.primaryTab === "pos" && route.posSub === "orders") &&
           (() => {
             const receivedOrders = orders.filter((o) => o.status === "received");
             const first = receivedOrders[0];
@@ -791,1043 +979,1208 @@ export function JaguarOwnerDashboard({
             );
           })()}
 
-        {/* Lazy-Loaded Consolidated Workspace View Switcher */}
-        <Suspense
-          fallback={
-            <div
-              role="status"
-              aria-busy="true"
-              aria-label="กำลังโหลดหน้าจอทำงาน"
-              className="flex justify-center py-12 text-[var(--fy-fg-m)]"
-            >
-              <Loader2 className="animate-spin" />
-            </div>
-          }
-        >
+        {/* Keep-Alive Consolidated 5-Tab Workspace Switcher */}
           <div className="min-w-0">
-            {/* 1. POS */}
-            {canonicalView === "pos" && (
-              <JaguarPosCounter
-                token={token}
-                staffName={staffName}
-                search={deferredSearch}
-                recentOrders={orders}
-                workingCapitalBalance={quickPockets?.workingCapital.available}
-                onOpenShift={() => onViewChange("shift")}
-                onOpenQuickWorkingCapital={() => setQuickWcOpen(true)}
-                onOpenLedger={() => onViewChange("ledger")}
-                onSaleRecorded={() => void loadData()}
-                onError={onError}
-                setToast={setToast}
-                onGoStamp={onPickMember}
-              />
+            {/* TAB 1: ภาพรวม (Overview Executive) */}
+            {mountedTabs.has("dash") && (
+              <div
+                className={!route.drawerView && route.primaryTab === "dash" ? "block min-w-0" : "hidden"}
+                aria-hidden={!(!route.drawerView && route.primaryTab === "dash")}
+                data-keepalive-tab="dash"
+              >
+                <KeepAliveFreeze
+                  active={!route.drawerView && route.primaryTab === "dash"}
+                  deps={[isOwner, theme, dash, orders, completionPct, maxBar, quickPockets, token, staffName]}
+                >
+                  <JaguarOwnerExecutive
+                    isOwner={isOwner}
+                    theme={theme}
+                    dash={dash}
+                    orders={orders}
+                    completionPct={completionPct}
+                    maxBar={maxBar}
+                    pockets={quickPockets}
+                    onOpenQuickWorkingCapital={() => setQuickWcOpen(true)}
+                    onPocketsUpdated={() => void loadData(true, true)}
+                    onViewChange={onViewChange}
+                    onPickMember={onPickMember}
+                    onExportCsv={exportSalesCsv}
+                    onRequestOwnerUnlock={requestOwnerUnlock}
+                    token={token}
+                    staffName={staffName}
+                    setToast={setToast}
+                    onError={onError}
+                    onEditOrder={
+                      isOwner
+                        ? async (payload) => {
+                            if (!payload.item.orderCode) return;
+                            unlockSfx();
+                            try {
+                              const updated = await staffUpdateOrder({
+                                data: {
+                                  token,
+                                  orderCode: payload.item.orderCode,
+                                  total: payload.amount,
+                                  area: payload.area,
+                                  note: payload.note,
+                                  staffLabel: staffName || undefined,
+                                },
+                              });
+                              setOrders((prev) =>
+                                prev.map((x) => (x.orderCode === updated.orderCode ? updated : x)),
+                              );
+                              playSfx("save");
+                              setToast({ msg: `แก้ไขบิล ${updated.orderCode} แล้ว` });
+                              void invalidateStaffGroups(["orders", "dashboard", "salesAnalysis", "ledger", "pockets", "shift"]);
+                              void loadData(true, true);
+                            } catch (e) {
+                              onError(e);
+                              throw e;
+                            }
+                          }
+                        : undefined
+                    }
+                  />
+                </KeepAliveFreeze>
+              </div>
             )}
 
-            {/* 2. Orders — Clean Matte Fulfilment Queue */}
-            {canonicalView === "orders" && (
-              <div className="grid min-w-0 grid-cols-1 gap-4" id="staff-orders-panel">
-                <MedallionSectionHeader
-                  domain="ops"
-                  icon="/icons/3d/ui-list.webp"
-                  title="รายการบิลขายหน้าร้าน & สั่งจอง"
-                  subtitle="ตรวจสอบบิลขายหน้าร้าน กระทบยอดเงินสด / โอน QR และจัดการคิวรับสินค้า"
-                  badge={`${filteredOrders.filter((o) => o.status !== "cancelled").length} บิล`}
-                  actions={
-                    <button
-                      type="button"
-                      onClick={() => {
-                        unlockSfx();
-                        playSfx("tap");
-                        onViewChange("shift");
-                      }}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-amber-500/45 bg-amber-50 px-3.5 text-xs font-extrabold text-amber-900 transition hover:border-amber-500 hover:bg-amber-100 active:scale-95"
-                    >
-                      <BadgeIcon name="staff-cashbox" size="xs" />
-                      <span>สรุปปิดกะ</span>
-                    </button>
-                  }
-                />
+            {/* TAB 2: ขาย POS (POS + รายการบิล + โหมด ปกติ / แจก-แถม / พนงซื้อทุน) */}
+            {mountedTabs.has("pos") && (
+              <div
+                className={!route.drawerView && route.primaryTab === "pos" ? "grid min-w-0 grid-cols-1 gap-4" : "hidden"}
+                aria-hidden={!(!route.drawerView && route.primaryTab === "pos")}
+                data-keepalive-tab="pos"
+              >
+                <div
+                  id="pos-workspace-header"
+                  className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-2.5"
+                >
+                  <SubTabBar<PosSubTab>
+                    ariaLabel="หมวดย่อยขาย POS"
+                    value={route.posSub}
+                    onHover={(sub) => prefetchStaffTab(sub === "orders" ? "orders" : "pos", token)}
+                    onChange={(sub) => onViewChange(sub === "orders" ? "orders" : "pos")}
+                    options={[
+                      { id: "sale", label: "ขาย POS", icon: "ui-store" },
+                      { id: "orders", label: "รายการบิล", icon: "ui-list", badge: activeOrders.length },
+                    ]}
+                  />
 
-                {/* Symmetric Semantic-Colored KPI Summary Strip */}
-                {(() => {
-                  const nonCancelled = filteredOrders.filter((o) => o.status !== "cancelled");
-                  let cashSum = 0;
-                  let qrSum = 0;
-                  let otherSum = 0;
-                  for (const o of nonCancelled) {
-                    const a = o.area || "";
-                    if (/qr|โอน/i.test(a)) qrSum += o.total;
-                    else if (/เงินสด|cash/i.test(a)) cashSum += o.total;
-                    else otherSum += o.total;
-                  }
-                  const totalSum = cashSum + qrSum + otherSum;
-                  return (
-                    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3" id="orders-live-cash-strip">
-                      <div className="fy-card relative overflow-hidden !border-emerald-500/30 bg-[#0A1710] p-3.5 sm:p-4">
-                        <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-emerald-400/90 via-[#A6FF00]/80 to-emerald-500/40" />
-                        <div className="flex items-center justify-between gap-1">
-                          <p className="whitespace-nowrap text-xs font-bold text-emerald-200">รับเงินสด</p>
-                          <BadgeIcon name="ui-cash" size="sm" />
-                        </div>
-                        <p className="mt-1.5 truncate font-mono text-xl font-extrabold tabular-nums text-[#00A651] sm:text-2xl">
-                          ฿{cashSum.toLocaleString("th-TH")}
-                        </p>
-                      </div>
-                      <div className="fy-card relative overflow-hidden !border-sky-400/30 bg-[#09151C] p-3.5 sm:p-4">
-                        <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-sky-400/90 via-cyan-300/80 to-sky-500/40" />
-                        <div className="flex items-center justify-between gap-1">
-                          <p className="whitespace-nowrap text-xs font-bold text-sky-200">โอน / QR</p>
-                          <BadgeIcon name="ui-qr-scan" size="sm" />
-                        </div>
-                        <p className="mt-1.5 truncate font-mono text-xl font-extrabold tabular-nums text-[#38BDF8] sm:text-2xl">
-                          ฿{qrSum.toLocaleString("th-TH")}
-                        </p>
-                      </div>
-                      <div className="fy-card relative overflow-hidden !border-orange-400/30 bg-[#17110A] p-3.5 sm:p-4">
-                        <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-orange-400/95 via-amber-400/80 to-orange-500/40" />
-                        <div className="flex items-center justify-between gap-1">
-                          <p className="whitespace-nowrap text-xs font-bold text-orange-200">คิวรอจัดส่ง</p>
-                          <BadgeIcon name="ui-verify" size="sm" />
-                        </div>
-                        <p className="mt-1.5 truncate font-mono text-xl font-extrabold tabular-nums text-orange-300 sm:text-2xl">
-                          {activeOrders.length} บิล
-                        </p>
-                      </div>
-                      <div className="fy-card relative overflow-hidden !border-[#FFC400]/40 bg-[#161409] p-3.5 sm:p-4">
-                        <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-[#FFC400]/95 via-amber-300/80 to-amber-500/40" />
-                        <div className="flex items-center justify-between gap-1">
-                          <p className="truncate text-xs font-bold text-amber-200">
-                            ยอดรวมสุทธิ ({nonCancelled.length})
-                          </p>
-                          <BadgeIcon name="ui-crown" size="sm" />
-                        </div>
-                        <p className="mt-1.5 truncate font-mono text-xl font-extrabold tabular-nums text-[#FFC400] sm:text-2xl">
-                          ฿{totalSum.toLocaleString("th-TH")}
-                        </p>
-                      </div>
+                  {route.posSub === "sale" && (
+                    <div
+                      id="pos-mode-switcher"
+                      role="tablist"
+                      aria-label="โหมดการขาย POS"
+                      className="inline-flex w-fit max-w-full flex-wrap items-center gap-1 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] p-1"
+                    >
+                      {(
+                        [
+                          { id: "normal", label: "ปกติ", view: "pos" },
+                          { id: "perks", label: "แจก-แถม", view: "perks" },
+                          { id: "staffbuy", label: "พนงซื้อทุน", view: "staffbuy" },
+                        ] as { id: PosSaleMode; label: string; view: OwnerView }[]
+                      ).map((m) => {
+                        const on = route.posMode === m.id;
+                        return (
+                          <button
+                            key={m.id}
+                            id={`pos-mode-${m.id}`}
+                            type="button"
+                            role="tab"
+                            aria-selected={on}
+                            onMouseEnter={() => prefetchStaffTab(m.view, token)}
+                            onTouchStart={() => prefetchStaffTab(m.view, token)}
+                            onClick={() => {
+                              unlockSfx();
+                              playSfx("filter");
+                              onViewChange(m.view);
+                            }}
+                            className={`min-h-[34px] rounded-lg px-3 text-xs font-extrabold transition active:scale-95 ${
+                              on
+                                ? "bg-[#FFC400] text-[#0B1114]"
+                                : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
+                            }`}
+                          >
+                            {m.label}
+                          </button>
+                        );
+                      })}
                     </div>
-                  );
-                })()}
-
-                {/* Semantic Color-Coded Status & Channel Filter Bar */}
-                <div className="flex min-w-0 items-center justify-between gap-2">
-                  <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto rounded-2xl border border-white/10 bg-[#0A120E] p-1 sm:w-fit sm:flex-initial [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                    {(
-                      [
-                        { id: "all", label: "ทั้งหมด", icon: "ui-list" },
-                        { id: "received", label: "รอยืนยัน", icon: "ui-hourglass" },
-                        { id: "delivering", label: "กำลังเตรียม", icon: "pot-boil" },
-                        { id: "delivered", label: "พร้อมส่ง/สำเร็จ", icon: "ui-delivery" },
-                        { id: "cash", label: "เงินสด", icon: "ui-cash" },
-                        { id: "qr", label: "โอน/QR", icon: "ui-qr-scan" },
-                        { id: "cancelled", label: "ยกเลิก", icon: "ui-cancel" },
-                      ] as const
-                    ).map((f) => {
-                      const on = orderFilter === f.id;
-                      const fc = ORDER_FILTER_COLORS[f.id] ?? ORDER_FILTER_COLORS.all;
-                      return (
-                        <button
-                          key={f.id}
-                          type="button"
-                          onClick={() => {
-                            unlockSfx();
-                            playSfx("filter");
-                            setOrderFilter(f.id);
-                          }}
-                          className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold transition active:scale-95 ${
-                            on ? fc.activeCls : fc.idleCls
-                          }`}
-                        >
-                          <BadgeIcon name={f.icon} size="xs" />
-                          {f.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <button
-                      type="button"
-                      aria-label={sfxMuted ? "เปิดเสียงแจ้งเตือนออเดอร์" : "ปิดเสียงแจ้งเตือนออเดอร์"}
-                      title={sfxMuted ? "เปิดเสียงแจ้งเตือน" : "เสียงแจ้งเตือนเปิดอยู่"}
-                      onClick={handleToggleSound}
-                      className={`jg-medallion-btn ${sfxMuted ? "opacity-45 grayscale" : ""}`}
-                    >
-                      <BadgeIcon name="ui-sound" size="lg" />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="รีเฟรชรายการออเดอร์"
-                      title="รีเฟรชรายการออเดอร์"
-                      className="jg-medallion-btn disabled:opacity-50"
-                      onClick={() => {
-                        unlockSfx();
-                        playSfx("refresh");
-                        void loadData();
-                      }}
-                      disabled={loading}
-                      id="staff-orders-refresh"
-                    >
-                      <BadgeIcon name="ui-refresh" size="lg" className={loading ? "animate-spin" : ""} />
-                    </button>
-                  </div>
+                  )}
                 </div>
 
-                {/* Order Cards Grid */}
-                {loading && orders.length === 0 ? (
-                  <div className="flex justify-center py-10 text-[#94A3B8]">
-                    <Loader2 className="animate-spin text-[#A6FF00]" />
+                {mountedPosSub.has("sale:normal") && (
+                  <div className={route.posSub === "sale" && route.posMode === "normal" ? "block min-w-0" : "hidden"}>
+                    <KeepAliveFreeze
+                      active={!route.drawerView && route.primaryTab === "pos" && route.posSub === "sale" && route.posMode === "normal"}
+                      deps={[token, staffName, deferredSearch, orders, quickPockets?.workingCapital.available, theme]}
+                    >
+                      <JaguarPosCounter
+                        token={token}
+                        staffName={staffName}
+                        search={deferredSearch}
+                        recentOrders={orders}
+                        workingCapitalBalance={quickPockets?.workingCapital.available}
+                        onOpenShift={() => onViewChange("shift")}
+                        onOpenQuickWorkingCapital={() => setQuickWcOpen(true)}
+                        onOpenLedger={() => onViewChange("ledger")}
+                        onSaleRecorded={() => void loadData(true, true)}
+                        onError={onError}
+                        setToast={setToast}
+                        onGoStamp={onPickMember}
+                      />
+                    </KeepAliveFreeze>
                   </div>
-                ) : (
-                  (() => {
-                    const visibleList = filteredOrders.filter((o) => {
-                      if (orderFilter === "cancelled") return o.status === "cancelled";
-                      if (o.status === "cancelled") return false;
-                      if (orderFilter === "all") return true;
-                      if (orderFilter === "received") return o.status === "received";
-                      if (orderFilter === "delivering") return o.status === "delivering";
-                      if (orderFilter === "delivered") return o.status === "delivered";
-                      const a = o.area || "";
-                      if (orderFilter === "cash") return /เงินสด|cash/i.test(a);
-                      if (orderFilter === "qr") return /qr|โอน/i.test(a);
-                      return true;
-                    });
+                )}
 
-                    if (visibleList.length === 0) {
+                {mountedPosSub.has("sale:perks") && (
+                  <div className={route.posSub === "sale" && route.posMode === "perks" ? "grid min-w-0 grid-cols-1 gap-3.5" : "hidden"} id="staff-perks-panel">
+                    <MedallionSectionHeader
+                      domain="people"
+                      icon="/icons/3d/pt-plus-gold.webp"
+                      title="แจก + แถม + โควต้า พนง"
+                      subtitle="JAGUAR SPK · แยกหมวดแจก แถมลูกค้า และโควต้าพนักงาน ใช้ตัวกรองเดียวกันทั้งระบบ"
+                      badge="โหมดแจก-แถม"
+                    />
+                    <StaffPerksPanel
+                      token={token}
+                      staffName={staffName}
+                      canEdit={isOwner}
+                      onError={onError}
+                      setToast={setToast}
+                    />
+                  </div>
+                )}
+
+                {mountedPosSub.has("sale:staffbuy") && (
+                  <div className={route.posSub === "sale" && route.posMode === "staffbuy" ? "grid min-w-0 grid-cols-1 gap-3.5" : "hidden"} id="staff-staffbuy-panel">
+                    <MedallionSectionHeader
+                      domain="people"
+                      icon="/icons/3d/ui-store.webp"
+                      title="พนงซื้อราคาทุน"
+                      subtitle="JAGUAR SPK · กรอกจำนวนและยอดเงินเองได้ตอนทำรายการ พร้อมแก้ไขย้อนหลัง"
+                      badge="โหมด พนงซื้อทุน"
+                    />
+                    <StaffBuyPanel
+                      token={token}
+                      staffName={staffName}
+                      canEdit={isOwner}
+                      onError={onError}
+                      setToast={setToast}
+                    />
+                  </div>
+                )}
+
+                {mountedPosSub.has("orders:normal") && (
+                  <div className={route.posSub === "orders" ? "grid min-w-0 grid-cols-1 gap-4" : "hidden"} id="staff-orders-panel">
+                    <KeepAliveFreeze
+                      active={!route.drawerView && route.primaryTab === "pos" && route.posSub === "orders"}
+                      deps={[filteredOrders, activeOrders.length, orderFilter, sfxMuted, loading, busyCode, editingOrder, isOwner, theme]}
+                    >
+                    <MedallionSectionHeader
+                      domain="ops"
+                      icon={BRAND_ASSETS.ops_modern.orders_list}
+                      title="รายการบิลขายหน้าร้าน & สั่งจอง"
+                      subtitle="ตรวจสอบบิลขายหน้าร้าน กระทบยอดเงินสด / โอน QR และจัดการคิวรับสินค้า"
+                      badge={`${filteredOrders.filter((o) => o.status !== "cancelled").length} บิล`}
+                      actions={
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#00E676]/40 bg-[#00E676]/12 px-3 text-xs font-extrabold text-[#00E676]">
+                            <img
+                              src={BRAND_ASSETS.extra_ops.live_status}
+                              alt=""
+                              aria-hidden="true"
+                              width={16}
+                              height={16}
+                              loading="lazy"
+                              decoding="async"
+                              className="size-4 shrink-0 object-contain"
+                            />
+                            <span>คิวสด LIVE</span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              unlockSfx();
+                              playSfx("tap");
+                              onViewChange("shift");
+                            }}
+                            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-amber-500/45 bg-amber-500/15 px-3.5 text-xs font-extrabold text-[var(--jg-gold)] transition hover:bg-amber-500/25 active:scale-95"
+                          >
+                            <img
+                              src={BRAND_ASSETS.ops_modern.shift_safe}
+                              alt=""
+                              aria-hidden="true"
+                              width={16}
+                              height={16}
+                              loading="lazy"
+                              decoding="async"
+                              className="size-4 shrink-0 object-contain"
+                            />
+                            <span>สรุปปิดกะ</span>
+                          </button>
+                        </div>
+                      }
+                    />
+
+                    {/* Symmetric Semantic-Colored KPI Summary Strip */}
+                    {(() => {
+                      const nonCancelled = filteredOrders.filter((o) => o.status !== "cancelled");
+                      let cashSum = 0;
+                      let qrSum = 0;
+                      let otherSum = 0;
+                      for (const o of nonCancelled) {
+                        const a = o.area || "";
+                        if (/qr|โอน/i.test(a)) qrSum += o.total;
+                        else if (/เงินสด|cash/i.test(a)) cashSum += o.total;
+                        else otherSum += o.total;
+                      }
+                      const totalSum = cashSum + qrSum + otherSum;
                       return (
-                        <div className="fy-card flex flex-col items-center justify-center gap-2.5 p-10 text-center text-xs text-[#94A3B8]">
-                          <img
-                            src="/brand/mascot/3064.png"
-                            alt="ยังไม่มีรายการออเดอร์"
-                            className="h-24 w-24 object-contain"
-                          />
-                          <p className="text-sm font-bold text-white">ไม่มีรายการออเดอร์ในหมวดที่เลือก</p>
-                          <p className="text-xs text-[#94A3B8]">เมื่อมีบิลใหม่จากหน้าร้านหรือ POS จะแสดงที่นี่ทันที</p>
+                        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3" id="orders-live-cash-strip">
+                          <div className="fy-card relative overflow-hidden !border-emerald-500/30 p-3.5 sm:p-4">
+                            <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-emerald-400/90 via-[#A6FF00]/80 to-emerald-500/40" />
+                            <div className="flex items-center justify-between gap-1">
+                              <p className="whitespace-nowrap text-xs font-bold text-[var(--fy-fg-m)]">รับเงินสด</p>
+                              <BadgeIcon name="ui-cash" size="sm" />
+                            </div>
+                            <p className="mt-1.5 truncate font-mono text-xl font-extrabold tabular-nums text-[var(--jg-emerald)] sm:text-2xl">
+                              ฿{cashSum.toLocaleString("th-TH")}
+                            </p>
+                          </div>
+                          <div className="fy-card relative overflow-hidden !border-sky-400/30 p-3.5 sm:p-4">
+                            <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-sky-400/90 via-cyan-300/80 to-sky-500/40" />
+                            <div className="flex items-center justify-between gap-1">
+                              <p className="whitespace-nowrap text-xs font-bold text-[var(--fy-fg-m)]">โอน / QR</p>
+                              <BadgeIcon name="ui-qr-scan" size="sm" />
+                            </div>
+                            <p className="mt-1.5 truncate font-mono text-xl font-extrabold tabular-nums text-[#0284C7] dark:text-[#38BDF8] sm:text-2xl">
+                              ฿{qrSum.toLocaleString("th-TH")}
+                            </p>
+                          </div>
+                          <div className="fy-card relative overflow-hidden !border-orange-400/30 p-3.5 sm:p-4">
+                            <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-orange-400/95 via-amber-400/80 to-orange-500/40" />
+                            <div className="flex items-center justify-between gap-1">
+                              <p className="whitespace-nowrap text-xs font-bold text-[var(--fy-fg-m)]">คิวรอจัดส่ง</p>
+                              <BadgeIcon name="ui-verify" size="sm" />
+                            </div>
+                            <p className="mt-1.5 truncate font-mono text-xl font-extrabold tabular-nums text-orange-500 dark:text-orange-300 sm:text-2xl">
+                              {activeOrders.length} บิล
+                            </p>
+                          </div>
+                          <div className="fy-card relative overflow-hidden !border-[#FFC400]/40 p-3.5 sm:p-4">
+                            <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-[#FFC400]/95 via-amber-300/80 to-amber-500/40" />
+                            <div className="flex items-center justify-between gap-1">
+                              <p className="truncate text-xs font-bold text-[var(--fy-fg-m)]">
+                                ยอดรวมสุทธิ ({nonCancelled.length})
+                              </p>
+                              <BadgeIcon name="ui-crown" size="sm" />
+                            </div>
+                            <p className="mt-1.5 truncate font-mono text-xl font-extrabold tabular-nums text-[var(--jg-gold)] sm:text-2xl">
+                              ฿{totalSum.toLocaleString("th-TH")}
+                            </p>
+                          </div>
                         </div>
                       );
-                    }
+                    })()}
 
-                    return (
-                      <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                        {visibleList.map((o) => {
-                          const isBusy = busyCode === o.orderCode;
-                          const isEditingThis = editingOrder?.code === o.orderCode;
-                          const areaStr = o.area || "เดลิเวอรี่";
-                          const isPosOrPaid =
-                            /qr|โอน|หน้าร้าน|pos/i.test(areaStr) || o.status === "delivered";
-                          const payLabel = /qr|โอน/i.test(areaStr)
-                            ? "โอน/QR"
-                            : /เงินสด|cash/i.test(areaStr)
-                              ? "เงินสด"
-                              : areaStr;
-                          const fulfilmentKind =
-                            o.status === "cancelled"
-                              ? "cancelled"
-                              : o.status === "received"
-                                ? "pending"
-                                : o.status === "delivering"
-                                  ? "preparing"
-                                  : "ready";
-                          const paymentKind =
-                            o.status === "cancelled"
-                              ? null
-                              : isPosOrPaid
-                                ? "paid"
-                                : "unpaid";
-                          const stepIdx = o.status === "delivered" ? 2 : o.status === "delivering" ? 1 : 0;
-
+                    {/* Semantic Color-Coded Status & Channel Filter Bar */}
+                    <div className="flex min-w-0 items-center justify-between gap-2">
+                      <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-1 sm:w-fit sm:flex-initial [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                        {(
+                          [
+                            { id: "all", label: "ทั้งหมด", icon: "ui-list" },
+                            { id: "received", label: "รอยืนยัน", icon: "ui-hourglass" },
+                            { id: "delivering", label: "กำลังเตรียม", icon: "pot-boil" },
+                            { id: "delivered", label: "พร้อมส่ง/สำเร็จ", icon: "ui-delivery" },
+                            { id: "cash", label: "เงินสด", icon: "ui-cash" },
+                            { id: "qr", label: "โอน/QR", icon: "ui-qr-scan" },
+                            { id: "cancelled", label: "ยกเลิก", icon: "ui-cancel" },
+                          ] as const
+                        ).map((f) => {
+                          const on = orderFilter === f.id;
+                          const fc = ORDER_FILTER_COLORS[f.id] ?? ORDER_FILTER_COLORS.all;
                           return (
-                            <article
-                              key={o.orderCode}
-                              className="fy-card flex flex-col justify-between p-4"
-                              id={`staff-order-${o.orderCode}`}
+                            <button
+                              key={f.id}
+                              type="button"
+                              onClick={() => {
+                                unlockSfx();
+                                playSfx("filter");
+                                setOrderFilter(f.id);
+                              }}
+                              className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold transition active:scale-95 ${
+                                on ? fc.activeCls : fc.idleCls
+                              }`}
                             >
-                              <div>
-                                {/* Header: Order Code + Timestamp + Standalone ui-edit Medallion */}
-                                <div className="flex items-start justify-between gap-2">
-                                  <div className="min-w-0">
-                                    <div className="flex flex-wrap items-center gap-1.5">
-                                      <span className="font-mono text-sm font-bold tabular-nums text-white">
-                                        {o.orderCode}
-                                      </span>
-                                      <span
-                                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${
-                                          payLabel === "โอน/QR"
-                                            ? "border-[#38BDF8]/40 bg-[#38BDF8]/12 text-[#38BDF8]"
-                                            : payLabel === "เงินสด"
-                                              ? "border-[#00A651]/45 bg-[#00A651]/15 text-[#A6FF00]"
-                                              : "border-white/15 bg-[#060B08] text-[#94A3B8]"
-                                        }`}
-                                      >
-                                        <span>{payLabel}</span>
-                                      </span>
-                                      {paymentKind && (
-                                        <BrandStatusBadge kind={paymentKind} size="xs" />
-                                      )}
-                                    </div>
-                                    <p className="mt-0.5 font-mono text-[11px] tabular-nums text-[#94A3B8]">
-                                      {fmtTime(o.createdAt)} · {areaStr}
-                                    </p>
-                                  </div>
-
-                                  <div className="flex shrink-0 items-center gap-1.5">
-                                    <BrandStatusBadge kind={fulfilmentKind} size="sm" />
-                                    {isOwner && (
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          unlockSfx();
-                                          playSfx("tap");
-                                          setEditingOrder(
-                                            isEditingThis
-                                              ? null
-                                              : {
-                                                  code: o.orderCode,
-                                                  total: String(o.total),
-                                                  area: o.area ?? "",
-                                                  note: o.note ?? "",
-                                                  status: o.status,
-                                                },
-                                          );
-                                        }}
-                                        className="jg-medallion-btn"
-                                        aria-label={`แก้ไขบิล ${o.orderCode}`}
-                                        title={`แก้ไขบิล ${o.orderCode}`}
-                                        id={`order-edit-btn-${o.orderCode}`}
-                                      >
-                                        <BadgeIcon name="ui-edit" size="md" />
-                                      </button>
-                                    )}
-                                  </div>
-                                </div>
-
-                                {/* 3-Segment Fulfilment Progress Bar */}
-                                {o.status !== "cancelled" && (
-                                  <div className="mt-3 grid grid-cols-3 gap-1.5" aria-label="ความคืบหน้าการจัดส่ง">
-                                    {["รอยืนยัน", "กำลังเตรียม", "พร้อมส่ง"].map((lbl, idx) => {
-                                      const done = idx <= stepIdx;
-                                      return (
-                                        <div key={lbl} className="grid gap-1">
-                                          <span
-                                            className={`h-1.5 rounded-full transition-colors ${
-                                              done
-                                                ? stepIdx === 2
-                                                  ? "bg-[#00A651]"
-                                                  : "bg-[#A6FF00]"
-                                                : "bg-[#060B08] border border-white/10"
-                                            }`}
-                                          />
-                                          <span
-                                            className={`text-[10px] font-medium ${
-                                              done ? "text-white" : "text-[#94A3B8] opacity-65"
-                                            }`}
-                                          >
-                                            {lbl}
-                                          </span>
-                                        </div>
-                                      );
-                                    })}
-                                  </div>
-                                )}
-
-                                {/* Clean Line Items with 3D Medallion Thumbnails */}
-                                <ul className="mt-3 space-y-1.5 border-t border-[var(--fy-border)] pt-3 text-xs">
-                                  {o.items.map((it, idx) => {
-                                    const miniImg = getProductMiniImage(it.id, it.name);
-                                    return (
-                                      <li key={`${it.id}-${idx}`} className="flex items-center justify-between gap-2">
-                                        <span className="flex min-w-0 items-center gap-2 font-medium text-white">
-                                          {miniImg && (
-                                            <img
-                                              src={miniImg}
-                                              alt=""
-                                              width={22}
-                                              height={22}
-                                              loading="lazy"
-                                              decoding="async"
-                                              className="size-[22px] shrink-0 object-contain"
-                                            />
-                                          )}
-                                          <span className="truncate">
-                                            {it.name} <span className="tabular-nums text-[#94A3B8]">×{it.qty}</span>
-                                          </span>
-                                        </span>
-                                        <span className="shrink-0 font-mono tabular-nums text-[#FFC400]">
-                                          ฿{(it.price * it.qty).toLocaleString("th-TH")}
-                                        </span>
-                                      </li>
-                                    );
-                                  })}
-                                </ul>
-
-                                {o.note && (
-                                  <p className="mt-2.5 rounded-xl bg-[#060B08] px-3 py-1.5 text-[11px] text-[#94A3B8]">
-                                    หมายเหตุ: <span className="text-white">{o.note}</span>
-                                  </p>
-                                )}
-                              </div>
-
-                              {/* Inline Edit Form (Owner Only) */}
-                              {isOwner && isEditingThis && editingOrder && (
-                                <form
-                                  onSubmit={async (e) => {
-                                    e.preventDefault();
-                                    unlockSfx();
-                                    setBusyCode(o.orderCode);
-                                    try {
-                                      const updated = await staffUpdateOrder({
-                                        data: {
-                                          token,
-                                          orderCode: o.orderCode,
-                                          total: Math.max(0, Number(editingOrder.total) || 0),
-                                          area: editingOrder.area.trim() || null,
-                                          note: editingOrder.note.trim() || null,
-                                          status: editingOrder.status,
-                                          staffLabel: staffName || undefined,
-                                        },
-                                      });
-                                      setOrders((prev) =>
-                                        prev.map((x) => (x.orderCode === updated.orderCode ? updated : x)),
-                                      );
-                                      playSfx(editingOrder.status === "cancelled" ? "remove" : "save");
-                                      setEditingOrder(null);
-                                      setToast({
-                                        msg:
-                                          editingOrder.status === "cancelled"
-                                            ? `ยกเลิกบิล ${o.orderCode} และคืนสต๊อกเรียบร้อย`
-                                            : `บันทึกการแก้ไขบิล ${o.orderCode} แล้ว`,
-                                      });
-                                      void loadData(true);
-                                    } catch (err) {
-                                      onError(err);
-                                    } finally {
-                                      setBusyCode(null);
-                                    }
-                                  }}
-                                  className="mt-3 grid gap-2.5 rounded-2xl border border-[var(--fy-border)] bg-[#060B08] p-3 text-xs"
-                                >
-                                  <div className="flex items-center justify-between gap-2">
-                                    <span className="font-bold text-white">แก้ไขบิล {o.orderCode}</span>
-                                    <button
-                                      type="button"
-                                      aria-label="ปิดฟอร์มแก้ไข"
-                                      onClick={() => {
-                                        unlockSfx();
-                                        playSfx("tap");
-                                        setEditingOrder(null);
-                                      }}
-                                      className="jg-medallion-btn"
-                                    >
-                                      <BadgeIcon name="ui-close" size="md" />
-                                    </button>
-                                  </div>
-
-                                  <label className="grid gap-1 text-[11px] font-semibold text-[#94A3B8]">
-                                    สถานะออเดอร์
-                                    <select
-                                      name="status"
-                                      aria-label="สถานะออเดอร์"
-                                      value={editingOrder.status}
-                                      onChange={(e) =>
-                                        setEditingOrder({ ...editingOrder, status: e.target.value as OrderStatus })
-                                      }
-                                      className="min-h-[42px] rounded-xl border border-[var(--fy-border)] bg-[#0C1510] px-2.5 text-base font-semibold text-white focus:border-[#A6FF00] focus:outline-none sm:text-sm"
-                                    >
-                                      <option value="received">รับออเดอร์</option>
-                                      <option value="delivering">กำลังส่ง</option>
-                                      <option value="delivered">ส่งถึงแล้ว</option>
-                                      <option value="cancelled">ยกเลิก (คืนสต๊อก)</option>
-                                    </select>
-                                  </label>
-
-                                  <div className="grid grid-cols-2 gap-2">
-                                    <label className="grid gap-1 text-[11px] font-semibold text-[#94A3B8]">
-                                      ยอดสุทธิ (฿)
-                                      <input
-                                        name="total"
-                                        type="number"
-                                        min={0}
-                                        value={editingOrder.total}
-                                        onChange={(e) => setEditingOrder({ ...editingOrder, total: e.target.value })}
-                                        className="min-h-[42px] rounded-xl border border-[var(--fy-border)] bg-[#0C1510] px-2.5 font-mono text-base font-bold tabular-nums text-[#FFC400] focus:border-[#A6FF00] focus:outline-none sm:text-sm"
-                                      />
-                                    </label>
-                                    <label className="grid gap-1 text-[11px] font-semibold text-[#94A3B8]">
-                                      ช่องทาง/โซนส่ง
-                                      <input
-                                        name="area"
-                                        type="text"
-                                        value={editingOrder.area}
-                                        onChange={(e) => setEditingOrder({ ...editingOrder, area: e.target.value })}
-                                        className="min-h-[42px] rounded-xl border border-[var(--fy-border)] bg-[#0C1510] px-2.5 text-base text-white focus:border-[#A6FF00] focus:outline-none sm:text-sm"
-                                      />
-                                    </label>
-                                  </div>
-                                  <label className="grid gap-1 text-[11px] font-semibold text-[#94A3B8]">
-                                    หมายเหตุ
-                                    <input
-                                      name="note"
-                                      type="text"
-                                      placeholder="หมายเหตุ..."
-                                      value={editingOrder.note}
-                                      onChange={(e) => setEditingOrder({ ...editingOrder, note: e.target.value })}
-                                      className="min-h-[42px] rounded-xl border border-[var(--fy-border)] bg-[#0C1510] px-2.5 text-base text-white focus:border-[#A6FF00] focus:outline-none sm:text-sm"
-                                    />
-                                  </label>
-                                  <button
-                                    type="submit"
-                                    disabled={isBusy}
-                                    className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#A6FF00] px-4 text-xs font-extrabold text-[#050816] transition hover:brightness-105 disabled:opacity-50"
-                                  >
-                                    {isBusy ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-                                    บันทึกการแก้ไข
-                                  </button>
-                                </form>
-                              )}
-
-                              {/* Footer: Total + Modern Flat Pill Action Buttons */}
-                              <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--fy-border)] pt-3">
-                                <div>
-                                  <span className="text-[11px] tabular-nums text-[#94A3B8]">
-                                    {o.items.reduce((s, i) => s + i.qty, 0)} ชิ้น
-                                  </span>
-                                  <p className="font-mono text-base font-extrabold tabular-nums text-[#FFC400]">
-                                    ฿{o.total.toLocaleString("th-TH")}
-                                  </p>
-                                </div>
-
-                                {(o.status === "received" || o.status === "delivering") && (
-                                  <div className="flex flex-wrap items-center gap-1.5">
-                                    {o.status === "received" && (
-                                      <button
-                                        type="button"
-                                        id={`order-ship-${o.orderCode}`}
-                                        disabled={isBusy}
-                                        onClick={() => void setOrderStatus(o.orderCode, "delivering")}
-                                        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#00A651] bg-[#00A651]/20 px-3 text-xs font-bold text-[#A6FF00] transition hover:bg-[#00A651]/30 active:scale-95 disabled:opacity-50"
-                                      >
-                                        {isBusy ? (
-                                          <Loader2 size={13} className="animate-spin" />
-                                        ) : (
-                                          <BadgeIcon name="ui-verify" size="xs" />
-                                        )}
-                                        <span>รับออเดอร์</span>
-                                      </button>
-                                    )}
-                                    {o.status === "delivering" && (
-                                      <button
-                                        type="button"
-                                        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-[#A6FF00] px-3.5 text-xs font-extrabold text-[#050816] transition hover:brightness-105 active:scale-95 disabled:opacity-50"
-                                        disabled={isBusy}
-                                        onClick={() => void setOrderStatus(o.orderCode, "delivered")}
-                                        id={`order-done-${o.orderCode}`}
-                                      >
-                                        {isBusy ? (
-                                          <Loader2 size={13} className="animate-spin" />
-                                        ) : (
-                                          <BadgeIcon name="ui-verify" size="xs" />
-                                        )}
-                                        <span>ส่งสำเร็จ</span>
-                                      </button>
-                                    )}
-                                    <button
-                                      type="button"
-                                      id={`order-cancel-${o.orderCode}`}
-                                      disabled={isBusy}
-                                      aria-label={`ยกเลิกบิล ${o.orderCode}`}
-                                      onClick={() => void setOrderStatus(o.orderCode, "cancelled")}
-                                      className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-[#EF4444]/40 bg-[#1F0D0D] px-3 text-xs font-bold text-[#FCA5A5] transition hover:border-[#EF4444]/70 active:scale-95 disabled:opacity-50"
-                                    >
-                                      <BadgeIcon name="ui-trash-red" size="xs" />
-                                      <span>ยกเลิก</span>
-                                    </button>
-                                  </div>
-                                )}
-                              </div>
-                            </article>
+                              <BadgeIcon name={f.icon} size="xs" />
+                              {f.label}
+                            </button>
                           );
                         })}
                       </div>
-                    );
-                  })()
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <button
+                          type="button"
+                          aria-label={sfxMuted ? "เปิดเสียงแจ้งเตือนออเดอร์" : "ปิดเสียงแจ้งเตือนออเดอร์"}
+                          title={sfxMuted ? "เปิดเสียงแจ้งเตือน" : "เสียงแจ้งเตือนเปิดอยู่"}
+                          onClick={handleToggleSound}
+                          className={`jg-medallion-btn ${sfxMuted ? "opacity-45 grayscale" : ""}`}
+                        >
+                          <BadgeIcon name="ui-sound" size="lg" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="รีเฟรชรายการออเดอร์"
+                          title="รีเฟรชรายการออเดอร์"
+                          className="jg-medallion-btn disabled:opacity-50"
+                          onClick={() => {
+                            unlockSfx();
+                            playSfx("refresh");
+                            void loadData(false, true);
+                          }}
+                          disabled={loading}
+                          id="staff-orders-refresh"
+                        >
+                          <BadgeIcon name="ui-refresh" size="lg" className={loading ? "animate-spin" : ""} />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Order Cards Grid */}
+                    {loading && orders.length === 0 ? (
+                      <div className="flex justify-center py-10 text-[var(--fy-fg-m)]">
+                        <Loader2 className="animate-spin text-[var(--jg-emerald)]" />
+                      </div>
+                    ) : (
+                      (() => {
+                        const visibleList = filteredOrders.filter((o) => {
+                          if (orderFilter === "cancelled") return o.status === "cancelled";
+                          if (o.status === "cancelled") return false;
+                          if (orderFilter === "all") return true;
+                          if (orderFilter === "received") return o.status === "received";
+                          if (orderFilter === "delivering") return o.status === "delivering";
+                          if (orderFilter === "delivered") return o.status === "delivered";
+                          const a = o.area || "";
+                          if (orderFilter === "cash") return /เงินสด|cash/i.test(a);
+                          if (orderFilter === "qr") return /qr|โอน/i.test(a);
+                          return true;
+                        });
+
+                        if (visibleList.length === 0) {
+                          return (
+                            <div className="fy-card flex flex-col items-center justify-center gap-2.5 p-10 text-center text-xs text-[var(--fy-fg-m)]">
+                              <img
+                                src="/brand/mascot/3064.webp"
+                                alt="ยังไม่มีรายการออเดอร์"
+                                className="h-24 w-24 object-contain"
+                              />
+                              <p className="text-sm font-bold text-[var(--fy-fg)]">ไม่มีรายการออเดอร์ในหมวดที่เลือก</p>
+                              <p className="text-xs text-[var(--fy-fg-m)]">เมื่อมีบิลใหม่จากหน้าร้านหรือ POS จะแสดงที่นี่ทันที</p>
+                            </div>
+                          );
+                        }
+
+                        return (
+                          <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                            {visibleList.map((o) => {
+                              const isBusy = busyCode === o.orderCode;
+                              const isEditingThis = editingOrder?.code === o.orderCode;
+                              const areaStr = o.area || "เดลิเวอรี่";
+                              const isPosOrPaid =
+                                /qr|โอน|หน้าร้าน|pos/i.test(areaStr) || o.status === "delivered";
+                              const payLabel = /qr|โอน/i.test(areaStr)
+                                ? "โอน/QR"
+                                : /เงินสด|cash/i.test(areaStr)
+                                  ? "เงินสด"
+                                  : areaStr;
+                              const fulfilmentKind =
+                                o.status === "cancelled"
+                                  ? "cancelled"
+                                  : o.status === "received"
+                                    ? "pending"
+                                    : o.status === "delivering"
+                                      ? "preparing"
+                                      : "ready";
+                              const paymentKind =
+                                o.status === "cancelled"
+                                  ? null
+                                  : isPosOrPaid
+                                    ? "paid"
+                                    : "unpaid";
+                              const stepIdx = o.status === "delivered" ? 2 : o.status === "delivering" ? 1 : 0;
+
+                              return (
+                                <article
+                                  key={o.orderCode}
+                                  className="fy-card flex flex-col justify-between p-4"
+                                  id={`staff-order-${o.orderCode}`}
+                                >
+                                  <div>
+                                    <div className="flex items-start justify-between gap-2">
+                                      <div className="min-w-0">
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                          <span className="font-mono text-sm font-bold tabular-nums text-[var(--fy-fg)]">
+                                            {o.orderCode}
+                                          </span>
+                                          <span
+                                            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${
+                                              payLabel === "โอน/QR"
+                                                ? "border-sky-500/40 bg-sky-500/12 text-[#0284C7] dark:text-[#38BDF8]"
+                                                : payLabel === "เงินสด"
+                                                  ? "border-emerald-500/45 bg-emerald-500/12 text-[var(--jg-emerald)]"
+                                                  : "border-[var(--fy-border)] bg-[var(--fy-surface-2)] text-[var(--fy-fg-m)]"
+                                            }`}
+                                          >
+                                            <span>{payLabel}</span>
+                                          </span>
+                                          {paymentKind && <BrandStatusBadge kind={paymentKind} size="xs" />}
+                                        </div>
+                                        <p className="mt-0.5 font-mono text-[11px] tabular-nums text-[var(--fy-fg-m)]">
+                                          {fmtTime(o.createdAt)} · {areaStr}
+                                        </p>
+                                      </div>
+
+                                      <div className="flex shrink-0 items-center gap-1.5">
+                                        <BrandStatusBadge kind={fulfilmentKind} size="sm" />
+                                        {isOwner && (
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              unlockSfx();
+                                              playSfx("tap");
+                                              setEditingOrder(
+                                                isEditingThis
+                                                  ? null
+                                                  : {
+                                                      code: o.orderCode,
+                                                      total: String(o.total),
+                                                      area: o.area ?? "",
+                                                      note: o.note ?? "",
+                                                      status: o.status,
+                                                    },
+                                              );
+                                            }}
+                                            className="jg-medallion-btn"
+                                            aria-label={`แก้ไขบิล ${o.orderCode}`}
+                                            title={`แก้ไขบิล ${o.orderCode}`}
+                                            id={`order-edit-btn-${o.orderCode}`}
+                                          >
+                                            <BadgeIcon name="ui-edit" size="md" />
+                                          </button>
+                                        )}
+                                      </div>
+                                    </div>
+
+                                    {o.status !== "cancelled" && (
+                                      <div className="mt-3 grid grid-cols-3 gap-1.5" aria-label="ความคืบหน้าการจัดส่ง">
+                                        {["รอยืนยัน", "กำลังเตรียม", "พร้อมส่ง"].map((lbl, idx) => {
+                                          const done = idx <= stepIdx;
+                                          return (
+                                            <div key={lbl} className="grid gap-1">
+                                              <span
+                                                className={`h-1.5 rounded-full transition-colors ${
+                                                  done
+                                                    ? stepIdx === 2
+                                                      ? "bg-[#10B981]"
+                                                      : "bg-[#A6FF00]"
+                                                    : "border border-[var(--fy-border)] bg-[var(--fy-surface-2)]"
+                                                }`}
+                                              />
+                                              <span
+                                                className={`text-[10px] font-medium ${
+                                                  done ? "text-[var(--fy-fg)]" : "text-[var(--fy-fg-m)] opacity-65"
+                                                }`}
+                                              >
+                                                {lbl}
+                                              </span>
+                                            </div>
+                                          );
+                                        })}
+                                      </div>
+                                    )}
+
+                                    <ul className="mt-3 space-y-1.5 border-t border-[var(--fy-border)] pt-3 text-xs">
+                                      {o.items.map((it, idx) => {
+                                        const miniImg = getProductMiniImage(it.id, it.name);
+                                        return (
+                                          <li key={`${it.id}-${idx}`} className="flex items-center justify-between gap-2">
+                                            <span className="flex min-w-0 items-center gap-2 font-medium text-[var(--fy-fg)]">
+                                              {miniImg && (
+                                                <img
+                                                  src={miniImg}
+                                                  alt=""
+                                                  width={22}
+                                                  height={22}
+                                                  loading="lazy"
+                                                  decoding="async"
+                                                  className="size-[22px] shrink-0 object-contain"
+                                                />
+                                              )}
+                                              <span className="truncate">
+                                                {it.name} <span className="tabular-nums text-[var(--fy-fg-m)]">×{it.qty}</span>
+                                              </span>
+                                            </span>
+                                            <span className="shrink-0 font-mono tabular-nums text-[var(--jg-gold)]">
+                                              ฿{(it.price * it.qty).toLocaleString("th-TH")}
+                                            </span>
+                                          </li>
+                                        );
+                                      })}
+                                    </ul>
+
+                                    {o.note && (
+                                      <p className="mt-2.5 rounded-xl bg-[var(--fy-surface-2)] px-3 py-1.5 text-[11px] text-[var(--fy-fg-m)]">
+                                        หมายเหตุ: <span className="text-[var(--fy-fg)]">{o.note}</span>
+                                      </p>
+                                    )}
+                                  </div>
+
+                                  {/* Inline Edit Form (Owner Only) */}
+                                  {isOwner && isEditingThis && editingOrder && (
+                                    <form
+                                      onSubmit={async (e) => {
+                                        e.preventDefault();
+                                        unlockSfx();
+                                        setBusyCode(o.orderCode);
+                                        try {
+                                          const updated = await staffUpdateOrder({
+                                            data: {
+                                              token,
+                                              orderCode: o.orderCode,
+                                              total: Math.max(0, Number(editingOrder.total) || 0),
+                                              area: editingOrder.area.trim() || null,
+                                              note: editingOrder.note.trim() || null,
+                                              status: editingOrder.status,
+                                              staffLabel: staffName || undefined,
+                                            },
+                                          });
+                                          setOrders((prev) =>
+                                            prev.map((x) => (x.orderCode === updated.orderCode ? updated : x)),
+                                          );
+                                          playSfx(editingOrder.status === "cancelled" ? "remove" : "save");
+                                          setEditingOrder(null);
+                                          setToast({
+                                            msg:
+                                              editingOrder.status === "cancelled"
+                                                ? `ยกเลิกบิล ${o.orderCode} และคืนสต๊อกเรียบร้อย`
+                                                : `บันทึกการแก้ไขบิล ${o.orderCode} แล้ว`,
+                                          });
+                                          void invalidateStaffGroups(["orders", "dashboard", "salesAnalysis", "stock", "ledger", "pockets", "shift"]);
+                                          void loadData(true, true);
+                                        } catch (err) {
+                                          onError(err);
+                                        } finally {
+                                          setBusyCode(null);
+                                        }
+                                      }}
+                                      className="mt-3 grid gap-2.5 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] p-3 text-xs"
+                                    >
+                                      <div className="flex items-center justify-between gap-2">
+                                        <span className="font-bold text-[var(--fy-fg)]">แก้ไขบิล {o.orderCode}</span>
+                                        <button
+                                          type="button"
+                                          aria-label="ปิดฟอร์มแก้ไข"
+                                          onClick={() => {
+                                            unlockSfx();
+                                            playSfx("tap");
+                                            setEditingOrder(null);
+                                          }}
+                                          className="jg-medallion-btn"
+                                        >
+                                          <BadgeIcon name="ui-close" size="md" />
+                                        </button>
+                                      </div>
+
+                                      <label className="grid gap-1 text-[11px] font-semibold text-[var(--fy-fg-m)]">
+                                        สถานะออเดอร์
+                                        <select
+                                          name="status"
+                                          aria-label="สถานะออเดอร์"
+                                          value={editingOrder.status}
+                                          onChange={(e) =>
+                                            setEditingOrder({ ...editingOrder, status: e.target.value as OrderStatus })
+                                          }
+                                          className="min-h-[42px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-bg)] px-2.5 text-base font-semibold text-[var(--fy-fg)] focus:border-[#10B981] focus:outline-none sm:text-sm"
+                                        >
+                                          <option value="received">รับออเดอร์</option>
+                                          <option value="delivering">กำลังส่ง</option>
+                                          <option value="delivered">ส่งถึงแล้ว</option>
+                                          <option value="cancelled">ยกเลิก (คืนสต๊อก)</option>
+                                        </select>
+                                      </label>
+
+                                      <div className="grid grid-cols-2 gap-2">
+                                        <label className="grid gap-1 text-[11px] font-semibold text-[var(--fy-fg-m)]">
+                                          ยอดสุทธิ (฿)
+                                          <input
+                                            name="total"
+                                            type="number"
+                                            min={0}
+                                            value={editingOrder.total}
+                                            onChange={(e) => setEditingOrder({ ...editingOrder, total: e.target.value })}
+                                            className="min-h-[42px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-bg)] px-2.5 font-mono text-base font-bold tabular-nums text-[var(--jg-gold)] focus:border-[#10B981] focus:outline-none sm:text-sm"
+                                          />
+                                        </label>
+                                        <label className="grid gap-1 text-[11px] font-semibold text-[var(--fy-fg-m)]">
+                                          ช่องทาง/โซนส่ง
+                                          <input
+                                            name="area"
+                                            type="text"
+                                            value={editingOrder.area}
+                                            onChange={(e) => setEditingOrder({ ...editingOrder, area: e.target.value })}
+                                            className="min-h-[42px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-bg)] px-2.5 text-base text-[var(--fy-fg)] focus:border-[#10B981] focus:outline-none sm:text-sm"
+                                          />
+                                        </label>
+                                      </div>
+                                      <label className="grid gap-1 text-[11px] font-semibold text-[var(--fy-fg-m)]">
+                                        หมายเหตุ
+                                        <input
+                                          name="note"
+                                          type="text"
+                                          placeholder="หมายเหตุ..."
+                                          value={editingOrder.note}
+                                          onChange={(e) => setEditingOrder({ ...editingOrder, note: e.target.value })}
+                                          className="min-h-[42px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-bg)] px-2.5 text-base text-[var(--fy-fg)] focus:border-[#10B981] focus:outline-none sm:text-sm"
+                                        />
+                                      </label>
+                                      <button
+                                        type="submit"
+                                        disabled={isBusy}
+                                        className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#A6FF00] px-4 text-xs font-extrabold text-[#0B1114] transition hover:brightness-105 disabled:opacity-50"
+                                      >
+                                        {isBusy ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+                                        บันทึกการแก้ไข
+                                      </button>
+                                    </form>
+                                  )}
+
+                                  {/* Footer: Total + Action Buttons */}
+                                  <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--fy-border)] pt-3">
+                                    <div>
+                                      <span className="text-[11px] tabular-nums text-[var(--fy-fg-m)]">
+                                        {o.items.reduce((s, i) => s + i.qty, 0)} ชิ้น
+                                      </span>
+                                      <p className="font-mono text-base font-extrabold tabular-nums text-[var(--jg-gold)]">
+                                        ฿{o.total.toLocaleString("th-TH")}
+                                      </p>
+                                    </div>
+
+                                    {(o.status === "received" || o.status === "delivering") && (
+                                      <div className="flex flex-wrap items-center gap-1.5">
+                                        {o.status === "received" && (
+                                          <button
+                                            type="button"
+                                            id={`order-ship-${o.orderCode}`}
+                                            disabled={isBusy}
+                                            onClick={() => void setOrderStatus(o.orderCode, "delivering")}
+                                            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#10B981]/50 bg-[#10B981]/18 px-3 text-xs font-bold text-[var(--jg-emerald)] transition hover:bg-[#10B981]/28 active:scale-95 disabled:opacity-50"
+                                          >
+                                            {isBusy ? (
+                                              <Loader2 size={13} className="animate-spin" />
+                                            ) : (
+                                              <BadgeIcon name="ui-verify" size="xs" />
+                                            )}
+                                            <span>รับออเดอร์</span>
+                                          </button>
+                                        )}
+                                        {o.status === "delivering" && (
+                                          <button
+                                            type="button"
+                                            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-[#A6FF00] px-3.5 text-xs font-extrabold text-[#0B1114] transition hover:brightness-105 active:scale-95 disabled:opacity-50"
+                                            disabled={isBusy}
+                                            onClick={() => void setOrderStatus(o.orderCode, "delivered")}
+                                            id={`order-done-${o.orderCode}`}
+                                          >
+                                            {isBusy ? (
+                                              <Loader2 size={13} className="animate-spin" />
+                                            ) : (
+                                              <BadgeIcon name="ui-verify" size="xs" />
+                                            )}
+                                            <span>ส่งสำเร็จ</span>
+                                          </button>
+                                        )}
+                                        <button
+                                          type="button"
+                                          id={`order-cancel-${o.orderCode}`}
+                                          disabled={isBusy}
+                                          aria-label={`ยกเลิกบิล ${o.orderCode}`}
+                                          onClick={() => void setOrderStatus(o.orderCode, "cancelled")}
+                                          className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-rose-500/40 bg-rose-500/12 px-3 text-xs font-bold text-[var(--jg-crimson)] transition hover:border-rose-500/70 active:scale-95 disabled:opacity-50"
+                                        >
+                                          <BadgeIcon name="ui-trash-red" size="xs" />
+                                          <span>ยกเลิก</span>
+                                        </button>
+                                      </div>
+                                    )}
+                                  </div>
+                                </article>
+                              );
+                            })}
+                          </div>
+                        );
+                      })()
+                    )}
+                    </KeepAliveFreeze>
+                  </div>
                 )}
               </div>
             )}
 
-            {/* 3. Stamp / Members — rendered directly (StaffMemberConsole renders its own MedallionSectionHeader) */}
-            {canonicalView === "stamp" && stampConsole}
+            {/* TAB 3: บัญชี (บัญชีรับ-จ่าย + ตู้เซฟ) */}
+            {mountedTabs.has("ledger") && (
+              <div
+                className={!route.drawerView && route.primaryTab === "ledger" ? "grid min-w-0 grid-cols-1 gap-4" : "hidden"}
+                aria-hidden={!(!route.drawerView && route.primaryTab === "ledger")}
+                data-keepalive-tab="ledger"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-2.5">
+                  <SubTabBar<LedgerSubTab>
+                    ariaLabel="หมวดย่อยบัญชีและการเงิน"
+                    value={route.ledgerSub}
+                    onHover={(sub) => prefetchStaffTab(sub, token)}
+                    onChange={(sub) => onViewChange(sub)}
+                    options={[
+                      { id: "ledger", label: "บัญชีรับ-จ่าย", icon: "ui-ledger" },
+                      { id: "vault", label: "ตู้เซฟ", icon: "exp-safe" },
+                    ]}
+                  />
+                </div>
 
-            {/* 4. Dashboard / Executive Analytics (M4 wired with token, staffName, onPocketsUpdated) */}
-            {canonicalView === "dash" && (
-              <JaguarOwnerExecutive
-                isOwner={isOwner}
-                theme={theme}
-                dash={dash}
-                orders={orders}
-                completionPct={completionPct}
-                maxBar={maxBar}
-                pockets={quickPockets}
-                onOpenQuickWorkingCapital={() => setQuickWcOpen(true)}
-                onPocketsUpdated={() => void loadData(true)}
-                onViewChange={onViewChange}
-                onPickMember={onPickMember}
-                onExportCsv={exportSalesCsv}
-                onRequestOwnerUnlock={requestOwnerUnlock}
-                token={token}
-                staffName={staffName}
-                setToast={setToast}
-                onError={onError}
-                onEditOrder={
-                  isOwner
-                    ? async (payload) => {
-                        if (!payload.item.orderCode) return;
-                        unlockSfx();
-                        try {
-                          const updated = await staffUpdateOrder({
-                            data: {
-                              token,
-                              orderCode: payload.item.orderCode,
-                              total: payload.amount,
-                              area: payload.area,
-                              note: payload.note,
-                              staffLabel: staffName || undefined,
-                            },
-                          });
-                          setOrders((prev) =>
-                            prev.map((x) => (x.orderCode === updated.orderCode ? updated : x)),
-                          );
-                          playSfx("save");
-                          setToast({ msg: `แก้ไขบิล ${updated.orderCode} แล้ว` });
-                          void loadData(true);
-                        } catch (e) {
-                          onError(e);
-                          throw e;
-                        }
-                      }
-                    : undefined
-                }
-              />
-            )}
-
-            {/* 5. Direct Shift Close Workspace */}
-            {canonicalView === "shift" && (
-              <JaguarShiftClose
-                token={token}
-                staffName={staffName}
-                onError={onError}
-                setToast={setToast}
-                onClosed={() => void loadData(true)}
-              />
-            )}
-
-            {/* 6. Direct Menu & Pricing Workspace */}
-            {canonicalView === "menu" && (
-              <div className="grid min-w-0 grid-cols-1 gap-3.5" id="staff-menu-panel">
-                <MedallionSectionHeader
-                  domain="ops"
-                  icon="/icons/3d/pro-cat-gy.webp"
-                  title="จัดการเมนู & ราคา"
-                  subtitle="JAGUAR SPK · เพิ่มสินค้า แก้ราคา และเปิด/ปิดของหน้าร้าน (รวมหมวด โปรเขียว-เหลือง)"
-                  badge={isOwner ? "เจ้าของแก้ไขได้" : "ดูอย่างเดียว"}
-                />
-                <StaffMenuPanel
-                  token={token}
-                  canEdit={isOwner}
-                  onRequestOwnerUnlock={requestOwnerUnlock}
-                  onError={onError}
-                  setToast={setToast}
-                />
-              </div>
-            )}
-
-            {/* 7. Direct Stock Workspace */}
-            {canonicalView === "stock" && (
-              <div className="grid min-w-0 grid-cols-1 gap-3.5" id="staff-stock-panel">
-                <MedallionSectionHeader
-                  domain="ops"
-                  icon="/icons/3d/ui-box-in.webp"
-                  title="คลังสต็อก (18 SKU)"
-                  subtitle="JAGUAR SPK · ผูกสต็อกครบ 100% ตัดกรัมกัญชาและเซตโปรเขียว-เหลืองอัตโนมัติ"
-                  badge="สต็อกสด 18 SKU"
-                />
-                <StaffStockPanel
-                  token={token}
-                  staffName={staffName}
-                  search={search}
-                  canEdit={isOwner}
-                  onOpenBoil={() => onViewChange("boil")}
-                  onRequestOwnerUnlock={requestOwnerUnlock}
-                  onError={onError}
-                  setToast={setToast}
-                />
-              </div>
-            )}
-
-            {/* 7b. Dedicated Boil-Pot & Production Cost Workspace */}
-            {canonicalView === "boil" && (
-              <div className="grid min-w-0 grid-cols-1 gap-3.5" id="staff-boil-panel">
-                <MedallionSectionHeader
-                  domain="production"
-                  icon="/icons/3d/pot-boil.webp"
-                  title="คำนวณหม้อต้ม & ต้นทุน"
-                  subtitle="JAGUAR SPK · คำนวณต้นทุนต่อขวด วางแผนผลิต และนำเข้าสต็อกอัตโนมัติ"
-                  badge="แยกเมนูเฉพาะ"
-                />
-                <StaffBoilPanel
-                  token={token}
-                  staffName={staffName}
-                  canEdit={isOwner}
-                  onOpenLedger={() => onViewChange("ledger")}
-                  onError={onError}
-                  setToast={setToast}
-                />
-              </div>
-            )}
-
-            {/* 7c. Giveaway + Freebie + Staff Quota Workspace */}
-            {canonicalView === "perks" && (
-              <div className="grid min-w-0 grid-cols-1 gap-3.5" id="staff-perks-panel">
-                <MedallionSectionHeader
-                  domain="people"
-                  icon="/icons/3d/pt-plus-gold.webp"
-                  title="แจก + แถม + โควต้า พนง"
-                  subtitle="JAGUAR SPK · แยกหมวดแจก แถมลูกค้า และโควต้าพนักงาน ใช้ตัวกรองเดียวกันทั้งระบบ"
-                  badge="Ecosystem"
-                />
-                <StaffPerksPanel
-                  token={token}
-                  staffName={staffName}
-                  canEdit={isOwner}
-                  onError={onError}
-                  setToast={setToast}
-                />
-              </div>
-            )}
-
-            {/* 7d. Staff Buy at Cost Workspace */}
-            {canonicalView === "staffbuy" && (
-              <div className="grid min-w-0 grid-cols-1 gap-3.5" id="staff-staffbuy-panel">
-                <MedallionSectionHeader
-                  domain="people"
-                  icon="/icons/3d/ui-store.webp"
-                  title="พนงซื้อราคาทุน"
-                  subtitle="JAGUAR SPK · กรอกจำนวนและยอดเงินเองได้ตอนทำรายการ พร้อมแก้ไขย้อนหลัง"
-                  badge="กรอกยอดเองได้"
-                />
-                <StaffBuyPanel
-                  token={token}
-                  staffName={staffName}
-                  canEdit={isOwner}
-                  onError={onError}
-                  setToast={setToast}
-                />
-              </div>
-            )}
-
-            {/* 8. Direct Income/Expense Ledger Workspace */}
-            {canonicalView === "ledger" && (
-              <div className="grid min-w-0 grid-cols-1 gap-3.5" id="staff-ledger-panel">
-                <MedallionSectionHeader
-                  domain="finance"
-                  icon="/icons/3d/ui-ledger.webp"
-                  title="บัญชีรายรับ-รายจ่าย & สำรองทุน"
-                  subtitle="JAGUAR SPK · สำรองทุนเชื่อมยอดโอนลูกค้าอัตโนมัติ รายจ่ายแยกหมวด และสำรองจ่าย นอต/หนอน"
-                  badge="อัปเดตสด"
-                />
-                <StaffLedgerPanel
-                  token={token}
-                  staffName={staffName}
-                  canEdit={canManageFinance}
-                  onOpenBoil={() => onViewChange("boil")}
-                  onOpenShift={() => onViewChange("shift")}
-                  onRequestOwnerUnlock={requestOwnerUnlock}
-                  onError={onError}
-                  setToast={setToast}
-                />
-              </div>
-            )}
-
-            {/* 9. Direct Profit Vault Workspace */}
-            {canonicalView === "vault" && (
-              <div className="grid min-w-0 grid-cols-1 gap-3.5" id="staff-vault-panel">
-                <MedallionSectionHeader
-                  domain="finance"
-                  icon="/icons/3d/fin-safe-edit.webp"
-                  title="ตู้เซฟ & บริหารการเงินร้าน"
-                  subtitle="JAGUAR SPK · แก้ไขยอดเงินในเซฟ เติม/เบิกเซฟ โยกเงินกับเก๊ะ และตัดยอดจากปิดกะ"
-                  badge={canManageFinance ? "จัดการได้ทันที" : "ดูอย่างเดียว"}
-                />
-                <StaffVaultPanel
-                  token={token}
-                  staffName={staffName}
-                  canEdit={canManageFinance}
-                  onRequestOwnerUnlock={requestOwnerUnlock}
-                  onError={onError}
-                  setToast={setToast}
-                />
-              </div>
-            )}
-
-            {/* 10. Direct Full Bot Workspace (Telegram + Messenger + Group Relay + AI Vision OCR) */}
-            {canonicalView === "bot" && (
-              <BotSettingsWorkspace token={token} isOwner={isOwner} />
-            )}
-
-            {/* 11. Settings & System Logs Workspace */}
-            {canonicalView === "settings" && (
-              <div className="grid min-w-0 grid-cols-1 gap-4" id="staff-settings-panel">
-                <MedallionSectionHeader
-                  domain="system"
-                  icon="/icons/3d/fin-setup.webp"
-                  title="ตั้งค่าระบบ & ศูนย์ตั้งต้นการเงิน"
-                  subtitle="JAGUAR SPK · ตั้งต้นยอดเซฟ สำรองทุน แคชเชียร์ เสียงแจ้งเตือน และบันทึกระบบ"
-                  badge="Clean Brand 2026"
-                />
-                <SubTabBar<SettingsSubTab>
-                  ariaLabel="หมวดตั้งค่าระบบ"
-                  value={settingsTab}
-                  onChange={setSettingsTab}
-                  options={[
-                    { id: "general", label: "การเงิน / ทั่วไป", icon: "fin-setup" },
-                    { id: "logs", label: "บันทึกระบบ", icon: "ui-ledger" },
-                  ]}
-                />
-
-                {settingsTab === "general" && (
-                  <div className="grid grid-cols-1 min-w-0 gap-4 lg:grid-cols-[1.25fr_1fr]">
-                    {/* Self-Service Financial Setup & Clean Brand Status Card */}
-                    <section className="fy-card p-4 sm:p-5" id="settings-finance-center">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <BadgeIcon name="fin-setup" size="md" />
-                          <div>
-                            <p className="font-display text-sm font-extrabold text-[#0A1F14]">
-                              ศูนย์ตั้งต้น &amp; จัดการระบบการเงินด้วยตัวเอง
-                            </p>
-                            <p className="text-[11px] font-medium text-[#475569]">
-                              แก้ไขยอดเซฟ สำรองทุน แคชเชียร์ และกฎตั้งต้นได้เองตลอดเวลา ไม่ต้องพึ่งโปรแกรมเมอร์
-                            </p>
-                          </div>
-                        </div>
-                        <span className="inline-flex items-center gap-1 rounded-full border border-[#00A651]/35 bg-[#E8F8EE] px-2.5 py-0.5 text-[11px] font-extrabold text-[#007A3D]">
-                          <CheckCircle2 size={13} /> โทนสว่างคลีนแบรนด์ 2026
-                        </span>
-                      </div>
-
-                      {/* Live 3-Pocket Snapshot */}
-                      <div className="mt-3.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
-                        <div className="rounded-2xl border border-amber-500/30 bg-amber-50/75 p-3">
-                          <div className="flex items-center justify-between gap-1">
-                            <span className="text-[11px] font-bold text-amber-900">เงินในเซฟเจ้าของ</span>
-                            <BadgeIcon name="fin-safe-edit" size="xs" />
-                          </div>
-                          <p className="mt-1 font-mono text-lg font-black tabular-nums text-amber-900">
-                            ฿{Math.round(quickPockets?.safe?.available ?? 0).toLocaleString("th-TH")}
-                          </p>
-                        </div>
-                        <div className="rounded-2xl border border-sky-500/30 bg-sky-50/75 p-3">
-                          <div className="flex items-center justify-between gap-1">
-                            <span className="text-[11px] font-bold text-sky-900">สำรองทุน / พักทุนโอน</span>
-                            <BadgeIcon name="fin-reserve" size="xs" />
-                          </div>
-                          <p className="mt-1 font-mono text-lg font-black tabular-nums text-sky-900">
-                            ฿{Math.round(quickPockets?.workingCapital?.available ?? 0).toLocaleString("th-TH")}
-                          </p>
-                        </div>
-                        <div className="rounded-2xl border border-[#00A651]/30 bg-[#E8F8EE]/80 p-3">
-                          <div className="flex items-center justify-between gap-1">
-                            <span className="text-[11px] font-bold text-[#007A3D]">เงินสดแคชเชียร์ (เก๊ะ)</span>
-                            <BadgeIcon name="fin-cashier" size="xs" />
-                          </div>
-                          <p className="mt-1 font-mono text-lg font-black tabular-nums text-[#007A3D]">
-                            ฿{Math.round(quickPockets?.counterCash?.available ?? 0).toLocaleString("th-TH")}
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* Direct Action Buttons for All 5 Financial Controls */}
-                      <div className="mt-3.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                        <button
-                          type="button"
-                          id="settings-open-safe"
-                          onClick={() => {
-                            unlockSfx();
-                            playSfx("tap");
-                            setFinanceModalTab("safe");
-                          }}
-                          className="flex min-h-[52px] items-center gap-2.5 rounded-2xl border border-amber-500/35 bg-white px-3.5 py-2 text-left transition hover:border-amber-500 hover:bg-amber-50/60 active:scale-[0.99]"
-                        >
-                          <BadgeIcon name="fin-safe-edit" size="md" />
-                          <span className="min-w-0">
-                            <span className="block truncate text-xs font-extrabold text-[#0A1F14]">แก้ไขยอดเงินในเซฟ</span>
-                            <span className="block truncate text-[11px] text-[#475569]">ตั้งยอดตรง · เติมเข้าเซฟ · เบิกออกเซฟ</span>
-                          </span>
-                        </button>
-                        <button
-                          type="button"
-                          id="settings-open-reserve"
-                          onClick={() => {
-                            unlockSfx();
-                            playSfx("tap");
-                            setFinanceModalTab("reserve");
-                          }}
-                          className="flex min-h-[52px] items-center gap-2.5 rounded-2xl border border-sky-500/35 bg-white px-3.5 py-2 text-left transition hover:border-sky-500 hover:bg-sky-50/60 active:scale-[0.99]"
-                        >
-                          <BadgeIcon name="fin-reserve" size="md" />
-                          <span className="min-w-0">
-                            <span className="block truncate text-xs font-extrabold text-[#0A1F14]">จัดการสำรองทุน / พักทุน</span>
-                            <span className="block truncate text-[11px] text-[#475569]">ตั้งเป้าสำรองทุน · ปรับยอดเงินโอนร้าน</span>
-                          </span>
-                        </button>
-                        <button
-                          type="button"
-                          id="settings-open-cashier"
-                          onClick={() => {
-                            unlockSfx();
-                            playSfx("tap");
-                            setFinanceModalTab("cashier");
-                          }}
-                          className="flex min-h-[52px] items-center gap-2.5 rounded-2xl border border-[#00A651]/35 bg-white px-3.5 py-2 text-left transition hover:border-[#00A651] hover:bg-[#E8F8EE]/60 active:scale-[0.99]"
-                        >
-                          <BadgeIcon name="fin-cashier" size="md" />
-                          <span className="min-w-0">
-                            <span className="block truncate text-xs font-extrabold text-[#0A1F14]">จัดการแคชเชียร์ &amp; เงินทอน</span>
-                            <span className="block truncate text-[11px] text-[#475569]">แก้ไขเงินสดในเก๊ะ · ตั้งเงินทอนเปิดกะ</span>
-                          </span>
-                        </button>
-                        <button
-                          type="button"
-                          id="settings-open-transfer"
-                          onClick={() => {
-                            unlockSfx();
-                            playSfx("tap");
-                            setFinanceModalTab("transfer");
-                          }}
-                          className="flex min-h-[52px] items-center gap-2.5 rounded-2xl border border-[#00A651]/25 bg-white px-3.5 py-2 text-left transition hover:border-[#00A651] hover:bg-[#F2F8F4] active:scale-[0.99]"
-                        >
-                          <BadgeIcon name="fin-transfer" size="md" />
-                          <span className="min-w-0">
-                            <span className="block truncate text-xs font-extrabold text-[#0A1F14]">โยกเงินระหว่างกอง</span>
-                            <span className="block truncate text-[11px] text-[#475569]">แคชเชียร์ ↔ สำรองทุน ↔ ตู้เซฟ</span>
-                          </span>
-                        </button>
-                      </div>
-
-                      <button
-                        type="button"
-                        id="settings-open-initial-setup"
-                        onClick={() => {
-                          unlockSfx();
-                          playSfx("tap");
-                          setFinanceModalTab("setup");
-                        }}
-                        className="mt-2.5 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border border-[#00A651]/45 bg-[#A6FF00] px-4 text-xs font-extrabold text-[#0A1F14] transition hover:brightness-105 active:scale-[0.99]"
-                      >
-                        <BadgeIcon name="fin-setup" size="sm" />
-                        <span>ตั้งต้นระบบการเงินครั้งแรก / รีเซ็ตยอดเริ่มต้นทั้ง 3 กองในคลิกเดียว</span>
-                      </button>
-                    </section>
-
-                    <div className="grid grid-cols-1 min-w-0 content-start gap-4">
-                      {/* Unified Audio & Transaction SFX Control Card */}
-                      <section className="fy-card p-4 sm:p-5">
-                        <p className="flex items-center gap-1.5 font-display text-sm font-extrabold text-[var(--fy-fg)]">
-                          {sfxMuted ? (
-                            <VolumeX size={16} className="text-rose-500" />
-                          ) : (
-                            <Volume2 size={16} className="text-[#00A651]" />
-                          )}
-                          เสียงเอฟเฟกต์ &amp; แจ้งเตือนทำรายการ
-                        </p>
-                        <p className="mt-1 text-xs text-[var(--fy-fg-m)]">
-                          ซิงก์สถานะเสียงร่วมกันทั้งหน้าร้าน หลังบ้าน และศูนย์จัดการร้าน
-                        </p>
-                        <div className="mt-3 grid gap-2">
-                          <button
-                            id="settings-sfx-toggle"
-                            type="button"
-                            role="switch"
-                            aria-checked={!sfxMuted}
-                            onClick={handleToggleSound}
-                            className={`flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-left text-xs font-extrabold transition ${
-                              sfxMuted
-                                ? "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg-m)]"
-                                : "border-[#00A651]/40 bg-[#E8F8EE] text-[#007A3D]"
-                            }`}
-                          >
-                            <span className="inline-flex items-center gap-2">
-                              {sfxMuted ? <VolumeX size={15} /> : <Volume2 size={15} />}
-                              <span>
-                                {sfxMuted
-                                  ? "เสียงเอฟเฟกต์: ปิดเสียงอยู่ (แตะเพื่อเปิด)"
-                                  : "เสียงเอฟเฟกต์: เปิดเสียงอยู่ (แตะเพื่อปิด)"}
-                              </span>
-                            </span>
-                            <span
-                              className={`inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition ${
-                                sfxMuted ? "bg-slate-400/50" : "bg-[#00A651]"
-                              }`}
-                            >
-                              <span
-                                className={`size-5 rounded-full bg-white shadow transition-transform ${
-                                  sfxMuted ? "translate-x-0" : "translate-x-5"
-                                }`}
-                              />
-                            </span>
-                          </button>
-                        </div>
-                        <div id="settings-sfx-preview" className="mt-3">
-                          <p className="text-[11px] font-bold text-[var(--fy-fg-m)]">
-                            ทดลองเสียง · แต่ละฟังก์ชันมีเสียงของตัวเอง แตะเพื่อฟัง
-                          </p>
-                          <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
-                            {SFX_CATALOG.map((s) => (
-                              <button
-                                key={s.kind}
-                                id={`sfx-preview-${s.kind}`}
-                                type="button"
-                                disabled={sfxMuted}
-                                onClick={() => {
-                                  unlockSfx();
-                                  playSfx(s.kind);
-                                }}
-                                className="flex min-h-[48px] min-w-0 items-center gap-2 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2.5 py-1.5 text-left transition hover:border-[#00A651]/55 active:scale-[0.98] disabled:opacity-45"
-                              >
-                                <BadgeIcon name={s.icon} size="sm" />
-                                <span className="min-w-0">
-                                  <span className="block truncate text-[11px] font-extrabold text-[var(--fy-fg)]">{s.label}</span>
-                                  <span className="block truncate text-[10px] text-[var(--fy-fg-m)]">{s.hint}</span>
-                                </span>
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      </section>
-
-                      <section className="fy-card p-4 sm:p-5">
-                        <p className="flex items-center gap-1.5 font-display text-sm font-extrabold text-[var(--fy-fg)]">
-                          <UserRound size={16} className="text-[#00A651]" /> ข้อมูลพนักงานกะนี้
-                        </p>
-                        <label className="mt-3 grid gap-1.5 text-xs text-[var(--fy-fg-m)]">
-                          ชื่อพนักงาน (บันทึกในประวัติปั๊มแต้ม, ขาย POS และจัดการการเงิน)
-                          <input
-                            type="text"
-                            value={staffName}
-                            maxLength={40}
-                            onChange={(e) => onStaffNameChange(e.target.value)}
-                            placeholder="เช่น บอส, แบงค์..."
-                            className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-base text-[var(--fy-fg)] focus:border-[#00A651] focus:outline-none md:text-sm"
-                          />
-                        </label>
-                      </section>
-                    </div>
+                {mountedLedgerSub.has("ledger") && (
+                  <div className={route.ledgerSub === "ledger" ? "grid min-w-0 grid-cols-1 gap-3.5" : "hidden"} id="staff-ledger-panel">
+                    <MedallionSectionHeader
+                      domain="finance"
+                      icon={BRAND_ASSETS.ops_modern.expense_out}
+                      title="บัญชีรายรับ-รายจ่าย & สำรองทุน"
+                      subtitle="JAGUAR SPK · สำรองทุนเชื่อมยอดโอนลูกค้าอัตโนมัติ รายจ่ายแยกหมวด และสำรองจ่าย นอต/หนอน"
+                      badge="อัปเดตสด"
+                    />
+                    <StaffLedgerPanel
+                      token={token}
+                      staffName={staffName}
+                      canEdit={canManageFinance}
+                      onOpenBoil={() => onViewChange("boil")}
+                      onOpenShift={() => onViewChange("shift")}
+                      onRequestOwnerUnlock={requestOwnerUnlock}
+                      onError={onError}
+                      setToast={setToast}
+                    />
                   </div>
                 )}
 
-                {settingsTab === "logs" && <SettingsLogsSubTab token={token} />}
+                {mountedLedgerSub.has("vault") && (
+                  <div className={route.ledgerSub === "vault" ? "grid min-w-0 grid-cols-1 gap-3.5" : "hidden"} id="staff-vault-panel">
+                    <MedallionSectionHeader
+                      domain="finance"
+                      icon={BRAND_ASSETS.ops_modern.shift_safe}
+                      title="ตู้เซฟ & บริหารการเงินร้าน"
+                      subtitle="JAGUAR SPK · แก้ไขยอดเงินในเซฟ เติม/เบิกเซฟ โยกเงินกับเก๊ะ และตัดยอดจากปิดกะ"
+                      badge={canManageFinance ? "จัดการได้ทันที" : "ดูอย่างเดียว"}
+                    />
+                    <StaffVaultPanel
+                      token={token}
+                      staffName={staffName}
+                      canEdit={canManageFinance}
+                      onRequestOwnerUnlock={requestOwnerUnlock}
+                      onError={onError}
+                      setToast={setToast}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* TAB 4: คลัง (สต็อก 18 SKU | หม้อต้ม | ราคา & เมนู) */}
+            {mountedTabs.has("stock") && (
+              <div
+                className={!route.drawerView && route.primaryTab === "stock" ? "grid min-w-0 grid-cols-1 gap-4" : "hidden"}
+                aria-hidden={!(!route.drawerView && route.primaryTab === "stock")}
+                data-keepalive-tab="stock"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-2.5">
+                  <SubTabBar<StockSubTab>
+                    ariaLabel="หมวดย่อยคลังและการผลิต"
+                    value={route.stockSub}
+                    onHover={(sub) => prefetchStaffTab(sub, token)}
+                    onChange={(sub) => onViewChange(sub)}
+                    options={[
+                      { id: "stock", label: "สต็อก 18 SKU", icon: "ui-box-in", badge: lowStockCount },
+                      { id: "boil", label: "หม้อต้ม", icon: "pot-boil" },
+                      { id: "menu", label: "ราคา & เมนู", icon: "pro-cat-gy" },
+                    ]}
+                  />
+                </div>
+
+                {mountedStockSub.has("stock") && (
+                  <div className={route.stockSub === "stock" ? "grid min-w-0 grid-cols-1 gap-3.5" : "hidden"} id="staff-stock-panel">
+                    <MedallionSectionHeader
+                      domain="ops"
+                      icon={BRAND_ASSETS.ops_modern.stock_crate}
+                      title="คลังสต็อก (18 SKU)"
+                      subtitle="JAGUAR SPK · ผูกสต็อกครบ 100% ตัดกรัมกัญชาและเซตโปรเขียว-เหลืองอัตโนมัติ"
+                      badge="สต็อกสด 18 SKU"
+                    />
+                    <StaffStockPanel
+                      token={token}
+                      staffName={staffName}
+                      search={search}
+                      canEdit={isOwner}
+                      onOpenBoil={() => onViewChange("boil")}
+                      onRequestOwnerUnlock={requestOwnerUnlock}
+                      onError={onError}
+                      setToast={setToast}
+                    />
+                  </div>
+                )}
+
+                {mountedStockSub.has("boil") && (
+                  <div className={route.stockSub === "boil" ? "grid min-w-0 grid-cols-1 gap-3.5" : "hidden"} id="staff-boil-panel">
+                    <MedallionSectionHeader
+                      domain="production"
+                      icon={BRAND_ASSETS.ops_modern.herbal_boiler}
+                      title="คำนวณหม้อต้ม & ต้นทุน"
+                      subtitle="JAGUAR SPK · คำนวณต้นทุนต่อขวด วางแผนผลิต และนำเข้าสต็อกอัตโนมัติ"
+                      badge="หม้อต้ม 1L"
+                    />
+                    <StaffBoilPanel
+                      token={token}
+                      staffName={staffName}
+                      canEdit={isOwner}
+                      onOpenLedger={() => onViewChange("ledger")}
+                      onError={onError}
+                      setToast={setToast}
+                    />
+                  </div>
+                )}
+
+                {mountedStockSub.has("menu") && (
+                  <div className={route.stockSub === "menu" ? "grid min-w-0 grid-cols-1 gap-3.5" : "hidden"} id="staff-menu-panel">
+                    <MedallionSectionHeader
+                      domain="ops"
+                      icon={BRAND_ASSETS.products_modern.pro_green_yellow}
+                      title="จัดการเมนู & ราคา"
+                      subtitle="JAGUAR SPK · เพิ่มสินค้า แก้ราคา และเปิด/ปิดของหน้าร้าน (รวมหมวด โปรเขียว-เหลือง)"
+                      badge={isOwner ? "เจ้าของแก้ไขได้" : "ดูอย่างเดียว"}
+                    />
+                    <StaffMenuPanel
+                      token={token}
+                      canEdit={isOwner}
+                      onRequestOwnerUnlock={requestOwnerUnlock}
+                      onError={onError}
+                      setToast={setToast}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* TAB 5: ปิดกะ */}
+            {mountedTabs.has("shift") && (
+              <div
+                className={!route.drawerView && route.primaryTab === "shift" ? "block min-w-0" : "hidden"}
+                aria-hidden={!(!route.drawerView && route.primaryTab === "shift")}
+                data-keepalive-tab="shift"
+              >
+                <KeepAliveFreeze
+                  active={!route.drawerView && route.primaryTab === "shift"}
+                  deps={[token, staffName, theme]}
+                >
+                  <JaguarShiftClose
+                    token={token}
+                    staffName={staffName}
+                    onError={onError}
+                    setToast={setToast}
+                    onClosed={() => void loadData(true, true)}
+                  />
+                </KeepAliveFreeze>
+              </div>
+            )}
+
+            {/* DRAWER OVERFLOW WORKSPACES: สมาชิก VIP / บอท / ตั้งค่า + Log */}
+            {route.drawerView && (
+              <div className="grid min-w-0 grid-cols-1 gap-3.5" data-drawer-workspace={route.drawerView}>
+                <div className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 py-2">
+                  <button
+                    type="button"
+                    id="drawer-back-to-tabs"
+                    onClick={() => {
+                      unlockSfx();
+                      playSfx("tap");
+                      onViewChange("dash");
+                    }}
+                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-[var(--fy-border-strong)] bg-[var(--fy-surface-2)] px-3 text-xs font-bold text-[var(--fy-fg)] transition hover:border-[#10B981]/50"
+                  >
+                    <BadgeIcon name="ui-back" size="2xs" />
+                    <span>กลับหน้าภาพรวม 5 แท็บ</span>
+                  </button>
+                  <span className="text-[11px] font-bold text-[var(--fy-fg-m)]">
+                    เมนูระบบ ≡ ·{" "}
+                    {route.drawerView === "stamp"
+                      ? "สมาชิก VIP & ปั๊มแต้ม"
+                      : route.drawerView === "bot"
+                        ? "บอท Telegram & Facebook"
+                        : "ตั้งค่าระบบ & Log"}
+                  </span>
+                </div>
+
+                {route.drawerView === "stamp" && stampConsole}
+
+                {route.drawerView === "bot" && <BotSettingsWorkspace token={token} isOwner={isOwner} />}
+
+                {route.drawerView === "settings" && (
+                  <div className="grid min-w-0 grid-cols-1 gap-4" id="staff-settings-panel">
+                    <MedallionSectionHeader
+                      domain="system"
+                      icon={BRAND_ASSETS.extra_ops.settings}
+                      title="ตั้งค่าระบบ & ศูนย์ตั้งต้นการเงิน"
+                      subtitle="JAGUAR SPK · ตั้งต้นยอดเซฟ สำรองทุน แคชเชียร์ เสียงแจ้งเตือน และบันทึกระบบ"
+                      badge={theme === "dark" ? "Matte Dark #0B1114" : "Daylight Paper #F6FAF7"}
+                    />
+                    <SubTabBar<SettingsSubTab>
+                      ariaLabel="หมวดตั้งค่าระบบ"
+                      value={settingsTab}
+                      onChange={setSettingsTab}
+                      options={[
+                        { id: "general", label: "การเงิน / ทั่วไป", icon: "fin-setup" },
+                        { id: "logs", label: "บันทึกระบบ", icon: "ui-ledger" },
+                      ]}
+                    />
+
+                    {settingsTab === "general" && (
+                      <div className="grid grid-cols-1 min-w-0 gap-4 lg:grid-cols-[1.25fr_1fr]">
+                        <section className="fy-card p-4 sm:p-5" id="settings-finance-center">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                              <BadgeIcon name="fin-setup" size="md" />
+                              <div>
+                                <p className="font-display text-sm font-extrabold text-[var(--fy-fg)]">
+                                  ศูนย์ตั้งต้น &amp; จัดการระบบการเงินด้วยตัวเอง
+                                </p>
+                                <p className="text-[11px] font-medium text-[var(--fy-fg-m)]">
+                                  แก้ไขยอดเซฟ สำรองทุน แคชเชียร์ และกฎตั้งต้นได้เองตลอดเวลา ไม่ต้องพึ่งโปรแกรมเมอร์
+                                </p>
+                              </div>
+                            </div>
+                            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/12 px-2.5 py-0.5 text-[11px] font-extrabold text-[var(--jg-emerald)]">
+                              <CheckCircle2 size={13} /> Cyber-Chill 2026
+                            </span>
+                          </div>
+
+                          <div className="mt-3.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                            <div className="rounded-2xl border border-amber-500/35 bg-amber-500/10 p-3">
+                              <div className="flex items-center justify-between gap-1">
+                                <span className="text-[11px] font-bold text-[var(--fy-fg)]">เงินในเซฟเจ้าของ</span>
+                                <BadgeIcon name="fin-safe-edit" size="xs" />
+                              </div>
+                              <p className="mt-1 font-mono text-lg font-black tabular-nums text-[var(--jg-gold)]">
+                                ฿{Math.round(quickPockets?.safe?.available ?? 0).toLocaleString("th-TH")}
+                              </p>
+                            </div>
+                            <div className="rounded-2xl border border-sky-500/35 bg-sky-500/10 p-3">
+                              <div className="flex items-center justify-between gap-1">
+                                <span className="text-[11px] font-bold text-[var(--fy-fg)]">สำรองทุน / พักทุนโอน</span>
+                                <BadgeIcon name="fin-reserve" size="xs" />
+                              </div>
+                              <p className="mt-1 font-mono text-lg font-black tabular-nums text-[#0284C7] dark:text-[#38BDF8]">
+                                ฿{Math.round(quickPockets?.workingCapital?.available ?? 0).toLocaleString("th-TH")}
+                              </p>
+                            </div>
+                            <div className="rounded-2xl border border-emerald-500/35 bg-emerald-500/10 p-3">
+                              <div className="flex items-center justify-between gap-1">
+                                <span className="text-[11px] font-bold text-[var(--fy-fg)]">เงินสดแคชเชียร์ (เก๊ะ)</span>
+                                <BadgeIcon name="fin-cashier" size="xs" />
+                              </div>
+                              <p className="mt-1 font-mono text-lg font-black tabular-nums text-[var(--jg-emerald)]">
+                                ฿{Math.round(quickPockets?.counterCash?.available ?? 0).toLocaleString("th-TH")}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="mt-3.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            <button
+                              type="button"
+                              id="settings-open-safe"
+                              onClick={() => {
+                                unlockSfx();
+                                playSfx("tap");
+                                setFinanceModalTab("safe");
+                              }}
+                              className="flex min-h-[52px] items-center gap-2.5 rounded-2xl border border-amber-500/35 bg-[var(--fy-surface-2)] px-3.5 py-2 text-left transition hover:border-amber-500 active:scale-[0.99]"
+                            >
+                              <BadgeIcon name="fin-safe-edit" size="md" />
+                              <span className="min-w-0">
+                                <span className="block truncate text-xs font-extrabold text-[var(--fy-fg)]">แก้ไขยอดเงินในเซฟ</span>
+                                <span className="block truncate text-[11px] text-[var(--fy-fg-m)]">ตั้งยอดตรง · เติมเข้าเซฟ · เบิกออกเซฟ</span>
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              id="settings-open-reserve"
+                              onClick={() => {
+                                unlockSfx();
+                                playSfx("tap");
+                                setFinanceModalTab("reserve");
+                              }}
+                              className="flex min-h-[52px] items-center gap-2.5 rounded-2xl border border-sky-500/35 bg-[var(--fy-surface-2)] px-3.5 py-2 text-left transition hover:border-sky-500 active:scale-[0.99]"
+                            >
+                              <BadgeIcon name="fin-reserve" size="md" />
+                              <span className="min-w-0">
+                                <span className="block truncate text-xs font-extrabold text-[var(--fy-fg)]">จัดการสำรองทุน / พักทุน</span>
+                                <span className="block truncate text-[11px] text-[var(--fy-fg-m)]">ตั้งเป้าสำรองทุน · ปรับยอดเงินโอนร้าน</span>
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              id="settings-open-cashier"
+                              onClick={() => {
+                                unlockSfx();
+                                playSfx("tap");
+                                setFinanceModalTab("cashier");
+                              }}
+                              className="flex min-h-[52px] items-center gap-2.5 rounded-2xl border border-emerald-500/35 bg-[var(--fy-surface-2)] px-3.5 py-2 text-left transition hover:border-emerald-500 active:scale-[0.99]"
+                            >
+                              <BadgeIcon name="fin-cashier" size="md" />
+                              <span className="min-w-0">
+                                <span className="block truncate text-xs font-extrabold text-[var(--fy-fg)]">จัดการแคชเชียร์ &amp; เงินทอน</span>
+                                <span className="block truncate text-[11px] text-[var(--fy-fg-m)]">แก้ไขเงินสดในเก๊ะ · ตั้งเงินทอนเปิดกะ</span>
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              id="settings-open-transfer"
+                              onClick={() => {
+                                unlockSfx();
+                                playSfx("tap");
+                                setFinanceModalTab("transfer");
+                              }}
+                              className="flex min-h-[52px] items-center gap-2.5 rounded-2xl border border-[var(--fy-border-strong)] bg-[var(--fy-surface-2)] px-3.5 py-2 text-left transition hover:border-emerald-500 active:scale-[0.99]"
+                            >
+                              <BadgeIcon name="fin-transfer" size="md" />
+                              <span className="min-w-0">
+                                <span className="block truncate text-xs font-extrabold text-[var(--fy-fg)]">โยกเงินระหว่างกอง</span>
+                                <span className="block truncate text-[11px] text-[var(--fy-fg-m)]">แคชเชียร์ ↔ สำรองทุน ↔ ตู้เซฟ</span>
+                              </span>
+                            </button>
+                          </div>
+
+                          <button
+                            type="button"
+                            id="settings-open-initial-setup"
+                            onClick={() => {
+                              unlockSfx();
+                              playSfx("tap");
+                              setFinanceModalTab("setup");
+                            }}
+                            className="mt-2.5 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border border-[#10B981]/45 bg-[#A6FF00] px-4 text-xs font-extrabold text-[#0B1114] transition hover:brightness-105 active:scale-[0.99]"
+                          >
+                            <BadgeIcon name="fin-setup" size="sm" />
+                            <span>ตั้งต้นระบบการเงินครั้งแรก / รีเซ็ตยอดเริ่มต้นทั้ง 3 กองในคลิกเดียว</span>
+                          </button>
+                        </section>
+
+                        <div className="grid grid-cols-1 min-w-0 content-start gap-4">
+                          <section className="fy-card p-4 sm:p-5">
+                            <p className="flex items-center gap-1.5 font-display text-sm font-extrabold text-[var(--fy-fg)]">
+                              {sfxMuted ? (
+                                <VolumeX size={16} className="text-rose-500" />
+                              ) : (
+                                <Volume2 size={16} className="text-[var(--jg-emerald)]" />
+                              )}
+                              เสียงเอฟเฟกต์ &amp; แจ้งเตือนทำรายการ
+                            </p>
+                            <p className="mt-1 text-xs text-[var(--fy-fg-m)]">
+                              ซิงก์สถานะเสียงร่วมกันทั้งหน้าร้าน หลังบ้าน และศูนย์จัดการร้าน
+                            </p>
+                            <div className="mt-3 grid gap-2">
+                              <button
+                                id="settings-sfx-toggle"
+                                type="button"
+                                role="switch"
+                                aria-checked={!sfxMuted}
+                                onClick={handleToggleSound}
+                                className={`flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-left text-xs font-extrabold transition ${
+                                  sfxMuted
+                                    ? "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg-m)]"
+                                    : "border-emerald-500/40 bg-emerald-500/12 text-[var(--jg-emerald)]"
+                                }`}
+                              >
+                                <span className="inline-flex items-center gap-2">
+                                  {sfxMuted ? <VolumeX size={15} /> : <Volume2 size={15} />}
+                                  <span>
+                                    {sfxMuted
+                                      ? "เสียงเอฟเฟกต์: ปิดเสียงอยู่ (แตะเพื่อเปิด)"
+                                      : "เสียงเอฟเฟกต์: เปิดเสียงอยู่ (แตะเพื่อปิด)"}
+                                  </span>
+                                </span>
+                                <span
+                                  className={`inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition ${
+                                    sfxMuted ? "bg-slate-400/50" : "bg-[#10B981]"
+                                  }`}
+                                >
+                                  <span
+                                    className={`size-5 rounded-full bg-white shadow transition-transform ${
+                                      sfxMuted ? "translate-x-0" : "translate-x-5"
+                                    }`}
+                                  />
+                                </span>
+                              </button>
+                            </div>
+                            <div id="settings-sfx-preview" className="mt-3">
+                              <p className="text-[11px] font-bold text-[var(--fy-fg-m)]">
+                                ทดลองเสียง · แต่ละฟังก์ชันมีเสียงของตัวเอง แตะเพื่อฟัง
+                              </p>
+                              <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
+                                {SFX_CATALOG.map((s) => (
+                                  <button
+                                    key={s.kind}
+                                    id={`sfx-preview-${s.kind}`}
+                                    type="button"
+                                    disabled={sfxMuted}
+                                    onClick={() => {
+                                      unlockSfx();
+                                      playSfx(s.kind);
+                                    }}
+                                    className="flex min-h-[48px] min-w-0 items-center gap-2 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2.5 py-1.5 text-left transition hover:border-[#10B981]/55 active:scale-[0.98] disabled:opacity-45"
+                                  >
+                                    <BadgeIcon name={s.icon} size="sm" />
+                                    <span className="min-w-0">
+                                      <span className="block truncate text-[11px] font-extrabold text-[var(--fy-fg)]">{s.label}</span>
+                                      <span className="block truncate text-[10px] text-[var(--fy-fg-m)]">{s.hint}</span>
+                                    </span>
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          </section>
+
+                          <section className="fy-card p-4 sm:p-5">
+                            <p className="flex items-center gap-1.5 font-display text-sm font-extrabold text-[var(--fy-fg)]">
+                              <UserRound size={16} className="text-[var(--jg-emerald)]" /> ข้อมูลพนักงานกะนี้
+                            </p>
+                            <label className="mt-3 grid gap-1.5 text-xs text-[var(--fy-fg-m)]">
+                              ชื่อพนักงาน (บันทึกในประวัติปั๊มแต้ม, ขาย POS และจัดการการเงิน)
+                              <input
+                                type="text"
+                                value={staffName}
+                                maxLength={40}
+                                onChange={(e) => onStaffNameChange(e.target.value)}
+                                placeholder="เช่น บอส, แบงค์..."
+                                className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 text-base text-[var(--fy-fg)] focus:border-[#10B981] focus:outline-none md:text-sm"
+                              />
+                            </label>
+                          </section>
+                        </div>
+                      </div>
+                    )}
+
+                    {settingsTab === "logs" && <SettingsLogsSubTab token={token} />}
+                  </div>
+                )}
               </div>
             )}
           </div>
-        </Suspense>
       </StaffLayout>
 
       <QuickWorkingCapitalDrawer
@@ -1854,11 +2207,20 @@ export function JaguarOwnerDashboard({
           pockets={quickPockets}
           onUpdated={(next) => {
             setQuickPockets(next);
-            void loadData(true);
+            void invalidateStaffGroups(["pockets", "ledger", "vault", "dashboard", "shift"]);
+            void loadData(true, true);
           }}
           setToast={setToast}
         />
       )}
     </div>
+  );
+}
+
+export function JaguarOwnerDashboard(props: JaguarOwnerDashboardProps) {
+  return (
+    <QueryClientProvider client={staffQueryClient}>
+      <JaguarOwnerDashboardInner {...props} />
+    </QueryClientProvider>
   );
 }

@@ -1,4 +1,4 @@
-import { Suspense, lazy, startTransition, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
 import { getStaffMode } from "@/lib/loyalty-api";
@@ -16,6 +16,7 @@ import {
 } from "@/components/staff-gate";
 import { BadgeIcon, CleanWordmark } from "@/components/ui/badge-icon";
 import { JaguarOwnerDashboard } from "@/components/ui/jaguar-owner-dashboard";
+import { prefetchAllStaffCoreTabs } from "@/lib/staff-query";
 
 const StaffMemberConsole = lazy(() =>
   import("@/components/staff-member-console").then((m) => ({
@@ -45,7 +46,16 @@ export const Route = createFileRoute("/staff")({
     if (page !== undefined) out.page = page;
     return out;
   },
-  head: () => ({ meta: [{ title: "พนักงาน · ปั๊มแต้ม · JAGUAR SPK" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({
+    meta: [{ title: "พนักงาน · ระบบหลังบ้าน · JAGUAR SPK" }, { name: "robots", content: "noindex" }],
+    links: [
+      { rel: "preload", as: "image", href: "/assets/icons/extra_ops/ic-overview.png" },
+      { rel: "preload", as: "image", href: "/assets/icons/ops_modern/ic-pos-tablet.png" },
+      { rel: "preload", as: "image", href: "/assets/icons/ops_modern/ic-orders-list.png" },
+      { rel: "preload", as: "image", href: "/assets/icons/ops_modern/ic-shift-safe.png" },
+      { rel: "preload", as: "image", href: "/assets/icons/extra_ops/ic-settings.png" },
+    ],
+  }),
   component: StaffPage,
 });
 
@@ -141,15 +151,10 @@ function StaffPage() {
     };
   }, []);
 
-  // Preload core daily backoffice chunks on idle once unlocked so tab switching is 0ms instant
+  // Wave-staggered SWR & chunk prefetch after PIN unlock keeps first paint fast and bottom tabs instant
   useEffect(() => {
     if (!session) return;
-    const timer = window.setTimeout(() => {
-      void import("@/components/ui/jaguar-owner-executive").catch(() => {});
-      void import("@/components/ui/jaguar-pos-counter").catch(() => {});
-      void import("@/components/staff-member-console").catch(() => {});
-    }, 120);
-    return () => window.clearTimeout(timer);
+    void prefetchAllStaffCoreTabs(session.token, false);
   }, [session]);
 
   useEffect(() => {
@@ -175,7 +180,7 @@ function StaffPage() {
       className={
         session
           ? "min-h-dvh w-full p-0"
-          : "relative flex min-h-dvh w-full flex-col items-center justify-center bg-[#F6FAF7] px-4 pb-16 pt-16 text-[#0A1F14]"
+          : "relative flex min-h-dvh w-full flex-col items-center justify-center bg-[#0B1114] px-4 pt-16 pb-16 text-[#F1F6F4]"
       }
     >
       {!session && (
@@ -183,18 +188,18 @@ function StaffPage() {
           <Link
             to="/"
             onClick={() => playSfx("tap")}
-            className="fixed left-4 top-4 z-40 inline-flex min-h-11 items-center gap-2 rounded-full border border-[#00A651]/28 bg-white/95 px-3.5 py-1 text-xs font-bold text-[#0A1F14] no-underline shadow-sm transition hover:border-[#00A651] active:scale-95 sm:left-6 sm:top-6"
+            className="fixed top-4 left-4 z-40 inline-flex min-h-11 items-center gap-2 rounded-full border border-white/15 bg-[#131C20]/95 px-3.5 py-1 text-xs font-bold text-[#F1F6F4] no-underline shadow-sm transition hover:border-[#A6FF00] active:scale-95 sm:top-6 sm:left-6"
             id="staff-back"
           >
             <BadgeIcon name="ui-back" size="sm" />
             <span>กลับหน้าหลัก</span>
           </Link>
           <CleanWordmark showAvatar showCrown />
-          <p className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[#00A651]/35 bg-[#E8F8EE] px-3 py-1 text-[11px] font-extrabold text-[#007A3D]">
+          <p className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[#00E676]/35 bg-[#131C20] px-3 py-1 text-[11px] font-extrabold text-[#A6FF00]">
             <BadgeIcon name="ui-unlock" size="2xs" />
             <span>JAGUAR SPK · ระบบหลังบ้านหน้าร้าน</span>
           </p>
-          <h1 className="mt-2.5 font-display text-2xl font-bold tracking-tight text-[#0A1F14]">เข้าสู่ระบบพนักงาน &amp; เจ้าของร้าน</h1>
+          <h1 className="mt-2.5 font-display text-2xl font-bold tracking-tight text-white">เข้าสู่ระบบพนักงาน &amp; เจ้าของร้าน</h1>
         </>
       )}
 
@@ -202,15 +207,15 @@ function StaffPage() {
         <div
           role="status"
           aria-busy="true"
-          className="mt-10 flex items-center justify-center gap-2 text-sm font-medium text-[#475569]"
+          className="mt-10 flex items-center justify-center gap-2 text-sm font-medium text-[#9AB0A8]"
         >
-          <Loader2 className="animate-spin text-[#00A651]" size={18} />
+          <Loader2 className="animate-spin text-[#00E676]" size={18} />
           <span>กำลังตรวจสอบสิทธิ์...</span>
         </div>
       ) : !mode.configured ? (
-        <div className="mx-auto mt-8 w-full max-w-sm rounded-[24px] border border-[#00A651]/25 bg-white p-6 text-left shadow-sm" id="staff-off">
-          <p className="font-display text-lg font-bold text-[#0A1F14]">ระบบพนักงานยังไม่เปิด</p>
-          <p className="mt-2 text-sm text-[#475569]">
+        <div className="mx-auto mt-8 w-full max-w-sm rounded-[24px] border border-white/15 bg-[#131C20] p-6 text-left shadow-sm" id="staff-off">
+          <p className="font-display text-lg font-bold text-white">ระบบพนักงานยังไม่เปิด</p>
+          <p className="mt-2 text-sm text-[#9AB0A8]">
             เจ้าของร้านต้องตั้งรหัส PIN พนักงาน (ตัวเลข 4–12 หลัก) ในการตั้งค่าโปรเจกต์ก่อน
           </p>
         </div>
@@ -231,6 +236,7 @@ function StaffPage() {
               role: s.role ?? (s.token.startsWith("owner.") ? "owner" : "staff"),
             };
             safeSaveSession(normalized);
+            void prefetchAllStaffCoreTabs(normalized.token, true);
             setSession(normalized);
           }}
         />
@@ -260,7 +266,7 @@ function Console({
   const navigate = Route.useNavigate();
   const role: "owner" | "staff" =
     session.role === "owner" || session.token.startsWith("owner.") ? "owner" : "staff";
-  const [tab, setTab] = useState<LegacyOwnerView>(view ?? (pick ? "stamp" : role === "owner" ? "dash" : "stamp"));
+  const [tab, setTab] = useState<LegacyOwnerView>(view ?? (pick ? "stamp" : "dash"));
   const [staffName, setStaffName] = useState("");
   const pickSeqRef = useRef(pick ? 1 : 0);
   const [pickedMember, setPickedMember] = useState<{ key: string; seq: number } | null>(() =>
@@ -334,12 +340,10 @@ function Console({
 
   const handleViewChange = useCallback(
     (nextView: LegacyOwnerView) => {
-      startTransition(() => {
-        setTab(nextView);
-        if (nextView !== "stamp") {
-          setPickedMember(null);
-        }
-      });
+      setTab((prev) => (prev === nextView ? prev : nextView));
+      if (nextView !== "stamp") {
+        setPickedMember((prev) => (prev === null ? prev : null));
+      }
       if (page !== undefined) {
         void navigate({
           search: (prev) => {

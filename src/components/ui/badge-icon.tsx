@@ -55,7 +55,7 @@ export function BadgeIcon({
       loading={loading}
       decoding={decoding}
       className={cn(
-        "pointer-events-none shrink-0 select-none object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.45)]",
+        "pointer-events-none shrink-0 select-none object-contain",
         s.cls,
         className,
       )}

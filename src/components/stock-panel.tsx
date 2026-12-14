@@ -26,15 +26,16 @@ import type { ColumnDef } from "@tanstack/react-table";
 import {
   staffBatchAuditStock,
   staffMoveStock,
-  staffStockOverview,
   type StockOverview,
 } from "@/lib/stock-api";
+import { fetchStaffStock, getCachedStaffStock, invalidateStaffGroups } from "@/lib/staff-query";
 import type { MoveKind, StockRow } from "@/lib/stock.server";
 import { ThaiCashBreakdownStrip } from "@/components/ui/thai-cash";
 import { JaguarDataTable } from "@/components/ui/jaguar-data-table";
 import { BadgeIcon, GreenYellowChips, productBadgeIconName, type BadgeIconName } from "@/components/ui/badge-icon";
 import { BrandStatusBadge } from "@/components/ui/brand-locked-assets";
 import { playSfx, unlockSfx } from "@/lib/sfx";
+import { BRAND_ASSETS, getModernProductIcon } from "@/lib/brand-assets";
 import { PRODUCT_CAT_COLORS } from "@/lib/domain-colors";
 
 type Toast = { msg: string; error?: boolean } | null;
@@ -247,7 +248,7 @@ export function StaffStockPanel({
   onError: (e: unknown) => void;
   setToast: (t: Toast) => void;
 }) {
-  const [data, setData] = useState<StockOverview | null>(null);
+  const [data, setData] = useState<StockOverview | null>(() => getCachedStaffStock());
   const [loading, setLoading] = useState(false);
 
   // Filter, Sort & View Mode (Cards vs TanStack Data Table)
@@ -275,10 +276,10 @@ export function StaffStockPanel({
   const [moveSearch, setMoveSearch] = useState("");
   const [showMoveNotes, setShowMoveNotes] = useState(true);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (force = false) => {
+    if (!getCachedStaffStock()) setLoading(true);
     try {
-      const res = await staffStockOverview({ data: { token } });
+      const res = await fetchStaffStock(token, force);
       setData(res);
     } catch (e) {
       onError(e);
@@ -393,7 +394,10 @@ export function StaffStockPanel({
       playSfx("cashier");
       setToast({ msg: `บันทึกเช็กสต๊อกรวดเดียว ${res.updated} รายการเรียบร้อย!` });
       setCheckMode(false);
-      await load();
+      await Promise.all([
+        invalidateStaffGroups(["stock", "salesAnalysis", "dashboard"]),
+        load(true),
+      ]);
     } catch (e) {
       onError(e);
     } finally {
@@ -425,7 +429,10 @@ export function StaffStockPanel({
       setCost("");
       setLow("");
       setNote("");
-      await load();
+      await Promise.all([
+        invalidateStaffGroups(["stock", "salesAnalysis", "dashboard"]),
+        load(true),
+      ]);
     } catch (e) {
       onError(e);
     } finally {
@@ -559,7 +566,16 @@ export function StaffStockPanel({
             <span className={`text-xs font-bold ${alertItems.length > 0 ? "text-rose-200" : "text-emerald-200"}`}>
               ต้องเติมด่วน (ใกล้หมด/หมด)
             </span>
-            <AlertTriangle size={16} className={alertItems.length > 0 ? "text-rose-400" : "text-emerald-400"} />
+            <img
+              src={BRAND_ASSETS.extra_ops.waste_damage}
+              alt=""
+              aria-hidden="true"
+              width={20}
+              height={20}
+              loading="lazy"
+              decoding="async"
+              className="size-5 shrink-0 object-contain"
+            />
           </div>
           <p
             className={`mt-1.5 font-mono text-2xl font-black tabular-nums sm:text-3xl ${
@@ -616,7 +632,16 @@ export function StaffStockPanel({
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="flex items-center gap-2 font-display text-base font-bold tracking-tight text-[var(--fy-fg)]">
-                <BadgeIcon name="cnb-scale" size="sm" />
+                <img
+                  src={BRAND_ASSETS.ops_modern.stock_crate}
+                  alt=""
+                  aria-hidden="true"
+                  width={22}
+                  height={22}
+                  loading="lazy"
+                  decoding="async"
+                  className="size-5.5 shrink-0 object-contain"
+                />
                 <span>เช็กสต๊อก &amp; คลังสินค้า (ครบ {items.length} รายการ)</span>
               </h2>
               {!canEdit && (
@@ -693,7 +718,16 @@ export function StaffStockPanel({
                   id="stock-start-batch-check"
                   className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-sky-400/45 bg-sky-500/12 px-3.5 text-xs font-extrabold text-sky-200 transition hover:border-sky-300 hover:bg-sky-500/20 active:scale-95"
                 >
-                  <BadgeIcon name="ui-verify" size="xs" />
+                  <img
+                    src={BRAND_ASSETS.extra_ops.stock_audit}
+                    alt=""
+                    aria-hidden="true"
+                    width={16}
+                    height={16}
+                    loading="lazy"
+                    decoding="async"
+                    className="size-4 shrink-0 object-contain"
+                  />
                   <span>โหมดเช็กสต๊อกด่วนทั้งร้าน</span>
                 </button>
               ) : (
@@ -719,7 +753,16 @@ export function StaffStockPanel({
               onClick={exportStockCsv}
               className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-indigo-400/35 bg-indigo-500/10 px-3.5 text-xs font-extrabold text-indigo-100 transition hover:border-indigo-300 hover:bg-indigo-500/18 active:scale-95 disabled:opacity-40"
             >
-              <BadgeIcon name="ui-export" size="xs" />
+              <img
+                src={BRAND_ASSETS.extra_ops.export_csv}
+                alt=""
+                aria-hidden="true"
+                width={16}
+                height={16}
+                loading="lazy"
+                decoding="async"
+                className="size-4 shrink-0 object-contain"
+              />
               <span>ส่งออก CSV</span>
             </button>
 
@@ -908,7 +951,16 @@ export function StaffStockPanel({
                   const it = row.original;
                   return (
                     <div className="flex items-center gap-2.5">
-                      <BadgeIcon name={productBadgeIconName(it.id, it.cat)} size="md" />
+                      <img
+                        src={getModernProductIcon(it.id, it.cat)}
+                        alt=""
+                        aria-hidden="true"
+                        width={32}
+                        height={32}
+                        loading="lazy"
+                        decoding="async"
+                        className="size-8 shrink-0 object-contain"
+                      />
                       <div>
                         <p className="font-display text-xs font-extrabold text-[var(--fy-fg)]">{it.name}</p>
                         <code className="text-[10px] text-[#94A3B8]">
@@ -1019,7 +1071,16 @@ export function StaffStockPanel({
                       }}
                       className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#00A651] bg-[#00A651]/20 px-3 text-xs font-bold text-white transition active:scale-95"
                     >
-                      <BadgeIcon name="ui-plus" size="2xs" />
+                      <img
+                        src={BRAND_ASSETS.extra_ops.restock}
+                        alt=""
+                        aria-hidden="true"
+                        width={15}
+                        height={15}
+                        loading="lazy"
+                        decoding="async"
+                        className="size-3.5 shrink-0 object-contain"
+                      />
                       <span>เติมสต็อก</span>
                     </button>
                   );
@@ -1031,7 +1092,7 @@ export function StaffStockPanel({
       ) : filteredItems.length === 0 ? (
         <div className="fy-card flex flex-col items-center justify-center gap-2 py-10 text-center">
           <img
-            src="/brand/mascot/3064.png"
+            src="/brand/mascot/3064.webp"
             alt="ไม่พบรายการสต๊อก"
             width={900}
             height={900}
@@ -1043,7 +1104,7 @@ export function StaffStockPanel({
           <p className="text-xs text-[#94A3B8]">ลองเปลี่ยนตัวกรองหมวดหมู่ หรือล้างช่องค้นหาด้านบน</p>
         </div>
       ) : (
-        /* 3B. Clean Matte Product Stock Cards Grid (#0C1510 + 3D BadgeIcons + Modern Flat Pill Actions) */
+        /* 3B. Clean Matte Product Stock Cards Grid (#0C1510 + products_modern PNGs + ic-restock / ic-stock-audit / ic-waste-damage) */
         <div className="grid grid-cols-1 min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {filteredItems.map((it) => {
             const pct = it.tracked ? Math.min(100, Math.max(4, Math.round((it.qty / Math.max(it.low * 4, 20)) * 100))) : 0;
@@ -1075,10 +1136,18 @@ export function StaffStockPanel({
                   aria-hidden="true"
                   className={`pointer-events-none absolute inset-y-0 left-0 w-[3.5px] ${catTone.sectionBarCls}`}
                 />
-                {/* Top Info Row with 3D BadgeIcon */}
+                {/* Top Info Row with Modern Product PNG */}
                 <div className="flex items-start gap-3">
-                  <div className="grid size-14 shrink-0 place-items-center rounded-2xl border border-[var(--fy-border)] bg-[#111D16] p-1">
-                    <BadgeIcon name={productBadgeIconName(it.id, it.cat)} size="lg" />
+                  <div className="grid size-14 shrink-0 place-items-center rounded-2xl border border-[var(--fy-border)] bg-[#111D16] p-1.5">
+                    <img
+                      src={getModernProductIcon(it.id, it.cat)}
+                      alt={it.name}
+                      width={44}
+                      height={44}
+                      loading="lazy"
+                      decoding="async"
+                      className="size-11 object-contain"
+                    />
                   </div>
 
                   <div className="min-w-0 flex-1">
@@ -1088,7 +1157,16 @@ export function StaffStockPanel({
                       </span>
                       {isGram && (
                         <span className="inline-flex items-center gap-1 rounded-full border border-[#FFC400]/30 bg-[#111D16] px-2 py-0.5 text-[10px] font-bold text-[#FFC400]">
-                          <BadgeIcon name="cnb-scale" size="2xs" />
+                          <img
+                            src={BRAND_ASSETS.products_modern.gram_scale}
+                            alt=""
+                            aria-hidden="true"
+                            width={13}
+                            height={13}
+                            loading="lazy"
+                            decoding="async"
+                            className="size-3 object-contain"
+                          />
                           <span>{it.packGrams > 1 ? `ตัด ${it.packGrams}G/แพ็ก` : "หน่วยกรัม (G)"}</span>
                         </span>
                       )}
@@ -1175,7 +1253,7 @@ export function StaffStockPanel({
                   )}
                 </div>
 
-                {/* 3 Modern Flat Pill Buttons: เติมสต็อก (ui-plus), เช็กนับจริง (ui-verify / cnb-scale), ตัดเสีย (ui-trash-red) */}
+                {/* 3 Modern Flat Pill Buttons: เติมสต็อก (ic-restock), เช็กนับจริง (ic-stock-audit), ตัดเสีย (ic-waste-damage) */}
                 {!canEdit ? (
                   <div className="flex items-center justify-between rounded-xl border border-[var(--fy-border)] bg-[#111D16] px-3 py-2 text-[11px] text-[#94A3B8]">
                     <span className="inline-flex items-center gap-1.5 font-semibold">
@@ -1269,7 +1347,16 @@ export function StaffStockPanel({
                           : "border-[#00A651] bg-[#00A651]/20 text-white hover:bg-[#00A651]/30"
                       }`}
                     >
-                      <BadgeIcon name="ui-plus" size="2xs" />
+                      <img
+                        src={BRAND_ASSETS.extra_ops.restock}
+                        alt=""
+                        aria-hidden="true"
+                        width={16}
+                        height={16}
+                        loading="lazy"
+                        decoding="async"
+                        className="size-4 shrink-0 object-contain"
+                      />
                       <span className="truncate">เติมสต็อก</span>
                     </button>
 
@@ -1292,7 +1379,16 @@ export function StaffStockPanel({
                           : "border-[#94A3B8]/30 bg-[#111D16] text-white hover:border-[#94A3B8]/60"
                       }`}
                     >
-                      <BadgeIcon name={isGram ? "cnb-scale" : "ui-verify"} size="2xs" />
+                      <img
+                        src={BRAND_ASSETS.extra_ops.stock_audit}
+                        alt=""
+                        aria-hidden="true"
+                        width={16}
+                        height={16}
+                        loading="lazy"
+                        decoding="async"
+                        className="size-4 shrink-0 object-contain"
+                      />
                       <span className="truncate">เช็กนับจริง</span>
                     </button>
 
@@ -1315,7 +1411,16 @@ export function StaffStockPanel({
                           : "border-[#EF4444]/40 bg-[#1F0D0D] text-rose-200 hover:border-[#EF4444]/75"
                       }`}
                     >
-                      <BadgeIcon name="ui-trash-red" size="2xs" />
+                      <img
+                        src={BRAND_ASSETS.extra_ops.waste_damage}
+                        alt=""
+                        aria-hidden="true"
+                        width={16}
+                        height={16}
+                        loading="lazy"
+                        decoding="async"
+                        className="size-4 shrink-0 object-contain"
+                      />
                       <span className="truncate">ตัดเสีย</span>
                     </button>
                   </div>

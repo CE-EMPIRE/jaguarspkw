@@ -43,9 +43,11 @@ import { FintechAmountKeypad } from "@/components/ui/fintech-keypad";
 import { MedallionSectionHeader } from "@/components/ui/medallion-section-header";
 import { THAI_DENOMS, ThaiCashBreakdownStrip, ThaiMoneyIcon } from "@/components/ui/thai-cash";
 import { VipSlipModal } from "@/components/ui/vip-slip-modal";
+import { invalidateStaffGroups } from "@/lib/staff-query";
 import { BrandStatusBadge } from "@/components/ui/brand-locked-assets";
 import { BadgeIcon, GreenYellowChips, badgeIconSrc, productBadgeIconName } from "@/components/ui/badge-icon";
 import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/finance-control-modal";
+import { BRAND_ASSETS, getModernProductIcon } from "@/lib/brand-assets";
 import { computePosEarnedStamps } from "@/lib/member-helpers";
 import { DOMAIN_STYLES, PRODUCT_CAT_COLORS } from "@/lib/domain-colors";
 
@@ -81,44 +83,44 @@ const CAT_TABS: {
     id: "all",
     label: "ทั้งหมด",
     cue: "รวมทุกหมวด",
-    icon: "/icons/3d/ui-crown.webp",
+    icon: BRAND_ASSETS.extra_ops.overview,
   },
   {
     id: "bottle",
     label: "น้ำสมุนไพร",
     cue: "เขียวสดชื่น · ดับกระหาย",
-    icon: "/icons/3d/krt-red.webp",
+    icon: BRAND_ASSETS.products_modern.kratom_red_1l,
   },
   {
     id: "promo_gy",
     label: "โปรเขียว-เหลือง",
     cue: "แคปซูล 50 · ฟาเทค 70 · เซต 150/200",
-    icon: "/icons/3d/pro-cat-gy.webp",
+    icon: BRAND_ASSETS.products_modern.pro_green_yellow,
     gy: true,
   },
   {
     id: "flower",
     label: "ดอกกัญชา",
     cue: "คัดเกรด 20+ · พรีเมียม",
-    icon: "/icons/3d/cnb-cat.webp",
+    icon: BRAND_ASSETS.products_modern.cannabis_jar,
   },
   {
     id: "smoke",
     label: "บุหรี่",
     cue: "ซองพร้อมหยิบ · แยกชัด",
-    icon: "/icons/3d/smk-vess-red.webp",
+    icon: BRAND_ASSETS.products_modern.cigarettes,
   },
   {
     id: "addon",
     label: "มิกเซอร์",
     cue: "น้ำตาลสดแท้แช่เย็น",
-    icon: "/icons/3d/raw-syrup.webp",
+    icon: BRAND_ASSETS.extra_ops.sugar_sweetener,
   },
   {
     id: "combo",
     label: "ชุดโปร/คอมโบ",
     cue: "ชุดคุ้ม · ตัดสินใจไว",
-    icon: "/icons/3d/set-combo150.webp",
+    icon: BRAND_ASSETS.products_modern.combo_150,
   },
 ];
 
@@ -133,40 +135,39 @@ const SECTION_META: Record<
 > = {
   bottle: {
     title: "หมวดน้ำสมุนไพร 1 ลิตร",
-    icon: "/icons/3d/krt-red.webp",
+    icon: BRAND_ASSETS.products_modern.kratom_red_1l,
     badge: "สมุนไพร 1 ลิตร · สดชื่นธรรมชาติ",
   },
   promo_gy: {
     title: "หมวดโปรเขียว-เหลือง (แคปซูล · ฟาเทค · เซตคุ้ม)",
-    icon: "/icons/3d/pro-cat-gy.webp",
+    icon: BRAND_ASSETS.products_modern.pro_green_yellow,
     badge: "แคปซูล ฿50 · ยาน้ำฟาเทค ฿70 · เซต 150/200",
     gy: true,
   },
   flower: {
     title: "หมวดดอกกัญชาคัดเกรด",
-    icon: "/icons/3d/cnb-cat.webp",
+    icon: BRAND_ASSETS.products_modern.cannabis_jar,
     badge: "ดอกคัดเกรด 20+ · ตัดคลังรวมเป็นกรัม (G)",
   },
   smoke: {
     title: "หมวดบุหรี่ซอง",
-    icon: "/icons/3d/smk-vess-red.webp",
+    icon: BRAND_ASSETS.products_modern.cigarettes,
     badge: "บุหรี่ 20+ · คูลชัดจำง่าย",
   },
   addon: {
     title: "หมวดมิกเซอร์",
-    icon: "/icons/3d/raw-syrup.webp",
+    icon: BRAND_ASSETS.extra_ops.sugar_sweetener,
     badge: "น้ำตาลสดแท้แช่เย็น",
   },
   combo: {
     title: "หมวดชุดคอมโบ & โปรเคาน์เตอร์",
-    icon: "/icons/3d/set-combo150.webp",
+    icon: BRAND_ASSETS.products_modern.combo_150,
     badge: "โปรชุดคุ้ม · ตัดสินใจไว",
   },
 };
 
-function posProductImageFor(id: string, cat: Exclude<PosCat, "all">, fallback: string): string {
-  const iconName = productBadgeIconName(id, cat);
-  return iconName ? badgeIconSrc(iconName) : fallback;
+function posProductImageFor(id: string, cat: Exclude<PosCat, "all">, _fallback: string): string {
+  return getModernProductIcon(id, cat);
 }
 
 function formatShortBangkokTime(iso: string): string {
@@ -347,7 +348,7 @@ export function JaguarPosCounter({
         sub: "น้ำสมุนไพร 1L + ดอกคัดเกรด",
         price: COMBO.price,
         cat: "combo",
-        image: badgeIconSrc("set-combo150"),
+        image: BRAND_ASSETS.products_modern.combo_150,
         inStock: true,
       },
       {
@@ -356,7 +357,7 @@ export function JaguarPosCounter({
         sub: "น้ำสมุนไพร 3 × 1L (คละสูตรได้)",
         price: COMBO_TRIO.price,
         cat: "combo",
-        image: badgeIconSrc("raw-bottles"),
+        image: BRAND_ASSETS.products_modern.combo_150,
         inStock: Boolean((red?.inStock ?? true) || (silver?.inStock ?? true) || (kai?.inStock ?? true)),
         ...(red && silver && kai
           ? {
@@ -374,7 +375,7 @@ export function JaguarPosCounter({
         sub: "น้ำ 1L + โมชิ/ไมอามี่ + มิกเซอร์",
         price: COMBO_DUO.price,
         cat: "combo",
-        image: badgeIconSrc("set-combo150"),
+        image: BRAND_ASSETS.products_modern.combo_150,
         inStock: true,
       },
     ];
@@ -541,6 +542,7 @@ export function JaguarPosCounter({
       setMemberOpen(false);
       setActiveMemberIdx(-1);
       setToast({ msg: `บันทึกขาย ${sale.orderCode} · รับจริง ฿${sale.total} แล้ว` });
+      void invalidateStaffGroups(["orders", "dashboard", "salesAnalysis", "stock", "ledger", "pockets", "shift", "customers"]);
       onSaleRecorded();
     } catch (e) {
       onError(e);
@@ -636,7 +638,7 @@ export function JaguarPosCounter({
     <div className="grid min-w-0 grid-cols-1 gap-4" id="staff-pos-panel">
       <MedallionSectionHeader
         domain="sales"
-        icon="/icons/3d/staff-pos.webp"
+        icon={BRAND_ASSETS.ops_modern.pos_tablet}
         title="แคชเชียร์หน้าร้าน POS (เงินสด & เงินโอน)"
         subtitle="ขายหน้าร้านล้วน คิดเงินทอนอัตโนมัติ ปั๊มแต้มแยกหมวดน้ำ/ดอก และจัดการเงินเก๊ะ·เซฟได้ทันที"
         badge={
@@ -743,6 +745,8 @@ export function JaguarPosCounter({
                     <img
                       src={item.image}
                       alt={item.name}
+                      loading="lazy"
+                      decoding="async"
                       className="size-10 shrink-0 object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.45)]"
                     />
                     <div className="w-full min-w-0 flex-1">
@@ -790,7 +794,7 @@ export function JaguarPosCounter({
                     on ? pc.activeCls : pc.idleCls
                   }`}
                 >
-                  <img src={t.icon} alt="" className="size-5 shrink-0 object-contain" />
+                  <img src={t.icon} alt="" loading="lazy" decoding="async" className="size-5 shrink-0 object-contain" />
                   <span>{t.label}</span>
                   {t.gy && <GreenYellowChips size="xs" />}
                   <span
@@ -809,8 +813,10 @@ export function JaguarPosCounter({
           {grouped.length === 0 ? (
             <div className="fy-card flex flex-col items-center justify-center gap-2.5 p-8 text-center text-xs text-[#94A3B8]">
               <img
-                src="/brand/mascot/3064.png"
+                src="/brand/mascot/3064.webp"
                 alt="ไม่พบสินค้า"
+                loading="lazy"
+                decoding="async"
                 className="h-20 w-20 object-contain"
               />
               <p className="font-semibold text-white">ไม่พบสินค้าที่ตรงกับคำค้นหา</p>
@@ -830,7 +836,7 @@ export function JaguarPosCounter({
                       aria-hidden="true"
                       className={`h-4 w-1 shrink-0 rounded-full ${gc.sectionBarCls}`}
                     />
-                    <img src={group.meta.icon} alt="" className="size-6 shrink-0 object-contain" />
+                    <img src={group.meta.icon} alt="" loading="lazy" decoding="async" className="size-6 shrink-0 object-contain" />
                     <h2 className={`flex items-center gap-1.5 truncate text-xs font-extrabold ${gc.sectionTextCls}`}>
                       <span>{group.meta.title}</span>
                       {group.meta.gy && <GreenYellowChips size="xs" />}
@@ -896,6 +902,7 @@ export function JaguarPosCounter({
                               alt={item.shortCode}
                               className="h-20 w-20 object-contain transition-transform duration-200 group-hover:scale-105"
                               loading="lazy"
+                              decoding="async"
                             />
                           </div>
                           <p className="mt-2.5 truncate text-xs font-semibold text-white sm:text-sm">
@@ -1026,7 +1033,7 @@ export function JaguarPosCounter({
           {ticketEntries.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[var(--fy-border)] py-6 text-center text-xs text-[#94A3B8]">
               <img
-                src="/brand/mascot/3064.png"
+                src="/brand/mascot/3064.webp"
                 alt="ยังไม่มีรายการในบิล"
                 className="h-16 w-16 object-contain opacity-90"
               />
@@ -1496,11 +1503,24 @@ export function JaguarPosCounter({
               type="button"
               disabled={ticketEntries.length === 0 || busy}
               onClick={() => void checkout()}
-              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#A6FF00] px-4 text-sm font-extrabold tabular-nums text-[#050816] transition hover:brightness-105 active:scale-[0.99] disabled:opacity-40"
+              className="jg-staff-btn-primary-cyber min-h-12 w-full px-4 text-sm tabular-nums disabled:opacity-40"
               id="pos-checkout"
             >
-              {busy ? <Loader2 size={16} className="animate-spin" /> : <BadgeIcon name="ui-verify" size="sm" />}
-              บันทึกขาย · ฿{total.toLocaleString("th-TH")}
+              {busy ? (
+                <Loader2 size={16} className="animate-spin" />
+              ) : (
+                <img
+                  src={BRAND_ASSETS.ops_modern.pos_tablet}
+                  alt=""
+                  aria-hidden="true"
+                  width={18}
+                  height={18}
+                  loading="lazy"
+                  decoding="async"
+                  className="size-4.5 shrink-0 object-contain"
+                />
+              )}
+              <span>บันทึกขาย · ฿{total.toLocaleString("th-TH")}</span>
             </button>
           </div>
 

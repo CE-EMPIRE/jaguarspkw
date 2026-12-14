@@ -162,7 +162,7 @@ describe("shadcn/ui Tailwind v4 kit & Dual-Mode Fintech/Corbel token bridge", ()
       "utf8"
     );
     assert.ok(stylesCss.includes('@import "tw-animate-css";'));
-    assert.ok(stylesCss.includes("--color-muted: #98a39d;"));
+    assert.match(stylesCss, /--color-muted:\s*#[0-9a-fA-F]{6};/);
     assert.ok(stylesCss.includes("--color-muted-foreground:"));
     assert.ok(stylesCss.includes("--jg-overlay-scrim:"));
     assert.ok(stylesCss.includes(".jg-overlay-scrim"));

@@ -1,0 +1,211 @@
+/* ==========================================================================
+   JAGUAR SPK Backoffice (/staff) — Cyber-Chill Matte Dark & Daylight Paper
+   - Dark surface:  #0B1114 canvas · #131C20 card · bg-staff-mobile-dark.jpg / bg-staff-desktop-dark.jpg
+   - Light surface: #F6FAF7 Daylight Paper canvas · #FFFFFF card · bg-staff-mobile-light.jpg / bg-staff-desktop-light.jpg
+   - 6 Category Accent Tokens:
+       Navigation:      #00D4FF
+       Revenue:         #00E676
+       Expenses:        #FF3B5C
+       Production:      #FF9F1C
+       Products/Profit: #FFC400
+       Staff Ops:       #B266FF
+   ========================================================================== */
+
+:root {
+  --jg-cat-nav: #00d4ff;
+  --jg-cat-revenue: #00e676;
+  --jg-cat-expense: #ff3b5c;
+  --jg-cat-production: #ff9f1c;
+  --jg-cat-profit: #ffc400;
+  --jg-cat-ops: #b266ff;
+}
+
+.fy-root.fy-dark.min-h-dvh,
+.fy-root.fy-dark[data-staff-theme="dark"] {
+  --fy-bg: #0b1114;
+  --fy-surface: #131c20;
+  --fy-surface-2: #182328;
+  --fy-card: #131c20;
+  --fy-card-muted: #0e161a;
+  --fy-muted: #162126;
+  --fy-border: rgba(255, 255, 255, 0.09);
+  --fy-border-strong: rgba(255, 255, 255, 0.16);
+  --fy-fg: #f1f6f4;
+  --fy-fg-m: #9ab0a8;
+  --fy-fg-soft: #7f968e;
+  --jg-matte-canvas: #0b1114;
+  --jg-matte-card: #131c20;
+  --jg-matte-border: rgba(255, 255, 255, 0.09);
+  --jg-gold: #ffc400;
+  --jg-emerald: #00e676;
+  --jg-crimson: #ff3b5c;
+  background-color: #0b1114;
+  background-image:
+    linear-gradient(180deg, rgba(11, 17, 20, 0.9), rgba(11, 17, 20, 0.95)),
+    url("/assets/backgrounds/bg-staff-mobile-dark.jpg");
+  background-size: cover;
+  background-position: center top;
+  background-attachment: scroll;
+  color: #f1f6f4;
+}
+
+.fy-root:not(.fy-dark).min-h-dvh,
+.fy-root[data-staff-theme="light"] {
+  --fy-bg: #f6faf7;
+  --fy-surface: #ffffff;
+  --fy-surface-2: #edf5ef;
+  --fy-card: #ffffff;
+  --fy-card-muted: #f2f7f3;
+  --fy-muted: #eef5f0;
+  --fy-border: rgba(11, 17, 20, 0.1);
+  --fy-border-strong: rgba(11, 17, 20, 0.18);
+  --fy-fg: #0b1114;
+  --fy-fg-m: #40544b;
+  --fy-fg-soft: #5f746b;
+  --jg-matte-canvas: #f6faf7;
+  --jg-matte-card: #ffffff;
+  --jg-matte-border: rgba(11, 17, 20, 0.1);
+  --jg-gold: #d97706;
+  --jg-emerald: #059669;
+  --jg-crimson: #e11d48;
+  background-color: #f6faf7;
+  background-image:
+    linear-gradient(180deg, rgba(246, 250, 247, 0.92), rgba(246, 250, 247, 0.97)),
+    url("/assets/backgrounds/bg-staff-mobile-light.jpg");
+  background-size: cover;
+  background-position: center top;
+  background-attachment: scroll;
+  color: #0b1114;
+}
+
+@media (min-width: 768px) {
+  .fy-root.fy-dark.min-h-dvh,
+  .fy-root.fy-dark[data-staff-theme="dark"] {
+    background-image:
+      linear-gradient(180deg, rgba(11, 17, 20, 0.89), rgba(11, 17, 20, 0.95)),
+      url("/assets/backgrounds/bg-staff-desktop-dark.jpg");
+    background-attachment: scroll;
+  }
+  .fy-root:not(.fy-dark).min-h-dvh,
+  .fy-root[data-staff-theme="light"] {
+    background-image:
+      linear-gradient(180deg, rgba(246, 250, 247, 0.91), rgba(246, 250, 247, 0.96)),
+      url("/assets/backgrounds/bg-staff-desktop-light.jpg");
+    background-attachment: scroll;
+  }
+}
+
+.fy-root {
+  overflow-x: clip;
+  max-width: 100vw;
+}
+
+/* Crisp flat 1px matte card override */
+.jg-matte-card {
+  background: var(--jg-matte-card);
+  border: 1px solid var(--jg-matte-border);
+  border-radius: 16px;
+}
+
+/* Cyber UI-Chrome Button Skins for /staff (POS Primary, Shift Gold, Expense Danger) */
+.jg-staff-btn-primary-cyber {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(0, 230, 118, 0.5);
+  background:
+    url("/assets/ui-chrome/btn-primary-cyber.png") center / 100% 100% no-repeat,
+    linear-gradient(180deg, #0d3620 0%, #071f12 100%);
+  color: #ffffff !important;
+  font-weight: 900;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+  box-shadow: 0 8px 20px -6px rgba(0, 230, 118, 0.45);
+  transition: transform 140ms ease, filter 140ms ease;
+}
+.jg-staff-btn-primary-cyber:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.jg-staff-btn-primary-cyber:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.jg-staff-btn-gold-cyber {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 196, 0, 0.55);
+  background:
+    url("/assets/ui-chrome/btn-gold-cyber.png") center / 100% 100% no-repeat,
+    linear-gradient(180deg, #422c06 0%, #1f1402 100%);
+  color: #fffbeb !important;
+  font-weight: 900;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.92);
+  box-shadow: 0 8px 20px -6px rgba(255, 196, 0, 0.45);
+  transition: transform 140ms ease, filter 140ms ease;
+}
+.jg-staff-btn-gold-cyber:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.jg-staff-btn-gold-cyber:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.jg-staff-btn-danger-cyber {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 59, 92, 0.55);
+  background:
+    url("/assets/ui-chrome/btn-danger-cyber.png") center / 100% 100% no-repeat,
+    linear-gradient(180deg, #4c0519 0%, #26020c 100%);
+  color: #fff1f2 !important;
+  font-weight: 900;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.92);
+  box-shadow: 0 8px 20px -6px rgba(255, 59, 92, 0.45);
+  transition: transform 140ms ease, filter 140ms ease;
+}
+.jg-staff-btn-danger-cyber:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.jg-staff-btn-danger-cyber:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Gold top cash capsule */
+.jg-gold-cash-pill {
+  background: linear-gradient(135deg, rgba(255, 196, 0, 0.18), rgba(245, 158, 11, 0.1));
+  border: 1px solid rgba(255, 196, 0, 0.55);
+  color: #ffd54f;
+}
+
+.fy-root:not(.fy-dark) .jg-gold-cash-pill {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.16), rgba(253, 224, 71, 0.2));
+  border: 1px solid rgba(217, 119, 6, 0.5);
+  color: #92400e;
+}
+
+/* Preserve readable light/dark form controls on #0B1114 and Daylight Paper */
+.fy-root.fy-dark input:not([type="checkbox"]):not([type="radio"]),
+.fy-root.fy-dark select,
+.fy-root.fy-dark textarea {
+  background-color: #0b1114;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #f1f6f4;
+}
+
+.fy-root:not(.fy-dark) input:not([type="checkbox"]):not([type="radio"]),
+.fy-root:not(.fy-dark) select,
+.fy-root:not(.fy-dark) textarea {
+  background-color: #ffffff;
+  border-color: rgba(11, 17, 20, 0.14);
+  color: #0b1114;
+}

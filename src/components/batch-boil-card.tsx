@@ -16,10 +16,10 @@ import {
   type PocketBalances,
 } from "@/lib/batch-constants";
 import {
-  staffBatchOverview,
   staffDeleteBoilBatch,
   staffRecordBoilBatch,
 } from "@/lib/batch-api";
+import { fetchStaffBatch, getCachedStaffBatch, invalidateStaffGroups } from "@/lib/staff-query";
 import { EMPTY_POCKETS, ExpensePocketPicker } from "@/components/expense-pocket-picker";
 import { BadgeIcon, type BadgeIconName } from "@/components/ui/badge-icon";
 import { playSfx } from "@/lib/sfx";
@@ -85,7 +85,9 @@ export function BatchBoilCard({
   const [advancedBy, setAdvancedBy] = useState("นอต");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
-  const [batches, setBatches] = useState<BoilBatchItem[]>(() => preloadedBatches ?? []);
+  const [batches, setBatches] = useState<BoilBatchItem[]>(
+    () => preloadedBatches ?? getCachedStaffBatch()?.batches ?? [],
+  );
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -106,10 +108,10 @@ export function BatchBoilCard({
     return () => window.clearInterval(id);
   }, [timerRunning]);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (force = false) => {
     setLoading(true);
     try {
-      const ov = await staffBatchOverview({ data: { token } });
+      const ov = await fetchStaffBatch(token, force);
       setBatches(ov.batches);
     } catch {
       /* ignore silent background load errors */
@@ -227,7 +229,10 @@ export function BatchBoilCard({
         msg: `บันทึกหม้อ ${res.batchCode} (${FLAVOR_META[res.flavor].label} +${res.bottlesYield} ขวด · ต้นทุน ฿${res.costPerBottle}/ขวด)${addToStock ? " นำเข้าคลัง & ลงบัญชีแล้ว" : ""}`,
       });
       setNote("");
-      await load();
+      await Promise.all([
+        invalidateStaffGroups(["batch", "stock", "ledger", "pockets", "dashboard"]),
+        load(true),
+      ]);
       onSaved?.();
     } catch (e) {
       onError(e);
@@ -727,7 +732,10 @@ export function BatchBoilCard({
                           if (!confirm(`ลบประวัติหม้อ ${b.batchCode}?`)) return;
                           try {
                             await staffDeleteBoilBatch({ data: { token, id: b.id } });
-                            await load();
+                            await Promise.all([
+                              invalidateStaffGroups(["batch", "stock", "ledger", "pockets", "dashboard"]),
+                              load(true),
+                            ]);
                           } catch (e) {
                             onError(e);
                           }

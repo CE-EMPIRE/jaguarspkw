@@ -4,8 +4,10 @@ import { BatchBoilCard } from "@/components/batch-boil-card";
 import { EcosystemFilterBar } from "@/components/ui/ecosystem-filter-bar";
 import { EMPTY_POCKETS, ExpensePocketPicker } from "@/components/expense-pocket-picker";
 import { BadgeIcon, type BadgeIconName } from "@/components/ui/badge-icon";
+import { BRAND_ASSETS } from "@/lib/brand-assets";
 import { useEcosystemFilter } from "@/lib/ecosystem-filter";
-import { staffBatchOverview, staffBoilPlan } from "@/lib/batch-api";
+import { staffBoilPlan } from "@/lib/batch-api";
+import { fetchStaffBatch, invalidateStaffGroups } from "@/lib/staff-query";
 import { staffAddEntry } from "@/lib/ledger-api";
 import type { BatchOverviewData, ExpensePocket, FlavorKey } from "@/lib/batch-constants";
 import type { BoilPlanFlavorRow } from "@/lib/batch.server";
@@ -81,7 +83,7 @@ export function StaffBoilPanel({
   const load = useCallback(async () => {
     try {
       const [data, pl] = await Promise.all([
-        staffBatchOverview({ data: { token } }),
+        fetchStaffBatch(token),
         staffBoilPlan({
           data: {
             token,
@@ -110,6 +112,10 @@ export function StaffBoilPanel({
   const totalBottles = filteredBatches.reduce((s, b) => s + b.bottlesYield, 0);
   const totalCost = filteredBatches.reduce((s, b) => s + b.totalCost, 0);
   const avgPerBottle = totalBottles > 0 ? Math.round((totalCost / totalBottles) * 100) / 100 : 0;
+  const avgBoilMins =
+    filteredBatches.length > 0
+      ? Math.round(filteredBatches.reduce((s, b) => s + (b.boilMinutes || 45), 0) / filteredBatches.length)
+      : 45;
 
   const sheetSummary = useMemo(() => {
     const total = lines.reduce((s, l) => s + Math.max(0, l.qty) * Math.max(0, l.unitCost), 0);
@@ -203,7 +209,16 @@ export function StaffBoilPanel({
               tab === "pot" ? BOIL_TAB_COLORS.pot.activeCls : BOIL_TAB_COLORS.pot.idleCls
             }`}
           >
-            <BadgeIcon name="pot-boil" size="xs" />
+            <img
+              src={BRAND_ASSETS.ops_modern.herbal_boiler}
+              alt=""
+              aria-hidden="true"
+              width={18}
+              height={18}
+              loading="lazy"
+              decoding="async"
+              className="size-4.5 shrink-0 object-contain"
+            />
             <span>หม้อต้มน้ำสมุนไพร &amp; วางแผนผลิต</span>
           </button>
           <button
@@ -218,7 +233,16 @@ export function StaffBoilPanel({
               tab === "cost_sheet" ? BOIL_TAB_COLORS.cost_sheet.activeCls : BOIL_TAB_COLORS.cost_sheet.idleCls
             }`}
           >
-            <BadgeIcon name="ui-ledger" size="xs" />
+            <img
+              src={BRAND_ASSETS.extra_ops.cost_calculator}
+              alt=""
+              aria-hidden="true"
+              width={18}
+              height={18}
+              loading="lazy"
+              decoding="async"
+              className="size-4.5 shrink-0 object-contain"
+            />
             <span>คำนวณต้นทุนแยกรายการ/หมวด</span>
           </button>
         </div>
@@ -233,7 +257,16 @@ export function StaffBoilPanel({
             }}
             className={`inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border px-3.5 text-xs font-extrabold transition active:scale-95 ${DOMAIN_STYLES.finance.idleChipCls}`}
           >
-            <BadgeIcon name="ui-ledger" size="xs" />
+            <img
+              src={BRAND_ASSETS.ops_modern.expense_out}
+              alt=""
+              aria-hidden="true"
+              width={16}
+              height={16}
+              loading="lazy"
+              decoding="async"
+              className="size-4 shrink-0 object-contain"
+            />
             <span>ไปหน้าบัญชีรายจ่าย</span>
           </button>
         )}
@@ -241,37 +274,83 @@ export function StaffBoilPanel({
 
       {tab === "pot" ? (
         <>
-          {/* KPI Summary Strip */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="relative overflow-hidden rounded-2xl border border-orange-400/32 bg-[#17110A] p-4">
+          {/* 4-Card KPI Summary Strip with ic-temperature, ic-boil-timer, ic-bottle-yield, ic-cost-calculator */}
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="relative overflow-hidden rounded-2xl border border-orange-400/32 bg-[#17110A] p-3.5 sm:p-4">
               <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-orange-400/95 via-amber-400/80 to-orange-500/40" />
               <div className="flex items-center gap-2 text-xs font-bold text-orange-200">
-                <BadgeIcon name="pot-boil" size="xs" />
-                <span>หม้อต้มในช่วงวันที่เลือก</span>
+                <img
+                  src={BRAND_ASSETS.extra_ops.temperature}
+                  alt=""
+                  aria-hidden="true"
+                  width={22}
+                  height={22}
+                  loading="lazy"
+                  decoding="async"
+                  className="size-5.5 shrink-0 object-contain"
+                />
+                <span>อุณหภูมิมาตรฐาน</span>
               </div>
-              <p className="mt-1.5 font-mono text-2xl font-black text-orange-300">{filteredBatches.length} หม้อ</p>
-              <p className="text-[11px] text-[#94A3B8]">{eco.range.label}</p>
+              <p className="mt-1.5 font-mono text-xl font-black text-orange-300 sm:text-2xl">98–100°C</p>
+              <p className="text-[11px] text-[#94A3B8]">เดือดสม่ำเสมอ · สกัดเข้ม</p>
             </div>
 
-            <div className="relative overflow-hidden rounded-2xl border border-emerald-500/32 bg-[#0A1710] p-4">
+            <div className="relative overflow-hidden rounded-2xl border border-sky-400/32 bg-[#09151C] p-3.5 sm:p-4">
+              <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-sky-400/95 via-cyan-300/80 to-sky-500/40" />
+              <div className="flex items-center gap-2 text-xs font-bold text-sky-200">
+                <img
+                  src={BRAND_ASSETS.extra_ops.boil_timer}
+                  alt=""
+                  aria-hidden="true"
+                  width={22}
+                  height={22}
+                  loading="lazy"
+                  decoding="async"
+                  className="size-5.5 shrink-0 object-contain"
+                />
+                <span>หม้อต้ม &amp; เวลาต้ม</span>
+              </div>
+              <p className="mt-1.5 font-mono text-xl font-black text-sky-300 sm:text-2xl">{filteredBatches.length} หม้อ</p>
+              <p className="text-[11px] text-[#94A3B8]">เฉลี่ย {avgBoilMins} นาที/หม้อ</p>
+            </div>
+
+            <div className="relative overflow-hidden rounded-2xl border border-emerald-500/32 bg-[#0A1710] p-3.5 sm:p-4">
               <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-emerald-400/90 via-[#A6FF00]/80 to-emerald-500/40" />
               <div className="flex items-center gap-2 text-xs font-bold text-emerald-200">
-                <BadgeIcon name="raw-bottles" size="xs" />
+                <img
+                  src={BRAND_ASSETS.extra_ops.bottle_yield}
+                  alt=""
+                  aria-hidden="true"
+                  width={22}
+                  height={22}
+                  loading="lazy"
+                  decoding="async"
+                  className="size-5.5 shrink-0 object-contain"
+                />
                 <span>ผลผลิตขวดรวม</span>
               </div>
-              <p className="mt-1.5 font-mono text-2xl font-black text-[#A6FF00]">
+              <p className="mt-1.5 font-mono text-xl font-black text-[#A6FF00] sm:text-2xl">
                 {totalBottles.toLocaleString("th-TH")} ขวด
               </p>
               <p className="text-[11px] text-[#94A3B8]">เฉลี่ย ฿{avgPerBottle.toLocaleString("th-TH")} / ขวด</p>
             </div>
 
-            <div className="relative overflow-hidden rounded-2xl border border-[#FFC400]/35 bg-[#161409] p-4">
+            <div className="relative overflow-hidden rounded-2xl border border-[#FFC400]/35 bg-[#161409] p-3.5 sm:p-4">
               <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-[#FFC400]/95 via-amber-300/80 to-amber-500/40" />
               <div className="flex items-center gap-2 text-xs font-bold text-amber-200">
-                <BadgeIcon name="ui-ledger" size="xs" />
+                <img
+                  src={BRAND_ASSETS.extra_ops.cost_calculator}
+                  alt=""
+                  aria-hidden="true"
+                  width={22}
+                  height={22}
+                  loading="lazy"
+                  decoding="async"
+                  className="size-5.5 shrink-0 object-contain"
+                />
                 <span>ต้นทุนหม้อต้มรวม</span>
               </div>
-              <p className="mt-1.5 font-mono text-2xl font-black text-[#FFC400]">{baht(totalCost)}</p>
+              <p className="mt-1.5 font-mono text-xl font-black text-[#FFC400] sm:text-2xl">{baht(totalCost)}</p>
               <p className="text-[11px] text-[#94A3B8]">นำเข้าสต็อก &amp; ลงบัญชีอัตโนมัติ</p>
             </div>
           </div>

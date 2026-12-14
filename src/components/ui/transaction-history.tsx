@@ -558,7 +558,7 @@ export function TransactionHistoryList({
       ) : groupedByDay.length === 0 ? (
         <div className="mt-4 flex flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed border-[#00A651]/28 bg-[#050816] py-10 text-center text-xs text-[#94A3B8]">
           <img
-            src="/brand/mascot/3064.png"
+            src="/brand/mascot/3064.webp"
             alt="ยังไม่มีรายการธุรกรรม"
             className="h-20 w-20 object-contain opacity-90"
           />

@@ -14,7 +14,7 @@ export function AppErrorComponent({ error }: ErrorComponentProps) {
     <main className="flex min-h-screen flex-col items-center justify-center bg-[#050816] px-5 py-10 text-center text-white">
       <div className="w-full max-w-md rounded-3xl border border-[#00A651]/35 bg-[#0D1F10] p-6">
         <img
-          src="/brand/mascot/3064.png"
+          src="/brand/mascot/3064.webp"
           alt="มาสคอตเสือ JAGUAR SPK สงสัย"
           width={120}
           height={166}
@@ -64,7 +64,7 @@ export function AppNotFoundComponent() {
     >
       <div className="w-full max-w-md rounded-3xl border border-[#00A651]/35 bg-[#0D1F10] p-6">
         <img
-          src="/brand/mascot/3064.png"
+          src="/brand/mascot/3064.webp"
           alt="มาสคอตเสือ JAGUAR SPK ไม่พบหน้าที่ต้องการ"
           width={120}
           height={166}

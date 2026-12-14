@@ -111,39 +111,8 @@ export function JaguarMascot({
     if (autoNightChill) setNightChill(isBangkokLateNight());
   }, [autoNightChill]);
 
-  // Periodic natural pose cycle: Idle/Chill -> Pointing -> Celebrate (1.2s) -> Idle
-  useEffect(() => {
-    if (!autoWink) return;
-    const reducedMq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-    if (reducedMq?.matches) return;
-
-    if (variant !== "jaguar") {
-      let hold: number | undefined;
-      const id = window.setInterval(() => {
-        if (document.visibilityState !== "visible" || reducedMq?.matches) return;
-        setAdminCheers(true);
-        hold = window.setTimeout(() => setAdminCheers(false), 1400);
-      }, 8000);
-      return () => {
-        window.clearInterval(id);
-        if (hold) window.clearTimeout(hold);
-      };
-    }
-    let step = 0;
-    let hold: number | undefined;
-    const id = window.setInterval(() => {
-      if (document.visibilityState !== "visible" || reducedMq?.matches) return;
-      step = (step + 1) % 2;
-      const next: JaguarPose = step === 0 ? "pointing" : "celebrate";
-      setTempPose(next);
-      // Exact one-shot durations: Celebrate = 1.35s, Pointing = 1.10s
-      hold = window.setTimeout(() => setTempPose(null), next === "celebrate" ? 1350 : 1100);
-    }, 6500);
-    return () => {
-      window.clearInterval(id);
-      if (hold) window.clearTimeout(hold);
-    };
-  }, [autoWink, variant]);
+  // Keep mascot calm between user interactions (tap/celebrate still triggers pose animation on demand)
+  void autoWink;
 
   // Admin Girl / Admin VIP 2-pose path
   if (variant !== "jaguar") {

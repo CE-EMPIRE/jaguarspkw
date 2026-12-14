@@ -171,7 +171,12 @@ export const staffBotStatus = createServerFn({ method: "POST" })
     const sql = await getSql();
     const configured = Boolean(process.env.TELEGRAM_BOT_TOKEN?.trim());
 
-    const [chatRows, liveRows, draftRows, activityRows] = await Promise.all([
+    const [{ getMessengerConfig }, { getBotAiConfig }] = await Promise.all([
+      import("@/lib/messenger.server"),
+      import("@/lib/bot-brain.server"),
+    ]);
+
+    const [chatRows, liveRows, draftRows, activityRows, me, info, fbCfg, fbChats, aiCfg] = await Promise.all([
       sql<{ chat_id: string; name: string | null; notify: boolean; created_at: string }>`
         select chat_id, name, notify, created_at::text as created_at
         from telegram_chats order by created_at desc limit 25`,
@@ -183,10 +188,13 @@ export const staffBotStatus = createServerFn({ method: "POST" })
           (select max(created_at)::text from orders) as last_order,
           (select max(created_at)::text from stock_moves) as last_stock,
           (select max(created_at)::text from telegram_drafts) as last_draft`,
+      data.probe ? tgJson("getMe") : Promise.resolve(null),
+      data.probe ? tgJson("getWebhookInfo") : Promise.resolve(null),
+      getMessengerConfig(sql),
+      sql<{ psid: string; name: string | null; created_at: string }>`
+        select psid, name, created_at::text as created_at from messenger_chats order by created_at desc limit 20`,
+      getBotAiConfig(sql),
     ]);
-
-    const me = data.probe ? await tgJson("getMe") : null;
-    const info = data.probe ? await tgJson("getWebhookInfo") : null;
     const lastErrorDate = Number(info?.last_error_date ?? 0);
 
     const notifyOn = chatRows.filter((c) => c.notify).length;
@@ -231,13 +239,6 @@ export const staffBotStatus = createServerFn({ method: "POST" })
         lastAt: null,
       },
     ];
-
-    const { getMessengerConfig } = await import("@/lib/messenger.server");
-    const fbCfg = await getMessengerConfig(sql);
-    const fbChats = await sql<{ psid: string; name: string | null; created_at: string }>`
-      select psid, name, created_at::text as created_at from messenger_chats order by created_at desc limit 20`;
-    const { getBotAiConfig } = await import("@/lib/bot-brain.server");
-    const aiCfg = await getBotAiConfig(sql);
 
     return {
       configured,

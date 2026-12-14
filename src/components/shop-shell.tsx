@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowRight,
   Download,
@@ -27,8 +26,6 @@ import { BadgeIcon, CleanWordmark } from "@/components/ui/badge-icon";
 const CartSheet = lazy(() =>
   import("@/components/cart-sheet").then((m) => ({ default: m.CartSheet })),
 );
-
-const EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
 export function ShopShell({ children }: { children: ReactNode }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
@@ -202,7 +199,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                       alt=""
                       width={32}
                       height={32}
-                      loading="lazy"
+                      loading="eager"
                       decoding="async"
                       className="icon-img"
                     />
@@ -253,7 +250,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                 alt=""
                 width={40}
                 height={40}
-                loading="lazy"
+                loading="eager"
                 decoding="async"
                 className="size-10 shrink-0 object-contain drop-shadow-[0_2px_4px_rgb(10_31_20/0.18)]"
               />
@@ -288,7 +285,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                 id="dock-kratom-card"
               >
                 <span className="relative inline-flex items-center justify-center">
-                  <img src="/brand/ui/ic-stamp-coin.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
+                  <img src="/brand/ui/ic-stamp-coin.webp" alt="" width={32} height={32} loading="eager" decoding="async" className="nav-ic" />
                   {kratomPts > 0 && (
                     <span className={`nav-vip-badge ${kratomPts >= STAMP_GOAL ? "is-free" : ""}`} id="dock-stamp-badge">
                       {kratomPts >= STAMP_GOAL ? "ฟรี!" : `${kratomPts}/${STAMP_GOAL}`}
@@ -304,7 +301,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                 id="dock-cannabis"
               >
                 <span className="relative inline-flex items-center justify-center">
-                  <img src="/brand/ui/ic-cannabis-pass.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
+                  <img src="/brand/ui/ic-cannabis-pass.webp" alt="" width={32} height={32} loading="eager" decoding="async" className="nav-ic" />
                   {cannabisPts > 0 && (
                     <span className={`nav-vip-badge ${cannabisPts >= STAMP_GOAL ? "is-free" : ""}`}>
                       {cannabisPts >= STAMP_GOAL ? "ฟรี!" : `${cannabisPts}/${STAMP_GOAL}`}
@@ -318,7 +315,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                 className="nav-link"
                 id="dock-menu"
               >
-                <img src="/brand/ui/ic-menu.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
+                <img src="/brand/ui/ic-menu.webp" alt="" width={32} height={32} loading="eager" decoding="async" className="nav-ic" />
                 <span>เมนูร้าน</span>
               </a>
               <a
@@ -328,7 +325,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                 className="nav-link"
                 id="dock-line"
               >
-                <img src="/brand/ui/ic-line-3d.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
+                <img src="/brand/ui/ic-line-3d.webp" alt="" width={32} height={32} loading="eager" decoding="async" className="nav-ic" />
                 <span>LINE</span>
               </a>
             </nav>
@@ -347,7 +344,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                 className={`nav-link ${onHome && !menuOn ? "is-on" : ""}`}
                 id="dock-home"
               >
-                <img src="/brand/ui/ic-home.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
+                <img src="/brand/ui/ic-home.webp" alt="" width={32} height={32} loading="eager" decoding="async" className="nav-ic" />
                 <span>หน้าแรก</span>
               </Link>
               <Link
@@ -357,7 +354,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                 className={`nav-link ${menuOn ? "is-on" : ""}`}
                 id="dock-menu"
               >
-                <img src="/brand/ui/ic-menu.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
+                <img src="/brand/ui/ic-menu.webp" alt="" width={32} height={32} loading="eager" decoding="async" className="nav-ic" />
                 <span>เมนู</span>
               </Link>
               <Link
@@ -367,7 +364,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                 id="dock-kratom-card"
               >
                 <span className="relative inline-flex items-center justify-center">
-                  <img src="/brand/ui/ic-stamp-coin.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
+                  <img src="/brand/ui/ic-stamp-coin.webp" alt="" width={32} height={32} loading="eager" decoding="async" className="nav-ic" />
                   {kratomPts > 0 && (
                     <span className={`nav-vip-badge ${kratomPts >= STAMP_GOAL ? "is-free" : ""}`} id="dock-stamp-badge">
                       {kratomPts >= STAMP_GOAL ? "ฟรี!" : `${kratomPts}/${STAMP_GOAL}`}
@@ -383,7 +380,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                 id="dock-cannabis"
               >
                 <span className="relative inline-flex items-center justify-center">
-                  <img src="/brand/ui/ic-cannabis-pass.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
+                  <img src="/brand/ui/ic-cannabis-pass.webp" alt="" width={32} height={32} loading="eager" decoding="async" className="nav-ic" />
                   {cannabisPts > 0 && (
                     <span className={`nav-vip-badge ${cannabisPts >= STAMP_GOAL ? "is-free" : ""}`}>
                       {cannabisPts >= STAMP_GOAL ? "ฟรี!" : `${cannabisPts}/${STAMP_GOAL}`}
@@ -399,7 +396,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                 className="nav-link"
                 id="dock-line"
               >
-                <img src="/brand/ui/ic-line-3d.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
+                <img src="/brand/ui/ic-line-3d.webp" alt="" width={32} height={32} loading="eager" decoding="async" className="nav-ic" />
                 <span>LINE</span>
               </a>
             </nav>
@@ -409,30 +406,21 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
 
       {/* Storefront Slide-Over Right Drawer (Portaled to document.body — Clean Light Brand Surface) */}
       {!isStaffPath &&
+        drawerOpen &&
         typeof document !== "undefined" &&
         createPortal(
-          <AnimatePresence>
-            {drawerOpen && (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.2 }}
-                onClick={() => setDrawerOpen(false)}
-                className="jg-overlay-scrim fixed inset-0 z-[120] flex justify-end backdrop-blur-xs"
-              >
-                <motion.aside
-                  id="storefront-right-drawer"
-                  role="dialog"
-                  aria-modal="true"
-                  aria-label="เมนูหน้าร้าน JAGUAR SPK"
-                  initial={{ x: "100%" }}
-                  animate={{ x: 0 }}
-                  exit={{ x: "100%" }}
-                  transition={{ duration: 0.28, ease: EXPO }}
-                  onClick={(e) => e.stopPropagation()}
-                  className="flex h-full w-full max-w-[320px] flex-col justify-between overflow-y-auto border-l border-[#00A651]/25 bg-white p-5 text-[#0A1F14] shadow-2xl"
-                >
+          <div
+            onClick={() => setDrawerOpen(false)}
+            className="jg-overlay-scrim fixed inset-0 z-[120] flex justify-end backdrop-blur-xs animate-in fade-in duration-150"
+          >
+            <aside
+              id="storefront-right-drawer"
+              role="dialog"
+              aria-modal="true"
+              aria-label="เมนูหน้าร้าน JAGUAR SPK"
+              onClick={(e) => e.stopPropagation()}
+              className="flex h-full w-full max-w-[320px] flex-col justify-between overflow-y-auto border-l border-[#00A651]/25 bg-white p-5 text-[#0A1F14] shadow-2xl animate-in slide-in-from-right duration-200"
+            >
                   <div className="grid gap-4">
                     {/* Drawer Header */}
                     <div className="flex items-center justify-between border-b border-[#00A651]/18 pb-3.5">
@@ -633,10 +621,8 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                       </button>
                     )}
                   </div>
-                </motion.aside>
-              </motion.div>
-            )}
-          </AnimatePresence>,
+                </aside>
+              </div>,
           document.body,
         )}
 

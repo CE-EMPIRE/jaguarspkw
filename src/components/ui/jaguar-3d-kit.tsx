@@ -129,6 +129,12 @@ export interface Jaguar3DPillProps extends React.HTMLAttributes<HTMLSpanElement>
   size?: "xs" | "sm" | "md";
 }
 
+const PILL_FALLBACK_BG: Record<Jaguar3DPillStatus, string> = {
+  neon: "bg-[#0c2618] border border-emerald-400/35",
+  amber: "bg-[#2b1f04] border border-amber-400/35",
+  crimson: "bg-[#2d0b10] border border-rose-400/35",
+};
+
 export function Jaguar3DPill({
   status = "neon",
   size = "sm",
@@ -147,6 +153,7 @@ export function Jaguar3DPill({
     <span
       className={cn(
         "relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-semibold tracking-tight whitespace-nowrap select-none",
+        PILL_FALLBACK_BG[status],
         sizeClass,
         PILL_TEXT_CLASS[status],
         className
@@ -158,7 +165,7 @@ export function Jaguar3DPill({
         alt=""
         aria-hidden="true"
         draggable={false}
-        loading="lazy"
+        loading="eager"
         decoding="async"
         className="pointer-events-none absolute inset-0 h-full w-full object-fill"
       />
@@ -254,7 +261,7 @@ export function Jaguar3DIcon({
       alt={alt}
       width={size}
       height={size}
-      loading="lazy"
+      loading="eager"
       decoding="async"
       draggable={false}
       style={{ width: size, height: size }}
@@ -304,7 +311,7 @@ export function BackofficeIcon({
       alt={alt}
       width={size}
       height={size}
-      loading="lazy"
+      loading="eager"
       decoding="async"
       draggable={false}
       style={{ width: size, height: size }}

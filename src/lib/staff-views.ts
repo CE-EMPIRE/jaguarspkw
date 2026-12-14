@@ -60,3 +60,70 @@ export function resolveStaffView(raw?: string | null): { view: OwnerView; subTab
   if (OWNER_SET.has(key)) return { view: key as OwnerView };
   return { view: "dash" };
 }
+
+// ── Consolidated 14 -> 5 Backoffice Primary Tabs ────────────────────────────
+export type PrimaryStaffTab = "dash" | "pos" | "ledger" | "stock" | "shift";
+export type PosSubTab = "sale" | "orders";
+export type PosSaleMode = "normal" | "perks" | "staffbuy";
+export type LedgerSubTab = "ledger" | "vault";
+export type StockSubTab = "stock" | "boil" | "menu";
+export type DrawerOnlyView = "stamp" | "bot" | "settings";
+
+export const PRIMARY_5_TABS: readonly PrimaryStaffTab[] = ["dash", "pos", "ledger", "stock", "shift"];
+
+export type ConsolidatedStaffRoute = {
+  primaryTab: PrimaryStaffTab;
+  drawerView?: DrawerOnlyView;
+  posSub: PosSubTab;
+  posMode: PosSaleMode;
+  ledgerSub: LedgerSubTab;
+  stockSub: StockSubTab;
+  settingsSub: SettingsSubTab;
+};
+
+/**
+ * Maps any of the 14 legacy OwnerView URLs (+ "logs") cleanly into
+ * the 5 primary consolidated workspaces or overflow ≡ drawer views.
+ */
+export function consolidateStaffView(raw?: string | null): ConsolidatedStaffRoute {
+  const resolved = resolveStaffView(raw);
+  const v = resolved.view;
+  const base: ConsolidatedStaffRoute = {
+    primaryTab: "dash",
+    posSub: "sale",
+    posMode: "normal",
+    ledgerSub: "ledger",
+    stockSub: "stock",
+    settingsSub: resolved.subTab ?? "general",
+  };
+  switch (v) {
+    case "dash":
+      return { ...base, primaryTab: "dash" };
+    case "pos":
+      return { ...base, primaryTab: "pos", posSub: "sale", posMode: "normal" };
+    case "orders":
+      return { ...base, primaryTab: "pos", posSub: "orders", posMode: "normal" };
+    case "perks":
+      return { ...base, primaryTab: "pos", posSub: "sale", posMode: "perks" };
+    case "staffbuy":
+      return { ...base, primaryTab: "pos", posSub: "sale", posMode: "staffbuy" };
+    case "ledger":
+      return { ...base, primaryTab: "ledger", ledgerSub: "ledger" };
+    case "vault":
+      return { ...base, primaryTab: "ledger", ledgerSub: "vault" };
+    case "stock":
+      return { ...base, primaryTab: "stock", stockSub: "stock" };
+    case "boil":
+      return { ...base, primaryTab: "stock", stockSub: "boil" };
+    case "menu":
+      return { ...base, primaryTab: "stock", stockSub: "menu" };
+    case "shift":
+      return { ...base, primaryTab: "shift" };
+    case "stamp":
+      return { ...base, primaryTab: "dash", drawerView: "stamp" };
+    case "bot":
+      return { ...base, primaryTab: "dash", drawerView: "bot" };
+    case "settings":
+      return { ...base, primaryTab: "dash", drawerView: "settings", settingsSub: resolved.subTab ?? "general" };
+  }
+}

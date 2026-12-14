@@ -54,7 +54,7 @@ function QrPoster() {
           <CleanWordmark compact showAvatar showCrown />
         </div>
         <img
-          src="/brand/mascot/3062.png"
+          src="/brand/mascot/3062.webp"
           alt="มาสคอตเสือ JAGUAR SPK ถือขวดล้วงกระเป๋า"
           width={900}
           height={900}

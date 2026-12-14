@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
-import { ShieldCheck } from "lucide-react";
+import { BRAND_ASSETS } from "@/lib/brand-assets";
+import { pushDataLayer } from "@/lib/gtm";
 
 export const AGE_OK_KEY = "jaguar-spk-age-ok-v1";
 export const AGE_OK_EXP_KEY = "jaguar-spk-age-ok-exp-v1";
@@ -24,7 +25,7 @@ function readAgeAcceptedSync(): boolean {
   }
 }
 
-/** Thai law: cannabis & kratom sales are 20+ only. Compact 30-day bottom sheet. */
+/** Thai law: cannabis & kratom sales are 20+ only. Cyber-Chill 20+ Age Gate modal. */
 export function AgeGate() {
   const [open, setOpen] = useState(false);
   const [denied, setDenied] = useState(false);
@@ -39,6 +40,7 @@ export function AgeGate() {
         p === "/cannabis-card" ||
         p === "/login" ||
         p === "/qr" ||
+        p.startsWith("/staff") ||
         h.startsWith("card.") ||
         h.startsWith("member.") ||
         h.startsWith("vip.") ||
@@ -68,6 +70,7 @@ export function AgeGate() {
     } catch {
       /* private mode — just close */
     }
+    pushDataLayer("age_gate_confirm");
     setOpen(false);
     try {
       window.dispatchEvent(new Event(AGE_OK_EVENT));
@@ -100,7 +103,12 @@ export function AgeGate() {
 
   return (
     <div
-      className="fixed inset-x-0 bottom-0 z-[120] flex justify-center bg-black/55 px-2 pb-[env(safe-area-inset-bottom)] pt-8 sm:items-end sm:px-4 sm:pb-4"
+      className="fixed inset-0 z-[120] flex items-center justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+      style={{
+        backgroundImage: `radial-gradient(circle at 50% 35%, rgba(5, 8, 22, 0.58) 0%, rgba(5, 8, 22, 0.92) 78%), url(${BRAND_ASSETS.backgrounds.front_agegate_mobile})`,
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+      }}
       role="dialog"
       aria-modal="true"
       aria-labelledby="gate-title"
@@ -110,59 +118,76 @@ export function AgeGate() {
       <div
         ref={cardRef}
         tabIndex={-1}
-        className="w-full max-w-md max-h-[44vh] overflow-y-auto rounded-t-3xl border border-[#00A651]/35 bg-white/98 px-5 py-4 text-center shadow-2xl sm:rounded-3xl"
+        className="relative w-full max-w-md overflow-hidden rounded-3xl border border-[#A6FF00]/25 bg-[#0D1F10]/85 px-6 py-6 text-center text-[#F4F9F5] shadow-[0_24px_60px_rgba(0,0,0,0.75)] backdrop-blur-md"
       >
-        <div className="flex items-center justify-center gap-3">
-          <img
-            src="/brand/mascot/3066.png"
-            alt="มาสคอต JAGUAR SPK ยืนยันอายุ 20+"
-            width={56}
-            height={84}
-            decoding="async"
-            className="h-14 w-auto shrink-0 select-none object-contain"
-          />
-          <div className="text-left">
-            <p className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#B47800]">
-              <img
-                src="/icons/3d/badge-20plus.webp"
-                alt=""
-                aria-hidden="true"
-                width={20}
-                height={20}
-                decoding="async"
-                className="size-5 shrink-0 object-contain"
-              />
-              <span>JAGUAR SPK · เฉพาะผู้มีอายุ 20 ปีขึ้นไป</span>
-            </p>
-            <h2 id="gate-title" className="mt-0.5 font-display text-base font-bold text-[#0A1F14] sm:text-lg">
-              ยืนยันอายุ 20 ปีบริบูรณ์ก่อนเข้าดูเมนู
-            </h2>
-          </div>
-        </div>
-        <p className="mt-1.5 text-xs leading-relaxed text-[#475569]">
-          จำหน่ายหน้าร้านเฉพาะผู้มีอายุ 20+ (ไม่จำหน่ายแก่สตรีมีครรภ์/ให้นมบุตร) · แสดงบัตรประชาชนเมื่อรับสินค้า
+        <img
+          src={BRAND_ASSETS.decor_front.icicle_corner}
+          alt=""
+          aria-hidden="true"
+          width={96}
+          height={96}
+          loading="lazy"
+          decoding="async"
+          className="pointer-events-none absolute -top-1 -left-1 size-16 select-none object-contain opacity-65"
+        />
+        <img
+          src={BRAND_ASSETS.decor_front.icicle_corner}
+          alt=""
+          aria-hidden="true"
+          width={96}
+          height={96}
+          loading="lazy"
+          decoding="async"
+          className="pointer-events-none absolute -top-1 -right-1 size-16 -scale-x-100 select-none object-contain opacity-65"
+        />
+
+        <img
+          src={BRAND_ASSETS.screens_front.badge_20plus}
+          alt="เฉพาะผู้มีอายุ 20 ปีบริบูรณ์ขึ้นไป"
+          width={96}
+          height={96}
+          decoding="async"
+          className="mx-auto h-24 w-24 select-none object-contain drop-shadow-[0_10px_24px_rgba(0,166,81,0.45)]"
+        />
+
+        <p className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[#A6FF00]/30 bg-[#050816]/80 px-3 py-1 text-[11px] font-extrabold tracking-wider text-[#FFC400] uppercase">
+          JAGUAR SPK · เฉพาะผู้มีอายุ 20 ปีขึ้นไป
         </p>
+
+        <h2 id="gate-title" className="mt-2 font-display text-xl font-extrabold text-white sm:text-2xl">
+          ยืนยันอายุ 20 ปีบริบูรณ์ก่อนเข้าดูเมนู
+        </h2>
+
+        <p className="mt-2 text-xs leading-relaxed text-slate-300">
+          จำหน่ายหน้าร้านเฉพาะผู้มีอายุ 20+ (ไม่จำหน่ายแก่สตรีมีครรภ์/ให้นมบุตร) · แสดงบัตรประชาชนเมื่อรับสินค้าที่หน้าร้านซอยบุญศิริ 6
+        </p>
+
         {denied ? (
-          <p className="mt-3 rounded-xl border border-amber-500/35 bg-amber-50 p-2.5 text-xs font-bold text-amber-900">
-            ขออภัย เราให้บริการเฉพาะผู้มีอายุ 20 ปีขึ้นไปเท่านั้น
+          <p className="mt-4 rounded-2xl border border-amber-400/40 bg-amber-500/15 p-3 text-xs font-bold text-amber-200">
+            ขออภัย เราให้บริการเฉพาะผู้มีอายุ 20 ปีบริบูรณ์ขึ้นไปเท่านั้น
           </p>
         ) : (
-          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+          <div className="mt-5 flex flex-col gap-2.5">
             <button
               type="button"
-              className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full border border-[#00A651]/35 bg-[#A6FF00] px-4 font-display text-sm font-extrabold text-[#0A1F14] transition hover:brightness-105 active:scale-95"
               onClick={accept}
               id="age-yes"
+              style={{
+                backgroundImage: `url(${BRAND_ASSETS.ui_chrome.btn_primary})`,
+              }}
+              className="jg-cyber-chrome-btn mx-auto inline-flex h-[84px] w-[236px] items-center justify-center rounded-full !border-0 bg-[length:100%_100%] bg-center bg-no-repeat px-5 font-display text-xs font-extrabold tracking-wide text-white !outline-none drop-shadow-[0_6px_18px_rgba(0,166,81,0.45)] transition hover:brightness-110 focus-visible:!outline-none focus-visible:ring-2 focus-visible:ring-[#A6FF00]/65 active:scale-95 sm:h-[92px] sm:w-[264px] sm:text-sm"
             >
-              <ShieldCheck size={16} /> ยืนยันอายุ 20+ เข้าดูเมนู
+              <span className="whitespace-nowrap drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]">
+                ยืนยันอายุ 20+ เข้าสู่ร้าน
+              </span>
             </button>
             <button
               type="button"
-              className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#00A651]/25 bg-[#F2F8F4] px-4 text-xs font-bold text-[#475569] transition hover:text-[#0A1F14] active:scale-95"
+              className="mx-auto inline-flex min-h-10 items-center justify-center rounded-full border border-white/15 bg-[#050816]/75 px-5 text-xs font-bold text-slate-300 transition hover:border-white/35 hover:text-white active:scale-95"
               onClick={() => setDenied(true)}
               id="age-no"
             >
-              ยังไม่ถึง
+              อายุยังไม่ถึง 20 ปี
             </button>
           </div>
         )}

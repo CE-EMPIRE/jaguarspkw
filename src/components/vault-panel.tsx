@@ -41,6 +41,7 @@ import {
 } from "@/components/ui/thai-cash";
 import { JaguarDonutChart } from "@/components/ui/jaguar-donut-chart";
 import { FintechAmountKeypad } from "@/components/ui/fintech-keypad";
+import { fetchStaffVault, getCachedStaffVault, invalidateStaffGroups } from "@/lib/staff-query";
 import {
   BrandPngButton,
   brandCardStyle,
@@ -141,8 +142,8 @@ export function StaffVaultPanel({
   const eco = useEcosystemFilter();
   const [range, setRange] = useState<VaultRange>("30d");
   const [syncEco, setSyncEco] = useState(false);
-  const [data, setData] = useState<VaultSummaryData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState<VaultSummaryData | null>(() => getCachedStaffVault());
+  const [loading, setLoading] = useState(() => getCachedStaffVault() === null);
   const [busy, setBusy] = useState(false);
 
   // Sweep Form State
@@ -170,21 +171,22 @@ export function StaffVaultPanel({
   const sweepLockRef = useRef(false);
 
   const load = useCallback(
-    async (quiet = false) => {
+    async (quiet = false, force = false) => {
       const seq = ++reqSeqRef.current;
-      if (!quiet) setLoading(true);
+      if (!quiet && !data) setLoading(true);
       try {
-        const res = await staffVaultSummary({
-          data: syncEco
+        const res = await fetchStaffVault(
+          token,
+          syncEco
             ? {
-                token,
                 range,
                 preset: eco.query.preset,
                 from: eco.query.from,
                 to: eco.query.to,
               }
-            : { token, range },
-        });
+            : { range, preset: null, from: null, to: null },
+          force,
+        );
         if (seq !== reqSeqRef.current) return;
         setData(res);
       } catch (e) {
@@ -194,7 +196,7 @@ export function StaffVaultPanel({
         if (seq === reqSeqRef.current) setLoading(false);
       }
     },
-    [token, range, syncEco, eco.query.preset, eco.query.from, eco.query.to, onError],
+    [token, range, syncEco, eco.query.preset, eco.query.from, eco.query.to, data, onError],
   );
 
   useEffect(() => {
@@ -248,7 +250,10 @@ export function StaffVaultPanel({
           ? `ตัดยอดโอนเก็บ ${baht(num)} เข้า "${finalDest}" (หักจากเงินพักทุนแล้ว) เรียบร้อย!`
           : `ตัดยอดโอนเก็บ ${baht(num)} เข้า "${finalDest}" เรียบร้อย!`,
       });
-      await load(true);
+      await Promise.all([
+        invalidateStaffGroups(["vault", "pockets", "ledger", "dashboard"]),
+        load(true, true),
+      ]);
     } catch (err) {
       onError(err);
     } finally {
@@ -283,7 +288,10 @@ export function StaffVaultPanel({
       playSfx("save");
       setEditing(null);
       setToast({ msg: "แก้ไขรายการโอนเก็บแล้ว" });
-      await load(true);
+      await Promise.all([
+        invalidateStaffGroups(["vault", "pockets", "ledger", "dashboard"]),
+        load(true),
+      ]);
     } catch (err) {
       onError(err);
     } finally {
@@ -302,7 +310,10 @@ export function StaffVaultPanel({
       await staffDeleteProfitSweep({ data: { token, id: item.id } });
       playSfx("remove");
       setToast({ msg: "ลบรายการโอนเก็บแล้ว" });
-      await load(true);
+      await Promise.all([
+        invalidateStaffGroups(["vault", "pockets", "ledger", "dashboard"]),
+        load(true),
+      ]);
     } catch (err) {
       onError(err);
     } finally {

@@ -76,8 +76,8 @@ export function StoreLocator() {
         <BrandDisplay as="h2" id="location-title" className="text-3xl sm:text-4xl">
           พิกัดหน้าร้าน JAGUAR SPK
         </BrandDisplay>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-600/35 bg-[#E8F8EE] px-3 py-1 text-xs font-extrabold text-emerald-950">
-          <Clock3 size={13} className="text-[#00A651]" /> เปิดหน้าร้าน 24 ชม. ทุกวัน
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#A6FF00]/35 bg-[#0D1F10]/85 px-3 py-1 text-xs font-extrabold text-[#A6FF00]">
+          <Clock3 size={13} className="text-[#FFC400]" /> เปิดหน้าร้าน 24 ชม. ทุกวัน
         </span>
       </div>
 
@@ -89,7 +89,7 @@ export function StoreLocator() {
           <div>
             <p className="font-display text-lg font-extrabold text-ink">{SHOP_LOCATION.title}</p>
             <p className="mt-1 flex items-start gap-1.5 text-sm text-muted">
-              <MapPin size={16} className="mt-0.5 shrink-0 text-amber-700" />
+              <MapPin size={16} className="mt-0.5 shrink-0 text-[#FFC400]" />
               <span>
                 {SHOP_LOCATION.address1} · {SHOP_LOCATION.address2}
               </span>
@@ -97,16 +97,16 @@ export function StoreLocator() {
             {myEta && (
               <p
                 id="locator-live-eta"
-                className="mt-2 inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-emerald-600/30 bg-[#E8F8EE] px-3 py-1 text-xs font-bold text-emerald-950"
+                className="mt-2 inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-[#A6FF00]/35 bg-[#050816]/80 px-3 py-1 text-xs font-bold text-[#F4F9F5]"
               >
-                <Check size={14} className="text-[#00A651]" />
+                <Check size={14} className="text-[#A6FF00]" />
                 <span>
                   ห่างจากหน้าร้าน <b>{myEta.distanceKm} กม.</b> · เดินทางมาแวะรับที่ร้านประมาณ{" "}
-                  <b className="text-amber-800">~{myEta.etaMinutes} นาที</b> ({myEta.zoneLabel})
+                  <b className="text-[#FFC400]">~{myEta.etaMinutes} นาที</b> ({myEta.zoneLabel})
                 </span>
               </p>
             )}
-            {etaErr && <p className="mt-1.5 text-xs font-semibold text-amber-800">{etaErr}</p>}
+            {etaErr && <p className="mt-1.5 text-xs font-semibold text-amber-300">{etaErr}</p>}
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -114,10 +114,10 @@ export function StoreLocator() {
               type="button"
               onClick={checkMyEta}
               disabled={checkingEta}
-              className="btn btn-ghost !min-h-11 !border-emerald-600/35 !bg-[#E8F8EE] !px-3.5 !text-sm !text-emerald-950"
+              className="btn btn-ghost !min-h-11 !px-3.5 !text-sm"
               id="locator-check-eta"
             >
-              {checkingEta ? <Loader2 size={15} className="animate-spin" /> : <LocateFixed size={15} className="text-[#00A651]" />}
+              {checkingEta ? <Loader2 size={15} className="animate-spin" /> : <LocateFixed size={15} className="text-[#A6FF00]" />}
               เช็กระยะทางมาหน้าร้าน
             </button>
             <a

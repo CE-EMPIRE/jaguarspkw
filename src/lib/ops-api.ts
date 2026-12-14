@@ -1290,29 +1290,34 @@ function bangkokMidnightIso(): string {
   return new Date(Date.parse(`${bkkToday}T00:00:00+07:00`)).toISOString();
 }
 
-async function computeShiftWindow(sql: Sql, preloadedSinceAt?: string): Promise<Omit<ShiftSummary, "recentCloses">> {
+type ShiftPrevCloseSeed = {
+  created_at: string;
+  cash_counted: number;
+  safe_transfer_amount: number;
+  next_opening_float: number;
+  float_configured: boolean;
+};
+
+async function computeShiftWindow(sql: Sql, preloadedLastClose?: ShiftPrevCloseSeed | null): Promise<Omit<ShiftSummary, "recentCloses">> {
   const { ensureBatchAndWithdrawalTables, getFinanceConfig } = await import("@/lib/batch.server");
   await Promise.all([ensureShiftCloseCols(sql), ensureBatchAndWithdrawalTables(sql)]);
-  const financeCfg = await getFinanceConfig(sql);
 
-  const lastClose = await sql<{
-    created_at: string;
-    cash_counted: number;
-    safe_transfer_amount: number;
-    next_opening_float: number;
-    float_configured: boolean;
-  }>`
-    select created_at::text as created_at,
-           coalesce(cash_counted, 0)::float8 as cash_counted,
-           coalesce(safe_transfer_amount, 0)::float8 as safe_transfer_amount,
-           coalesce(next_opening_float, 0)::float8 as next_opening_float,
-           coalesce(float_configured, false) as float_configured
-    from shift_closes
-    order by created_at desc, id desc
-    limit 1`;
+  const lastClosePromise = preloadedLastClose !== undefined
+    ? Promise.resolve(preloadedLastClose ? [preloadedLastClose] : [])
+    : sql<ShiftPrevCloseSeed>`
+        select created_at::text as created_at,
+               coalesce(cash_counted, 0)::float8 as cash_counted,
+               coalesce(safe_transfer_amount, 0)::float8 as safe_transfer_amount,
+               coalesce(next_opening_float, 0)::float8 as next_opening_float,
+               coalesce(float_configured, false) as float_configured
+        from shift_closes
+        order by created_at desc, id desc
+        limit 1`;
+
+  const [financeCfg, lastClose] = await Promise.all([getFinanceConfig(sql), lastClosePromise]);
 
   const hasPrevClose = Boolean(lastClose[0]);
-  const sinceAt = preloadedSinceAt ?? lastClose[0]?.created_at ?? bangkokMidnightIso();
+  const sinceAt = lastClose[0]?.created_at ?? bangkokMidnightIso();
   const prevCloseFloat = lastClose[0]
     ? lastClose[0].float_configured
       ? Math.max(0, Math.round(Number(lastClose[0].next_opening_float)))
@@ -1536,8 +1541,16 @@ export const staffShiftSummary = createServerFn({ method: "POST" })
       from shift_closes
       order by created_at desc, id desc
       limit 10`;
-    const sinceAt = closes[0]?.created_at ?? bangkokMidnightIso();
-    const cur = await computeShiftWindow(sql, sinceAt);
+    const prevSeed = closes[0]
+      ? {
+          created_at: closes[0].created_at,
+          cash_counted: Number(closes[0].cash_counted ?? 0),
+          safe_transfer_amount: Number(closes[0].safe_transfer_amount ?? 0),
+          next_opening_float: Number(closes[0].next_opening_float ?? 0),
+          float_configured: Boolean(closes[0].float_configured),
+        }
+      : null;
+    const cur = await computeShiftWindow(sql, prevSeed);
     return {
       ...cur,
       recentCloses: closes.map(toShiftCloseRecord),

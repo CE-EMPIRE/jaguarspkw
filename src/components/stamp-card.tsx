@@ -10,6 +10,7 @@ import { hasGateSessionMarker } from "@/lib/auth/gate-session-marker";
 import { getMemberPortalUrl, getStorefrontHref, isMemberCardHost } from "@/lib/domain-mode";
 import { STAMP_GOAL, type StampEvent, type StampKind } from "@/lib/loyalty-api";
 import { useMyCard } from "@/lib/use-my-card";
+import { BRAND_ASSETS } from "@/lib/brand-assets";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 
 const COPY: Record<
@@ -42,9 +43,9 @@ function getTier(points: number) {
 }
 
 function coinSrc(index: number, points: number) {
-  if (index === STAMP_GOAL) return "/ui/street-emerald-2026/stamps/stamp-free-10-street.png";
-  if (index <= points) return "/ui/street-emerald-2026/stamps/stamp-stamped-emerald.png";
-  return `/ui/street-emerald-2026/stamps/stamp-0${index}-street.png`;
+  return index <= points
+    ? BRAND_ASSETS.screens_front.stamp_coin_active
+    : BRAND_ASSETS.screens_front.stamp_slot_empty;
 }
 
 const ACTION_LABEL: Record<StampEvent["action"], string> = {
@@ -161,7 +162,7 @@ export function StampCard({ kind }: { kind: StampKind }) {
           className="pointer-events-none absolute inset-x-3 top-3 w-[calc(100%-1.5rem)] select-none object-contain opacity-75 mix-blend-screen"
         />
         <img
-          src="/brand/mascot/3062.png"
+          src="/brand/mascot/3062.webp"
           alt="มาสคอตเสือ JAGUAR SPK ถือขวดล้วงกระเป๋า"
           width={900}
           height={900}
@@ -226,6 +227,9 @@ export function StampCard({ kind }: { kind: StampKind }) {
           ref={holo.ref}
           {...holo.handlers}
           className={`vip-stage vip-card-v2 holo-tilt-card ${copy.skin} ${ready ? "is-ready" : ""}`}
+          style={{
+            backgroundImage: `url(${ready ? BRAND_ASSETS.decor_front.card_vip_gold : BRAND_ASSETS.decor_front.card_vip_emerald})`,
+          }}
         >
           <div className="vip-scrim" />
           <div className="vip-shine" aria-hidden="true" />
@@ -236,7 +240,7 @@ export function StampCard({ kind }: { kind: StampKind }) {
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-3">
                 <img
-                  src={points >= 7 ? "/brand/mascot/3066.png" : "/brand/mascot/3062.png"}
+                  src={points >= 7 ? "/brand/mascot/3066.webp" : "/brand/mascot/3062.webp"}
                   alt="มาสคอตบัตรสมาชิก JAGUAR SPK"
                   width={900}
                   height={900}
@@ -245,42 +249,62 @@ export function StampCard({ kind }: { kind: StampKind }) {
                 />
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <BadgeIcon name="ui-crown" size="xs" />
+                    <img
+                      src={BRAND_ASSETS.decor_front.badge_vip}
+                      alt=""
+                      aria-hidden="true"
+                      width={22}
+                      height={22}
+                      className="size-5.5 shrink-0 object-contain drop-shadow-[0_2px_6px_rgba(255,215,0,0.45)]"
+                    />
                     <span className={`vip-tier-pill ${tier.cls}`}>
                       <Crown size={11} /> {tier.name}
                     </span>
                     <span className="text-[11px] font-bold text-em-hi">{copy.kicker}</span>
                   </div>
-                  <h1 className="mt-0.5 font-display text-2xl font-extrabold leading-tight">{copy.title}</h1>
+                  <h1 className="mt-0.5 font-display text-2xl leading-tight font-extrabold">{copy.title}</h1>
                 </div>
               </div>
               <div className="text-right">
-                <p className="font-display text-2xl font-extrabold leading-none text-gold" id="card-points">
+                <p className="font-display text-2xl leading-none font-extrabold text-gold" id="card-points">
                   {points}
-                  <span className="text-sm font-semibold text-ink/60">/{STAMP_GOAL}</span>
+                  <span className="text-sm font-semibold text-white/60">/{STAMP_GOAL}</span>
                 </p>
                 <p className="mt-0.5 text-[10px] font-bold text-em-hi">{pct}%</p>
               </div>
             </div>
 
-            {/* Animated Progress Bar */}
+            {/* Cyber Neon Progress Bar Frame (ui-progress-neon-bar.png) */}
             <div>
-              <div className="vip-meter">
-                <div className="vip-meter-fill" style={{ width: `${pct}%` }} />
+              <div className="relative h-8 w-full overflow-hidden rounded-full">
+                <img
+                  src={BRAND_ASSETS.ui_chrome.progress_neon_bar}
+                  alt=""
+                  aria-hidden="true"
+                  width={692}
+                  height={191}
+                  loading="lazy"
+                  decoding="async"
+                  className="pointer-events-none h-full w-full select-none object-fill opacity-55"
+                />
+                <div
+                  className="pointer-events-none absolute inset-y-[22%] left-[7%] rounded-full bg-gradient-to-r from-[#00A651] via-[#A6FF00] to-[#FFC400] shadow-[0_0_14px_rgba(166,255,0,0.65)] transition-all duration-300"
+                  style={{ width: `${Math.round(pct * 0.86)}%` }}
+                />
               </div>
-              <p className="mt-1.5 text-xs font-medium text-ink/90" id="coupon-status">
+              <p className="mt-1.5 text-xs font-medium text-white/90" id="coupon-status">
                 {tier.hint}
               </p>
             </div>
 
             {/* 10-Stamp Grid */}
-            <div className="grid grid-cols-5 gap-2 rounded-2xl border border-emerald-400/25 bg-black/45 p-2.5">
+            <div className="grid grid-cols-5 gap-2 rounded-2xl border border-[#A6FF00]/25 bg-black/50 p-2.5">
               {Array.from({ length: STAMP_GOAL }, (_, i) => {
                 const n = i + 1;
                 const src = coinSrc(n, points);
                 const stamped = n <= points;
                 return (
-                  <div key={src + n} className={`vip-slot ${stamped ? "is-stamped" : ""} ${n === STAMP_GOAL ? "is-free" : ""}`}>
+                  <div key={`${n}-${stamped ? "on" : "off"}`} className={`vip-slot relative ${stamped ? "is-stamped" : ""} ${n === STAMP_GOAL ? "is-free" : ""}`}>
                     <img
                       src={src}
                       alt={n === STAMP_GOAL ? "ช่องแถมฟรี" : stamped ? `แต้มที่ ${n} ปั๊มแล้ว` : `ช่องที่ ${n} ว่าง`}
@@ -290,6 +314,16 @@ export function StampCard({ kind }: { kind: StampKind }) {
                       decoding="async"
                       className="aspect-square w-full object-contain"
                     />
+                    {!stamped && (
+                      <span
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute inset-0 flex items-center justify-center font-mono text-[11px] font-black ${
+                          n === STAMP_GOAL ? "text-[#FFC400]" : "text-white/45"
+                        }`}
+                      >
+                        {n === STAMP_GOAL ? "FREE" : n}
+                      </span>
+                    )}
                   </div>
                 );
               })}

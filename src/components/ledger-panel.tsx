@@ -58,6 +58,14 @@ import { BrandPngButton, BrandStatusBadge } from "@/components/ui/brand-locked-a
 import { BadgeIcon, type BadgeIconName } from "@/components/ui/badge-icon";
 import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/finance-control-modal";
 import { DOMAIN_STYLES, LEDGER_TAB_COLORS } from "@/lib/domain-colors";
+import { BRAND_ASSETS } from "@/lib/brand-assets";
+import {
+  fetchStaffBatch,
+  fetchStaffLedger,
+  getCachedStaffBatch,
+  getCachedStaffLedger,
+  invalidateStaffGroups,
+} from "@/lib/staff-query";
 
 type Toast = { msg: string; error?: boolean } | null;
 type LedgerTab = "overview" | "expense" | "advance" | "history";
@@ -119,7 +127,14 @@ export function StaffLedgerPanel({
 }) {
   const eco = useEcosystemFilter();
   const [tab, setTab] = useState<LedgerTab>(initialTab);
-  const [s, setS] = useState<LedgerSummary | null>(null);
+  const [s, setS] = useState<LedgerSummary | null>(() =>
+    getCachedStaffLedger({
+      preset: eco.query.preset,
+      from: eco.query.from ?? null,
+      to: eco.query.to ?? null,
+      granularity: eco.query.granularity,
+    }),
+  );
   const [flash, setFlash] = useState(0);
   const lastVersion = useRef("");
   const inFlightRef = useRef(false);
@@ -161,7 +176,7 @@ export function StaffLedgerPanel({
 
   // mixer presets & staff withdrawals
   const [activeMixer, setActiveMixer] = useState<MixerPresetKey | null>(null);
-  const [batchOv, setBatchOv] = useState<BatchOverviewData | null>(null);
+  const [batchOv, setBatchOv] = useState<BatchOverviewData | null>(() => getCachedStaffBatch());
   const [drawName, setDrawName] = useState("");
   const [drawAmt, setDrawAmt] = useState("");
   const [drawNote, setDrawNote] = useState("");
@@ -180,22 +195,26 @@ export function StaffLedgerPanel({
   }, [preview]);
 
   const load = useCallback(
-    async (quiet = false) => {
+    async (quiet = false, force = false) => {
       if (quiet && inFlightRef.current) return;
       const seq = ++reqSeqRef.current;
       inFlightRef.current = true;
       try {
+        if (force) {
+          void invalidateStaffGroups(["pockets", "vault", "dashboard", "salesAnalysis", "orders", "stock", "shift"]);
+        }
         const [d, ov] = await Promise.all([
-          staffLedgerSummary({
-            data: {
-              token,
+          fetchStaffLedger(
+            token,
+            {
               preset: eco.query.preset,
               from: eco.query.from,
               to: eco.query.to,
               granularity: eco.query.granularity,
             },
-          }),
-          staffBatchOverview({ data: { token } }).catch(() => null),
+            force,
+          ),
+          fetchStaffBatch(token, force).catch(() => null),
         ]);
         if (seq !== reqSeqRef.current) return;
         setLive(true);
@@ -621,28 +640,62 @@ export function StaffLedgerPanel({
     setPreview(null);
   };
 
-  const exportLedgerCsv = () => {
-    const feed = s?.feed ?? [];
-    if (feed.length === 0) return;
-    unlockSfx();
-    const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
-    downloadLedgerCsv(
-      `jaguarspk-ledger-${eco.preset}-${day}.csv`,
-      ["วันเวลา", "ประเภท", "รายการ/หมวดหมู่", "จำนวนเงิน (บาท)", "แหล่งที่มา", "ผู้สำรองจ่าย", "รายละเอียด", "รหัสอ้างอิง"],
-      feed.map((row) => [
-        row.at,
-        row.kind === "income" ? "รายรับ" : "รายจ่าย",
-        row.label,
-        row.amount,
-        row.src,
-        row.advancedBy ?? "",
-        row.sub,
-        row.key,
-      ]),
-    );
-    playSfx("export");
-    setToast({ msg: `ส่งออกบัญชี ${feed.length} รายการเรียบร้อย` });
-  };
+  const exportLedgerCsv = useCallback(
+    (allowEmpty = false) => {
+      const feed = s?.feed ?? [];
+      if (feed.length === 0 && !allowEmpty) return;
+      unlockSfx();
+      const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
+      downloadLedgerCsv(
+        `jaguarspk-ledger-${eco.preset}-${day}.csv`,
+        ["วันเวลา", "ประเภท", "รายการ/หมวดหมู่", "จำนวนเงิน (บาท)", "แหล่งที่มา", "ผู้สำรองจ่าย", "รายละเอียด", "รหัสอ้างอิง"],
+        feed.map((row) => [
+          row.at,
+          row.kind === "income" ? "รายรับ" : "รายจ่าย",
+          row.label,
+          row.amount,
+          row.src,
+          row.advancedBy ?? "",
+          row.sub,
+          row.key,
+        ]),
+      );
+      playSfx("export");
+      setToast({
+        msg:
+          feed.length > 0
+            ? `ส่งออกบัญชี CSV (${feed.length} รายการ) เรียบร้อย`
+            : "ส่งออกไฟล์แม่แบบบัญชี CSV เรียบร้อย (ยังไม่มีรายการในช่วงเวลานี้)",
+      });
+    },
+    [s?.feed, eco.preset, setToast],
+  );
+
+  useEffect(() => {
+    const onFocusExpense = () => {
+      setTab("expense");
+      window.setTimeout(() => {
+        document.getElementById("ledger-expense-amount")?.focus();
+      }, 60);
+    };
+    const onOpenSlipOcr = () => {
+      setTab("history");
+      window.setTimeout(() => {
+        document.getElementById("ledger-slip-ocr-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 60);
+    };
+    const onExportCsv = () => {
+      exportLedgerCsv(true);
+    };
+    window.addEventListener("jg-focus-expense", onFocusExpense);
+    window.addEventListener("jg-open-slip-ocr", onOpenSlipOcr);
+    window.addEventListener("jg-export-ledger-csv", onExportCsv);
+    return () => {
+      window.removeEventListener("jg-focus-expense", onFocusExpense);
+      window.removeEventListener("jg-open-slip-ocr", onOpenSlipOcr);
+      window.removeEventListener("jg-export-ledger-csv", onExportCsv);
+    };
+  }, [exportLedgerCsv]);
 
   const handleEditTx = async (payload: TxEditPayload) => {
     unlockSfx();
@@ -815,10 +868,19 @@ export function StaffLedgerPanel({
             id="ledger-export-csv"
             disabled={!s?.feed?.length}
             aria-label="ส่งออกบัญชีรายรับรายจ่าย CSV"
-            onClick={exportLedgerCsv}
+            onClick={() => exportLedgerCsv()}
             className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition active:scale-95 disabled:opacity-45 ${DOMAIN_STYLES.system.idleChipCls}`}
           >
-            <BadgeIcon name="ui-export" size="xs" />
+            <img
+              src={BRAND_ASSETS.extra_ops.export_csv}
+              alt=""
+              aria-hidden="true"
+              width={16}
+              height={16}
+              loading="lazy"
+              decoding="async"
+              className="size-4 shrink-0 object-contain"
+            />
             <span>CSV</span>
           </button>
           <span className={`led-live whitespace-nowrap ${live ? "" : "is-off"}`}>
@@ -1447,9 +1509,22 @@ export function StaffLedgerPanel({
                     id="ledger-log-expense-submit"
                     type="submit"
                     disabled={!canEdit || busy || !(Number(exAmt) > 0)}
-                    className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#A6FF00] px-4 text-xs font-extrabold text-[#050816] transition hover:brightness-105 active:scale-[0.99] disabled:opacity-45"
+                    className="jg-staff-btn-danger-cyber min-h-[48px] w-full px-4 text-xs disabled:opacity-45 sm:text-sm"
                   >
-                    {busy ? <Loader2 size={15} className="animate-spin" /> : <BadgeIcon name="ui-verify" size="xs" />}
+                    {busy ? (
+                      <Loader2 size={15} className="animate-spin" />
+                    ) : (
+                      <img
+                        src={BRAND_ASSETS.ops_modern.expense_out}
+                        alt=""
+                        aria-hidden="true"
+                        width={18}
+                        height={18}
+                        loading="lazy"
+                        decoding="async"
+                        className="size-4.5 shrink-0 object-contain"
+                      />
+                    )}
                     <span>{canEdit ? `บันทึกรายจ่ายทันที (${exCat})` : "เฉพาะเจ้าของร้าน (ปลดล็อก PIN เจ้าของเพื่อบันทึก)"}</span>
                   </button>
                 </form>
@@ -1583,7 +1658,7 @@ export function StaffLedgerPanel({
                     <p className="text-xs font-extrabold text-white">สรุปยอดเบิกรายคน (เดือนนี้)</p>
                     {!batchOv?.employeeTotals.length ? (
                       <div className="flex flex-col items-center justify-center gap-2 py-6 text-center">
-                        <img src="/brand/mascot/3064.png" alt="ยังไม่มีรายการเบิก" className="h-16 w-16 object-contain opacity-90" />
+                        <img src="/brand/mascot/3064.webp" alt="ยังไม่มีรายการเบิก" className="h-16 w-16 object-contain opacity-90" />
                         <p className="text-xs text-[#94A3B8]">ยังไม่มีประวัติพนักงานเบิก</p>
                       </div>
                     ) : (
@@ -1784,12 +1859,34 @@ export function StaffLedgerPanel({
       {tab === "history" && (
         <div className="grid grid-cols-1 gap-4">
           {canEdit && (
-            <section className="led-card">
+            <section className="led-card" id="ledger-slip-ocr-section">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3>
-                  <ScanLine size={16} className="text-emerald-400" /> สแกนสลิปโอน &amp; จับคู่สินค้า (เข้าเงินพักทุนอัตโนมัติ)
+                <h3 className="flex items-center gap-2">
+                  <img
+                    src={BRAND_ASSETS.ops_modern.scan_qr}
+                    alt=""
+                    aria-hidden="true"
+                    width={20}
+                    height={20}
+                    loading="lazy"
+                    decoding="async"
+                    className="size-5 shrink-0 object-contain"
+                  />
+                  <span>สแกนสลิปโอน &amp; จับคู่สินค้า (เข้าเงินพักทุนอัตโนมัติ)</span>
                 </h3>
                 <div className="flex flex-wrap items-center gap-1.5">
+                  {slip && (
+                    <img
+                      src={BRAND_ASSETS.screens_staff.badge_ocr_verified}
+                      alt="AI OCR Verified"
+                      width={116}
+                      height={26}
+                      loading="lazy"
+                      decoding="async"
+                      id="ledger-ocr-verified-badge"
+                      className="h-6 w-auto select-none object-contain"
+                    />
+                  )}
                   <BrandPngButton
                     id="ledger-ocr-slip-btn"
                     asset="ocr-slip"
@@ -1805,6 +1902,7 @@ export function StaffLedgerPanel({
                   {!slip && (
                     <button
                       type="button"
+                      id="ledger-ocr-manual-btn"
                       onClick={() => {
                         unlockSfx();
                         playSfx("tap");
@@ -1849,6 +1947,15 @@ export function StaffLedgerPanel({
                       <p className="text-lg font-black text-emerald-400">รายรับ +{baht(completedReceipt.incomeAmount)}</p>
                     </div>
                     <div className="flex items-center gap-1.5">
+                      <img
+                        src={BRAND_ASSETS.screens_staff.badge_ocr_verified}
+                        alt="AI OCR Verified"
+                        width={108}
+                        height={24}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-6 w-auto object-contain"
+                      />
                       <BrandStatusBadge kind="paid" size="xs" />
                       <button
                         type="button"
@@ -1864,6 +1971,8 @@ export function StaffLedgerPanel({
                       <img
                         src={completedReceipt.productImage}
                         alt={completedReceipt.productName}
+                        loading="lazy"
+                        decoding="async"
                         className="size-16 shrink-0 rounded-xl border border-amber-400/60 object-cover"
                       />
                     )}
@@ -1888,10 +1997,21 @@ export function StaffLedgerPanel({
                 <div className="led-slip">
                   {preview && <img src={preview} alt="สลิป" decoding="async" className="led-slip-img" />}
                   <div className="grid flex-1 gap-2">
-                    <p className="text-xs text-[#94A3B8]">
-                      {slip.bank ?? "สลิปโอนเข้า"}
-                      {slip.dateIso ? ` · ${tm(slip.dateIso)}` : ""} — ตรวจยอดและเลือกสินค้า
-                    </p>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs text-[#94A3B8]">
+                        {slip.bank ?? "สลิปโอนเข้า"}
+                        {slip.dateIso ? ` · ${tm(slip.dateIso)}` : ""} — ตรวจยอดและเลือกสินค้า
+                      </p>
+                      <img
+                        src={BRAND_ASSETS.screens_staff.badge_ocr_verified}
+                        alt="OCR Verified"
+                        width={108}
+                        height={24}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-5 w-auto object-contain"
+                      />
+                    </div>
                     <label>
                       คำนวณรายรับ ฿
                       <input

@@ -30,6 +30,7 @@ import {
   staffUpdateMenuSubcat,
 } from "@/lib/menu-subcats-api";
 import { useMenuSubcatStore, useMenuSubcats } from "@/lib/menu-subcats-store";
+import { invalidateStaffGroups } from "@/lib/staff-query";
 
 type Toast = { msg: string; error?: boolean } | null;
 
@@ -161,6 +162,7 @@ export function StaffMenuPanel({
         setSubcatSnapshot(snap);
       }
       shop.refreshMenu();
+      void invalidateStaffGroups(["menu", "orders", "stock"]);
       playSfx("save");
       setEditing(null);
       setCreating(false);
@@ -181,6 +183,7 @@ export function StaffMenuPanel({
     try {
       await staffResetMenuItem({ data: { token, id: itemId } });
       shop.refreshMenu();
+      void invalidateStaffGroups(["menu", "orders", "stock"]);
       playSfx("remove");
       setEditing(null);
       setToast({ msg: `คืนค่า/ลบ "${itemName}" แล้ว` });
@@ -212,6 +215,7 @@ export function StaffMenuPanel({
         },
       });
       shop.refreshMenu();
+      void invalidateStaffGroups(["menu", "orders", "stock"]);
       playSfx("save");
       setToast({ msg: `${item.name}: ${!item.inStock ? "เปิดพร้อมขายแล้ว" : "ตั้งเป็นของหมดชั่วคราว"}` });
     } catch (err) {
@@ -236,6 +240,7 @@ export function StaffMenuPanel({
       const snap = await fn();
       setSubcatSnapshot(snap);
       shop.refreshMenu();
+      void invalidateStaffGroups(["menu", "orders", "stock"]);
       playSfx(sfx);
       setToast({ msg: okMsg });
       return true;

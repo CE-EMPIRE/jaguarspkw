@@ -37,7 +37,7 @@
     url("/brand/fx/clean-2026/bg-clean-mobile-9x16.webp");
   background-size: cover;
   background-position: center top;
-  background-attachment: fixed;
+  background-attachment: scroll;
 }
 
 @media (min-width: 768px) {

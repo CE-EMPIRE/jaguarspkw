@@ -10,8 +10,11 @@ import {
   type OrderView,
 } from "@/lib/ops-api";
 import { LINE_ID, LINE_URL } from "@/lib/catalog";
+import { BRAND_ASSETS } from "@/lib/brand-assets";
+import { pushDataLayer } from "@/lib/gtm";
 import { JaguarMascot } from "@/components/jaguar-mascot";
-import { Steps } from "@/components/ui/step-indicator";
+import { StampCard } from "@/components/stamp-card";
+import { Steps, type StepItem } from "@/components/ui/step-indicator";
 
 export const Route = createFileRoute("/track")({
   head: () => ({
@@ -30,10 +33,28 @@ export const Route = createFileRoute("/track")({
 
 export const LAST_ORDER_KEY = "jaguar-spk-last-order";
 
-const STEPS: { id: OrderStatus; label: string; sub: string; icon: typeof ClipboardList }[] = [
-  { id: "received", label: "รับรายการจองแล้ว", sub: "ร้านกำลังจัดเตรียมสินค้าไว้รอที่เคาน์เตอร์", icon: ClipboardList },
-  { id: "delivering", label: "พร้อมรับที่หน้าร้าน", sub: "แวะรับได้ที่หน้าร้าน ซอยบุญศิริ 6 (ชำระเงินสด / โอน QR)", icon: CheckCircle2 },
-  { id: "delivered", label: "รับสินค้าเรียบร้อย", sub: "ขอบคุณที่แวะอุดหนุนหน้าร้าน JAGUAR SPK", icon: CheckCircle2 },
+const STEPS: (StepItem & { id: OrderStatus })[] = [
+  {
+    id: "received",
+    label: "รับรายการจองแล้ว",
+    sub: "ร้านรับออเดอร์และกำลังเตรียมขวด/ดอกคัดเกรด",
+    icon: ClipboardList,
+    imageSrc: BRAND_ASSETS.screens_front.status_received,
+  },
+  {
+    id: "delivering",
+    label: "แพ็กน้ำแข็งเย็นจัด · พร้อมรับ",
+    sub: "แช่เย็นจัดรอที่เคาน์เตอร์ ซอยบุญศิริ 6 (เงินสด / โอน QR)",
+    icon: CheckCircle2,
+    imageSrc: BRAND_ASSETS.screens_front.status_packing_ice,
+  },
+  {
+    id: "delivered",
+    label: "รับสินค้าเรียบร้อย",
+    sub: "ขอบคุณที่แวะอุดหนุนหน้าร้าน JAGUAR SPK",
+    icon: CheckCircle2,
+    imageSrc: BRAND_ASSETS.screens_front.status_ready_pickup,
+  },
 ];
 
 const STEP_INDEX: Record<OrderStatus, number> = {
@@ -80,6 +101,9 @@ function TrackPage() {
       const found = await trackOrder({ data: { code } });
       setOrder(found);
       setInput(found.orderCode);
+      if (!silent) {
+        pushDataLayer("track_order_view", { order_status: found.status });
+      }
       try {
         localStorage.setItem(LAST_ORDER_KEY, found.orderCode);
       } catch {
@@ -150,7 +174,7 @@ function TrackPage() {
   const activeIdx = order ? STEP_INDEX[order.status] : -1;
 
   return (
-    <div className="wrap max-w-lg py-6 pb-20">
+    <div data-track-stage="true" className="wrap max-w-lg py-6 pb-20">
       <Link to="/" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted hover:text-ink" id="track-back">
         <ArrowLeft size={16} /> กลับหน้าร้าน
       </Link>
@@ -158,12 +182,12 @@ function TrackPage() {
       <div className="mt-4 flex items-center gap-3.5">
         <div className="relative grid size-20 shrink-0 place-items-center">
           <img
-            src="/brand/mascot/3062.png"
+            src="/brand/mascot/3062.webp"
             alt="มาสคอตเสือ JAGUAR SPK ยืนต้อนรับหน้าร้าน"
             width={900}
             height={900}
             decoding="async"
-            className="pointer-events-none relative z-10 size-16 select-none object-contain drop-shadow-[0_6px_12px_rgb(6_32_18/0.18)]"
+            className="pointer-events-none relative z-10 size-16 select-none object-contain drop-shadow-[0_6px_16px_rgba(0,0,0,0.65)]"
           />
         </div>
         <div>
@@ -182,13 +206,25 @@ function TrackPage() {
           onChange={(e) => setInput(e.target.value.toUpperCase())}
           placeholder="SPK-XXXX"
           aria-label="รหัสออเดอร์"
-          className="field min-w-0 flex-1 text-base font-mono uppercase tracking-wider"
+          className="field min-w-0 flex-1 font-mono text-base tracking-wider uppercase"
           id="track-input"
         />
-        <button type="submit" className="btn btn-primary min-h-12 shrink-0 px-5" disabled={busy} id="track-submit">
-          {busy ? <Loader2 size={18} className="animate-spin" /> : <Search size={18} />} ค้นหา
+        <button type="submit" className="jg-cyber-cta-primary !min-h-12 shrink-0 !px-5 !text-sm" disabled={busy} id="track-submit">
+          {busy ? <Loader2 size={18} className="animate-spin" /> : <Search size={18} />}
+          <span>ค้นหา</span>
         </button>
       </form>
+
+      {!order && !error && (
+        <section className="panel mt-5 p-4 sm:p-5" id="track-steps-preview" aria-label="ขั้นตอนรับสินค้าหน้าร้าน">
+          <p className="text-xs font-extrabold tracking-wider text-[#A6FF00] uppercase">
+            3 ขั้นตอนสถานะรับหน้าร้าน
+          </p>
+          <div className="mt-4">
+            <Steps orientation="horizontal" activeStep={0} items={STEPS} />
+          </div>
+        </section>
+      )}
 
       {error && (
         <div className="panel mt-4 flex items-center gap-3 p-3.5 text-sm text-gold" role="alert" id="track-error">
@@ -318,6 +354,10 @@ function TrackPage() {
           </div>
         </section>
       )}
+
+      <section className="mt-7" id="track-vip-stamp-section" aria-label="บัตรสะสมแต้ม VIP 10 แถม 1">
+        <StampCard kind="kratom" />
+      </section>
     </div>
   );
 }
