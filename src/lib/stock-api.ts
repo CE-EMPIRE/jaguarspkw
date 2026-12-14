@@ -79,8 +79,8 @@ export const staffMoveStock = createServerFn({ method: "POST" })
     },
   )
   .handler(async ({ data }) => {
-    const { assertOwner } = await import("@/lib/staff.server");
-    assertOwner(data.token);
+    const { assertStaff } = await import("@/lib/staff.server");
+    assertStaff(data.token);
     const { moveStock, findStockName } = await import("@/lib/stock.server");
     const sql = await getSql();
     if (!(await findStockName(sql, data.itemId))) throw new Error("ไม่พบสินค้า");
@@ -130,8 +130,8 @@ export const staffBatchAuditStock = createServerFn({ method: "POST" })
     },
   )
   .handler(async ({ data }) => {
-    const { assertOwner } = await import("@/lib/staff.server");
-    assertOwner(data.token);
+    const { assertStaff } = await import("@/lib/staff.server");
+    assertStaff(data.token);
     const { listStock, moveStock } = await import("@/lib/stock.server");
     const sql = await getSql();
     const current = new Map((await listStock(sql)).map((r) => [r.id, r]));

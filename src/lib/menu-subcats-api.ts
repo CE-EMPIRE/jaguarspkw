@@ -73,8 +73,8 @@ async function invalidate() {
 }
 
 async function requireOwner(token: string) {
-  const { assertOwner } = await import("@/lib/staff.server");
-  assertOwner(token);
+  const { assertStaff } = await import("@/lib/staff.server");
+  assertStaff(token);
 }
 
 /** Public: all subcats + item→subcat assignments (storefront, POS, back-office). */

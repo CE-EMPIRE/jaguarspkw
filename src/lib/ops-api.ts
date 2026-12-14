@@ -1115,8 +1115,8 @@ export const staffSaveMenuItem = createServerFn({ method: "POST" })
     },
   )
   .handler(async ({ data }): Promise<MenuOverride> => {
-    const { assertOwner } = await import("@/lib/staff.server");
-    assertOwner(data.token);
+    const { assertStaff } = await import("@/lib/staff.server");
+    assertStaff(data.token);
     const sql = await getSql();
     await ensureMenuCustomSchema(sql);
     const rows = await sql<{
@@ -1190,8 +1190,8 @@ export const staffDeleteMenuItem = createServerFn({ method: "POST" })
     permanent: Boolean(input?.permanent ?? false),
   }))
   .handler(async ({ data }): Promise<{ ok: true; id: string; permanent: boolean; override: MenuOverride | null }> => {
-    const { assertOwner } = await import("@/lib/staff.server");
-    assertOwner(data.token);
+    const { assertStaff } = await import("@/lib/staff.server");
+    assertStaff(data.token);
     if (!data.id) throw new Error("ไม่พบรหัสสินค้าที่ต้องการลบ");
     const sql = await getSql();
     await ensureMenuCustomSchema(sql);
@@ -1277,8 +1277,8 @@ export const staffRestoreMenuItem = createServerFn({ method: "POST" })
       .slice(0, 32),
   }))
   .handler(async ({ data }): Promise<{ ok: true; override: MenuOverride | null }> => {
-    const { assertOwner } = await import("@/lib/staff.server");
-    assertOwner(data.token);
+    const { assertStaff } = await import("@/lib/staff.server");
+    assertStaff(data.token);
     if (!data.id) throw new Error("ไม่พบรหัสสินค้า");
     const sql = await getSql();
     await ensureMenuCustomSchema(sql);
@@ -1328,8 +1328,8 @@ export const staffResetMenuItem = createServerFn({ method: "POST" })
     id: String(input?.id ?? "").trim().slice(0, 32),
   }))
   .handler(async ({ data }) => {
-    const { assertOwner } = await import("@/lib/staff.server");
-    assertOwner(data.token);
+    const { assertStaff } = await import("@/lib/staff.server");
+    assertStaff(data.token);
     const sql = await getSql();
     await sql`delete from menu_items_custom where id = ${data.id}`;
     const { invalidatePublicCaches } = await import("@/lib/bg-task.server");

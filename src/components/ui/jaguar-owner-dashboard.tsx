@@ -1168,7 +1168,7 @@ function JaguarOwnerDashboardInner({
                       token={token}
                       staffName={staffName}
                       initialTab={perksInitialTab}
-                      canEdit={isOwner}
+                      canEdit={true}
                       onError={onError}
                       setToast={setToast}
                     />
@@ -1187,7 +1187,7 @@ function JaguarOwnerDashboardInner({
                     <StaffBuyPanel
                       token={token}
                       staffName={staffName}
-                      canEdit={isOwner}
+                      canEdit={true}
                       onError={onError}
                       setToast={setToast}
                     />
@@ -1848,8 +1848,9 @@ function JaguarOwnerDashboardInner({
                       token={token}
                       staffName={staffName}
                       search={search}
-                      canEdit={isOwner}
+                      canEdit={true}
                       onOpenBoil={() => onViewChange("boil")}
+                      onManageMenu={() => onViewChange("menu")}
                       onRequestOwnerUnlock={requestOwnerUnlock}
                       onError={onError}
                       setToast={setToast}
@@ -1869,7 +1870,7 @@ function JaguarOwnerDashboardInner({
                     <StaffBoilPanel
                       token={token}
                       staffName={staffName}
-                      canEdit={isOwner}
+                      canEdit={true}
                       onOpenLedger={() => onViewChange("ledger")}
                       onError={onError}
                       setToast={setToast}
@@ -1883,12 +1884,12 @@ function JaguarOwnerDashboardInner({
                       domain="ops"
                       icon={BRAND_ASSETS.products_modern.pro_green_yellow}
                       title="จัดการเมนู & ราคา"
-                      subtitle="JAGUAR SPK · เพิ่มสินค้า แก้ราคา และเปิด/ปิดของหน้าร้าน (รวมหมวด โปรเขียว-เหลือง)"
-                      badge={isOwner ? "เจ้าของแก้ไขได้" : "ดูอย่างเดียว"}
+                      subtitle="JAGUAR SPK · เพิ่มสินค้า แก้ราคา พักของหมด หรือลบเมนูที่เลิกขายแล้วได้ทันที (อัปเดต 0ms)"
+                      badge="แก้ไข & ลบได้ทันที"
                     />
                     <StaffMenuPanel
                       token={token}
-                      canEdit={isOwner}
+                      canEdit={true}
                       onRequestOwnerUnlock={requestOwnerUnlock}
                       onError={onError}
                       setToast={setToast}

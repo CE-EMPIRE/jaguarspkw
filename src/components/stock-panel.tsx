@@ -15,6 +15,7 @@ import {
   Minus,
   Package,
   PackagePlus,
+  Pencil,
   Plus,
   RotateCcw,
   Search,
@@ -23,6 +24,8 @@ import {
   Trash2,
 } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
+import { useShop } from "@/lib/loyalty";
+import { staffDeleteMenuItem } from "@/lib/ops-api";
 import {
   staffBatchAuditStock,
   staffMoveStock,
@@ -236,6 +239,7 @@ export function StaffStockPanel({
   canEdit = true,
   onRequestOwnerUnlock,
   onOpenBoil,
+  onManageMenu,
   onError,
   setToast,
 }: {
@@ -245,11 +249,40 @@ export function StaffStockPanel({
   canEdit?: boolean;
   onRequestOwnerUnlock?: () => void;
   onOpenBoil?: () => void;
+  onManageMenu?: () => void;
   onError: (e: unknown) => void;
   setToast: (t: Toast) => void;
 }) {
+  const shop = useShop();
   const [data, setData] = useState<StockOverview | null>(() => getCachedStaffStock());
   const [loading, setLoading] = useState(false);
+  const [confirmDiscontinueId, setConfirmDiscontinueId] = useState<string | null>(null);
+
+  const discontinueItemFromStock = useCallback(
+    async (it: StockRow) => {
+      if (!canEdit) return;
+      unlockSfx();
+      playSfx("remove");
+      setConfirmDiscontinueId(null);
+
+      // 0ms instant removal from Stock view + Storefront/POS menu
+      setData((prev) =>
+        prev ? { ...prev, items: prev.items.filter((row) => row.id !== it.id) } : prev,
+      );
+      shop.optimisticDeleteMenu(it.id, false);
+      setToast({ msg: `ลบเมนู "${it.name}" ออกจากรายการขายและสต็อกแล้ว (กู้คืนได้ในหน้าจัดการเมนู)` });
+
+      try {
+        await staffDeleteMenuItem({ data: { token, id: it.id, permanent: false } });
+        shop.refreshMenu();
+        void invalidateStaffGroups(["menu", "orders", "stock"]);
+      } catch (err) {
+        shop.refreshMenu();
+        onError(err);
+      }
+    },
+    [canEdit, onError, setToast, shop, token],
+  );
 
   // Filter, Sort & View Mode (Cards vs TanStack Data Table)
   const [catFilter, setCatFilter] = useState<StockCatFilter>("all");
@@ -745,6 +778,22 @@ export function StaffStockPanel({
                   <span>ยกเลิกโหมดนับด่วน</span>
                 </button>
               ))}
+
+            {onManageMenu && (
+              <button
+                type="button"
+                id="stock-open-menu-btn"
+                onClick={() => {
+                  unlockSfx();
+                  playSfx("tap");
+                  onManageMenu();
+                }}
+                className="jg-action-spring inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#A6FF00]/50 bg-[#A6FF00]/14 px-3.5 text-xs font-extrabold text-[#A6FF00]"
+              >
+                <Pencil size={13} />
+                <span>แก้ไข/ลบเมนูสินค้า</span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -1426,7 +1475,65 @@ export function StaffStockPanel({
                   </div>
                 )}
 
-                {/* Expanded Quick Drawer Form for Single Item (Owner only) */}
+                {/* Direct Menu Edit / Delete Discontinued SKU Strip on every Stock Card */}
+                {canEdit && !checkMode && (
+                  <div className="flex items-center justify-between gap-2 border-t border-[var(--fy-border)] pt-2">
+                    {onManageMenu ? (
+                      <button
+                        type="button"
+                        id={`stock-edit-menu-${it.id}`}
+                        onClick={() => {
+                          unlockSfx();
+                          playSfx("tap");
+                          onManageMenu();
+                        }}
+                        className="jg-action-spring inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-[#00D4FF]/35 bg-[#00D4FF]/10 px-2.5 text-[11px] font-extrabold text-[#00D4FF]"
+                      >
+                        <Pencil size={12} />
+                        <span>แก้ชื่อ/ราคา</span>
+                      </button>
+                    ) : (
+                      <span />
+                    )}
+
+                    {confirmDiscontinueId === it.id ? (
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          id={`stock-delete-confirm-${it.id}`}
+                          onClick={() => void discontinueItemFromStock(it)}
+                          className="jg-action-spring inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-[#FF3B5C] bg-[#FF3B5C] px-2.5 text-[11px] font-black text-white"
+                        >
+                          <Trash2 size={12} />
+                          <span>ยืนยันลบเมนู</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDiscontinueId(null)}
+                          className="inline-flex min-h-[34px] items-center rounded-xl border border-[var(--fy-border)] px-2 text-[11px] font-bold text-[var(--fy-fg-m)]"
+                        >
+                          ยกเลิก
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        id={`stock-delete-menu-${it.id}`}
+                        onClick={() => {
+                          unlockSfx();
+                          playSfx("warning");
+                          setConfirmDiscontinueId(it.id);
+                        }}
+                        className="jg-action-spring inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-[#FF3B5C]/35 bg-[#FF3B5C]/10 px-2.5 text-[11px] font-extrabold text-[#FF3B5C]"
+                      >
+                        <Trash2 size={12} />
+                        <span>ลบเมนูที่เลิกขาย</span>
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {/* Expanded Quick Drawer Form for Single Item */}
                 {canEdit && !checkMode && isOpen && open && (
                   <form
                     className="grid gap-2.5 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-3"

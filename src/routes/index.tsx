@@ -12,6 +12,7 @@ import { MenuSubcatChips } from "@/components/menu-subcat-chips";
 import { filterItemsBySubcat, subcatChipsForCat, validSubcatSelection } from "@/lib/menu-subcats";
 import { useMenuSubcats } from "@/lib/menu-subcats-store";
 import { BRAND_ASSETS, getModernProductIcon } from "@/lib/brand-assets";
+import { CyberLiveRadarGif } from "@/components/ui/cyber-motion-badges";
 
 const TeslaMarketingShowcase = lazy(() =>
   import("@/components/tesla-marketing-showcase").then((m) => ({ default: m.TeslaMarketingShowcase })),
@@ -570,7 +571,8 @@ function Home() {
                 เมนูหน้าร้านพร้อมหยิบวันนี้
               </BrandDisplay>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <CyberLiveRadarGif label="LIVE 24 ชม." accent="#00E676" />
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[#A6FF00]/30 bg-[#0D1F10]/95 px-2.5 py-1 text-[11px] font-bold text-[#A6FF00] shadow-2xs">
                 <img
                   src={BRAND_ASSETS.decor_front.ice_splash}
