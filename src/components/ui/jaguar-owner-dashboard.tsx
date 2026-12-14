@@ -642,6 +642,7 @@ function JaguarOwnerDashboardInner({
   const [settingsTab, setSettingsTab] = useState<SettingsSubTab>(
     resolved.view === "settings" && resolved.subTab === "logs" ? "logs" : "general",
   );
+  const [perksInitialTab, setPerksInitialTab] = useState<"giveaway" | "quota">("giveaway");
 
   useEffect(() => {
     const r = resolveStaffView(activeView);
@@ -1076,16 +1077,32 @@ function JaguarOwnerDashboardInner({
                     >
                       {(
                         [
-                          { id: "normal", label: "ปกติ", view: "pos" },
-                          { id: "perks", label: "แจก-แถม", view: "perks" },
-                          { id: "staffbuy", label: "พนงซื้อทุน", view: "staffbuy" },
-                        ] as { id: PosSaleMode; label: string; view: OwnerView }[]
+                          { key: "normal", mode: "normal" as PosSaleMode, label: "ปกติ", view: "pos" as OwnerView },
+                          {
+                            key: "quota",
+                            mode: "perks" as PosSaleMode,
+                            label: "โควต้า พนง",
+                            view: "perks" as OwnerView,
+                            perksTab: "quota" as const,
+                          },
+                          {
+                            key: "perks",
+                            mode: "perks" as PosSaleMode,
+                            label: "แจก-แถม",
+                            view: "perks" as OwnerView,
+                            perksTab: "giveaway" as const,
+                          },
+                          { key: "staffbuy", mode: "staffbuy" as PosSaleMode, label: "พนงซื้อทุน", view: "staffbuy" as OwnerView },
+                        ]
                       ).map((m) => {
-                        const on = route.posMode === m.id;
+                        const on =
+                          m.mode === "perks"
+                            ? route.posMode === "perks" && perksInitialTab === m.perksTab
+                            : route.posMode === m.mode;
                         return (
                           <button
-                            key={m.id}
-                            id={`pos-mode-${m.id}`}
+                            key={m.key}
+                            id={`pos-mode-${m.key}`}
                             type="button"
                             role="tab"
                             aria-selected={on}
@@ -1094,11 +1111,14 @@ function JaguarOwnerDashboardInner({
                             onClick={() => {
                               unlockSfx();
                               playSfx("filter");
+                              if (m.perksTab) setPerksInitialTab(m.perksTab);
                               onViewChange(m.view);
                             }}
                             className={`min-h-[34px] rounded-lg px-3 text-xs font-extrabold transition active:scale-95 ${
                               on
-                                ? "bg-[#FFC400] text-[#0B1114]"
+                                ? m.key === "quota"
+                                  ? "bg-[#B266FF] text-white"
+                                  : "bg-[#FFC400] text-[#0B1114]"
                                 : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
                             }`}
                           >
@@ -1139,13 +1159,14 @@ function JaguarOwnerDashboardInner({
                     <MedallionSectionHeader
                       domain="people"
                       icon="/icons/3d/pt-plus-gold.webp"
-                      title="แจก + แถม + โควต้า พนง"
-                      subtitle="JAGUAR SPK · แยกหมวดแจก แถมลูกค้า และโควต้าพนักงาน ใช้ตัวกรองเดียวกันทั้งระบบ"
-                      badge="โหมดแจก-แถม"
+                      title="แจก + แถม + โควต้า พนง (เลือกยอดจ่ายเองได้)"
+                      subtitle="JAGUAR SPK · แยกหมวดแจก แถมลูกค้า และโควต้าพนักงาน (เลือกจ่าย ฿0 หรือจ่ายตามต้องการ)"
+                      badge={perksInitialTab === "quota" ? "โควต้า พนง" : "โหมดแจก-แถม"}
                     />
                     <StaffPerksPanel
                       token={token}
                       staffName={staffName}
+                      initialTab={perksInitialTab}
                       canEdit={isOwner}
                       onError={onError}
                       setToast={setToast}

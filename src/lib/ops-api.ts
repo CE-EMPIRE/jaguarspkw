@@ -514,8 +514,8 @@ export const staffCreatePosSale = createServerFn({ method: "POST" })
     let memberSnapshot: PosMemberSnapshot | null = null;
     if (data.memberCode) {
       try {
-        const { resolveMemberSnapshot } = await import("./member-ops.server.ts");
-        memberSnapshot = await resolveMemberSnapshot(sql, data.memberCode);
+        const { resolveOrCreatePosMemberSnapshot } = await import("./member-ops.server.ts");
+        memberSnapshot = await resolveOrCreatePosMemberSnapshot(sql, data.memberCode, effectiveStaffLabel);
       } catch {
         memberSnapshot = null;
       }

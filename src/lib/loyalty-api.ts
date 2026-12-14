@@ -133,8 +133,25 @@ export const staffApply = createServerFn({ method: "POST" })
     assertStaff(data.token);
     if (!data.code) throw new Error("กรุณาระบุชื่อเล่นหรือเบอร์โทรสมาชิก");
     const sql = await getSql();
-    const { findMemberByQuery, readCard } = await import("./member-ops.server.ts");
-    const profile = await findMemberByQuery(sql, data.code);
+    const { createMemberInDb, findMemberByQuery, readCard, resolveProfile } = await import("./member-ops.server.ts");
+    let profile = await findMemberByQuery(sql, data.code);
+    if (!profile && data.action === "stamp") {
+      const asPhone = cleanDigitsPhone(data.code);
+      const asNick = !asPhone ? cleanMemberNickname(data.code) : null;
+      if (asPhone || asNick) {
+        const created = await createMemberInDb(sql, {
+          nickname: asNick ?? `ลูกค้า ${asPhone!.slice(-4)}`,
+          phone: asPhone,
+          pin: null,
+          note: "สร้างบัตรสะสมแต้มอัตโนมัติ",
+          vipTag: asPhone ? "สมัครด่วน" : "สะสมชื่อ",
+          staffLabel: data.staffLabel,
+        });
+        if (created.member.userId) {
+          profile = await resolveProfile(sql, created.member.userId);
+        }
+      }
+    }
     if (!profile) throw new Error(`ไม่พบสมาชิก “${data.code}”`);
 
     let rows: { points: number }[] = [];
@@ -213,23 +230,29 @@ export const staffSearchMembers = createServerFn({ method: "POST" })
     });
   });
 
-/** Counter member registration with 100% `/api/member` 1-of-3 login parity and zero staff cookie hijack. */
+/** Counter member registration (supports name-only walk-in cards as well as full phone+PIN registration). */
 export const staffCreateMember = createServerFn({ method: "POST" })
   .validator(
     (input: {
       token: string;
       nickname: string;
-      phone: string;
+      phone?: string | null;
       pin?: string;
       note?: string;
       vipTag?: string;
       staffLabel?: string;
     }) => {
-      if (typeof input?.phone !== "string") {
-        throw new Error("เบอร์โทรต้องเป็นตัวเลข 10 หลัก เช่น 0812345678");
+      let phone: string | null = null;
+      if (input?.phone !== undefined && input?.phone !== null) {
+        if (typeof input.phone !== "string") {
+          throw new Error("เบอร์โทรต้องเป็นตัวเลข 10 หลัก เช่น 0812345678");
+        }
+        const rawPhone = input.phone.trim();
+        if (rawPhone.length > 0) {
+          phone = cleanDigitsPhone(rawPhone);
+          if (!phone) throw new Error("เบอร์โทรต้องเป็นตัวเลข 10 หลัก เช่น 0812345678");
+        }
       }
-      const phone = cleanDigitsPhone(input.phone);
-      if (!phone) throw new Error("เบอร์โทรต้องเป็นตัวเลข 10 หลัก เช่น 0812345678");
 
       if (typeof input?.nickname !== "string") {
         throw new Error("กรอกชื่อเล่น 1–30 ตัวอักษร");

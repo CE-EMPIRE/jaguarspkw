@@ -7,12 +7,15 @@ import { PGlite } from "@electric-sql/pglite";
 import type { Sql } from "./db.ts";
 import { deductForOrder, moveStock } from "./stock.server.ts";
 import {
+  applyPosAutoStampsInDb,
   countUnifiedMembersInDb,
   createMemberInDb,
   queryCustomerDetailInDb,
+  resolveOrCreatePosMemberSnapshot,
   searchMembersInDb,
   updateMemberInDb,
 } from "./member-ops.server.ts";
+import { recordPosQuotaCartInDb, recordStaffPerkInDb } from "./perks.server.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const MIGRATIONS_DIR = path.resolve(__dirname, "../../migrations");
@@ -283,5 +286,114 @@ describe("tier5-db-ops (Real PGLite A-03 Concurrency/Atomic CTEs & A-04 Unified 
 
     // Non-existent user still cleanly throws Thai not-found error
     await assert.rejects(() => queryCustomerDetailInDb(sql, "u-does-not-exist"), /ไม่พบลูกค้า/);
+  });
+
+  it("auto-creates a phone-less stamp card from customer name alone and remembers stamps continuously on repeat visits", async () => {
+    // Visit 1: Staff enters unregistered customer name "ช่างบอย ซอย6" (no phone number!)
+    const snap1 = await resolveOrCreatePosMemberSnapshot(sql, "ช่างบอย ซอย6", "นอต");
+    assert.ok(snap1, "expected auto-created PosMemberSnapshot");
+    assert.equal(snap1.autoCreated, true);
+    assert.equal(snap1.nickname, "ช่างบอย ซอย6");
+    assert.equal(snap1.displayName, "ช่างบอย ซอย6");
+    assert.equal(snap1.phone, null);
+
+    const stamped1 = await applyPosAutoStampsInDb(sql, {
+      userId: snap1.userId,
+      items: [
+        { id: "red", name: "สูตรแดง 1L", qty: 2, price: 50 },
+        { id: "king", name: "คิง 1G", qty: 1, price: 50 },
+      ],
+      actualTotal: 150,
+      orderCode: "SPK-BOY1",
+      staffLabel: "นอต",
+    });
+    assert.equal(stamped1.kratomPoints, 2);
+    assert.equal(stamped1.cannabisPoints, 1);
+
+    // Visit 2: Customer returns later; staff types name with extra spaces -> MUST resolve same card & remember stamps!
+    const snap2 = await resolveOrCreatePosMemberSnapshot(sql, "  ช่างบอย   ซอย6  ", "หนอน");
+    assert.ok(snap2);
+    assert.equal(snap2.autoCreated, false);
+    assert.equal(snap2.userId, snap1.userId);
+    assert.equal(snap2.kratomPoints, 2);
+    assert.equal(snap2.cannabisPoints, 1);
+
+    const stamped2 = await applyPosAutoStampsInDb(sql, {
+      userId: snap2.userId,
+      items: [{ id: "kai", name: "สูตรไก่ 1L", qty: 3, price: 50 }],
+      actualTotal: 150,
+      orderCode: "SPK-BOY2",
+      staffLabel: "หนอน",
+    });
+    assert.equal(stamped2.kratomPoints, 5);
+    assert.equal(stamped2.cannabisPoints, 1);
+
+    // Search directory by name finds the card with null phone, while internal "walkin" prefix never leaks
+    const byName = await searchMembersInDb(sql, {
+      q: "ช่างบอย",
+      page: 1,
+      pageSize: 10,
+      filter: "all",
+      sort: "recent",
+    });
+    assert.equal(byName.items.length, 1);
+    assert.equal(byName.items[0]?.phone, null);
+    assert.equal(byName.items[0]?.kratomPoints, 5);
+
+    const byWalkinToken = await searchMembersInDb(sql, {
+      q: "walkin",
+      page: 1,
+      pageSize: 10,
+      filter: "all",
+      sort: "recent",
+    });
+    assert.equal(byWalkinToken.items.length, 0);
+  });
+
+  it("records Staff Quota with custom staff-chosen payment amount (฿0 free or custom ฿ cash/QR) and syncs exact ledger income", async () => {
+    // 1. Free quota (฿0 paid): deducts stock, zero ledger income row
+    const freeQuota = await recordStaffPerkInDb(sql, {
+      kind: "quota",
+      itemId: "kai",
+      qty: 1,
+      employeeName: "นอต",
+      customPaidAmount: 0,
+      staffLabel: "นอต",
+    });
+    assert.equal(freeQuota.paidAmount, 0);
+    assert.equal(freeQuota.ledgerId, null);
+
+    // 2. Multi-item POS quota cart where staff chooses to pay ฿27 cash
+    const paidQuota = await recordPosQuotaCartInDb(sql, {
+      items: [
+        { id: "red", name: "สูตรแดง 1L", qty: 1, price: 50 },
+        { id: "vess-red", name: "บุหรี่ VESS แดง", qty: 1, price: 35 },
+      ],
+      employeeName: "หนอน",
+      paidAmount: 27,
+      payMethod: "cash",
+      note: "เลือกจ่ายช่วยค่าของ",
+      staffLabel: "หนอน",
+    });
+    assert.equal(paidQuota.ids.length, 2);
+    assert.equal(paidQuota.paidAmount, 27);
+    assert.equal(paidQuota.payMethod, "cash");
+
+    const perkRows = await sql<{ paid_amount: number; ledger_id: number | null }>`
+      select paid_amount::float8 as paid_amount, ledger_id::int as ledger_id
+      from staff_perks
+      where id = any(${paidQuota.ids}::bigint[])`;
+    const sumPaid = Math.round(perkRows.reduce((s, r) => s + r.paid_amount, 0) * 100) / 100;
+    assert.equal(sumPaid, 27);
+
+    const ledgerIds = perkRows.map((r) => r.ledger_id).filter((id): id is number => id !== null);
+    assert.equal(ledgerIds.length, 2);
+    const ledgerRows = await sql<{ amount: number; category: string; method: string }>`
+      select amount::float8 as amount, category, method
+      from ledger_entries
+      where id = any(${ledgerIds}::bigint[])`;
+    const sumLedger = Math.round(ledgerRows.reduce((s, r) => s + r.amount, 0) * 100) / 100;
+    assert.equal(sumLedger, 27);
+    assert.ok(ledgerRows.every((r) => r.category === "โควต้าพนักงาน" && r.method === "cash"));
   });
 });

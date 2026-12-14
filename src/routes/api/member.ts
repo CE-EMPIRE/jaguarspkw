@@ -151,8 +151,12 @@ async function handle(request: Request): Promise<Response> {
     // Path A: Customer typed ONLY their 6-digit PIN
     if (asPinOnly && !body.id) {
       const pHash = hashPin(asPinOnly);
-      const matches = await sql<{ phone: string }>`
-        select phone from member_quick_keys where pin_hash = ${pHash} limit 2`;
+      const matches = await sql<{ phone: string; email: string | null }>`
+        select qk.phone, u.email
+        from member_quick_keys qk
+        left join "user" u on u.id = qk.user_id
+        where qk.pin_hash = ${pHash}
+        limit 2`;
       if (matches.length === 0) {
         return json({ error: "ไม่พบรหัส PIN 6 หลักนี้ ลองใส่เบอร์โทรหรือชื่อเล่นแทนครับ" }, 404);
       }
@@ -163,8 +167,9 @@ async function handle(request: Request): Promise<Response> {
         );
       }
       try {
+        const loginEmail = matches[0].email || phoneEmail(matches[0].phone);
         return await auth.api.signInEmail({
-          body: { email: phoneEmail(matches[0].phone), password: pinPassword(asPinOnly) },
+          body: { email: loginEmail, password: pinPassword(asPinOnly) },
           headers: request.headers,
           asResponse: true,
         });
@@ -175,18 +180,28 @@ async function handle(request: Request): Promise<Response> {
 
     // Path B: Customer typed ONLY their Phone (10 digits) OR ONLY their Nickname
     if (asPhone || asNick) {
+      const normalizedNick = (asNick ?? "").replace(/\s+/g, " ").toLowerCase();
       const quick = asPhone
-        ? await sql<{ phone: string; pin_cipher: string }>`
-            select phone, pin_cipher from member_quick_keys where phone = ${asPhone} limit 1`
-        : await sql<{ phone: string; pin_cipher: string }>`
-            select phone, pin_cipher from member_quick_keys where nickname_lower = ${(asNick ?? "").toLowerCase()} limit 1`;
+        ? await sql<{ phone: string; pin_cipher: string; email: string | null }>`
+            select qk.phone, qk.pin_cipher, u.email
+            from member_quick_keys qk
+            left join "user" u on u.id = qk.user_id
+            where qk.phone = ${asPhone}
+            limit 1`
+        : await sql<{ phone: string; pin_cipher: string; email: string | null }>`
+            select qk.phone, qk.pin_cipher, u.email
+            from member_quick_keys qk
+            left join "user" u on u.id = qk.user_id
+            where qk.nickname_lower = ${normalizedNick}
+            limit 1`;
 
       if (quick[0]) {
         const storedPin = extraPin ?? decryptPin(quick[0].pin_cipher);
         if (storedPin) {
           try {
+            const loginEmail = quick[0].email || phoneEmail(quick[0].phone);
             return await auth.api.signInEmail({
-              body: { email: phoneEmail(quick[0].phone), password: pinPassword(storedPin) },
+              body: { email: loginEmail, password: pinPassword(storedPin) },
               headers: request.headers,
               asResponse: true,
             });

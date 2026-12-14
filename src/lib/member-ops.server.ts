@@ -270,19 +270,19 @@ export async function findMemberByQuery(sql: Sql, rawInput: string): Promise<Mem
     if (matches[0]) return resolveProfile(sql, matches[0].user_id);
   }
 
-  // 4. Nickname lookup (case-insensitive)
-  const lower = q.toLowerCase();
+  // 4. Nickname lookup (case-insensitive, whitespace-normalized)
+  const lower = q.replace(/\s+/g, " ").toLowerCase();
   const byNickKey = await sql<{ user_id: string }>`
     select user_id from member_quick_keys where nickname_lower = ${lower} limit 1`;
   if (byNickKey[0]) return resolveProfile(sql, byNickKey[0].user_id);
 
   const byUserName = await sql<{ id: string }>`
-    select id from "user" where lower(name) = ${lower} order by "createdAt" desc limit 1`;
+    select id from "user" where lower(regexp_replace(trim(name), '\s+', ' ', 'g')) = ${lower} order by "createdAt" desc limit 1`;
   if (byUserName[0]) return resolveProfile(sql, byUserName[0].id);
 
   // 5. Fallback for any existing QR / member row
   const legacy = await sql<{ user_id: string }>`
-    select user_id from members where lower(member_code) = ${lower} limit 1`;
+    select user_id from members where lower(regexp_replace(trim(member_code), '\s+', ' ', 'g')) = ${lower} limit 1`;
   if (legacy[0]) return resolveProfile(sql, legacy[0].user_id);
 
   return null;
@@ -308,7 +308,68 @@ export async function resolveMemberSnapshot(
     qrKey: profile.qrKey,
     kratomPoints: balances.kratom,
     cannabisPoints: balances.cannabis,
+    autoCreated: false,
   };
+}
+
+/**
+ * Resolves an existing member card OR automatically creates a persistent walk-in stamp card
+ * when staff enters a customer name (or new 10-digit phone) that does not exist in the system yet.
+ * Remembers and accumulates stamps continuously whenever the same customer name is entered again.
+ */
+export async function resolveOrCreatePosMemberSnapshot(
+  sql: Sql,
+  rawInput: string | null | undefined,
+  staffLabel?: string | null,
+): Promise<PosMemberSnapshot | null> {
+  if (!rawInput || !String(rawInput).trim()) return null;
+
+  const existing = await resolveMemberSnapshot(sql, rawInput);
+  if (existing) return existing;
+
+  const parsed = parseMemberCode(String(rawInput));
+  if (!parsed) return null;
+
+  const asPhone = cleanDigitsPhone(parsed);
+  const asNick = !asPhone ? cleanMemberNickname(parsed) : null;
+  if (!asPhone && !asNick) return null;
+
+  try {
+    let nicknameToCreate = asNick ?? `ลูกค้า ${asPhone!.slice(-4)}`;
+    if (asPhone && !asNick) {
+      const clash = await sql<{ user_id: string }>`
+        select user_id from member_quick_keys where nickname_lower = ${nicknameToCreate.toLowerCase()} limit 1`;
+      if (clash[0]) {
+        nicknameToCreate = `ลูกค้า ${asPhone.slice(0, 3)}-${asPhone.slice(-4)}`;
+      }
+    }
+
+    const created = await createMemberInDb(sql, {
+      nickname: nicknameToCreate,
+      phone: asPhone,
+      pin: null,
+      note: "สร้างบัตรสะสมแต้มอัตโนมัติหน้าเคาน์เตอร์ POS",
+      vipTag: asPhone ? "สมัครด่วน POS" : "สะสมชื่อ",
+      staffLabel: staffLabel ?? null,
+    });
+
+    const userId = created.member.userId;
+    if (!userId) return null;
+
+    return {
+      userId,
+      displayName: created.member.nickname || created.member.memberCode,
+      nickname: created.member.nickname,
+      phone: created.member.phone,
+      qrKey: created.member.qrKey,
+      kratomPoints: created.member.balances.kratom,
+      cannabisPoints: created.member.balances.cannabis,
+      autoCreated: true,
+    };
+  } catch {
+    // Concurrent creation of the same customer name: fall back to the newly created profile
+    return resolveMemberSnapshot(sql, parsed);
+  }
 }
 
 // ── Paginated Member Directory Search (10/page) ──────────────────────────
@@ -368,18 +429,23 @@ enriched as (
     b.user_id,
     coalesce(
       m.member_code,
-      qk.phone,
-      case when lower(u.email) like '%@member.jaguarspk.app' then split_part(u.email, '@', 1) else null end,
+      case when qk.phone like 'walkin:%' then null else qk.phone end,
+      case
+        when lower(u.email) like 'walkin-%@member.jaguarspk.app' then null
+        when lower(u.email) like '%@member.jaguarspk.app' then split_part(u.email, '@', 1)
+        else null
+      end,
       u.name,
       b.user_id
     ) as member_code,
     u.name as raw_name,
     u.email as raw_email,
     case
+      when lower(u.email) like 'walkin-%@member.jaguarspk.app' then ''
       when lower(u.email) like '%@member.jaguarspk.app' then split_part(u.email, '@', 1)
       else coalesce(u.email, '')
     end as search_email,
-    qk.phone as qk_phone,
+    case when qk.phone like 'walkin:%' then null else qk.phone end as qk_phone,
     qk.pin_hash as pin_hash,
     m.note as note,
     m.vip_tag as vip_tag,
@@ -395,8 +461,12 @@ enriched as (
     coalesce(ev.last_stamp_at, m.updated_at, m.created_at, qk.created_at, u."createdAt", now()) as activity_ts,
     coalesce(
       nullif(trim(u.name), ''),
-      qk.phone,
-      case when lower(u.email) like '%@member.jaguarspk.app' then split_part(u.email, '@', 1) else null end,
+      case when qk.phone like 'walkin:%' then null else qk.phone end,
+      case
+        when lower(u.email) like 'walkin-%@member.jaguarspk.app' then null
+        when lower(u.email) like '%@member.jaguarspk.app' then split_part(u.email, '@', 1)
+        else null
+      end,
       m.member_code,
       b.user_id
     ) as sort_name
@@ -754,7 +824,7 @@ export async function purgeTestMembersInDb(
 
 export type CreateMemberInput = {
   nickname: string;
-  phone: string;
+  phone?: string | null;
   pin: string | null;
   note: string | null;
   vipTag: string | null;
@@ -779,11 +849,17 @@ export async function createMemberInDb(
   sql: Sql,
   input: CreateMemberInput,
 ): Promise<{ member: StaffMemberView; generatedPin?: string }> {
-  if (typeof input?.phone !== "string") {
-    throw new Error("เบอร์โทรต้องเป็นตัวเลข 10 หลัก เช่น 0812345678");
+  let phone: string | null = null;
+  if (input?.phone !== null && input?.phone !== undefined) {
+    if (typeof input.phone !== "string") {
+      throw new Error("เบอร์โทรต้องเป็นตัวเลข 10 หลัก เช่น 0812345678");
+    }
+    const rawPhone = input.phone.trim();
+    if (rawPhone.length > 0) {
+      phone = cleanDigitsPhone(rawPhone);
+      if (!phone) throw new Error("เบอร์โทรต้องเป็นตัวเลข 10 หลัก เช่น 0812345678");
+    }
   }
-  const phone = cleanDigitsPhone(input.phone);
-  if (!phone) throw new Error("เบอร์โทรต้องเป็นตัวเลข 10 หลัก เช่น 0812345678");
 
   if (typeof input?.nickname !== "string") {
     throw new Error("กรอกชื่อเล่น 1–30 ตัวอักษร");
@@ -810,24 +886,27 @@ export async function createMemberInDb(
 
   await ensureMemberCrmCols(sql);
 
-  const phoneEmail = `${phone}${MEMBER_DOMAIN}`;
   const nickLower = nickname.toLowerCase();
 
-  // Upfront uniqueness validation across all 3 identity tables (no raw BEGIN/COMMIT on pg.Pool)
-  const [phoneQk, phoneUser, phoneMember] = await Promise.all([
-    sql<{ user_id: string }>`select user_id from member_quick_keys where phone = ${phone} limit 1`,
-    sql<{ id: string }>`select id from "user" where lower(email) = ${phoneEmail} limit 1`,
-    sql<{ user_id: string }>`select user_id from members where member_code = ${phone} limit 1`,
-  ]);
-  if (phoneQk[0] || phoneUser[0] || phoneMember[0]) {
-    throw new Error("เบอร์โทรนี้ลงทะเบียนเป็นสมาชิกแล้วครับ");
+  // Upfront uniqueness validation across all identity tables (no raw BEGIN/COMMIT on pg.Pool)
+  if (phone) {
+    const phoneEmail = `${phone}${MEMBER_DOMAIN}`;
+    const [phoneQk, phoneUser, phoneMember] = await Promise.all([
+      sql<{ user_id: string }>`select user_id from member_quick_keys where phone = ${phone} limit 1`,
+      sql<{ id: string }>`select id from "user" where lower(email) = ${phoneEmail} limit 1`,
+      sql<{ user_id: string }>`select user_id from members where member_code = ${phone} limit 1`,
+    ]);
+    if (phoneQk[0] || phoneUser[0] || phoneMember[0]) {
+      throw new Error("เบอร์โทรนี้ลงทะเบียนเป็นสมาชิกแล้วครับ");
+    }
   }
 
   const [nickQk, nickUser] = await Promise.all([
     sql<{ user_id: string }>`select user_id from member_quick_keys where nickname_lower = ${nickLower} limit 1`,
     sql<{ id: string }>`
       select id from "user"
-      where lower(name) = ${nickLower} and lower(email) like ${"%" + MEMBER_DOMAIN}
+      where lower(regexp_replace(trim(name), '\s+', ' ', 'g')) = ${nickLower}
+        and lower(email) like ${"%" + MEMBER_DOMAIN}
       limit 1`,
   ]);
   if (nickQk[0] || nickUser[0]) {
@@ -863,11 +942,23 @@ export async function createMemberInDb(
 
   const userId = randomUUID();
   const accountId = randomUUID();
+  const walkinToken = userId.replace(/-/g, "").slice(0, 16);
+  const userEmail = phone ? `${phone}${MEMBER_DOMAIN}` : `walkin-${walkinToken}${MEMBER_DOMAIN}`;
+  const quickPhone = phone ?? `walkin:${walkinToken}`;
+
+  let targetMemberCode = phone ?? nickname;
+  if (!phone) {
+    const codeClash = await sql<{ user_id: string }>`
+      select user_id from members where lower(member_code) = ${nickLower} limit 1`;
+    if (codeClash[0]) {
+      targetMemberCode = `${nickname.slice(0, 38)}-${walkinToken.slice(0, 4)}`;
+    }
+  }
 
   try {
     await sql`
       insert into "user" ("id", "name", "email", "emailVerified", "image", "createdAt", "updatedAt")
-      values (${userId}, ${nickname}, ${phoneEmail}, false, null, now(), now())`;
+      values (${userId}, ${nickname}, ${userEmail}, false, null, now(), now())`;
 
     await sql`
       insert into "account" ("id", "accountId", "providerId", "userId", "password", "createdAt", "updatedAt")
@@ -875,7 +966,7 @@ export async function createMemberInDb(
 
     await sql`
       insert into members (user_id, member_code, note, vip_tag, updated_at)
-      values (${userId}, ${phone}, ${note}, ${vipTag}, now())`;
+      values (${userId}, ${targetMemberCode}, ${note}, ${vipTag}, now())`;
 
     await sql`
       insert into stamp_balances (user_id, kind, points)
@@ -883,7 +974,7 @@ export async function createMemberInDb(
 
     await sql`
       insert into member_quick_keys (user_id, phone, nickname_lower, pin_hash, pin_cipher)
-      values (${userId}, ${phone}, ${nickLower}, ${pinHash}, ${pinCipher})`;
+      values (${userId}, ${quickPhone}, ${nickLower}, ${pinHash}, ${pinCipher})`;
   } catch (err) {
     await sql`delete from members where user_id = ${userId}`.catch(() => {});
     await sql`delete from "user" where id = ${userId}`.catch(() => {});

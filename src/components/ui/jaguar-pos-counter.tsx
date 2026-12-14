@@ -43,12 +43,14 @@ import { FintechAmountKeypad } from "@/components/ui/fintech-keypad";
 import { MedallionSectionHeader } from "@/components/ui/medallion-section-header";
 import { THAI_DENOMS, ThaiCashBreakdownStrip, ThaiMoneyIcon } from "@/components/ui/thai-cash";
 import { VipSlipModal } from "@/components/ui/vip-slip-modal";
-import { invalidateStaffGroups } from "@/lib/staff-query";
+import { fetchStaffStock, getCachedStaffStock, invalidateStaffGroups } from "@/lib/staff-query";
 import { BrandStatusBadge } from "@/components/ui/brand-locked-assets";
 import { BadgeIcon, GreenYellowChips, badgeIconSrc, productBadgeIconName } from "@/components/ui/badge-icon";
 import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/finance-control-modal";
 import { BRAND_ASSETS, getPosMiniIcon } from "@/lib/brand-assets";
-import { computePosEarnedStamps } from "@/lib/member-helpers";
+import { cleanDigitsPhone, cleanMemberNickname, computePosEarnedStamps } from "@/lib/member-helpers";
+import { staffRecordPosQuotaCart } from "@/lib/perks-api";
+import type { StockRow } from "@/lib/stock.server";
 import { DOMAIN_STYLES, PRODUCT_CAT_COLORS } from "@/lib/domain-colors";
 
 type PosCat = "all" | "bottle" | "promo_gy" | "flower" | "smoke" | "addon" | "combo";
@@ -269,8 +271,40 @@ export function JaguarPosCounter({
   const [flashId, setFlashId] = useState<string | null>(null);
   const [financeTab, setFinanceTab] = useState<FinanceControlTab | null>(null);
 
+  // Staff Quota ("ใช้โควต้าพนักงาน · เลือกได้ว่าจะจ่ายเท่าไหร่") state
+  const [quotaMode, setQuotaMode] = useState(false);
+  const [quotaEmp, setQuotaEmp] = useState(() =>
+    staffName && staffName !== "เจ้าของร้าน" && staffName !== "พนักงานกะ" ? staffName : "นอต",
+  );
+  const [quotaPayInput, setQuotaPayInput] = useState("0");
+  const [quotaPayMethod, setQuotaPayMethod] = useState<"cash" | "qr" | "deduct">("cash");
+  const [quotaNote, setQuotaNote] = useState("");
+  const [quotaReceipt, setQuotaReceipt] = useState<{
+    employeeName: string;
+    itemCount: number;
+    totalCost: number;
+    paidAmount: number;
+    payMethod: "cash" | "qr" | "deduct" | null;
+    createdAt: string;
+  } | null>(null);
+  const [stockRows, setStockRows] = useState<StockRow[]>(() => getCachedStaffStock()?.items ?? []);
+
   const memberBoxRef = useRef<HTMLDivElement | null>(null);
   const memberSeqRef = useRef(0);
+
+  // Hydrate stock costs for accurate 1-tap "ราคาทุน" chip in Staff Quota box.
+  useEffect(() => {
+    if (!token || stockRows.length > 0) return;
+    let cancelled = false;
+    void fetchStaffStock(token)
+      .then((res) => {
+        if (!cancelled && res?.items?.length) setStockRows(res.items);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [token, stockRows.length]);
 
   // Fetch recent orders on mount ONLY when caller didn't pass `recentOrders` (pre-M2 compatibility).
   useEffect(() => {
@@ -314,14 +348,15 @@ export function JaguarPosCounter({
     };
   }, [memberOpen]);
 
-  // Debounced Member Quick-Picker live search via `staffSearchMembers`.
+  // Debounced Member Quick-Picker & Auto-Card live search (runs when open OR whenever customer name/phone is typed).
   useEffect(() => {
-    if (!memberOpen || !token) {
+    const q = memberCode.trim();
+    if ((!memberOpen && !q) || !token) {
       memberSeqRef.current += 1;
       setMemberSearching(false);
+      if (!q) setMemberResults([]);
       return;
     }
-    const q = memberCode.trim();
     const seq = ++memberSeqRef.current;
     const timer = window.setTimeout(() => {
       setMemberSearching(true);
@@ -341,7 +376,7 @@ export function JaguarPosCounter({
         .finally(() => {
           if (memberSeqRef.current === seq) setMemberSearching(false);
         });
-    }, 220);
+    }, 200);
 
     return () => {
       memberSeqRef.current += 1;
@@ -440,6 +475,7 @@ export function JaguarPosCounter({
     if (!item.inStock) return;
     playSfx("icePop");
     setReceipt(null);
+    setQuotaReceipt(null);
     setFlashId(item.id);
     window.setTimeout(() => setFlashId((cur) => (cur === item.id ? null : cur)), 220);
     setTicket((prev) => {
@@ -482,13 +518,67 @@ export function JaguarPosCounter({
   const total = actualInput.trim() === "" ? listTotal : Math.max(0, Math.floor(Number(actualInput) || 0));
   const totalDiff = total - listTotal;
   const totalCount = ticketEntries.reduce((s, e) => s + e.qty, 0);
-  const cashNum = cashInput === "" ? total : Math.max(0, Math.floor(Number(cashInput) || 0));
-  const changeDue = payMethod === "cash" ? Math.max(0, cashNum - total) : 0;
+
+  // True COGS estimate for 1-tap "ราคาทุน" preset when staff uses quota
+  const quotaBaseCost = useMemo(() => {
+    const costById = new Map(stockRows.map((s) => [s.id, s.packCost]));
+    let sum = 0;
+    for (const line of expandedTicketItems) {
+      if (costById.has(line.id)) {
+        sum += (costById.get(line.id) ?? 0) * line.qty;
+      } else if (line.id === "combo-150") {
+        sum += ((costById.get("red") ?? 13) + (costById.get("superboof") ?? 54)) * line.qty;
+      } else if (line.id === "combo-120") {
+        sum += ((costById.get("silver") ?? 13) + (costById.get("king") ?? 25)) * line.qty;
+      } else {
+        sum += Math.round(line.price * 0.45) * line.qty;
+      }
+    }
+    return Math.max(0, Math.round(sum));
+  }, [expandedTicketItems, stockRows]);
+
+  const quotaPaidNum =
+    quotaPayInput.trim() === ""
+      ? 0
+      : Math.max(0, Math.round((Number(quotaPayInput) || 0) * 100) / 100);
+  const effectivePayable = quotaMode ? quotaPaidNum : total;
+  const activeCashMode = quotaMode ? quotaPaidNum > 0 && quotaPayMethod === "cash" : payMethod === "cash";
+  const cashNum =
+    cashInput === "" ? effectivePayable : Math.max(0, Math.floor(Number(cashInput) || 0));
+  const changeDue = activeCashMode ? Math.max(0, cashNum - effectivePayable) : 0;
+
   const posEarned = useMemo(
     () => computePosEarnedStamps(expandedTicketItems, total),
     [expandedTicketItems, total],
   );
-  const earnedStamps = posEarned.kratomStamps + posEarned.cannabisStamps;
+  const earnedStamps = quotaMode ? 0 : posEarned.kratomStamps + posEarned.cannabisStamps;
+
+  // Resolve returning customer automatically by exact normalized name or 10-digit phone even without dropdown tap
+  const normalizedMemberQuery = useMemo(
+    () => memberCode.trim().replace(/\s+/g, " "),
+    [memberCode],
+  );
+  const resolvedMember = useMemo<StaffMemberRow | null>(() => {
+    if (selectedMember) return selectedMember;
+    if (!normalizedMemberQuery) return null;
+    const qLower = normalizedMemberQuery.toLowerCase();
+    const qPhone = cleanDigitsPhone(normalizedMemberQuery);
+    return (
+      memberResults.find((m) => {
+        if (qPhone && m.phone === qPhone) return true;
+        if (m.nickname && m.nickname.trim().replace(/\s+/g, " ").toLowerCase() === qLower) return true;
+        if (m.displayName && m.displayName.trim().replace(/\s+/g, " ").toLowerCase() === qLower) return true;
+        return false;
+      }) ?? null
+    );
+  }, [selectedMember, normalizedMemberQuery, memberResults]);
+
+  const autoCreateCandidate = useMemo<string | null>(() => {
+    if (resolvedMember || memberSearching || !normalizedMemberQuery) return null;
+    const asPhone = cleanDigitsPhone(normalizedMemberQuery);
+    if (asPhone) return asPhone;
+    return cleanMemberNickname(normalizedMemberQuery);
+  }, [resolvedMember, memberSearching, normalizedMemberQuery]);
 
   const openReceiptVipSlip = (r: NonNullable<ReceiptState>) => {
     playSfx("tap");
@@ -520,6 +610,62 @@ export function JaguarPosCounter({
 
   const checkout = async () => {
     if (ticketEntries.length === 0 || checkoutLockRef.current) return;
+
+    // ── Path 1: Staff Quota Checkout ("ใช้โควต้าพนักงาน · เลือกได้ว่าจะจ่ายเท่าไหร่") ──
+    if (quotaMode) {
+      const empClean = quotaEmp.trim() || staffName || "พนักงาน";
+      if (quotaPaidNum > 0 && quotaPayMethod === "cash" && cashNum < quotaPaidNum) {
+        playSfx("error");
+        setToast({ msg: `รับเงินสดโควต้าไม่พอ (ขาดอีก ฿${quotaPaidNum - cashNum})`, error: true });
+        return;
+      }
+      checkoutLockRef.current = true;
+      setBusy(true);
+      try {
+        const res = await staffRecordPosQuotaCart({
+          data: {
+            token,
+            items: expandedTicketItems,
+            employeeName: empClean,
+            paidAmount: quotaPaidNum,
+            payMethod: quotaPaidNum > 0 ? quotaPayMethod : null,
+            note: quotaNote.trim() || null,
+            staffLabel: staffName,
+          },
+        });
+        playSfx(quotaPaidNum > 0 ? "cashier" : "stockOut");
+        setReceipt(null);
+        setQuotaReceipt({
+          employeeName: empClean,
+          itemCount: res.itemCount,
+          totalCost: res.totalCost,
+          paidAmount: res.paidAmount,
+          payMethod: res.payMethod,
+          createdAt: new Date().toISOString(),
+        });
+        setTicket(new Map());
+        setCashInput("");
+        setActualInput("");
+        setQuotaPayInput("0");
+        setQuotaNote("");
+        setToast({
+          msg:
+            res.paidAmount > 0
+              ? `บันทึกโควต้าพนักงาน (${empClean}) · ${res.itemCount} ชิ้น · จ่าย ฿${Math.round(res.paidAmount).toLocaleString("th-TH")} แล้ว`
+              : `บันทึกใช้โควต้าฟรี (${empClean}) · ${res.itemCount} ชิ้น · ตัดสต็อกแล้ว`,
+        });
+        void invalidateStaffGroups(["perks", "stock", "salesAnalysis", "ledger", "pockets", "shift", "dashboard"]);
+        onSaleRecorded();
+      } catch (e) {
+        onError(e);
+      } finally {
+        checkoutLockRef.current = false;
+        setBusy(false);
+      }
+      return;
+    }
+
+    // ── Path 2: Normal Customer POS Checkout (+ Auto-Card by Customer Name) ──
     if (payMethod === "cash" && cashNum < total) {
       playSfx("error");
       setToast({ msg: `รับเงินมาไม่พอ (ขาดอีก ฿${total - cashNum})`, error: true });
@@ -528,22 +674,11 @@ export function JaguarPosCounter({
     checkoutLockRef.current = true;
     setBusy(true);
     try {
-      const merged = new Map<string, OrderLine>();
-      for (const { item, qty } of ticketEntries) {
-        const parts = item.expand
-          ? item.expand.map((ex) => ({ ...ex, qty: ex.qty * qty }))
-          : [{ id: item.id, name: item.name, qty, price: item.price }];
-        for (const line of parts) {
-          const prev = merged.get(line.id);
-          if (prev) prev.qty += line.qty;
-          else merged.set(line.id, { ...line });
-        }
-      }
-      const submittedMember = (selectedMember?.lookupKey || memberCode).trim() || undefined;
+      const submittedMember = (resolvedMember?.lookupKey || normalizedMemberQuery).trim() || undefined;
       const sale = await staffCreatePosSale({
         data: {
           token,
-          items: Array.from(merged.values()),
+          items: expandedTicketItems,
           paymentMethod: payMethod,
           actualTotal: actualInput.trim() === "" ? undefined : total,
           cashReceived: payMethod === "cash" ? cashNum : total,
@@ -557,6 +692,7 @@ export function JaguarPosCounter({
         (submittedMember && isSixDigitPin(submittedMember) ? undefined : submittedMember);
       const completedReceipt = { ...sale, memberCode: safeMemberCode };
       playSfx("cashier");
+      setQuotaReceipt(null);
       setReceipt(completedReceipt);
       setSessionReceipts((prev) => [completedReceipt, ...prev.filter((x) => x.orderCode !== sale.orderCode)].slice(0, 12));
       setTicket(new Map());
@@ -566,7 +702,10 @@ export function JaguarPosCounter({
       setSelectedMember(null);
       setMemberOpen(false);
       setActiveMemberIdx(-1);
-      setToast({ msg: `บันทึกขาย ${sale.orderCode} · รับจริง ฿${sale.total} แล้ว` });
+      const createdCardToast = sale.memberSnapshot?.autoCreated
+        ? ` · สร้างบัตรใหม่ให้ “${sale.memberSnapshot.nickname || sale.memberSnapshot.displayName}” อัตโนมัติแล้ว`
+        : "";
+      setToast({ msg: `บันทึกขาย ${sale.orderCode} · รับจริง ฿${sale.total}${createdCardToast}` });
       void invalidateStaffGroups(["orders", "dashboard", "salesAnalysis", "stock", "ledger", "pockets", "shift", "customers"]);
       onSaleRecorded();
     } catch (e) {
@@ -1017,16 +1156,30 @@ export function JaguarPosCounter({
                 )}
               </p>
 
-              {((receipt.kratomEarned ?? 0) > 0 || (receipt.cannabisEarned ?? 0) > 0) && (
-                <div className="rounded-xl border border-[#A6FF00]/30 bg-[#060B08] px-3 py-1.5 text-[11px] font-semibold text-[#A6FF00]">
-                  ปั๊มแต้มอัตโนมัติแล้ว:{" "}
-                  {[
-                    (receipt.kratomEarned ?? 0) > 0 ? `+${receipt.kratomEarned} น้ำ` : null,
-                    (receipt.cannabisEarned ?? 0) > 0 ? `+${receipt.cannabisEarned} ดอก` : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                  {receipt.staffLabel ? ` (โดย ${receipt.staffLabel})` : ""}
+              {receipt.memberSnapshot && (
+                <div className="rounded-xl border border-[#A6FF00]/35 bg-[#060B08] px-3 py-2 text-[11px] font-semibold text-[#A6FF00]">
+                  <div className="flex flex-wrap items-center justify-between gap-1">
+                    <span>
+                      {receipt.memberSnapshot.autoCreated
+                        ? `✨ สร้างบัตรใหม่อัตโนมัติให้ “${receipt.memberSnapshot.nickname || receipt.memberSnapshot.displayName}”`
+                        : `จำแต้มต่อเนื่อง · คุณ${receipt.memberSnapshot.nickname || receipt.memberSnapshot.displayName}`}
+                    </span>
+                    <span className="font-mono text-[#FFC400]">
+                      น้ำ {receipt.memberSnapshot.kratomPoints}/10 · ดอก {receipt.memberSnapshot.cannabisPoints}/10
+                    </span>
+                  </div>
+                  {((receipt.kratomEarned ?? 0) > 0 || (receipt.cannabisEarned ?? 0) > 0) && (
+                    <p className="mt-0.5 text-[10.5px] text-emerald-300">
+                      บิลนี้ปั๊มเพิ่ม:{" "}
+                      {[
+                        (receipt.kratomEarned ?? 0) > 0 ? `+${receipt.kratomEarned} น้ำ` : null,
+                        (receipt.cannabisEarned ?? 0) > 0 ? `+${receipt.cannabisEarned} ดอก` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                      {receipt.staffLabel ? ` (โดย ${receipt.staffLabel})` : ""}
+                    </p>
+                  )}
                 </div>
               )}
 
@@ -1061,6 +1214,33 @@ export function JaguarPosCounter({
                   </button>
                 )}
               </div>
+            </div>
+          )}
+
+          {/* Staff Quota confirmation banner */}
+          {quotaReceipt && (
+            <div
+              className="grid min-w-0 grid-cols-1 gap-1.5 rounded-2xl border border-[#B266FF]/45 bg-[#160F24] p-3.5 text-xs"
+              id="pos-quota-receipt"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-extrabold text-[#E9D5FF]">
+                  ✓ บันทึกโควต้าพนักงาน ({quotaReceipt.employeeName})
+                </span>
+                <span className="font-mono text-[11px] font-bold text-[#FFC400]">
+                  {quotaReceipt.itemCount} ชิ้น
+                </span>
+              </div>
+              <p className="tabular-nums text-slate-300">
+                พนักงานจ่าย{" "}
+                <b className="text-[#A6FF00]">
+                  ฿{Math.round(quotaReceipt.paidAmount).toLocaleString("th-TH")}
+                </b>{" "}
+                {quotaReceipt.paidAmount > 0
+                  ? `(${quotaReceipt.payMethod === "qr" ? "โอน/QR" : quotaReceipt.payMethod === "deduct" ? "หักกะ/เบิก" : "เงินสดเข้าเก๊ะ"})`
+                  : "(ใช้สิทธิ์โควต้าฟรี)"}{" "}
+                · ทุนสินค้า ฿{Math.round(quotaReceipt.totalCost).toLocaleString("th-TH")}
+              </p>
             </div>
           )}
 
@@ -1124,44 +1304,247 @@ export function JaguarPosCounter({
             </ul>
           )}
 
-          {/* Segmented Payment Method Selector */}
-          <div className="grid grid-cols-2 gap-1 rounded-2xl border border-[var(--fy-border)] bg-[#060B08] p-1">
+          {/* Mode Switcher right inside Checkout: ลูกค้าทั่วไป vs ใช้โควต้าพนักงาน */}
+          <div
+            className="grid grid-cols-2 gap-1 rounded-2xl border border-[var(--fy-border)] bg-[#060B08] p-1"
+            role="tablist"
+            aria-label="เลือกประเภทบิลขายหรือใช้โควต้าพนักงาน"
+          >
             <button
               type="button"
+              role="tab"
+              aria-selected={!quotaMode}
+              id="pos-bill-mode-customer"
               onClick={() => {
                 playSfx("tap");
-                setPayMethod("cash");
+                setQuotaMode(false);
+                setCashInput("");
               }}
-              id="pos-pay-cash"
-              className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl text-xs font-bold transition ${
-                payMethod === "cash"
-                  ? "bg-[#00A651] text-white"
+              className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl text-xs font-extrabold transition ${
+                !quotaMode
+                  ? "bg-[#A6FF00] text-[#050816]"
                   : "text-[#94A3B8] hover:text-white"
               }`}
             >
-              <BadgeIcon name="ui-ledger" size="sm" />
-              เงินสด
+              <Crown size={13} />
+              <span>ขายลูกค้า</span>
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={quotaMode}
+              id="pos-quota-toggle"
               onClick={() => {
                 playSfx("tap");
-                setPayMethod("qr");
+                setQuotaMode(true);
+                setCashInput("");
               }}
-              id="pos-pay-qr"
-              className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl text-xs font-bold transition ${
-                payMethod === "qr"
-                  ? "bg-[#38BDF8] text-[#050816]"
-                  : "text-[#94A3B8] hover:text-white"
+              className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl text-xs font-extrabold transition ${
+                quotaMode
+                  ? "bg-[#B266FF] text-white shadow-xs"
+                  : "text-[#C4B5FD] hover:text-white"
               }`}
             >
-              <BadgeIcon name="ui-qr-scan" size="sm" />
-              โอน / QR
+              <BadgeIcon name="ui-shift" size="2xs" />
+              <span>ใช้โควต้าพนักงาน</span>
             </button>
           </div>
 
+          {/* ── Staff Quota Custom-Pay Box ("ใช้โควต้าพนักงาน · เลือกได้จะจ่ายเท่าไหร่") ── */}
+          {quotaMode ? (
+            <div
+              className="grid min-w-0 grid-cols-1 gap-2.5 rounded-2xl border border-[#B266FF]/45 bg-[#120D1D] p-3"
+              id="pos-quota-box"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-extrabold text-[#E9D5FF]">
+                    ใช้โควต้าพนักงาน (เลือกยอดจ่ายเองได้)
+                  </p>
+                  <p className="text-[10.5px] text-slate-400">
+                    ตัดสต็อกจริง · เลือกจ่าย ฿0 หรือระบุยอดที่จะจ่ายตามต้องการ
+                  </p>
+                </div>
+                {ticketEntries.length > 0 && (
+                  <span className="shrink-0 rounded-lg border border-[#FFC400]/35 bg-[#060B08] px-2 py-0.5 font-mono text-[10.5px] font-bold text-[#FFC400]">
+                    ทุน ฿{quotaBaseCost}
+                  </span>
+                )}
+              </div>
+
+              {/* Staff selector */}
+              <div className="grid grid-cols-1 gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] font-bold text-slate-300">พนักงาน:</span>
+                  {Array.from(
+                    new Set(
+                      [
+                        "นอต",
+                        "หนอน",
+                        ...(staffName && staffName !== "เจ้าของร้าน" && staffName !== "พนักงานกะ"
+                          ? [staffName]
+                          : []),
+                      ].filter(Boolean),
+                    ),
+                  ).map((name) => (
+                    <button
+                      key={name}
+                      type="button"
+                      onClick={() => {
+                        playSfx("tap");
+                        setQuotaEmp(name);
+                      }}
+                      className={`min-h-[32px] rounded-full border px-2.5 text-[11px] font-extrabold transition active:scale-95 ${
+                        quotaEmp === name
+                          ? "border-[#B266FF] bg-[#B266FF] text-white"
+                          : "border-white/15 bg-[#060B08] text-slate-200 hover:border-white/35"
+                      }`}
+                    >
+                      {name}
+                    </button>
+                  ))}
+                  <input
+                    type="text"
+                    value={quotaEmp}
+                    onChange={(e) => setQuotaEmp(e.target.value)}
+                    placeholder="ชื่อพนักงาน"
+                    aria-label="ชื่อพนักงานที่ใช้โควต้า"
+                    id="pos-quota-emp"
+                    className="min-h-[32px] min-w-[96px] flex-1 rounded-xl border border-white/15 bg-[#060B08] px-2.5 text-xs font-bold text-white placeholder:text-slate-500 focus:border-[#B266FF] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              {/* Custom amount staff chooses to pay */}
+              <div className="grid grid-cols-1 gap-1.5 rounded-xl border border-white/12 bg-[#060B08] p-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="pos-quota-pay-input"
+                    className="text-xs font-extrabold text-white"
+                  >
+                    พนักงานเลือกจ่าย (฿)
+                  </label>
+                  <div className="flex items-center gap-1">
+                    <span className="text-xs font-bold text-slate-400">฿</span>
+                    <input
+                      type="number"
+                      min={0}
+                      inputMode="numeric"
+                      value={quotaPayInput}
+                      onChange={(e) => setQuotaPayInput(e.target.value)}
+                      placeholder="0"
+                      id="pos-quota-pay-input"
+                      className="min-h-10 w-28 rounded-lg border border-[#B266FF]/50 bg-[#120D1D] px-2.5 py-1 text-right font-mono text-base font-extrabold tabular-nums text-[#A6FF00] [appearance:textfield] focus:border-[#A6FF00] focus:outline-none sm:text-sm [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-4 gap-1">
+                  {[
+                    { label: "ฟรี ฿0", val: 0 },
+                    { label: `ทุน ฿${quotaBaseCost}`, val: quotaBaseCost },
+                    { label: `50% ฿${Math.round(listTotal / 2)}`, val: Math.round(listTotal / 2) },
+                    { label: `เต็ม ฿${listTotal}`, val: listTotal },
+                  ].map((preset) => {
+                    const active = quotaPaidNum === preset.val;
+                    return (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        onClick={() => {
+                          playSfx("tap");
+                          setQuotaPayInput(String(preset.val));
+                        }}
+                        className={`min-h-[32px] rounded-lg border px-1.5 text-[10.5px] font-extrabold tabular-nums transition active:scale-95 ${
+                          active
+                            ? "border-[#A6FF00] bg-[#A6FF00] text-[#050816]"
+                            : "border-white/12 bg-[#120D1D] text-slate-200 hover:border-white/30"
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Payment method when staff chooses to pay > 0 */}
+              {quotaPaidNum > 0 && (
+                <div className="grid grid-cols-3 gap-1 rounded-xl border border-white/12 bg-[#060B08] p-1">
+                  {(
+                    [
+                      { id: "cash", label: "เงินสด", activeCls: "bg-[#00A651] text-white" },
+                      { id: "qr", label: "โอน / QR", activeCls: "bg-[#38BDF8] text-[#050816]" },
+                      { id: "deduct", label: "หักกะ/เบิก", activeCls: "bg-[#FFC400] text-[#050816]" },
+                    ] as const
+                  ).map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      id={`pos-quota-method-${m.id}`}
+                      onClick={() => {
+                        playSfx("tap");
+                        setQuotaPayMethod(m.id);
+                      }}
+                      className={`min-h-[36px] rounded-lg text-[11px] font-extrabold transition ${
+                        quotaPayMethod === m.id ? m.activeCls : "text-slate-400 hover:text-white"
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <input
+                type="text"
+                value={quotaNote}
+                onChange={(e) => setQuotaNote(e.target.value)}
+                placeholder="หมายเหตุโควต้า (ถ้ามี)"
+                id="pos-quota-note"
+                className="min-h-10 w-full rounded-xl border border-white/12 bg-[#060B08] px-3 text-xs text-white placeholder:text-slate-500 focus:border-[#B266FF] focus:outline-none"
+              />
+            </div>
+          ) : (
+            /* Segmented Payment Method Selector (Normal Customer Checkout) */
+            <div className="grid grid-cols-2 gap-1 rounded-2xl border border-[var(--fy-border)] bg-[#060B08] p-1">
+              <button
+                type="button"
+                onClick={() => {
+                  playSfx("tap");
+                  setPayMethod("cash");
+                }}
+                id="pos-pay-cash"
+                className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl text-xs font-bold transition ${
+                  payMethod === "cash"
+                    ? "bg-[#00A651] text-white"
+                    : "text-[#94A3B8] hover:text-white"
+                }`}
+              >
+                <BadgeIcon name="ui-ledger" size="sm" />
+                เงินสด
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  playSfx("tap");
+                  setPayMethod("qr");
+                }}
+                id="pos-pay-qr"
+                className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl text-xs font-bold transition ${
+                  payMethod === "qr"
+                    ? "bg-[#38BDF8] text-[#050816]"
+                    : "text-[#94A3B8] hover:text-white"
+                }`}
+              >
+                <BadgeIcon name="ui-qr-scan" size="sm" />
+                โอน / QR
+              </button>
+            </div>
+          )}
+
           {/* Cash Received & Change Calculator (Numeric Keypad + Thai Banknotes Switcher) */}
-          {payMethod === "cash" && total > 0 && (
+          {activeCashMode && effectivePayable > 0 && (
             <div
               className="grid min-w-0 grid-cols-1 gap-2.5 rounded-2xl border border-[var(--fy-border)] bg-[#060B08] p-3"
               id="pos-cash-box"
@@ -1221,7 +1604,7 @@ export function JaguarPosCounter({
                     min={0}
                     inputMode="numeric"
                     value={cashInput}
-                    placeholder={String(total)}
+                    placeholder={String(effectivePayable)}
                     onChange={(e) => setCashInput(e.target.value)}
                     className="min-h-10 w-24 rounded-xl border border-[var(--fy-border)] bg-[#0C1510] px-2.5 py-1 text-right font-mono text-base font-bold tabular-nums text-white focus:border-[#A6FF00] focus:outline-none sm:text-sm"
                     id="pos-cash-input"
@@ -1235,16 +1618,16 @@ export function JaguarPosCounter({
                     type="button"
                     onClick={() => {
                       playSfx("tap");
-                      setCashInput(String(total));
+                      setCashInput(String(effectivePayable));
                     }}
                     className="flex min-h-10 items-center justify-center rounded-xl border border-[#00A651]/50 bg-[#00A651]/20 px-2.5 text-xs font-bold tabular-nums text-[#A6FF00] transition hover:bg-[#00A651]/30 active:scale-95"
                     id="pos-cash-exact"
                   >
-                    รับพอดี ฿{total.toLocaleString("th-TH")}
+                    รับพอดี ฿{effectivePayable.toLocaleString("th-TH")}
                   </button>
                   <FintechAmountKeypad
                     id="pos-cash-keypad"
-                    label="ยอดรับเงินสดจากลูกค้า"
+                    label={quotaMode ? "ยอดรับเงินสดจากพนักงาน" : "ยอดรับเงินสดจากลูกค้า"}
                     value={cashInput}
                     onChange={setCashInput}
                   />
@@ -1256,12 +1639,12 @@ export function JaguarPosCounter({
                       type="button"
                       onClick={() => {
                         playSfx("tap");
-                        setCashInput(String(total));
+                        setCashInput(String(effectivePayable));
                       }}
                       className="flex min-h-10 items-center justify-center rounded-xl border border-[#00A651]/50 bg-[#00A651]/20 px-2 text-xs font-bold tabular-nums text-[#A6FF00] active:scale-95"
                       id="pos-cash-exact"
                     >
-                      พอดี ฿{total}
+                      พอดี ฿{effectivePayable}
                     </button>
                     {THAI_DENOMS.filter((d) => d.kind === "note").map((n) => (
                       <button
@@ -1306,16 +1689,20 @@ export function JaguarPosCounter({
 
               <div className="grid min-w-0 grid-cols-1 gap-1.5 border-t border-[var(--fy-border)] pt-2 text-xs">
                 <div className="flex items-baseline justify-between">
-                  <span className="font-semibold text-[#94A3B8]">เงินทอนลูกค้า</span>
+                  <span className="font-semibold text-[#94A3B8]">
+                    {quotaMode ? "เงินทอนพนักงาน" : "เงินทอนลูกค้า"}
+                  </span>
                   <span
                     className={`font-mono text-base font-extrabold tabular-nums ${
-                      cashNum < total
+                      cashNum < effectivePayable
                         ? "text-[#EF4444]"
                         : "text-[#00A651]"
                     }`}
                     id="pos-change"
                   >
-                    {cashNum < total ? `ขาดอีก ฿${(total - cashNum).toLocaleString("th-TH")}` : `฿${changeDue.toLocaleString("th-TH")}`}
+                    {cashNum < effectivePayable
+                      ? `ขาดอีก ฿${(effectivePayable - cashNum).toLocaleString("th-TH")}`
+                      : `฿${changeDue.toLocaleString("th-TH")}`}
                   </span>
                 </div>
                 {changeDue > 0 && (
@@ -1325,174 +1712,253 @@ export function JaguarPosCounter({
             </div>
           )}
 
-          {/* Member Quick-Picker Autocomplete & Auto-Stamp Sync */}
-          <div
-            className="relative grid min-w-0 grid-cols-1 gap-1.5"
-            ref={memberBoxRef}
-            onBlur={(e) => {
-              if (!memberBoxRef.current?.contains(e.relatedTarget as Node)) {
-                setMemberOpen(false);
-                setActiveMemberIdx(-1);
-              }
-            }}
-          >
-            <div className="relative flex items-center">
-              <span className="pointer-events-none absolute left-3">
-                <BadgeIcon name="ui-qr-scan" size="xs" />
-              </span>
-              <input
-                type="text"
-                role="combobox"
-                aria-expanded={memberOpen}
-                aria-controls="pos-member-picker"
-                aria-autocomplete="list"
-                aria-activedescendant={
-                  memberOpen && activeMemberIdx >= 0 && memberResults[activeMemberIdx]
-                    ? `pos-member-opt-${activeMemberIdx}`
-                    : undefined
-                }
-                value={memberCode}
-                onFocus={() => setMemberOpen(true)}
-                onClick={() => setMemberOpen(true)}
-                onChange={(e) => {
-                  setMemberCode(e.target.value);
-                  setSelectedMember(null);
-                  setMemberOpen(true);
+          {/* Member Quick-Picker Autocomplete, Stamp Memory & Auto-Card Creation (Customer Mode) */}
+          {!quotaMode && (
+            <div
+              className="relative grid min-w-0 grid-cols-1 gap-1.5"
+              ref={memberBoxRef}
+              onBlur={(e) => {
+                if (!memberBoxRef.current?.contains(e.relatedTarget as Node)) {
+                  setMemberOpen(false);
                   setActiveMemberIdx(-1);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "ArrowDown") {
-                    e.preventDefault();
-                    if (!memberOpen) setMemberOpen(true);
-                    if (memberResults.length > 0) {
-                      setActiveMemberIdx((prev) => (prev + 1) % memberResults.length);
-                    }
-                  } else if (e.key === "ArrowUp") {
-                    e.preventDefault();
-                    if (!memberOpen) setMemberOpen(true);
-                    if (memberResults.length > 0) {
-                      setActiveMemberIdx((prev) =>
-                        prev <= 0 ? memberResults.length - 1 : prev - 1,
-                      );
-                    }
-                  } else if (e.key === "Enter" && memberOpen && memberResults.length > 0) {
-                    const targetIdx = activeMemberIdx >= 0 ? activeMemberIdx : 0;
-                    const chosen = memberResults[targetIdx];
-                    if (chosen) {
-                      e.preventDefault();
-                      selectMemberOption(chosen);
-                    }
-                  } else if (e.key === "Escape" && memberOpen) {
-                    e.preventDefault();
-                    setMemberOpen(false);
-                    setActiveMemberIdx(-1);
+                }
+              }}
+            >
+              <div className="relative flex items-center">
+                <span className="pointer-events-none absolute left-3">
+                  <BadgeIcon name="ui-qr-scan" size="xs" />
+                </span>
+                <input
+                  type="text"
+                  role="combobox"
+                  aria-expanded={memberOpen}
+                  aria-controls="pos-member-picker"
+                  aria-autocomplete="list"
+                  aria-activedescendant={
+                    memberOpen && activeMemberIdx >= 0 && memberResults[activeMemberIdx]
+                      ? `pos-member-opt-${activeMemberIdx}`
+                      : undefined
                   }
-                }}
-                placeholder="ผูกสมาชิก (ชื่อเล่น / เบอร์โทร · ปั๊มแต้มอัตโนมัติ)"
-                aria-label="ผูกสมาชิกด้วยชื่อเล่นหรือเบอร์โทร"
-                className="min-h-11 w-full rounded-xl border border-[var(--fy-border)] bg-[#060B08] pl-9 pr-10 text-base text-white placeholder:text-[#94A3B8] focus:border-[#A6FF00] focus:outline-none sm:text-sm"
-                id="pos-member-code"
-                autoComplete="off"
-              />
-              {memberCode && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    playSfx("remove");
-                    setMemberCode("");
+                  value={memberCode}
+                  onFocus={() => setMemberOpen(true)}
+                  onClick={() => setMemberOpen(true)}
+                  onChange={(e) => {
+                    setMemberCode(e.target.value);
                     setSelectedMember(null);
+                    setMemberOpen(true);
                     setActiveMemberIdx(-1);
                   }}
-                  aria-label="ล้างข้อมูลสมาชิก"
-                  className="absolute right-1 grid size-9 place-items-center rounded-full text-[#94A3B8] hover:text-white"
-                >
-                  <X size={14} />
-                </button>
-              )}
-            </div>
-
-            {selectedMember && (
-              <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-[#FFC400]/35 bg-[#0D1F10] px-3 py-1.5 text-[11px]">
-                <div className="flex min-w-0 items-center gap-1.5">
-                  <BadgeIcon name="ui-crown" size="xs" />
-                  <span className="truncate font-semibold text-white">
-                    {selectedMember.displayName}
-                  </span>
-                </div>
-                <span className="shrink-0 font-mono tabular-nums text-[#FFC400]">
-                  น้ำ {selectedMember.kratomPoints}/10 · ดอก {selectedMember.cannabisPoints}/10
-                </span>
-              </div>
-            )}
-
-            {memberOpen && (memberSearching || memberResults.length > 0) && (
-              <div
-                className="z-30 grid max-h-60 min-w-0 grid-cols-1 gap-1 overflow-y-auto rounded-2xl border border-[#00A651]/35 bg-[#0C1510] p-1.5 shadow-xl"
-                id="pos-member-picker"
-                role="listbox"
-                aria-label="เลือกสมาชิกสะสมแต้ม"
-              >
-                {memberSearching && memberResults.length === 0 ? (
-                  <div className="flex items-center justify-center gap-2 py-3 text-xs text-[#94A3B8]">
-                    <Loader2 size={14} className="animate-spin text-[#A6FF00]" /> กำลังค้นหาสมาชิก...
-                  </div>
-                ) : (
-                  memberResults.map((m, idx) => (
-                    <button
-                      key={m.userId}
-                      id={`pos-member-opt-${idx}`}
-                      type="button"
-                      tabIndex={-1}
-                      role="option"
-                      aria-selected={selectedMember?.userId === m.userId || activeMemberIdx === idx}
-                      onMouseDown={(e) => e.preventDefault()}
-                      onMouseEnter={() => setActiveMemberIdx(idx)}
-                      onClick={() => selectMemberOption(m)}
-                      className={`flex min-h-[42px] w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left transition hover:bg-[#111D16] ${
-                        activeMemberIdx === idx ? "bg-[#111D16]" : ""
-                      }`}
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate text-xs font-semibold text-white">
-                          {m.displayName}
-                        </p>
-                        {m.phone && (
-                          <p className="font-mono text-[10px] tabular-nums text-[#94A3B8]">
-                            {formatSlipPhone(m.phone)}
-                          </p>
-                        )}
-                      </div>
-                      <span className="shrink-0 rounded-full border border-white/10 bg-[#060B08] px-2 py-0.5 font-mono text-[10px] tabular-nums text-[#FFC400]">
-                        น้ำ {m.kratomPoints}/10 · ดอก {m.cannabisPoints}/10
-                      </span>
-                    </button>
-                  ))
+                  onKeyDown={(e) => {
+                    if (e.key === "ArrowDown") {
+                      e.preventDefault();
+                      if (!memberOpen) setMemberOpen(true);
+                      if (memberResults.length > 0) {
+                        setActiveMemberIdx((prev) => (prev + 1) % memberResults.length);
+                      }
+                    } else if (e.key === "ArrowUp") {
+                      e.preventDefault();
+                      if (!memberOpen) setMemberOpen(true);
+                      if (memberResults.length > 0) {
+                        setActiveMemberIdx((prev) =>
+                          prev <= 0 ? memberResults.length - 1 : prev - 1,
+                        );
+                      }
+                    } else if (e.key === "Enter" && memberOpen) {
+                      if (activeMemberIdx >= 0 && memberResults[activeMemberIdx]) {
+                        e.preventDefault();
+                        selectMemberOption(memberResults[activeMemberIdx]!);
+                      } else if (resolvedMember) {
+                        e.preventDefault();
+                        selectMemberOption(resolvedMember);
+                      } else if (autoCreateCandidate) {
+                        e.preventDefault();
+                        setMemberOpen(false);
+                      }
+                    } else if (e.key === "Escape" && memberOpen) {
+                      e.preventDefault();
+                      setMemberOpen(false);
+                      setActiveMemberIdx(-1);
+                    }
+                  }}
+                  placeholder="ชื่อลูกค้า / เบอร์โทร (ใส่ชื่อใหม่สร้างบัตรแต้มอัตโนมัติ)"
+                  aria-label="ใส่ชื่อลูกค้าหรือเบอร์โทรเพื่อสะสมแต้มหรือสร้างบัตรอัตโนมัติ"
+                  className="min-h-11 w-full rounded-xl border border-[var(--fy-border)] bg-[#060B08] pl-9 pr-10 text-base text-white placeholder:text-[#94A3B8] focus:border-[#A6FF00] focus:outline-none sm:text-sm"
+                  id="pos-member-code"
+                  autoComplete="off"
+                />
+                {memberCode && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSfx("remove");
+                      setMemberCode("");
+                      setSelectedMember(null);
+                      setActiveMemberIdx(-1);
+                    }}
+                    aria-label="ล้างข้อมูลสมาชิก"
+                    className="absolute right-1 grid size-9 place-items-center rounded-full text-[#94A3B8] hover:text-white"
+                  >
+                    <X size={14} />
+                  </button>
                 )}
               </div>
-            )}
 
-            {earnedStamps > 0 && (
-              <p className="px-1 text-[11px] font-semibold tabular-nums text-[#A6FF00]">
-                {selectedMember || memberCode.trim()
-                  ? `ปั๊มแต้มอัตโนมัติทันทีที่ขาย: ${[
-                      posEarned.kratomStamps > 0 ? `+${posEarned.kratomStamps} น้ำ` : null,
-                      posEarned.cannabisStamps > 0 ? `+${posEarned.cannabisStamps} ดอก` : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" / ")} (บันทึกชื่อ ${staffName || "พนักงาน"})`
-                  : `บิลนี้ได้รับ +${earnedStamps} แต้ม (${[
-                      posEarned.kratomStamps > 0 ? `น้ำ +${posEarned.kratomStamps}` : null,
-                      posEarned.cannabisStamps > 0 ? `ดอก +${posEarned.cannabisStamps}` : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}) เมื่อผูกสมาชิก`}
-              </p>
-            )}
-          </div>
+              {/* Existing Member Matched (Remembers exact accumulated stamps automatically) */}
+              {resolvedMember && (
+                <div
+                  className="grid min-w-0 grid-cols-1 gap-1.5 rounded-xl border border-[#FFC400]/45 bg-[#0D1F10] px-3 py-2 text-[11px]"
+                  id="pos-member-matched"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <BadgeIcon name="ui-crown" size="xs" />
+                      <span className="truncate font-bold text-white">
+                        {resolvedMember.displayName}
+                      </span>
+                      <span className="rounded-full bg-[#00A651]/25 px-1.5 py-0.5 text-[9.5px] font-extrabold text-[#A6FF00]">
+                        จำแต้มเดิม
+                      </span>
+                    </div>
+                    <span className="shrink-0 font-mono font-bold tabular-nums text-[#FFC400]">
+                      น้ำ {resolvedMember.kratomPoints}/10 · ดอก {resolvedMember.cannabisPoints}/10
+                    </span>
+                  </div>
+                  {(resolvedMember.kratomPoints >= 10 || resolvedMember.cannabisPoints >= 10) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playSfx("tap");
+                        onGoStamp(resolvedMember.lookupKey);
+                      }}
+                      className="flex min-h-[32px] items-center justify-center gap-1 rounded-lg bg-[#FFC400] px-2.5 text-[11px] font-black text-[#050816] transition hover:brightness-105 active:scale-95"
+                    >
+                      <Stamp size={12} />
+                      <span>แต้มครบ 10! กดเปิดบัตรแลกฟรี</span>
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* New Walk-in Customer Name -> Auto-create stamp card notice */}
+              {!resolvedMember && autoCreateCandidate && (
+                <div
+                  className="rounded-xl border border-[#A6FF00]/45 bg-[#0C1F12] px-3 py-2 text-[11px]"
+                  id="pos-member-autocreate-badge"
+                >
+                  <p className="font-extrabold text-[#A6FF00]">
+                    ✨ สร้างบัตรสะสมแต้มให้อัตโนมัติ: “{autoCreateCandidate}”
+                  </p>
+                  <p className="mt-0.5 text-[10px] text-slate-300">
+                    ลูกค้าไม่ต้องสมัครเอง · ครั้งหน้าพิมพ์ชื่อ “{autoCreateCandidate}” ระบบจำแต้มสะสมต่อเนื่องทันที
+                  </p>
+                </div>
+              )}
+
+              {memberOpen && (memberSearching || memberResults.length > 0 || autoCreateCandidate) && (
+                <div
+                  className="z-30 grid max-h-60 min-w-0 grid-cols-1 gap-1 overflow-y-auto rounded-2xl border border-[#00A651]/35 bg-[#0C1510] p-1.5 shadow-xl"
+                  id="pos-member-picker"
+                  role="listbox"
+                  aria-label="เลือกสมาชิกสะสมแต้ม"
+                >
+                  {memberSearching && memberResults.length === 0 ? (
+                    <div className="flex items-center justify-center gap-2 py-3 text-xs text-[#94A3B8]">
+                      <Loader2 size={14} className="animate-spin text-[#A6FF00]" /> กำลังค้นหาสมาชิก...
+                    </div>
+                  ) : (
+                    <>
+                      {autoCreateCandidate && (
+                        <button
+                          type="button"
+                          id="pos-member-opt-autocreate"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => {
+                            playSfx("tap");
+                            setMemberCode(autoCreateCandidate);
+                            setMemberOpen(false);
+                          }}
+                          className="flex min-h-[42px] w-full items-center justify-between gap-2 rounded-xl border border-[#A6FF00]/35 bg-[#122619] px-2.5 py-1.5 text-left transition hover:bg-[#173221]"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate text-xs font-extrabold text-[#A6FF00]">
+                              ✨ สร้างบัตรใหม่อัตโนมัติ “{autoCreateCandidate}”
+                            </p>
+                            <p className="text-[10px] text-slate-300">
+                              ไม่ต้องใช้เบอร์โทร · สะสมแต้มทันทีที่กดบันทึกขาย
+                            </p>
+                          </div>
+                          <span className="shrink-0 rounded-full bg-[#A6FF00] px-2 py-0.5 text-[10px] font-black text-[#050816]">
+                            บัตรใหม่
+                          </span>
+                        </button>
+                      )}
+                      {memberResults.map((m, idx) => (
+                        <button
+                          key={m.userId}
+                          id={`pos-member-opt-${idx}`}
+                          type="button"
+                          tabIndex={-1}
+                          role="option"
+                          aria-selected={resolvedMember?.userId === m.userId || activeMemberIdx === idx}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onMouseEnter={() => setActiveMemberIdx(idx)}
+                          onClick={() => selectMemberOption(m)}
+                          className={`flex min-h-[42px] w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left transition hover:bg-[#111D16] ${
+                            activeMemberIdx === idx ? "bg-[#111D16]" : ""
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate text-xs font-semibold text-white">
+                              {m.displayName}
+                            </p>
+                            {m.phone ? (
+                              <p className="font-mono text-[10px] tabular-nums text-[#94A3B8]">
+                                {formatSlipPhone(m.phone)}
+                              </p>
+                            ) : (
+                              <p className="text-[10px] text-emerald-300/80">บัตรสะสมด้วยชื่อ</p>
+                            )}
+                          </div>
+                          <span className="shrink-0 rounded-full border border-white/10 bg-[#060B08] px-2 py-0.5 font-mono text-[10px] tabular-nums text-[#FFC400]">
+                            น้ำ {m.kratomPoints}/10 · ดอก {m.cannabisPoints}/10
+                          </span>
+                        </button>
+                      ))}
+                    </>
+                  )}
+                </div>
+              )}
+
+              {earnedStamps > 0 && (
+                <p className="px-1 text-[11px] font-semibold tabular-nums text-[#A6FF00]">
+                  {resolvedMember
+                    ? `ปั๊มแต้มต่อเนื่องให้ “${resolvedMember.displayName}”: ${[
+                        posEarned.kratomStamps > 0 ? `+${posEarned.kratomStamps} น้ำ` : null,
+                        posEarned.cannabisStamps > 0 ? `+${posEarned.cannabisStamps} ดอก` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" / ")}`
+                    : autoCreateCandidate
+                      ? `สร้างบัตรใหม่ + ปั๊มแต้มทันที: ${[
+                          posEarned.kratomStamps > 0 ? `+${posEarned.kratomStamps} น้ำ` : null,
+                          posEarned.cannabisStamps > 0 ? `+${posEarned.cannabisStamps} ดอก` : null,
+                        ]
+                          .filter(Boolean)
+                          .join(" / ")}`
+                      : `บิลนี้ได้รับ +${earnedStamps} แต้ม (${[
+                          posEarned.kratomStamps > 0 ? `น้ำ +${posEarned.kratomStamps}` : null,
+                          posEarned.cannabisStamps > 0 ? `ดอก +${posEarned.cannabisStamps}` : null,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}) เมื่อใส่ชื่อลูกค้า`}
+                </p>
+              )}
+            </div>
+          )}
 
           {/* Editable Actual Received Amount + Checkout */}
           <div className="grid min-w-0 grid-cols-1 gap-2.5 border-t border-[var(--fy-border)] pt-3">
-            {ticketEntries.length > 0 && (
+            {!quotaMode && ticketEntries.length > 0 && (
               <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--fy-border)] bg-[#060B08] px-3 py-2">
                 <div className="min-w-0">
                   <label
@@ -1529,12 +1995,14 @@ export function JaguarPosCounter({
             )}
 
             <div className="flex items-baseline justify-between">
-              <span className="text-xs font-medium text-[#94A3B8]">ยอดสุทธิ</span>
+              <span className="text-xs font-medium text-[#94A3B8]">
+                {quotaMode ? "ยอดที่พนักงานเลือกจ่าย" : "ยอดสุทธิ"}
+              </span>
               <span
                 className="font-mono text-2xl font-extrabold tabular-nums text-[#FFC400] sm:text-3xl"
                 id="pos-total"
               >
-                ฿{total.toLocaleString("th-TH")}
+                ฿{effectivePayable.toLocaleString("th-TH")}
               </span>
             </div>
             <button
@@ -1558,7 +2026,11 @@ export function JaguarPosCounter({
                   className="size-4.5 shrink-0 object-contain"
                 />
               )}
-              <span>บันทึกขาย · ฿{total.toLocaleString("th-TH")}</span>
+              <span>
+                {quotaMode
+                  ? `บันทึกใช้โควต้า (${quotaEmp.trim() || "พนง"}) · จ่าย ฿${effectivePayable.toLocaleString("th-TH")}`
+                  : `บันทึกขาย · ฿${total.toLocaleString("th-TH")}`}
+              </span>
             </button>
           </div>
 

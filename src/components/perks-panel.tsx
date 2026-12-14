@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { EcosystemFilterBar } from "@/components/ui/ecosystem-filter-bar";
 import { BadgeIcon } from "@/components/ui/badge-icon";
 import { getPosMiniIcon } from "@/lib/brand-assets";
@@ -10,37 +10,47 @@ import { playSfx, unlockSfx } from "@/lib/sfx";
 import { PERK_TAB_COLORS } from "@/lib/domain-colors";
 
 type Toast = { msg: string; error?: boolean } | null;
-type PerkTab = "giveaway" | "freebie" | "quota";
+export type PerkTab = "giveaway" | "freebie" | "quota";
 
 const TABS: { id: PerkTab; label: string; desc: string; icon: "ui-crown" | "pt-plus-gold" | "ui-shift" }[] = [
   { id: "giveaway", label: "หมวดแจก", desc: "แจกฟรี / ชิม / การตลาด (ตัดสต็อก + บันทึกต้นทุน)", icon: "ui-crown" },
   { id: "freebie", label: "หมวดแถม", desc: "แถมลูกค้าตามโปรโมชั่น (ตัดสต็อก + ระบุผู้รับ)", icon: "pt-plus-gold" },
-  { id: "quota", label: "โควต้า พนง", desc: "โควต้าเบิกใช้ของพนักงาน (ไม่จำกัดเพดาน · บันทึกตามจริง)", icon: "ui-shift" },
+  { id: "quota", label: "โควต้า พนง", desc: "โควต้าพนักงาน (เลือกได้จะจ่าย ฿0 หรือจ่ายยอดใดก็ได้ · ตัดสต็อกจริง)", icon: "ui-shift" },
 ];
 
 export function StaffPerksPanel({
   token,
   staffName,
+  initialTab = "giveaway",
   canEdit = true,
   onError,
   setToast,
 }: {
   token: string;
   staffName: string;
+  initialTab?: PerkTab;
   canEdit?: boolean;
   onError: (e: unknown) => void;
   setToast: (t: Toast) => void;
 }) {
   const eco = useEcosystemFilter();
-  const [tab, setTab] = useState<PerkTab>("giveaway");
+  const [tab, setTab] = useState<PerkTab>(initialTab);
   const [data, setData] = useState<PerksListResult | null>(null);
   const [stock, setStock] = useState<StockRow[]>(() => getCachedStaffStock()?.items ?? []);
   const [itemId, setItemId] = useState("red");
   const [qty, setQty] = useState("1");
-  const [emp, setEmp] = useState("นอต");
+  const [emp, setEmp] = useState(() =>
+    staffName && staffName !== "เจ้าของร้าน" && staffName !== "พนักงานกะ" ? staffName : "นอต",
+  );
   const [recipient, setRecipient] = useState("");
   const [note, setNote] = useState("");
+  const [quotaPayInput, setQuotaPayInput] = useState("0");
+  const [quotaPayMethod, setQuotaPayMethod] = useState<"cash" | "qr" | "deduct">("cash");
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    setTab(initialTab);
+  }, [initialTab]);
 
   const load = useCallback(async (force = false) => {
     try {
@@ -71,6 +81,18 @@ export function StaffPerksPanel({
     void load();
   }, [load]);
 
+  const selectedItem = useMemo(
+    () => stock.find((s) => s.id === itemId) ?? stock[0] ?? null,
+    [stock, itemId],
+  );
+  const qtyNum = Math.max(1, Math.floor(Number(qty) || 1));
+  const estCostTotal = selectedItem ? Math.max(0, Math.round(selectedItem.packCost * qtyNum)) : 0;
+  const estRetailTotal = selectedItem ? Math.max(0, Math.round(selectedItem.price * qtyNum)) : 0;
+  const quotaPaidNum =
+    quotaPayInput.trim() === ""
+      ? 0
+      : Math.max(0, Math.round((Number(quotaPayInput) || 0) * 100) / 100);
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
@@ -85,18 +107,28 @@ export function StaffPerksPanel({
           itemId,
           qty: q,
           employeeName: emp.trim() || staffName,
-          recipient: recipient.trim() || null,
-          note: note.trim() || null,
+          recipient: tab === "quota" ? null : recipient.trim() || null,
+          note: (tab === "quota" ? recipient.trim() || note.trim() : note.trim()) || null,
+          customPaidAmount: tab === "quota" ? quotaPaidNum : null,
+          payMethod: tab === "quota" && quotaPaidNum > 0 ? quotaPayMethod : null,
           staffLabel: staffName,
         },
       });
-      playSfx("stockOut");
-      setToast({ msg: `บันทึกแล้ว · ตัดสต็อก ${q} ชิ้น (ต้นทุน ฿${Math.round(res.totalCost)})` });
+      playSfx(tab === "quota" && res.paidAmount > 0 ? "cashier" : "stockOut");
+      setToast({
+        msg:
+          tab === "quota"
+            ? res.paidAmount > 0
+              ? `บันทึกโควต้าพนักงานแล้ว · จ่าย ฿${Math.round(res.paidAmount).toLocaleString("th-TH")} (ทุน ฿${Math.round(res.totalCost)})`
+              : `บันทึกใช้โควต้าฟรีแล้ว · ตัดสต็อก ${q} ชิ้น (ทุน ฿${Math.round(res.totalCost)})`
+            : `บันทึกแล้ว · ตัดสต็อก ${q} ชิ้น (ต้นทุน ฿${Math.round(res.totalCost)})`,
+      });
       setQty("1");
       setRecipient("");
       setNote("");
+      setQuotaPayInput("0");
       await Promise.all([
-        invalidateStaffGroups(["perks", "stock", "salesAnalysis", "ledger", "pockets", "dashboard"]),
+        invalidateStaffGroups(["perks", "stock", "salesAnalysis", "ledger", "pockets", "shift", "dashboard"]),
         load(true),
       ]);
     } catch (err) {
@@ -114,7 +146,7 @@ export function StaffPerksPanel({
       playSfx("tap");
       setToast({ msg: "ลบรายการและคืนสต็อกแล้ว" });
       await Promise.all([
-        invalidateStaffGroups(["perks", "stock", "salesAnalysis", "ledger", "pockets", "dashboard"]),
+        invalidateStaffGroups(["perks", "stock", "salesAnalysis", "ledger", "pockets", "shift", "dashboard"]),
         load(true),
       ]);
     } catch (err) {
@@ -138,6 +170,7 @@ export function StaffPerksPanel({
             <button
               key={t.id}
               type="button"
+              id={`perks-tab-${t.id}`}
               onClick={() => {
                 unlockSfx();
                 playSfx("filter");
@@ -153,7 +186,7 @@ export function StaffPerksPanel({
               </span>
               {kindStat && (
                 <span className={`font-mono text-[10px] font-bold ${active ? tc.subActiveCls : tc.subIdleCls}`}>
-                  {kindStat.count} รายการ · ฿{Math.round(kindStat.cost).toLocaleString("th-TH")}
+                  {kindStat.count} รายการ · ทุน ฿{Math.round(kindStat.cost).toLocaleString("th-TH")}
                 </span>
               )}
             </button>
@@ -167,11 +200,21 @@ export function StaffPerksPanel({
             <h3 className="text-sm font-black text-white">{tabMeta.label}</h3>
             <p className="text-xs text-[#94A3B8]">{tabMeta.desc}</p>
           </div>
-          <div className="text-right">
-            <span className="text-[11px] text-[#94A3B8]">ต้นทุนรวมช่วงนี้</span>
-            <p className="font-mono text-lg font-black tabular-nums text-[#FFC400]">
-              ฿{Math.round(data?.totalsByKind[tab]?.cost ?? 0).toLocaleString("th-TH")}
-            </p>
+          <div className="flex items-center gap-3 text-right">
+            {tab === "quota" && (
+              <div>
+                <span className="text-[11px] text-[#94A3B8]">พนง.จ่ายรวม</span>
+                <p className="font-mono text-lg font-black tabular-nums text-[#A6FF00]">
+                  ฿{Math.round(data?.totalsByKind.quota?.paid ?? 0).toLocaleString("th-TH")}
+                </p>
+              </div>
+            )}
+            <div>
+              <span className="text-[11px] text-[#94A3B8]">ต้นทุนรวมช่วงนี้</span>
+              <p className="font-mono text-lg font-black tabular-nums text-[#FFC400]">
+                ฿{Math.round(data?.totalsByKind[tab]?.cost ?? 0).toLocaleString("th-TH")}
+              </p>
+            </div>
           </div>
         </div>
 
@@ -236,56 +279,155 @@ export function StaffPerksPanel({
           </div>
         )}
 
-        <form onSubmit={submit} className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
-          <select
-            value={itemId}
-            onChange={(e) => setItemId(e.target.value)}
-            className="min-h-[44px] rounded-xl border border-white/15 bg-[#060B08] px-3 text-xs font-bold text-white"
-          >
-            {stock.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name} (ทุน ฿{Math.round(s.packCost)})
-              </option>
-            ))}
-          </select>
+        <form onSubmit={submit} className="grid grid-cols-1 gap-2.5">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+            <select
+              value={itemId}
+              onChange={(e) => setItemId(e.target.value)}
+              className="min-h-[44px] rounded-xl border border-white/15 bg-[#060B08] px-3 text-xs font-bold text-white"
+            >
+              {stock.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name} (ทุน ฿{Math.round(s.packCost)} · ขาย ฿{s.price})
+                </option>
+              ))}
+            </select>
 
-          <input
-            type="number"
-            min={1}
-            value={qty}
-            onChange={(e) => setQty(e.target.value)}
-            placeholder="จำนวน"
-            className="min-h-[44px] rounded-xl border border-white/15 bg-[#060B08] px-3 text-xs font-bold text-white"
-          />
+            <input
+              type="number"
+              min={1}
+              value={qty}
+              onChange={(e) => setQty(e.target.value)}
+              placeholder="จำนวน"
+              className="min-h-[44px] rounded-xl border border-white/15 bg-[#060B08] px-3 text-xs font-bold text-white"
+            />
 
-          <input
-            type="text"
-            list="perks-emp-list"
-            value={emp}
-            onChange={(e) => setEmp(e.target.value)}
-            placeholder="พนักงาน (เช่น นอต / หนอน)"
-            className="min-h-[44px] rounded-xl border border-white/15 bg-[#060B08] px-3 text-xs font-bold text-white"
-          />
-          <datalist id="perks-emp-list">
-            {employees.map((n) => (
-              <option key={n} value={n} />
-            ))}
-          </datalist>
+            <input
+              type="text"
+              list="perks-emp-list"
+              value={emp}
+              onChange={(e) => setEmp(e.target.value)}
+              placeholder="พนักงาน (เช่น นอต / หนอน)"
+              className="min-h-[44px] rounded-xl border border-white/15 bg-[#060B08] px-3 text-xs font-bold text-white"
+            />
+            <datalist id="perks-emp-list">
+              {employees.map((n) => (
+                <option key={n} value={n} />
+              ))}
+            </datalist>
 
-          <input
-            type="text"
-            value={recipient}
-            onChange={(e) => setRecipient(e.target.value)}
-            placeholder={tab === "quota" ? "หมายเหตุ (ถ้ามี)" : "ผู้รับ / ลูกค้า (ถ้ามี)"}
-            className="min-h-[44px] rounded-xl border border-white/15 bg-[#060B08] px-3 text-xs font-bold text-white"
-          />
+            <input
+              type="text"
+              value={recipient}
+              onChange={(e) => setRecipient(e.target.value)}
+              placeholder={tab === "quota" ? "หมายเหตุโควต้า (ถ้ามี)" : "ผู้รับ / ลูกค้า (ถ้ามี)"}
+              className="min-h-[44px] rounded-xl border border-white/15 bg-[#060B08] px-3 text-xs font-bold text-white"
+            />
+          </div>
+
+          {/* Custom amount staff chooses to pay when using Staff Quota */}
+          {tab === "quota" && (
+            <div
+              className="grid grid-cols-1 gap-2 rounded-2xl border border-[#B266FF]/40 bg-[#120D1D] p-3"
+              id="perks-quota-pay-box"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <label
+                    htmlFor="perks-quota-pay-input"
+                    className="block text-xs font-extrabold text-[#E9D5FF]"
+                  >
+                    พนักงานเลือกจ่ายเท่าไหร่ (฿)
+                  </label>
+                  <p className="text-[11px] text-slate-400">
+                    เลือกจ่าย ฿0 (ฟรีโควต้า), จ่ายราคาทุน ฿{estCostTotal} หรือกรอกยอดที่ต้องการจ่ายเองได้ทันที
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-bold text-slate-400">฿</span>
+                  <input
+                    type="number"
+                    min={0}
+                    inputMode="numeric"
+                    id="perks-quota-pay-input"
+                    value={quotaPayInput}
+                    onChange={(e) => setQuotaPayInput(e.target.value)}
+                    placeholder="0"
+                    className="min-h-[42px] w-28 rounded-xl border border-[#B266FF]/50 bg-[#060B08] px-3 text-right font-mono text-base font-extrabold tabular-nums text-[#A6FF00] [appearance:textfield] focus:border-[#A6FF00] focus:outline-none sm:text-sm [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {[
+                    { label: "ฟรี ฿0", val: 0 },
+                    { label: `ราคาทุน ฿${estCostTotal}`, val: estCostTotal },
+                    { label: `ครึ่งราคา ฿${Math.round(estRetailTotal / 2)}`, val: Math.round(estRetailTotal / 2) },
+                    { label: `ราคาป้าย ฿${estRetailTotal}`, val: estRetailTotal },
+                  ].map((preset) => {
+                    const active = quotaPaidNum === preset.val;
+                    return (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        onClick={() => {
+                          unlockSfx();
+                          playSfx("tap");
+                          setQuotaPayInput(String(preset.val));
+                        }}
+                        className={`min-h-[34px] rounded-xl border px-2.5 text-xs font-extrabold tabular-nums transition active:scale-95 ${
+                          active
+                            ? "border-[#A6FF00] bg-[#A6FF00] text-[#050816]"
+                            : "border-white/15 bg-[#060B08] text-slate-200 hover:border-white/35"
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {quotaPaidNum > 0 && (
+                  <div className="inline-flex rounded-xl border border-white/15 bg-[#060B08] p-1">
+                    {(
+                      [
+                        { id: "cash", label: "เงินสด", cls: "bg-[#00A651] text-white" },
+                        { id: "qr", label: "โอน / QR", cls: "bg-[#38BDF8] text-[#050816]" },
+                        { id: "deduct", label: "หักกะ/เบิก", cls: "bg-[#FFC400] text-[#050816]" },
+                      ] as const
+                    ).map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => {
+                          unlockSfx();
+                          playSfx("tap");
+                          setQuotaPayMethod(m.id);
+                        }}
+                        className={`min-h-[32px] rounded-lg px-2.5 text-xs font-extrabold transition ${
+                          quotaPayMethod === m.id ? m.cls : "text-slate-400 hover:text-white"
+                        }`}
+                      >
+                        {m.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
 
           <button
             type="submit"
             disabled={busy}
             className="min-h-[44px] rounded-xl bg-[#A6FF00] px-4 text-xs font-black text-[#050816] transition hover:brightness-105 active:scale-95 disabled:opacity-50"
           >
-            {busy ? "กำลังบันทึก..." : `+ บันทึก${tabMeta.label}`}
+            {busy
+              ? "กำลังบันทึก..."
+              : tab === "quota"
+                ? `+ บันทึกใช้โควต้า (${emp.trim() || "พนง"}) · จ่าย ฿${Math.round(quotaPaidNum).toLocaleString("th-TH")}`
+                : `+ บันทึก${tabMeta.label}`}
           </button>
         </form>
       </section>
@@ -322,9 +464,24 @@ export function StaffPerksPanel({
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-2">
-                <span className="font-mono text-xs font-black tabular-nums text-[#FFC400]">
-                  ทุน ฿{Math.round(r.totalCost).toLocaleString("th-TH")}
-                </span>
+                <div className="text-right">
+                  {r.kind === "quota" && (
+                    <p
+                      className={`font-mono text-xs font-black tabular-nums ${
+                        r.paidAmount > 0 ? "text-[#A6FF00]" : "text-[#C4B5FD]"
+                      }`}
+                    >
+                      {r.paidAmount > 0
+                        ? `จ่าย ฿${Math.round(r.paidAmount).toLocaleString("th-TH")}${
+                            r.payMethod === "qr" ? " (QR)" : r.payMethod === "deduct" ? " (หักกะ)" : " (สด)"
+                          }`
+                        : "โควต้าฟรี ฿0"}
+                    </p>
+                  )}
+                  <span className="font-mono text-[11px] font-bold tabular-nums text-[#FFC400]">
+                    ทุน ฿{Math.round(r.totalCost).toLocaleString("th-TH")}
+                  </span>
+                </div>
                 {canEdit && (
                   <button
                     type="button"

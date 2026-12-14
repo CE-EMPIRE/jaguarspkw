@@ -178,6 +178,7 @@ export type PosMemberSnapshot = {
   qrKey: string;
   kratomPoints: number;
   cannabisPoints: number;
+  autoCreated?: boolean;
 };
 
 export const MEMBER_DOMAIN = "@member.jaguarspk.app";
@@ -350,7 +351,13 @@ export function resolveMemberIdentity(input: {
   const trimmedName = (input.rawName ?? "").trim();
   const nickname = trimmedName && !LEGACY_CODE_RE.test(trimmedName) ? trimmedName : null;
 
-  const emailPrefix = input.rawEmail ? input.rawEmail.split("@")[0]?.trim() || null : null;
+  const rawEmailPrefix = input.rawEmail ? input.rawEmail.split("@")[0]?.trim() || null : null;
+  const isSyntheticWalkinEmail = Boolean(
+    input.rawEmail &&
+      input.rawEmail.toLowerCase().endsWith(MEMBER_DOMAIN) &&
+      rawEmailPrefix?.toLowerCase().startsWith("walkin-"),
+  );
+  const emailPrefix = isSyntheticWalkinEmail ? null : rawEmailPrefix;
   const cleanCode = (input.memberCode ?? "").trim() || null;
 
   const displayName = nickname || phone || emailPrefix || cleanCode || "สมาชิก";

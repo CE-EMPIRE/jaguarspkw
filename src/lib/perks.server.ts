@@ -13,6 +13,23 @@ export type RecordPerkDbInput = {
   payMethod?: "cash" | "qr" | "deduct" | null;
   customUnitCost?: number | null;
   customTotalCost?: number | null;
+  customPaidAmount?: number | null;
+  staffLabel?: string | null;
+};
+
+export type PosQuotaCartLine = {
+  id: string;
+  name: string;
+  qty: number;
+  price: number;
+};
+
+export type RecordPosQuotaCartInput = {
+  items: PosQuotaCartLine[];
+  employeeName: string;
+  paidAmount: number;
+  payMethod?: "cash" | "qr" | "deduct" | null;
+  note?: string | null;
   staffLabel?: string | null;
 };
 
@@ -54,7 +71,7 @@ export async function ensurePerksSchema(sql: Sql): Promise<void> {
 export async function recordStaffPerkInDb(
   sql: Sql,
   data: RecordPerkDbInput,
-): Promise<{ id: number; unitCost: number; totalCost: number; ledgerId: number | null }> {
+): Promise<{ id: number; unitCost: number; totalCost: number; paidAmount: number; ledgerId: number | null }> {
   await ensurePerksSchema(sql);
 
   const stock = await listStock(sql);
@@ -71,6 +88,32 @@ export async function recordStaffPerkInDb(
     unitCost = Math.round(data.customUnitCost * 100) / 100;
     totalCost = Math.round(unitCost * data.qty * 100) / 100;
   }
+
+  const paidAmount =
+    data.kind === "staff_buy"
+      ? data.customPaidAmount != null && Number.isFinite(data.customPaidAmount) && data.customPaidAmount >= 0
+        ? Math.round(data.customPaidAmount * 100) / 100
+        : totalCost
+      : data.kind === "quota"
+        ? data.customPaidAmount != null && Number.isFinite(data.customPaidAmount) && data.customPaidAmount >= 0
+          ? Math.round(data.customPaidAmount * 100) / 100
+          : 0
+        : 0;
+
+  const effectivePayMethod: "cash" | "qr" | "deduct" | null =
+    data.kind === "staff_buy"
+      ? data.payMethod === "qr" || data.payMethod === "deduct"
+        ? data.payMethod
+        : "cash"
+      : data.kind === "quota"
+        ? paidAmount > 0
+          ? data.payMethod === "qr" || data.payMethod === "deduct"
+            ? data.payMethod
+            : "cash"
+          : data.payMethod === "deduct"
+            ? "deduct"
+            : null
+        : null;
 
   const moveNote = `${data.kind} · ${data.employeeName}${data.recipient ? ` → ${data.recipient}` : ""}${data.note ? ` (${data.note})` : ""}`;
   const bundle = BUNDLE_COMPONENTS_MAP[item.id];
@@ -96,11 +139,20 @@ export async function recordStaffPerkInDb(
   }
 
   let ledgerId: number | null = null;
-  if (data.kind === "staff_buy" && totalCost > 0 && (data.payMethod === "cash" || data.payMethod === "qr")) {
+  if (
+    (data.kind === "staff_buy" || data.kind === "quota") &&
+    paidAmount > 0 &&
+    (effectivePayMethod === "cash" || effectivePayMethod === "qr")
+  ) {
+    const category = data.kind === "quota" ? "โควต้าพนักงาน" : "พนงซื้อราคาทุน";
+    const ledgerNote =
+      data.kind === "quota"
+        ? `${data.employeeName} ใช้โควต้า ${item.name} ×${data.qty} (จ่าย ฿${Math.round(paidAmount)})`
+        : `${data.employeeName} ซื้อ ${item.name} ×${data.qty} (฿${Math.round(paidAmount)})`;
     const [lr] = await sql<{ id: number }>`
       insert into ledger_entries (kind, amount, category, method, note, source, counts, staff_label)
-      values ('income', ${totalCost}, 'พนงซื้อราคาทุน', ${data.payMethod === "qr" ? "qr" : "cash"},
-              ${`${data.employeeName} ซื้อ ${item.name} ×${data.qty} (฿${Math.round(totalCost)})`}, 'manual', true, ${data.staffLabel ?? data.employeeName})
+      values ('income', ${paidAmount}, ${category}, ${effectivePayMethod === "qr" ? "qr" : "cash"},
+              ${ledgerNote}, 'manual', true, ${data.staffLabel ?? data.employeeName})
       returning id::int as id`;
     ledgerId = lr?.id ?? null;
   }
@@ -108,9 +160,118 @@ export async function recordStaffPerkInDb(
   const [pr] = await sql<{ id: number }>`
     insert into staff_perks (kind, item_id, item_name, cat, qty, unit_cost, total_cost, employee_name, recipient, note, pay_method, paid_amount, ledger_id, staff_label)
     values (${data.kind}, ${item.id}, ${item.name}, ${item.cat}, ${data.qty}, ${unitCost}, ${totalCost},
-            ${data.employeeName}, ${data.recipient ?? null}, ${data.note ?? null}, ${data.payMethod ?? null}, ${data.kind === "staff_buy" ? totalCost : 0},
+            ${data.employeeName}, ${data.recipient ?? null}, ${data.note ?? null}, ${effectivePayMethod}, ${paidAmount},
             ${ledgerId}, ${data.staffLabel ?? data.employeeName})
     returning id::int as id`;
 
-  return { id: pr.id, unitCost, totalCost, ledgerId };
+  return { id: pr.id, unitCost, totalCost, paidAmount, ledgerId };
+}
+
+/**
+ * Records a multi-item POS cart checkout under "ใช้โควต้าพนักงาน" (`kind = 'quota'`)
+ * where the staff member chooses any total Baht amount to pay (`paidAmount >= 0`).
+ * Deducts inventory for every line, allocates `paidAmount` proportionally across lines
+ * without rounding drift, and logs cash/QR payments into `ledger_entries`.
+ */
+export async function recordPosQuotaCartInDb(
+  sql: Sql,
+  input: RecordPosQuotaCartInput,
+): Promise<{
+  ids: number[];
+  totalCost: number;
+  paidAmount: number;
+  payMethod: "cash" | "qr" | "deduct" | null;
+  itemCount: number;
+}> {
+  await ensurePerksSchema(sql);
+  const stock = await listStock(sql);
+  const stockMap = new Map(stock.map((s) => [s.id, s]));
+
+  // Expand untracked counter combos into tracked SKUs so inventory deduction is 100% accurate
+  const expanded: { id: string; name: string; qty: number; price: number }[] = [];
+  for (const raw of input.items) {
+    const qty = Math.max(0, Math.floor(Number(raw.qty) || 0));
+    if (!raw.id || qty <= 0) continue;
+    if (stockMap.has(raw.id)) {
+      expanded.push({ id: raw.id, name: raw.name, qty, price: Math.max(0, Number(raw.price) || 0) });
+    } else if (raw.id === "combo-150") {
+      expanded.push(
+        { id: "red", name: "สูตรแดง 1L (คอมโบ 150)", qty, price: 50 },
+        { id: "superboof", name: "ซุปเปอร์บูฟ 3G (คอมโบ 150)", qty, price: 100 },
+      );
+    } else if (raw.id === "combo-120") {
+      expanded.push(
+        { id: "silver", name: "สูตรเงิน 1L (ดูโอ้ 120)", qty, price: 50 },
+        { id: "king", name: "คิง 1G (ดูโอ้ 120)", qty, price: 50 },
+      );
+    }
+  }
+
+  // Merge duplicate item IDs after combo expansion
+  const mergedMap = new Map<string, { id: string; name: string; qty: number; price: number }>();
+  for (const l of expanded) {
+    const cur = mergedMap.get(l.id);
+    if (cur) cur.qty += l.qty;
+    else mergedMap.set(l.id, { ...l });
+  }
+  const lines = Array.from(mergedMap.values()).filter((l) => stockMap.has(l.id));
+  if (lines.length === 0) {
+    throw new Error("ไม่มีรายการสินค้าในบิลโควต้า");
+  }
+
+  const targetPaid = Math.max(0, Math.round((Number(input.paidAmount) || 0) * 100) / 100);
+  const effectiveMethod: "cash" | "qr" | "deduct" | null =
+    targetPaid > 0
+      ? input.payMethod === "qr" || input.payMethod === "deduct"
+        ? input.payMethod
+        : "cash"
+      : input.payMethod === "deduct"
+        ? "deduct"
+        : null;
+
+  const weights = lines.map((l) => {
+    const st = stockMap.get(l.id)!;
+    const w = Math.max(0, st.packCost * l.qty);
+    return w > 0 ? w : Math.max(1, l.price * l.qty || l.qty);
+  });
+  const totalWeight = weights.reduce((a, b) => a + b, 0) || 1;
+
+  let allocatedPaid = 0;
+  let sumCost = 0;
+  let sumQty = 0;
+  const ids: number[] = [];
+
+  for (let idx = 0; idx < lines.length; idx++) {
+    const line = lines[idx]!;
+    const isLast = idx === lines.length - 1;
+    const linePaid =
+      targetPaid <= 0
+        ? 0
+        : isLast
+          ? Math.max(0, Math.round((targetPaid - allocatedPaid) * 100) / 100)
+          : Math.max(0, Math.round(((targetPaid * weights[idx]!) / totalWeight) * 100) / 100);
+    allocatedPaid = Math.round((allocatedPaid + linePaid) * 100) / 100;
+
+    const res = await recordStaffPerkInDb(sql, {
+      kind: "quota",
+      itemId: line.id,
+      qty: line.qty,
+      employeeName: input.employeeName,
+      note: input.note ?? null,
+      payMethod: effectiveMethod,
+      customPaidAmount: linePaid,
+      staffLabel: input.staffLabel ?? input.employeeName,
+    });
+    ids.push(res.id);
+    sumCost = Math.round((sumCost + res.totalCost) * 100) / 100;
+    sumQty += line.qty;
+  }
+
+  return {
+    ids,
+    totalCost: sumCost,
+    paidAmount: targetPaid,
+    payMethod: effectiveMethod,
+    itemCount: sumQty,
+  };
 }

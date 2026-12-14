@@ -27,8 +27,8 @@ export type PerkItem = {
 export type PerksListResult = {
   rows: PerkItem[];
   employees: string[];
-  totalsByKind: Record<PerkKind, { count: number; qty: number; cost: number }>;
-  totalsByEmployee: { employee: string; qty: number; cost: number; count: number }[];
+  totalsByKind: Record<PerkKind, { count: number; qty: number; cost: number; paid: number }>;
+  totalsByEmployee: { employee: string; qty: number; cost: number; paid: number; count: number }[];
   totalsByCategory: { cat: string; qty: number; cost: number }[];
   series: { key: string; label: string; cost: number; qty: number }[];
 };
@@ -121,12 +121,12 @@ export const staffPerksList = createServerFn({ method: "POST" })
     }));
 
     const totalsByKind: PerksListResult["totalsByKind"] = {
-      giveaway: { count: 0, qty: 0, cost: 0 },
-      freebie: { count: 0, qty: 0, cost: 0 },
-      quota: { count: 0, qty: 0, cost: 0 },
-      staff_buy: { count: 0, qty: 0, cost: 0 },
+      giveaway: { count: 0, qty: 0, cost: 0, paid: 0 },
+      freebie: { count: 0, qty: 0, cost: 0, paid: 0 },
+      quota: { count: 0, qty: 0, cost: 0, paid: 0 },
+      staff_buy: { count: 0, qty: 0, cost: 0, paid: 0 },
     };
-    const empMap = new Map<string, { employee: string; qty: number; cost: number; count: number }>();
+    const empMap = new Map<string, { employee: string; qty: number; cost: number; paid: number; count: number }>();
     const catMap = new Map<string, { cat: string; qty: number; cost: number }>();
 
     for (const r of items) {
@@ -134,10 +134,12 @@ export const staffPerksList = createServerFn({ method: "POST" })
       tk.count += 1;
       tk.qty += r.qty;
       tk.cost += r.totalCost;
+      tk.paid += r.paidAmount;
 
-      const em = empMap.get(r.employeeName) ?? { employee: r.employeeName, qty: 0, cost: 0, count: 0 };
+      const em = empMap.get(r.employeeName) ?? { employee: r.employeeName, qty: 0, cost: 0, paid: 0, count: 0 };
       em.qty += r.qty;
       em.cost += r.totalCost;
+      em.paid += r.paidAmount;
       em.count += 1;
       empMap.set(r.employeeName, em);
 
@@ -166,8 +168,6 @@ export const staffPerksList = createServerFn({ method: "POST" })
     };
   });
 
-
-
 export const staffRecordPerk = createServerFn({ method: "POST" })
   .validator(
     (i: {
@@ -181,6 +181,7 @@ export const staffRecordPerk = createServerFn({ method: "POST" })
       payMethod?: "cash" | "qr" | "deduct" | null;
       customUnitCost?: number | null;
       customTotalCost?: number | null;
+      customPaidAmount?: number | null;
       staffLabel?: string | null;
     }) => {
       if (!PERK_KINDS.has(i?.kind)) throw new Error("ประเภทรายการไม่ถูกต้อง");
@@ -196,6 +197,10 @@ export const staffRecordPerk = createServerFn({ method: "POST" })
         i?.customUnitCost != null && String(i.customUnitCost).trim() !== "" && Number.isFinite(Number(i.customUnitCost))
           ? Math.max(0, Math.min(5_000_000, Math.round(Number(i.customUnitCost) * 100) / 100))
           : null;
+      const customPaidAmount =
+        i?.customPaidAmount != null && String(i.customPaidAmount).trim() !== "" && Number.isFinite(Number(i.customPaidAmount))
+          ? Math.max(0, Math.min(5_000_000, Math.round(Number(i.customPaidAmount) * 100) / 100))
+          : null;
       return {
         token: String(i?.token ?? ""),
         kind: i.kind,
@@ -205,19 +210,22 @@ export const staffRecordPerk = createServerFn({ method: "POST" })
         recipient: i?.recipient ? String(i.recipient).trim().slice(0, 60) || null : null,
         note: i?.note ? String(i.note).trim().slice(0, 120) || null : null,
         payMethod: (
-          i.kind === "staff_buy"
-            ? i?.payMethod === "qr" || i?.payMethod === "deduct"
+          i.kind === "staff_buy" || i.kind === "quota"
+            ? i?.payMethod === "qr" || i?.payMethod === "deduct" || i?.payMethod === "cash"
               ? i.payMethod
-              : "cash"
+              : i.kind === "staff_buy"
+                ? "cash"
+                : null
             : null
         ) as "cash" | "qr" | "deduct" | null,
         customUnitCost,
         customTotalCost,
+        customPaidAmount,
         staffLabel: i?.staffLabel ? String(i.staffLabel).trim().slice(0, 40) || null : null,
       };
     },
   )
-  .handler(async ({ data }): Promise<{ id: number; totalCost: number }> => {
+  .handler(async ({ data }): Promise<{ id: number; totalCost: number; paidAmount: number }> => {
     const { assertStaff } = await import("@/lib/staff.server");
     const { recordStaffPerkInDb } = await import("@/lib/perks.server");
     assertStaff(data.token);
@@ -225,7 +233,63 @@ export const staffRecordPerk = createServerFn({ method: "POST" })
     const res = await recordStaffPerkInDb(sql, data);
     const { invalidatePublicCaches } = await import("@/lib/bg-task.server");
     invalidatePublicCaches();
-    return { id: res.id, totalCost: res.totalCost };
+    return { id: res.id, totalCost: res.totalCost, paidAmount: res.paidAmount };
+  });
+
+export const staffRecordPosQuotaCart = createServerFn({ method: "POST" })
+  .validator(
+    (i: {
+      token: string;
+      items: { id: string; name: string; qty: number; price: number }[];
+      employeeName: string;
+      paidAmount: number;
+      payMethod?: "cash" | "qr" | "deduct" | null;
+      note?: string | null;
+      staffLabel?: string | null;
+    }) => {
+      const rawItems = Array.isArray(i?.items) ? i.items : [];
+      const items = rawItems
+        .map((it) => ({
+          id: String(it?.id ?? "").trim().slice(0, 40),
+          name: String(it?.name ?? "").trim().slice(0, 80),
+          qty: Math.floor(Number(it?.qty)),
+          price: Math.max(0, Math.round(Number(it?.price || 0) * 100) / 100),
+        }))
+        .filter((it) => it.id.length > 0 && Number.isFinite(it.qty) && it.qty > 0 && it.qty <= 500);
+      if (items.length === 0) throw new Error("กรุณาเลือกสินค้าอย่างน้อย 1 รายการ");
+      const employeeName = String(i?.employeeName ?? "").trim().slice(0, 40);
+      if (!employeeName) throw new Error("กรุณาระบุชื่อพนักงานที่ใช้โควต้า");
+      const rawPaid = Number(i?.paidAmount ?? 0);
+      if (!Number.isFinite(rawPaid) || rawPaid < 0 || rawPaid > 5_000_000) {
+        throw new Error("ยอดเงินที่เลือกจ่ายไม่ถูกต้อง");
+      }
+      const paidAmount = Math.round(rawPaid * 100) / 100;
+      const payMethod: "cash" | "qr" | "deduct" | null =
+        i?.payMethod === "qr" || i?.payMethod === "deduct" || i?.payMethod === "cash"
+          ? i.payMethod
+          : paidAmount > 0
+            ? "cash"
+            : null;
+      return {
+        token: String(i?.token ?? ""),
+        items,
+        employeeName,
+        paidAmount,
+        payMethod,
+        note: i?.note ? String(i.note).trim().slice(0, 120) || null : null,
+        staffLabel: i?.staffLabel ? String(i.staffLabel).trim().slice(0, 40) || null : null,
+      };
+    },
+  )
+  .handler(async ({ data }) => {
+    const { assertStaff } = await import("@/lib/staff.server");
+    const { recordPosQuotaCartInDb } = await import("@/lib/perks.server");
+    assertStaff(data.token);
+    const sql = await getSql();
+    const res = await recordPosQuotaCartInDb(sql, data);
+    const { invalidatePublicCaches } = await import("@/lib/bg-task.server");
+    invalidatePublicCaches();
+    return res;
   });
 
 export const staffUpdatePerk = createServerFn({ method: "POST" })
@@ -235,6 +299,7 @@ export const staffUpdatePerk = createServerFn({ method: "POST" })
       id: number;
       qty: number;
       totalCost: number;
+      paidAmount?: number | null;
       employeeName: string;
       payMethod?: "cash" | "qr" | "deduct" | null;
       note?: string | null;
@@ -247,6 +312,10 @@ export const staffUpdatePerk = createServerFn({ method: "POST" })
       if (!Number.isFinite(totalCost) || totalCost < 0 || totalCost > 5_000_000) {
         throw new Error("ยอดเงินไม่ถูกต้อง");
       }
+      const paidAmount =
+        i?.paidAmount != null && String(i.paidAmount).trim() !== "" && Number.isFinite(Number(i.paidAmount))
+          ? Math.max(0, Math.min(5_000_000, Math.round(Number(i.paidAmount) * 100) / 100))
+          : null;
       const employeeName = String(i?.employeeName ?? "").trim().slice(0, 40);
       if (!employeeName) throw new Error("กรุณาระบุชื่อพนักงาน");
       return {
@@ -254,6 +323,7 @@ export const staffUpdatePerk = createServerFn({ method: "POST" })
         id,
         qty,
         totalCost,
+        paidAmount,
         employeeName,
         payMethod:
           i?.payMethod === "qr" || i?.payMethod === "deduct" || i?.payMethod === "cash"
@@ -278,9 +348,10 @@ export const staffUpdatePerk = createServerFn({ method: "POST" })
       item_id: string;
       item_name: string;
       qty: number;
+      paid_amount: number;
       ledger_id: number | null;
     }>`
-      select id::int as id, kind, item_id, item_name, qty::int as qty, ledger_id::int as ledger_id
+      select id::int as id, kind, item_id, item_name, qty::int as qty, paid_amount::float8 as paid_amount, ledger_id::int as ledger_id
       from staff_perks where id = ${data.id}`;
     if (!existing) throw new Error("ไม่พบรายการนี้");
 
@@ -310,22 +381,41 @@ export const staffUpdatePerk = createServerFn({ method: "POST" })
     }
 
     const unitCost = Math.round((data.totalCost / Math.max(1, data.qty)) * 100) / 100;
-    const payMethod = existing.kind === "staff_buy" ? data.payMethod ?? "cash" : null;
+    const finalPaidAmount =
+      existing.kind === "staff_buy"
+        ? data.paidAmount ?? data.totalCost
+        : existing.kind === "quota"
+          ? data.paidAmount ?? existing.paid_amount ?? 0
+          : 0;
+    const payMethod =
+      existing.kind === "staff_buy"
+        ? data.payMethod ?? "cash"
+        : existing.kind === "quota"
+          ? finalPaidAmount > 0
+            ? data.payMethod ?? "cash"
+            : data.payMethod === "deduct"
+              ? "deduct"
+              : null
+          : null;
     let ledgerId = existing.ledger_id;
 
-    if (existing.kind === "staff_buy") {
-      if (data.totalCost > 0 && (payMethod === "cash" || payMethod === "qr")) {
+    if (existing.kind === "staff_buy" || existing.kind === "quota") {
+      if (finalPaidAmount > 0 && (payMethod === "cash" || payMethod === "qr")) {
         const method = payMethod === "qr" ? "qr" : "cash";
-        const ledgerNote = `${data.employeeName} ซื้อ ${existing.item_name} ×${data.qty} (฿${Math.round(data.totalCost)})`;
+        const category = existing.kind === "quota" ? "โควต้าพนักงาน" : "พนงซื้อราคาทุน";
+        const ledgerNote =
+          existing.kind === "quota"
+            ? `${data.employeeName} ใช้โควต้า ${existing.item_name} ×${data.qty} (จ่าย ฿${Math.round(finalPaidAmount)})`
+            : `${data.employeeName} ซื้อ ${existing.item_name} ×${data.qty} (฿${Math.round(finalPaidAmount)})`;
         if (ledgerId) {
           await sql`
             update ledger_entries
-            set amount = ${data.totalCost}, method = ${method}, note = ${ledgerNote}
+            set amount = ${finalPaidAmount}, category = ${category}, method = ${method}, note = ${ledgerNote}
             where id = ${ledgerId}`;
         } else {
           const [lr] = await sql<{ id: number }>`
             insert into ledger_entries (kind, amount, category, method, note, source, counts, staff_label)
-            values ('income', ${data.totalCost}, 'พนงซื้อราคาทุน', ${method}, ${ledgerNote}, 'manual', true, ${data.staffLabel ?? data.employeeName})
+            values ('income', ${finalPaidAmount}, ${category}, ${method}, ${ledgerNote}, 'manual', true, ${data.staffLabel ?? data.employeeName})
             returning id::int as id`;
           ledgerId = lr?.id ?? null;
         }
@@ -340,7 +430,7 @@ export const staffUpdatePerk = createServerFn({ method: "POST" })
       set qty = ${data.qty},
           unit_cost = ${unitCost},
           total_cost = ${data.totalCost},
-          paid_amount = ${existing.kind === "staff_buy" ? data.totalCost : 0},
+          paid_amount = ${finalPaidAmount},
           employee_name = ${data.employeeName},
           pay_method = ${payMethod},
           note = ${data.note},
@@ -349,7 +439,7 @@ export const staffUpdatePerk = createServerFn({ method: "POST" })
 
     const { invalidatePublicCaches } = await import("@/lib/bg-task.server");
     invalidatePublicCaches();
-    return { ok: true, id: data.id, totalCost: data.totalCost };
+    return { ok: true, id: data.id, totalCost: data.totalCost, paidAmount: finalPaidAmount };
   });
 
 export const staffDeletePerk = createServerFn({ method: "POST" })

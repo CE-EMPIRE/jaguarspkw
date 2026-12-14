@@ -905,13 +905,61 @@ export function StaffMemberConsole({
                 alt="ไม่พบสมาชิก"
                 className="h-20 w-20 object-contain"
               />
-              <div className="grid min-w-0 grid-cols-1 gap-1">
+              <div className="grid min-w-0 grid-cols-1 gap-1 px-3">
                 <p className="text-sm font-semibold text-white">ไม่พบสมาชิกที่ตรงกับตัวกรอง</p>
                 <p className="text-xs text-[#94A3B8]">
-                  ลองเปลี่ยนคำค้นหา ล้างตัวกรอง หรือสมัครสมาชิกใหม่ให้ลูกค้าหน้าเคาน์เตอร์
+                  {debouncedQuery && !/^\d+$/.test(debouncedQuery.trim())
+                    ? `ยังไม่มีชื่อ “${debouncedQuery.trim()}” ในระบบ — กดปุ่มด้านล่างเพื่อสร้างบัตรสะสมแต้มด้วยชื่อทันทีโดยไม่ต้องใช้เบอร์โทร`
+                    : "ลองเปลี่ยนคำค้นหา ล้างตัวกรอง หรือสมัครสมาชิกใหม่ให้ลูกค้าหน้าเคาน์เตอร์"}
                 </p>
               </div>
-              <div className="flex flex-wrap items-center justify-center gap-2">
+              <div className="flex flex-wrap items-center justify-center gap-2 px-3">
+                {debouncedQuery.trim().length >= 1 &&
+                  debouncedQuery.trim().length <= 30 &&
+                  !/^\d+$/.test(debouncedQuery.trim()) && (
+                    <button
+                      type="button"
+                      disabled={busyAction !== null}
+                      id="staff-quick-autocreate-member"
+                      onClick={async () => {
+                        const cleanNick = debouncedQuery.trim().replace(/\s+/g, " ");
+                        setBusyAction("quick-create");
+                        try {
+                          unlockSfx();
+                          const res = await staffCreateMember({
+                            data: {
+                              token,
+                              nickname: cleanNick,
+                              vipTag: "สะสมชื่อ",
+                              note: "สร้างบัตรด่วนด้วยชื่อหน้าเคาน์เตอร์",
+                              staffLabel: staffName || undefined,
+                            },
+                          });
+                          playSfx("vipFanfare");
+                          setSelected(res.member);
+                          setFilter("all");
+                          setSearchInput("");
+                          setDebouncedQuery("");
+                          setPage(1);
+                          void fetchMembers({ q: "", page: 1, filter: "all", silent: true, force: true });
+                          setToast({ msg: `สร้างบัตรสะสมแต้มให้ “${res.member.memberCode}” อัตโนมัติแล้ว` });
+                          scrollToDetail();
+                        } catch (err) {
+                          onError(err);
+                        } finally {
+                          setBusyAction(null);
+                        }
+                      }}
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#A6FF00] px-4 text-xs font-black text-[#050816] transition hover:brightness-105 active:scale-95 disabled:opacity-50"
+                    >
+                      {busyAction === "quick-create" ? (
+                        <Loader2 size={14} className="animate-spin" />
+                      ) : (
+                        <UserPlus size={14} />
+                      )}
+                      <span>✨ สร้างบัตรชื่อ “{debouncedQuery.trim().replace(/\s+/g, " ")}” ทันที</span>
+                    </button>
+                  )}
                 {(debouncedQuery || filter !== "all" || hideTest) && (
                   <button
                     type="button"
@@ -934,7 +982,7 @@ export function StaffMemberConsole({
                     playSfx("tap");
                     setRegisterOpen(true);
                   }}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#A6FF00] px-4 text-xs font-extrabold text-[#050816]"
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#A6FF00]/45 bg-[#122619] px-4 text-xs font-extrabold text-[#A6FF00]"
                 >
                   <BadgeIcon name="ui-plus" size="xs" /> สมัครสมาชิกใหม่
                 </button>
@@ -2160,10 +2208,11 @@ function RegisterMemberModal({
       return;
     }
 
-    const cleanPhone = cleanThaiPhoneInput(phone);
-    if (!cleanPhone) {
+    const trimmedPhone = phone.trim();
+    const cleanPhone = trimmedPhone.length > 0 ? cleanThaiPhoneInput(trimmedPhone) : null;
+    if (trimmedPhone.length > 0 && !cleanPhone) {
       playSfx("error");
-      setLocalError("เบอร์โทรต้องเป็นตัวเลข 10 หลัก เช่น 0812345678");
+      setLocalError("เบอร์โทรต้องเป็นตัวเลข 10 หลัก เช่น 0812345678 (หรือเว้นว่างเพื่อใช้แค่ชื่อลูกค้า)");
       return;
     }
 
@@ -2180,9 +2229,9 @@ function RegisterMemberModal({
         data: {
           token,
           nickname: cleanNick,
-          phone: cleanPhone,
+          phone: cleanPhone || undefined,
           pin: rawPin || undefined,
-          vipTag: vipTag.trim().slice(0, 32) || undefined,
+          vipTag: vipTag.trim().slice(0, 32) || (cleanPhone ? undefined : "สะสมชื่อ"),
           note: note.trim().slice(0, 200) || undefined,
           staffLabel: staffName || undefined,
         },
@@ -2250,7 +2299,7 @@ function RegisterMemberModal({
               <p className="truncate text-xs text-[var(--fy-fg-m)]">
                 {createdInfo
                   ? "เปิดบัตรสะสมแต้มคู่ 10 แถม 1 พร้อมตอกบัตรทันที"
-                  : "ใช้เบอร์โทร + ชื่อเล่น ล็อกอินดูบัตรสะสมแต้มหน้าร้านได้ทันที"}
+                  : "ใส่แค่ชื่อเล่นลูกค้าเพื่อสร้างบัตรสะสมแต้มทันที (เบอร์โทรไม่บังคับ)"}
               </p>
             </div>
           </div>
@@ -2352,15 +2401,14 @@ function RegisterMemberModal({
             </label>
 
             <label className="grid grid-cols-1 min-w-0 gap-1 text-xs font-bold text-[var(--fy-fg-m)]">
-              <span>เบอร์โทรศัพท์ 10 หลัก *</span>
+              <span>เบอร์โทรศัพท์ 10 หลัก (ไม่บังคับ · เว้นว่างได้)</span>
               <input
                 type="tel"
                 name="phone"
                 inputMode="tel"
-                required
                 value={phone}
                 maxLength={20}
-                placeholder="0812345678"
+                placeholder="เว้นว่างได้ หรือกรอก 0812345678"
                 onChange={(e) => setPhone(e.target.value)}
                 className="min-h-[44px] w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 font-mono text-base text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-[var(--fintech-cobalt)] focus:outline-none sm:text-sm"
               />
