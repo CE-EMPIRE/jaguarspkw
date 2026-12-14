@@ -9,3 +9,5 @@ screenshots/
 .vercel/
 .output/
 .agents/
+.grok/preview.pid
+.grok/preview.log
