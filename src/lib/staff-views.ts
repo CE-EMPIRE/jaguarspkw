@@ -67,7 +67,7 @@ export type PosSubTab = "sale" | "orders";
 export type PosSaleMode = "normal" | "perks" | "staffbuy";
 export type LedgerSubTab = "ledger" | "vault";
 export type StockSubTab = "stock" | "boil" | "menu";
-export type DrawerOnlyView = "stamp" | "bot" | "settings";
+export type DrawerOnlyView = "stamp" | "bot" | "settings" | "logs";
 
 export const PRIMARY_5_TABS: readonly PrimaryStaffTab[] = ["dash", "pos", "ledger", "stock", "shift"];
 
@@ -124,6 +124,9 @@ export function consolidateStaffView(raw?: string | null): ConsolidatedStaffRout
     case "bot":
       return { ...base, primaryTab: "dash", drawerView: "bot" };
     case "settings":
+      if (resolved.subTab === "logs") {
+        return { ...base, primaryTab: "dash", drawerView: "logs", settingsSub: "logs" };
+      }
       return { ...base, primaryTab: "dash", drawerView: "settings", settingsSub: resolved.subTab ?? "general" };
   }
 }

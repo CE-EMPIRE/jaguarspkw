@@ -15,6 +15,8 @@ import { staffSalesAnalysis } from "@/lib/analysis-api";
 import type { AnalysisPeriod } from "@/lib/sales-analysis";
 import { staffBatchOverview, staffQuickPocketsSnapshot } from "@/lib/batch-api";
 import type { DatePreset, Granularity } from "@/lib/date-range";
+import type { HistoryPeriodPreset } from "@/lib/history-hub";
+import { staffUnifiedHistory } from "@/lib/history-hub-api";
 import { staffLedgerSummary } from "@/lib/ledger-api";
 import { getMenuSubcats } from "@/lib/menu-subcats-api";
 import {
@@ -106,6 +108,8 @@ export const STAFF_QUERY_KEYS = {
   customers: () => ["staff", "customers"] as const,
   botStatus: (probe = false) => ["staff", "botStatus", probe] as const,
   logs: () => ["staff", "logs"] as const,
+  unifiedHistory: (preset: HistoryPeriodPreset = "today") =>
+    ["staff", "unifiedHistory", preset] as const,
 };
 
 const CORE_PREFETCH_THROTTLE = new Map<string, number>();
@@ -143,6 +147,9 @@ export function prefetchStaffChunk(targetView: string): void {
   }
   if (targetView === "bot") {
     void import("@/routes/bot-settings");
+  }
+  if (targetView === "logs" || targetView === "settings") {
+    void import("@/components/ui/unified-history-hub");
   }
 }
 
@@ -250,13 +257,18 @@ export const STAFF_CORE_TAB_FETCHERS = {
       queryKey: STAFF_QUERY_KEYS.logs(),
       queryFn: () => staffSystemLogs({ data: { token } }),
     }),
+  unifiedHistory: (token: string, preset: HistoryPeriodPreset = "today") =>
+    staffQueryClient.prefetchQuery({
+      queryKey: STAFF_QUERY_KEYS.unifiedHistory(preset),
+      queryFn: () => staffUnifiedHistory({ data: { token, preset } }),
+    }),
 };
 
 /**
  * Background wave-staggered prefetch for `/staff` after PIN unlock.
  * Wave 0 (immediate): Overview essentials (dashboard, pockets, salesAnalysis, orders).
  * Wave 1 (900ms idle): Primary bottom-bar tabs (shift, stock, menuOverrides, menuSubcats + pos/shift chunks).
- * Wave 2 (2200ms idle): Secondary 4x2 Quick Grid modules (ledger, vault, batch, perks).
+ * Wave 2 (2200ms idle): Secondary 4x2 Quick Grid modules + Unified History Hub.
  */
 export async function prefetchAllStaffCoreTabs(token: string, force = false): Promise<void> {
   if (!token) return;
@@ -301,15 +313,17 @@ export async function prefetchAllStaffCoreTabs(token: string, force = false): Pr
     ]);
   });
 
-  // Wave 2: 4x2 Quick Grid secondary modules (including Telegram Command Center)
+  // Wave 2: 4x2 Quick Grid secondary modules + Unified History Hub
   scheduleIdle(2000, () => {
     prefetchStaffChunk("bot");
+    prefetchStaffChunk("logs");
     void Promise.allSettled([
       STAFF_CORE_TAB_FETCHERS.ledger(token),
       STAFF_CORE_TAB_FETCHERS.vault(token),
       STAFF_CORE_TAB_FETCHERS.batch(token),
       STAFF_CORE_TAB_FETCHERS.perks(token),
       STAFF_CORE_TAB_FETCHERS.botStatus(token),
+      STAFF_CORE_TAB_FETCHERS.unifiedHistory(token, "today"),
     ]);
   });
 }
@@ -358,9 +372,11 @@ export function prefetchStaffTab(targetView: string, token: string): void {
     ]);
   } else if (targetView === "bot") {
     void STAFF_CORE_TAB_FETCHERS.botStatus(token);
-  } else if (targetView === "settings" || targetView === "logs") {
+  } else if (targetView === "logs") {
+    void STAFF_CORE_TAB_FETCHERS.unifiedHistory(token, "today");
+  } else if (targetView === "settings") {
     void Promise.all([
-      STAFF_CORE_TAB_FETCHERS.logs(token),
+      STAFF_CORE_TAB_FETCHERS.unifiedHistory(token, "today"),
       STAFF_CORE_TAB_FETCHERS.customers(token),
     ]);
   }
@@ -382,10 +398,27 @@ export type StaffInvalidationGroup =
   | "bot"
   | "logs";
 
+const HISTORY_TRIGGER_GROUPS = new Set<StaffInvalidationGroup>([
+  "orders",
+  "pockets",
+  "ledger",
+  "vault",
+  "stock",
+  "batch",
+  "shift",
+  "perks",
+  "customers",
+  "logs",
+]);
+
 export async function invalidateStaffGroups(groups: StaffInvalidationGroup[]): Promise<void> {
   const unique = Array.from(new Set(groups));
-  await Promise.all(
-    unique.map((group) => {
+  const shouldRefreshUnifiedHistory = unique.some((g) => HISTORY_TRIGGER_GROUPS.has(g));
+  await Promise.all([
+    ...(shouldRefreshUnifiedHistory
+      ? [staffQueryClient.invalidateQueries({ queryKey: ["staff", "unifiedHistory"] })]
+      : []),
+    ...unique.map((group) => {
       switch (group) {
         case "dashboard":
           return staffQueryClient.invalidateQueries({ queryKey: ["staff", "dashboard"] });
@@ -420,7 +453,7 @@ export async function invalidateStaffGroups(groups: StaffInvalidationGroup[]): P
           return staffQueryClient.invalidateQueries({ queryKey: ["staff", "logs"] });
       }
     }),
-  );
+  ]);
 }
 
 export async function fetchStaffDashboard(token: string, force = false) {

@@ -21,6 +21,7 @@ import {
   Wallet,
   X,
 } from "lucide-react";
+import { OpenUnifiedHistoryButton } from "@/components/ui/unified-history-hub";
 import {
   SWEEP_DESTINATIONS,
   staffAddProfitSweep,
@@ -1101,6 +1102,11 @@ export function StaffVaultPanel({
               ตรวจสอบย้อนหลังได้ทุกครั้งว่าโอนเก็บเมื่อไหร่ เข้าบัญชีไหน พร้อมไอคอนธนบัตรไทยตามยอด
             </p>
           </div>
+          <OpenUnifiedHistoryButton
+            id="vault-open-unified-history"
+            category="shift_vault"
+            label="ดูในเมนูประวัติรวม"
+          />
         </div>
 
         {!data?.sweeps.length ? (

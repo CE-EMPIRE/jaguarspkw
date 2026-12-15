@@ -115,7 +115,9 @@ import {
   staffQueryClient,
 } from "@/lib/staff-query";
 import { JaguarOwnerExecutive } from "@/components/ui/jaguar-owner-executive";
+import { OpenUnifiedHistoryButton } from "@/components/ui/unified-history-hub";
 import { BRAND_ASSETS, getModernProductIcon } from "@/lib/brand-assets";
+import { STAFF_NAVIGATE_VIEW_EVENT } from "@/lib/history-hub";
 
 function getProductMiniImage(id: string, name: string): string | null {
   const byId = MENU.find((m) => m.id === id);
@@ -135,6 +137,7 @@ const preloadBackofficeChunks = () =>
     import("@/components/perks-panel"),
     import("@/components/staff-buy-panel"),
     import("@/routes/bot-settings"),
+    import("@/components/ui/unified-history-hub"),
   ]);
 
 function PanelLoader() {
@@ -192,6 +195,9 @@ const JaguarShiftClose = lazyPanel(() =>
 );
 const BotSettingsWorkspace = lazyPanel(() =>
   import("@/routes/bot-settings").then((m) => ({ default: m.BotSettingsWorkspace })),
+);
+const UnifiedHistoryWorkspace = lazyPanel(() =>
+  import("@/components/ui/unified-history-hub").then((m) => ({ default: m.UnifiedHistoryWorkspace })),
 );
 
 export type { OwnerView, LegacyOwnerView };
@@ -604,6 +610,7 @@ function JaguarOwnerDashboardInner({
 
   const [mountedTabs, setMountedTabs] = useState<Set<PrimaryStaffTab>>(() => new Set([route.primaryTab]));
   const [mountedBotDrawer, setMountedBotDrawer] = useState<boolean>(() => route.drawerView === "bot");
+  const [mountedLogsDrawer, setMountedLogsDrawer] = useState<boolean>(() => route.drawerView === "logs");
   const [mountedPosSub, setMountedPosSub] = useState<Set<string>>(
     () => new Set([route.primaryTab === "pos" ? `${route.posSub}:${route.posMode}` : "sale:normal"]),
   );
@@ -615,8 +622,20 @@ function JaguarOwnerDashboardInner({
   );
 
   useEffect(() => {
+    const onGlobalNav = (ev: Event) => {
+      const target = (ev as CustomEvent<LegacyOwnerView>).detail;
+      if (target) onViewChange(target);
+    };
+    window.addEventListener(STAFF_NAVIGATE_VIEW_EVENT, onGlobalNav);
+    return () => window.removeEventListener(STAFF_NAVIGATE_VIEW_EVENT, onGlobalNav);
+  }, [onViewChange]);
+
+  useEffect(() => {
     if (route.drawerView === "bot") {
       setMountedBotDrawer(true);
+    }
+    if (route.drawerView === "logs") {
+      setMountedLogsDrawer(true);
     }
     if (route.drawerView) return;
     setMountedTabs((prev) => {
@@ -925,7 +944,7 @@ function JaguarOwnerDashboardInner({
     >
       <StaffLayout
         isOwner={isOwner}
-        activeView={canonicalView}
+        activeView={activeView}
         onViewChange={onViewChange}
         staffName={staffName}
         shiftRunning
@@ -1087,6 +1106,15 @@ function JaguarOwnerDashboardInner({
                       { id: "orders", label: "รายการบิล", icon: "ui-list", badge: activeOrders.length },
                     ]}
                   />
+
+                  {route.posSub === "orders" && (
+                    <OpenUnifiedHistoryButton
+                      id="orders-open-unified-history"
+                      category="orders"
+                      label="ดูในเมนูประวัติรวม (9 หมวด)"
+                      onViewChange={onViewChange}
+                    />
+                  )}
 
                   {route.posSub === "sale" && (
                     <div
@@ -2153,8 +2181,39 @@ function JaguarOwnerDashboardInner({
               </div>
             )}
 
-            {/* DRAWER OVERFLOW WORKSPACES: สมาชิก VIP / ตั้งค่า + Log */}
-            {route.drawerView && route.drawerView !== "bot" && (
+            {/* KEEP-ALIVE UNIFIED HISTORY HUB (1 MENU FOR ALL 9 CATEGORIES) */}
+            {mountedLogsDrawer && (
+              <div
+                className={route.drawerView === "logs" ? "grid min-w-0 grid-cols-1 gap-3" : "hidden"}
+                aria-hidden={route.drawerView !== "logs"}
+                data-drawer-workspace="logs"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 py-2">
+                  <button
+                    type="button"
+                    id="drawer-back-to-tabs-logs"
+                    onClick={() => {
+                      unlockSfx();
+                      playSfx("tap");
+                      onViewChange("dash");
+                    }}
+                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-[var(--fy-border-strong)] bg-[var(--fy-surface-2)] px-3 text-xs font-bold text-[var(--fy-fg)] transition hover:border-[#00D4FF]/50"
+                  >
+                    <BadgeIcon name="ui-back" size="2xs" />
+                    <span>กลับหน้าภาพรวม 5 แท็บ</span>
+                  </button>
+                  <span className="text-[11px] font-bold text-[var(--fy-fg-m)]">
+                    ศูนย์รวมประวัติทั้งหมด · ดูแยก 9 ประเภทใน 1 เมนู
+                  </span>
+                </div>
+                <KeepAliveFreeze active={route.drawerView === "logs"} deps={[token, theme]}>
+                  <UnifiedHistoryWorkspace token={token} onNavigateView={onViewChange} />
+                </KeepAliveFreeze>
+              </div>
+            )}
+
+            {/* DRAWER OVERFLOW WORKSPACES: สมาชิก VIP / ตั้งค่า */}
+            {route.drawerView && route.drawerView !== "bot" && route.drawerView !== "logs" && (
               <div className="grid min-w-0 grid-cols-1 gap-3.5" data-drawer-workspace={route.drawerView}>
                 <div className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 py-2">
                   <button
@@ -2172,7 +2231,7 @@ function JaguarOwnerDashboardInner({
                   </button>
                   <span className="text-[11px] font-bold text-[var(--fy-fg-m)]">
                     เมนูระบบ ≡ ·{" "}
-                    {route.drawerView === "stamp" ? "สมาชิก VIP & ปั๊มแต้ม" : "ตั้งค่าระบบ & Log"}
+                    {route.drawerView === "stamp" ? "สมาชิก VIP & ปั๊มแต้ม" : "ตั้งค่าระบบ & ประวัติรวม"}
                   </span>
                 </div>
 
@@ -2184,7 +2243,7 @@ function JaguarOwnerDashboardInner({
                       domain="system"
                       icon={BRAND_ASSETS.extra_ops.settings}
                       title="ตั้งค่าระบบ & ศูนย์ตั้งต้นการเงิน"
-                      subtitle="JAGUAR SPK · ตั้งต้นยอดเซฟ สำรองทุน แคชเชียร์ เสียงแจ้งเตือน และบันทึกระบบ"
+                      subtitle="JAGUAR SPK · ตั้งต้นยอดเซฟ สำรองทุน แคชเชียร์ เสียงแจ้งเตือน และศูนย์รวมประวัติ"
                       badge={theme === "dark" ? "Matte Dark #0B1114" : "Daylight Paper #F6FAF7"}
                     />
                     <SubTabBar<SettingsSubTab>
@@ -2193,7 +2252,7 @@ function JaguarOwnerDashboardInner({
                       onChange={setSettingsTab}
                       options={[
                         { id: "general", label: "การเงิน / ทั่วไป", icon: "fin-setup" },
-                        { id: "logs", label: "บันทึกระบบ", icon: "ui-ledger" },
+                        { id: "logs", label: "ประวัติรวม 9 หมวด", icon: "ui-ledger" },
                       ]}
                     />
 
@@ -2487,7 +2546,9 @@ function JaguarOwnerDashboardInner({
                       </div>
                     )}
 
-                    {settingsTab === "logs" && <SettingsLogsSubTab token={token} />}
+                    {settingsTab === "logs" && (
+                      <UnifiedHistoryWorkspace token={token} onNavigateView={onViewChange} embedded />
+                    )}
                   </div>
                 )}
               </div>

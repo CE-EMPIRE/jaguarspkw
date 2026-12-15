@@ -22,6 +22,7 @@ import {
 import { fetchStaffBatch, getCachedStaffBatch, invalidateStaffGroups } from "@/lib/staff-query";
 import { EMPTY_POCKETS, ExpensePocketPicker } from "@/components/expense-pocket-picker";
 import { BadgeIcon, type BadgeIconName } from "@/components/ui/badge-icon";
+import { OpenUnifiedHistoryButton } from "@/components/ui/unified-history-hub";
 import { playSfx } from "@/lib/sfx";
 import { announceVoice } from "@/lib/voice";
 
@@ -697,9 +698,16 @@ export function BatchBoilCard({
       {/* Recent Boil Batches History */}
       {batches.length > 0 && (
         <div className="border-t border-[var(--fy-border)] pt-3.5">
-          <div className="mb-2 flex items-center justify-between">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs font-extrabold text-[var(--fy-fg-m)]">ประวัติหม้อต้มล่าสุด ({batches.length})</p>
-            {loading && <Loader2 size={13} className="animate-spin text-[var(--fy-fg-m)]" />}
+            <div className="flex items-center gap-2">
+              {loading && <Loader2 size={13} className="animate-spin text-[var(--fy-fg-m)]" />}
+              <OpenUnifiedHistoryButton
+                id="boil-open-unified-history"
+                category="boil"
+                label="ดูในเมนูประวัติรวม"
+              />
+            </div>
           </div>
           <div className="grid gap-1.5">
             {batches.slice(0, 6).map((b) => {

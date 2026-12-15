@@ -14,6 +14,7 @@ import {
   TrendingUp,
   X,
 } from "lucide-react";
+import { OpenUnifiedHistoryButton } from "@/components/ui/unified-history-hub";
 import {
   EXPENSE_CAT_ITEMS,
   staffAddEntry,
@@ -1666,7 +1667,14 @@ export function StaffLedgerPanel({
 
                   {/* Per-employee totals + recent withdrawals */}
                   <div className="grid content-start gap-2.5 rounded-2xl border border-white/10 bg-[#07100B] p-3.5">
-                    <p className="text-xs font-extrabold text-white">สรุปยอดเบิกรายคน (เดือนนี้)</p>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs font-extrabold text-white">สรุปยอดเบิกรายคน (เดือนนี้)</p>
+                      <OpenUnifiedHistoryButton
+                        id="ledger-draw-open-unified-history"
+                        category="perks_draw"
+                        label="ดูประวัติเบิก & โควต้ารวม"
+                      />
+                    </div>
                     {!batchOv?.employeeTotals.length ? (
                       <div className="flex flex-col items-center justify-center gap-2 py-6 text-center">
                         <img src="/brand/mascot/3064.webp" alt="ยังไม่มีรายการเบิก" className="h-16 w-16 object-contain opacity-90" />

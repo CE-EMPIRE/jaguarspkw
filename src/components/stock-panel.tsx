@@ -37,6 +37,7 @@ import { ThaiCashBreakdownStrip } from "@/components/ui/thai-cash";
 import { JaguarDataTable } from "@/components/ui/jaguar-data-table";
 import { BadgeIcon, GreenYellowChips, productBadgeIconName, type BadgeIconName } from "@/components/ui/badge-icon";
 import { BrandStatusBadge } from "@/components/ui/brand-locked-assets";
+import { OpenUnifiedHistoryButton } from "@/components/ui/unified-history-hub";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import { announceVoice } from "@/lib/voice";
 import { BRAND_ASSETS, getModernProductIcon } from "@/lib/brand-assets";
@@ -1689,12 +1690,17 @@ export function StaffStockPanel({
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
+            <OpenUnifiedHistoryButton
+              id="stock-open-unified-history"
+              category="stock"
+              label="ดูในเมนูประวัติรวม"
+            />
             <button
               type="button"
               onClick={exportMovesCsv}
               disabled={filteredMoves.length === 0}
               id="stock-export-moves-csv"
-              className="fy-ghost-btn !min-h-[44px] !px-3.5 !text-xs disabled:opacity-40"
+              className="fy-ghost-btn !min-h-[40px] !px-3.5 !text-xs disabled:opacity-40"
             >
               <Download size={13} /> ส่งออกประวัติ CSV
             </button>

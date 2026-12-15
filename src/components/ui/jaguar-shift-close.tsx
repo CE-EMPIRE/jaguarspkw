@@ -20,6 +20,7 @@ import { BadgeIcon, productBadgeIconName } from "@/components/ui/badge-icon";
 import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/finance-control-modal";
 import { staffTelegramTest } from "@/lib/admin-api";
 import { BRAND_ASSETS, getModernProductIcon } from "@/lib/brand-assets";
+import { OpenUnifiedHistoryButton } from "@/components/ui/unified-history-hub";
 import { fetchStaffShift, getCachedStaffShift, invalidateStaffGroups } from "@/lib/staff-query";
 
 function fmtDateTime(iso: string) {
@@ -1226,24 +1227,31 @@ export function JaguarShiftClose({
         id="shift-history"
         data-smart-section="ประวัติปิดกะ"
       >
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="flex items-center gap-1.5 text-xs font-extrabold text-[var(--fy-fg-m)]">
             <History size={14} /> ประวัติการปิดกะล่าสุด ({summary?.recentCloses.length ?? 0})
           </p>
-          <button
-            type="button"
-            id="shift-toggle-history"
-            aria-expanded={!historyCollapsed}
-            onClick={() => {
-              unlockSfx();
-              playSfx("tap");
-              setHistoryCollapsed((c) => !c);
-            }}
-            className="inline-flex min-h-7 items-center gap-1 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2.5 text-[11px] font-extrabold text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
-          >
-            {historyCollapsed ? <ChevronDown size={13} /> : <ChevronUp size={13} />}
-            <span>{historyCollapsed ? "กาง" : "ย่อ"}</span>
-          </button>
+          <div className="flex items-center gap-1.5">
+            <OpenUnifiedHistoryButton
+              id="shift-open-unified-history"
+              category="shift_vault"
+              label="ดูในเมนูประวัติรวม"
+            />
+            <button
+              type="button"
+              id="shift-toggle-history"
+              aria-expanded={!historyCollapsed}
+              onClick={() => {
+                unlockSfx();
+                playSfx("tap");
+                setHistoryCollapsed((c) => !c);
+              }}
+              className="inline-flex min-h-7 items-center gap-1 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2.5 text-[11px] font-extrabold text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
+            >
+              {historyCollapsed ? <ChevronDown size={13} /> : <ChevronUp size={13} />}
+              <span>{historyCollapsed ? "กาง" : "ย่อ"}</span>
+            </button>
+          </div>
         </div>
         {!historyCollapsed && (
           !summary?.recentCloses.length ? (

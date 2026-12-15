@@ -22,6 +22,8 @@ import { CyberLiveRadarGif } from "@/components/ui/cyber-motion-badges";
 import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/finance-control-modal";
 import { JaguarDonutChart } from "@/components/ui/jaguar-donut-chart";
 import { TransactionHistoryList, type TxEditPayload } from "@/components/ui/transaction-history";
+import { OpenUnifiedHistoryButton } from "@/components/ui/unified-history-hub";
+import { requestOpenUnifiedHistory } from "@/lib/history-hub";
 import { staffSalesAnalysis } from "@/lib/analysis-api";
 import { staffQuickPocketsSnapshot } from "@/lib/batch-api";
 import { pocketMeta, type PocketBalances } from "@/lib/batch-constants";
@@ -50,7 +52,7 @@ export interface JaguarOwnerExecutiveProps {
   pockets?: PocketBalances | null;
   onOpenQuickWorkingCapital?: () => void;
   onPocketsUpdated?: (p?: PocketBalances) => void;
-  onViewChange: (v: OwnerView) => void;
+  onViewChange: (v: LegacyOwnerView) => void;
   onPickMember?: (code: string) => void;
   onExportCsv?: () => void;
   onRequestOwnerUnlock?: (nextView?: LegacyOwnerView) => void;
@@ -1278,7 +1280,18 @@ export function JaguarOwnerExecutive({
 
       {/* 6. Desktop 2-col Bottom Summary & Space-Action Bill List */}
       <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12">
-        <div className="min-w-0 lg:col-span-8">
+        <div className="min-w-0 space-y-2 lg:col-span-8">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+            <span className={`text-xs font-extrabold ${mutedText}`}>
+              กิจกรรมบิลล่าสุด · หรือดูแยกครบทั้ง 9 หมวดใน 1 เมนู
+            </span>
+            <OpenUnifiedHistoryButton
+              id="overview-bills-open-history"
+              category="orders"
+              label="ดูในเมนูประวัติรวม (9 หมวด)"
+              onViewChange={onViewChange}
+            />
+          </div>
           <TransactionHistoryList
             items={quickTxFeed}
             canEdit={isOwner}
@@ -1289,12 +1302,34 @@ export function JaguarOwnerExecutive({
         </div>
         <div className={`flex flex-col justify-between gap-3 rounded-2xl p-4 lg:col-span-4 ${cardSurface}`}>
           <div>
-            <h3 className="text-sm font-extrabold">สรุปด่วน &amp; ส่งออกรายงาน</h3>
+            <h3 className="text-sm font-extrabold">สรุปด่วน &amp; ศูนย์รวมประวัติ</h3>
             <p className={`mt-1 text-xs ${mutedText}`}>
-              บันทึกยอดส่งออก CSV หรือเปิดหน้าปิดกะเพื่อตรวจนับเงินสดในเก๊ะ
+              เปิดดูประวัติรวมทุกประเภทใน 1 เมนู บันทึกยอด CSV หรือตรวจนับเงินสดปิดกะ
             </p>
           </div>
           <div className="grid gap-2">
+            <button
+              type="button"
+              id="overview-open-unified-history"
+              onClick={() => {
+                unlockSfx();
+                playSfx("filter");
+                requestOpenUnifiedHistory("all", onViewChange);
+              }}
+              className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#00D4FF]/50 bg-gradient-to-r from-[#00D4FF]/20 via-[#00E676]/12 to-[#B266FF]/16 px-3 text-xs font-extrabold text-[#00D4FF] transition hover:brightness-110 active:scale-[0.99]"
+            >
+              <img
+                src={BRAND_ASSETS.extra_ops.overview}
+                alt=""
+                aria-hidden="true"
+                width={18}
+                height={18}
+                loading="lazy"
+                decoding="async"
+                className="size-4.5 shrink-0 object-contain"
+              />
+              <span>ศูนย์รวมประวัติทั้งหมด (9 หมวดใน 1 เมนู)</span>
+            </button>
             {onExportCsv && (
               <button
                 type="button"

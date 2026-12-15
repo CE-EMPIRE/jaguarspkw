@@ -6,7 +6,7 @@ import {
   ChevronDown,
   ChevronUp,
   Compass,
-  FileText,
+  History,
   LayoutGrid,
   Moon,
   Pencil,
@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { CyberLiveRadarGif, CyberSparkleGif } from "@/components/ui/cyber-motion-badges";
 import { BRAND_ASSETS } from "@/lib/brand-assets";
+import { requestOpenUnifiedHistory } from "@/lib/history-hub";
 import { prefetchStaffTab } from "@/lib/staff-query";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import { announceVoice, preloadHotVoices, useVoiceAnnouncer } from "@/lib/voice";
@@ -73,7 +74,7 @@ export const PRIMARY_5_NAV: readonly StaffBottomTabMeta[] = [
 
 export interface StaffLayoutProps {
   isOwner: boolean;
-  activeView: OwnerView;
+  activeView: LegacyOwnerView;
   onViewChange: (v: LegacyOwnerView) => void;
   staffName: string;
   shiftRunning?: boolean;
@@ -115,7 +116,7 @@ export function StaffCyberDivider({ className = "" }: { className?: string }) {
   );
 }
 
-function resolveActiveBottomTab(view: OwnerView): BottomBarTabId {
+function resolveActiveBottomTab(view: LegacyOwnerView): BottomBarTabId {
   if (view === "dash") return "dash";
   if (view === "pos" || view === "perks" || view === "staffbuy") return "pos";
   if (view === "orders") return "orders";
@@ -339,7 +340,7 @@ export function StaffLayout({
               height={26}
               decoding="async"
               id="staff-header-write-badge"
-              className="h-5.5 w-auto shrink-0 select-none object-contain"
+              className="h-4.5 w-auto shrink-0 select-none object-contain sm:h-5.5"
             />
 
             <CyberLiveRadarGif
@@ -396,8 +397,8 @@ export function StaffLayout({
             })}
           </nav>
 
-          {/* Right: Gold Cash Capsule + Refresh + เมนู 4×2 Trigger */}
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {/* Right: Gold Cash Capsule + Unified History Hub + Voice + Refresh + เมนู 4×2 Trigger */}
+          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
             <button
               type="button"
               id="staff-gold-cash-capsule"
@@ -409,7 +410,7 @@ export function StaffLayout({
                 }
               }}
               onPointerEnter={() => handlePrefetch("shift")}
-              className="jg-gold-cash-pill jg-action-spring inline-flex min-h-8.5 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-extrabold sm:px-3"
+              className="jg-gold-cash-pill jg-action-spring inline-flex min-h-8 items-center gap-1 rounded-full px-2 py-1 text-[11px] font-extrabold sm:min-h-8.5 sm:gap-1.5 sm:px-3 sm:text-xs"
               title="ยอดเงินสดเก๊ะ & กระเป๋าเงินร้าน"
             >
               <img
@@ -419,13 +420,37 @@ export function StaffLayout({
                 width={18}
                 height={18}
                 decoding="async"
-                className="size-4 shrink-0 object-contain"
+                className="size-3.5 shrink-0 object-contain sm:size-4"
               />
               <span className="hidden sm:inline">เงินสด</span>
               <span className="font-mono font-black tabular-nums">
                 ฿{cashDisplay.toLocaleString("th-TH")}
               </span>
               <CyberSparkleGif size={12} className="hidden sm:block" />
+            </button>
+
+            <button
+              type="button"
+              id="staff-history-hub-btn"
+              onPointerEnter={() => handlePrefetch("logs")}
+              onTouchStart={() => handlePrefetch("logs")}
+              onClick={() => {
+                unlockSfx();
+                playSfx("filter");
+                requestOpenUnifiedHistory("all", onViewChange);
+                setDrawerOpen(false);
+              }}
+              title="ศูนย์รวมประวัติทั้งหมด (ดูแยกทุกประเภทใน 1 เมนู)"
+              aria-label="ศูนย์รวมประวัติทั้งหมด"
+              aria-current={activeView === "logs" ? "page" : undefined}
+              className={`jg-action-spring inline-flex min-h-8 items-center gap-1 rounded-xl border px-2 py-1 text-[11px] font-extrabold sm:min-h-8.5 sm:px-2.5 ${
+                activeView === "logs"
+                  ? "border-[#00D4FF]/70 bg-[#00D4FF]/20 text-[#00D4FF] shadow-xs"
+                  : "border-[#00D4FF]/35 bg-[var(--fy-card)] text-[#00D4FF] hover:border-[#00D4FF]/65"
+              }`}
+            >
+              <History size={14} className="shrink-0" />
+              <span className="hidden xl:inline">ประวัติรวม</span>
             </button>
 
             <button
@@ -438,7 +463,7 @@ export function StaffLayout({
                   : "เสียงผู้หญิงแจ้งเตือนเปิดอยู่ (แตะเพื่อปิด)"
               }
               aria-label={voiceMuted ? "เปิดเสียงผู้หญิงแจ้งเตือน" : "ปิดเสียงผู้หญิงแจ้งเตือน"}
-              className={`jg-action-spring inline-flex min-h-8.5 items-center gap-1 rounded-xl border px-2 py-1 text-[11px] font-extrabold ${
+              className={`jg-action-spring inline-flex min-h-8 items-center gap-1 rounded-xl border px-1.5 py-1 text-[11px] font-extrabold sm:min-h-8.5 sm:px-2 ${
                 voiceMuted
                   ? "border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg-m)] opacity-75"
                   : speakingText
@@ -447,7 +472,7 @@ export function StaffLayout({
               }`}
             >
               {voiceMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
-              <span className="hidden lg:inline">{voiceMuted ? "ปิดเสียงพูด" : "เสียงพูด AI"}</span>
+              <span className="hidden 2xl:inline">{voiceMuted ? "ปิดเสียงพูด" : "เสียงพูด AI"}</span>
             </button>
 
             {onRefresh && (
@@ -459,7 +484,7 @@ export function StaffLayout({
                   onRefresh();
                 }}
                 aria-label="รีเฟรชข้อมูลหลังบ้าน"
-                className="jg-action-spring inline-flex size-8.5 items-center justify-center rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)]"
+                className="jg-action-spring inline-flex size-8 items-center justify-center rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] sm:size-8.5"
               >
                 <RefreshCw
                   size={14}
@@ -478,9 +503,9 @@ export function StaffLayout({
               }}
               aria-label="เปิดเมนูด่วน 4x2 และตั้งค่า"
               aria-expanded={drawerOpen}
-              className="jg-action-spring inline-flex size-8.5 items-center justify-center rounded-xl border border-[#00D4FF]/35 bg-[var(--fy-card)]"
+              className="jg-action-spring inline-flex size-8 items-center justify-center rounded-xl border border-[#00D4FF]/35 bg-[var(--fy-card)] sm:size-8.5"
             >
-              <LayoutGrid size={16} className="text-[#00D4FF]" />
+              <LayoutGrid size={15} className="text-[#00D4FF]" />
             </button>
           </div>
         </div>
@@ -857,6 +882,38 @@ export function StaffLayout({
                 })}
               </div>
 
+              {/* Direct 1-Tap Unified History Hub Banner (All 9 History Categories in 1 Menu) */}
+              <button
+                type="button"
+                id="drawer-btn-unified-history"
+                onPointerEnter={() => handlePrefetch("logs")}
+                onTouchStart={() => handlePrefetch("logs")}
+                onClick={() => {
+                  unlockSfx();
+                  playSfx("filter");
+                  requestOpenUnifiedHistory("all", onViewChange);
+                  setDrawerOpen(false);
+                }}
+                className="jg-action-spring mt-3 flex min-h-11 w-full items-center justify-between gap-2 rounded-2xl border border-[#00D4FF]/55 bg-gradient-to-r from-[#00D4FF]/20 via-[#00E676]/12 to-[#B266FF]/16 px-3.5 py-2.5 text-left"
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span className="grid size-8 shrink-0 place-items-center rounded-xl border border-[#00D4FF]/45 bg-[#00D4FF]/18 text-[#00D4FF]">
+                    <History size={17} />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-black text-[#00D4FF]">
+                      ศูนย์รวมประวัติทั้งหมด (ดูแยก 9 หมวดใน 1 เมนู)
+                    </p>
+                    <p className="truncate text-[10.5px] opacity-80">
+                      บิลขาย · รายรับ-จ่าย · เบิก/โควต้า · สต๊อก · หม้อต้ม · แต้ม VIP · ปิดกะ/เซฟ · Telegram
+                    </p>
+                  </div>
+                </div>
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-[#00D4FF] px-2.5 py-1 text-[11px] font-black text-[#050816]">
+                  <History size={11} /> เปิดดู 9 หมวด
+                </span>
+              </button>
+
               {/* Direct 1-Tap Menu & Product Editor Banner inside Quick Menu */}
               <button
                 type="button"
@@ -864,7 +921,7 @@ export function StaffLayout({
                 onPointerEnter={() => handlePrefetch("menu")}
                 onTouchStart={() => handlePrefetch("menu")}
                 onClick={() => handleSelect("menu")}
-                className="jg-action-spring mt-3 flex min-h-11 w-full items-center justify-between gap-2 rounded-2xl border border-[#A6FF00]/45 bg-gradient-to-r from-[#00E676]/18 via-[#A6FF00]/12 to-[#00D4FF]/16 px-3.5 py-2.5 text-left"
+                className="jg-action-spring mt-2 flex min-h-11 w-full items-center justify-between gap-2 rounded-2xl border border-[#A6FF00]/45 bg-gradient-to-r from-[#00E676]/18 via-[#A6FF00]/12 to-[#00D4FF]/16 px-3.5 py-2.5 text-left"
               >
                 <div className="flex min-w-0 items-center gap-2.5">
                   <img
@@ -934,11 +991,16 @@ export function StaffLayout({
                   <button
                     type="button"
                     id="drawer-btn-logs"
-                    onClick={() => handleSelect("logs")}
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 text-xs font-bold"
+                    onClick={() => {
+                      unlockSfx();
+                      playSfx("filter");
+                      requestOpenUnifiedHistory("all", onViewChange);
+                      setDrawerOpen(false);
+                    }}
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#00D4FF]/40 bg-[#00D4FF]/12 px-2.5 text-xs font-extrabold text-[#00D4FF]"
                   >
-                    <FileText size={13} />
-                    <span>Log</span>
+                    <History size={13} />
+                    <span>ประวัติรวม</span>
                   </button>
 
                   <Link
