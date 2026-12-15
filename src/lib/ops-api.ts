@@ -26,6 +26,12 @@ import {
   parseStrictFiniteInt,
   validateOrderInput,
 } from "./ops-validators.ts";
+import {
+  DEFAULT_STOREFRONT_VISIBILITY,
+  normalizeStorefrontVisibility,
+  parseStorefrontVisibilityJson,
+  type StorefrontVisibilityConfig,
+} from "./storefront-visibility";
 
 export type {
   HeatmapCell,
@@ -884,15 +890,20 @@ export const staffPeakHourHeatmap = createServerFn({ method: "POST" })
 
 // ── Live Menu / Price Overrides ──────────────────────────────────────────
 
+export type { StorefrontVisibilityConfig };
+export { DEFAULT_STOREFRONT_VISIBILITY };
+
 export type StorefrontBootstrap = {
   overrides: MenuOverride[];
   stock: Record<string, { qty: number; low: number }>;
   hot: HotSeller[];
+  visibility: StorefrontVisibilityConfig;
 };
 
 const DEFAULT_HOT_IDS = ["red", "superboof", "kai"];
 export type HotSeller = { id: string; sold: number; rank: number };
 
+const STOREFRONT_VISIBILITY_KEY = "storefront_visibility";
 let cachedBootstrap: { epoch: number; expiresAt: number; data: StorefrontBootstrap } | null = null;
 const BOOTSTRAP_CACHE_TTL_MS = 5_000;
 const ensuredMenuCatSql = new WeakSet<object>();
@@ -929,9 +940,16 @@ function rankHotSellersFromOrderRows(rows: { items_json: string }[]): HotSeller[
 async function ensureMenuCustomSchema(sql: Awaited<ReturnType<typeof getSql>>) {
   const key = sql as unknown as object;
   if (ensuredMenuCatSql.has(key)) return;
-  await sql`alter table menu_items_custom add column if not exists is_deleted boolean not null default false`.catch(
-    () => {},
-  );
+  await Promise.all([
+    sql`alter table menu_items_custom add column if not exists is_deleted boolean not null default false`.catch(
+      () => {},
+    ),
+    sql`create table if not exists bot_config (
+      key text primary key,
+      value text not null,
+      updated_at timestamptz not null default now()
+    )`.catch(() => {}),
+  ]);
   await sql`alter table menu_items_custom drop constraint if exists menu_items_custom_cat_check`.catch(() => {});
   await sql`alter table menu_items_custom add constraint menu_items_custom_cat_check check (cat in ('bottle', 'flower', 'smoke', 'addon', 'promo_gy'))`.catch(
     () => {},
@@ -939,7 +957,7 @@ async function ensureMenuCustomSchema(sql: Awaited<ReturnType<typeof getSql>>) {
   ensuredMenuCatSql.add(key);
 }
 
-/** Combined single-request storefront & POS catalog bootstrap (overrides + stock + hot sellers) with 5s memory cache. */
+/** Combined single-request storefront & POS catalog bootstrap (overrides + stock + hot sellers + visibility) with 5s memory cache. */
 export const getStorefrontBootstrap = createServerFn({ method: "GET" }).handler(
   async (): Promise<StorefrontBootstrap> => {
     const { getPublicCacheEpoch } = await import("@/lib/bg-task.server");
@@ -951,7 +969,7 @@ export const getStorefrontBootstrap = createServerFn({ method: "GET" }).handler(
     const sql = await getSql();
     const { ensureFullCatalogStockLinked, toPublicPackStock } = await import("@/lib/stock.server");
     await Promise.all([ensureFullCatalogStockLinked(sql), ensureMenuCustomSchema(sql)]);
-    const [overrideRows, stockRows, hotRows] = await Promise.all([
+    const [overrideRows, stockRows, hotRows, visRows] = await Promise.all([
       sql<{
         id: string;
         name: string;
@@ -974,6 +992,10 @@ export const getStorefrontBootstrap = createServerFn({ method: "GET" }).handler(
         where status <> 'cancelled'
         order by created_at desc
         limit 250`.catch(() => [] as { items_json: string }[]),
+      sql<{ value: string }>`
+        select value from bot_config
+        where key = ${STOREFRONT_VISIBILITY_KEY}
+        limit 1`.catch(() => [] as { value: string }[]),
     ]);
 
     const deletedIds = new Set(overrideRows.filter((r) => r.is_deleted).map((r) => r.id));
@@ -993,6 +1015,7 @@ export const getStorefrontBootstrap = createServerFn({ method: "GET" }).handler(
       })),
       stock: toPublicPackStock(stockRows, deletedIds),
       hot: rankHotSellersFromOrderRows(hotRows).filter((h) => !deletedIds.has(h.id)),
+      visibility: parseStorefrontVisibilityJson(visRows[0]?.value),
     };
 
     cachedBootstrap = {
@@ -1003,6 +1026,29 @@ export const getStorefrontBootstrap = createServerFn({ method: "GET" }).handler(
     return data;
   },
 );
+
+export const staffSaveStorefrontVisibility = createServerFn({ method: "POST" })
+  .validator((input: { token: string; visibility: Partial<StorefrontVisibilityConfig> }) => ({
+    token: String(input?.token ?? ""),
+    visibility: normalizeStorefrontVisibility(input?.visibility),
+  }))
+  .handler(async ({ data }): Promise<StorefrontVisibilityConfig> => {
+    const { assertStaff } = await import("@/lib/staff.server");
+    assertStaff(data.token);
+    const sql = await getSql();
+    await ensureMenuCustomSchema(sql);
+    const jsonVal = JSON.stringify(data.visibility);
+    await sql`
+      insert into bot_config (key, value, updated_at)
+      values (${STOREFRONT_VISIBILITY_KEY}, ${jsonVal}, now())
+      on conflict (key) do update set
+        value = excluded.value,
+        updated_at = now()`;
+    cachedBootstrap = null;
+    const { invalidatePublicCaches } = await import("@/lib/bg-task.server");
+    invalidatePublicCaches();
+    return data.visibility;
+  });
 
 export const getMenuOverrides = createServerFn({ method: "GET" }).handler(async (): Promise<MenuOverride[]> => {
   const sql = await getSql();

@@ -3,6 +3,9 @@ import {
   ArchiveRestore,
   ChevronDown,
   ChevronUp,
+  Eye,
+  EyeOff,
+  Globe,
   Loader2,
   Lock,
   Pencil,
@@ -20,7 +23,12 @@ import {
   staffResetMenuItem,
   staffRestoreMenuItem,
   staffSaveMenuItem,
+  staffSaveStorefrontVisibility,
 } from "@/lib/ops-api";
+import {
+  STOREFRONT_SECTION_TOGGLES,
+  type StorefrontVisibilityConfig,
+} from "@/lib/storefront-visibility";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import { announceVoice } from "@/lib/voice";
 import {
@@ -471,30 +479,240 @@ export function StaffMenuPanel({
   };
 
   const isBaseItem = editing ? MENU.some((m) => m.id === editing.id) : false;
+  const [webPanelOpen, setWebPanelOpen] = useState(true);
+  const [collapsedZones, setCollapsedZones] = useState<Record<string, boolean>>({});
+
+  const allZonesCollapsed = MENU_CAT_ZONES.every((z) => collapsedZones[z.id]);
+  const toggleAllZones = () => {
+    unlockSfx();
+    playSfx("tap");
+    if (allZonesCollapsed) {
+      setCollapsedZones({});
+    } else {
+      const next: Record<string, boolean> = {};
+      for (const z of MENU_CAT_ZONES) next[z.id] = true;
+      setCollapsedZones(next);
+    }
+  };
+
+  /** 0ms Optimistic Storefront Visibility Saver */
+  const saveVisibility = async (next: StorefrontVisibilityConfig, toastMsg: string) => {
+    if (!canEdit) return;
+    unlockSfx();
+    playSfx("save");
+    announceVoice("menu_saved");
+    shop.optimisticSetVisibility(next);
+    setToast({ msg: toastMsg });
+    try {
+      await staffSaveStorefrontVisibility({
+        data: { token, visibility: next },
+      });
+      shop.refreshMenu();
+    } catch (err) {
+      shop.refreshMenu();
+      onError(err);
+    }
+  };
+
+  const toggleWebSection = (
+    key: (typeof STOREFRONT_SECTION_TOGGLES)[number]["key"],
+    label: string,
+  ) => {
+    const nextVal = !shop.visibility[key];
+    void saveVisibility(
+      { ...shop.visibility, [key]: nextVal },
+      `${label}: ${nextVal ? "เปิดโชว์บนหน้าเว็บแล้ว" : "ซ่อนจากหน้าเว็บแล้ว"}`,
+    );
+  };
+
+  const toggleWebCategory = (catId: MenuCat, catTitle: string) => {
+    const hidden = shop.visibility.hiddenCategories.includes(catId);
+    const nextHidden = hidden
+      ? shop.visibility.hiddenCategories.filter((c) => c !== catId)
+      : [...shop.visibility.hiddenCategories, catId];
+    void saveVisibility(
+      { ...shop.visibility, hiddenCategories: nextHidden },
+      `${catTitle}: ${hidden ? "เปิดโชว์บนหน้าเว็บแล้ว" : "ซ่อนจากหน้าเว็บ (ยังขายใน POS ได้)"}`,
+    );
+  };
+
+  const toggleWebItem = (item: LiveMenuItem) => {
+    const hidden = shop.visibility.hiddenItemIds.includes(item.id);
+    const nextHidden = hidden
+      ? shop.visibility.hiddenItemIds.filter((x) => x !== item.id)
+      : [...shop.visibility.hiddenItemIds, item.id];
+    void saveVisibility(
+      { ...shop.visibility, hiddenItemIds: nextHidden },
+      `${item.name}: ${hidden ? "เปิดโชว์หน้าเว็บแล้ว" : "ซ่อนจากหน้าเว็บ (ยังขายใน POS ได้)"}`,
+    );
+  };
+
+  const activeWebSectionsCount = STOREFRONT_SECTION_TOGGLES.filter(
+    (s) => shop.visibility[s.key],
+  ).length;
+  const visibleWebItemsCount = shop.menu.filter(
+    (m) =>
+      !shop.visibility.hiddenCategories.includes(m.cat) &&
+      !shop.visibility.hiddenItemIds.includes(m.id),
+  ).length;
 
   return (
-    <div className="grid min-w-0 grid-cols-1 gap-4" id="staff-menu-panel">
+    <div className="grid min-w-0 grid-cols-1 gap-3" id="staff-menu-panel">
+      {/* ── Storefront Visibility Control Panel ("เลือกได้ว่าจะโชว์อะไรหน้าเว็บบ้าง") ── */}
+      <section
+        className="fy-card relative overflow-hidden border-[#00D4FF]/35"
+        id="staff-storefront-visibility-panel"
+        data-smart-section="โชว์หน้าเว็บ"
+        aria-label="ตั้งค่าการแสดงผลบนหน้าเว็บลูกค้า"
+      >
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-[#00D4FF] via-[#00E676] to-[#FFC400]"
+        />
+        <button
+          type="button"
+          id="staff-web-visibility-toggle"
+          onClick={() => {
+            unlockSfx();
+            playSfx("tap");
+            setWebPanelOpen((v) => !v);
+          }}
+          className="flex w-full flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-left transition hover:bg-[var(--fy-muted)]/40 sm:px-4"
+        >
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="jg-mini-icon-pod grid size-9 shrink-0 place-items-center rounded-xl border border-[#00D4FF]/45 bg-[#00D4FF]/14 text-[#00D4FF]">
+              <Globe size={17} />
+            </span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <p className="text-xs font-extrabold text-[var(--fy-fg)] sm:text-sm">
+                  ควบคุมการแสดงผลหน้าเว็บ (เลือกสิ่งที่จะโชว์หน้าบ้าน)
+                </p>
+                <span className="rounded-full border border-[#00E676]/45 bg-[#00E676]/14 px-2 py-0.5 font-mono text-[10px] font-black text-[#00E676]">
+                  โชว์ {visibleWebItemsCount}/{shop.menu.length} เมนู · {activeWebSectionsCount}/6 โซน
+                </span>
+              </div>
+              <p className="truncate text-[11px] text-[var(--fy-fg-m)]">
+                โปรชุดคอมโบ ฿150 ถูกปิดจากหน้าเว็บตามค่าเริ่มต้นแล้ว · เลือกเปิด-ปิดโซน หมวด หรือรายสินค้าได้ทันที
+              </p>
+            </div>
+          </div>
+
+          <span className="inline-flex items-center gap-1 rounded-full border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2.5 py-1 text-[11px] font-bold text-[var(--fy-fg)]">
+            <span>{webPanelOpen ? "ย่อเก็บ" : "กางตั้งค่า"}</span>
+            {webPanelOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+          </span>
+        </button>
+
+        {webPanelOpen && (
+          <div className="grid gap-3 border-t border-[var(--fy-border)] p-3.5 sm:px-4">
+            {/* 1) Storefront Sections Grid */}
+            <div>
+              <p className="mb-1.5 text-[11px] font-extrabold text-[var(--fy-fg-m)]">
+                1. โซนและโปรโมชันที่โชว์บนหน้าเว็บลูกค้า (/)
+              </p>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {STOREFRONT_SECTION_TOGGLES.map((sec) => {
+                  const on = shop.visibility[sec.key];
+                  return (
+                    <button
+                      key={sec.key}
+                      type="button"
+                      role="switch"
+                      aria-checked={on}
+                      disabled={!canEdit}
+                      id={`web-toggle-${sec.key}`}
+                      onClick={() => toggleWebSection(sec.key, sec.label)}
+                      className={`jg-action-spring flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition ${
+                        on
+                          ? "border-[#00E676]/45 bg-[#00E676]/10"
+                          : "border-[var(--fy-border)] bg-[var(--fy-surface-2)]/70 opacity-75"
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <p className="flex items-center gap-1.5 truncate text-xs font-extrabold text-[var(--fy-fg)]">
+                          {on ? (
+                            <Eye size={13} className="shrink-0 text-[#00E676]" />
+                          ) : (
+                            <EyeOff size={13} className="shrink-0 text-slate-400" />
+                          )}
+                          <span className="truncate">{sec.label}</span>
+                        </p>
+                        <p className="mt-0.5 truncate text-[10px] text-[var(--fy-fg-m)]">{sec.sub}</p>
+                      </div>
+                      <span
+                        className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-black ${
+                          on
+                            ? "bg-[#00E676] text-[#05120A]"
+                            : "border border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg-m)]"
+                        }`}
+                      >
+                        {on ? "โชว์" : "ซ่อน"}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 2) Category Visibility on Storefront */}
+            <div>
+              <p className="mb-1.5 text-[11px] font-extrabold text-[var(--fy-fg-m)]">
+                2. หมวดสินค้าที่โชว์หน้าเว็บ (ซ่อนจากหน้าเว็บได้ โดยใน POS หลังบ้านยังขายได้ปกติ)
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {MENU_CAT_ZONES.map((z) => {
+                  const shown = !shop.visibility.hiddenCategories.includes(z.id);
+                  return (
+                    <button
+                      key={z.id}
+                      type="button"
+                      disabled={!canEdit}
+                      id={`web-cat-toggle-${z.id}`}
+                      onClick={() => toggleWebCategory(z.id, z.title)}
+                      className={`jg-action-spring inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs font-extrabold transition ${
+                        shown
+                          ? "border-[#A6FF00]/50 bg-[#00E676]/14 text-[var(--fy-fg)]"
+                          : "border-[var(--fy-border)] bg-[var(--fy-surface-2)] text-[var(--fy-fg-m)] line-through opacity-75"
+                      }`}
+                    >
+                      {shown ? (
+                        <Eye size={12} className="text-[#00E676]" />
+                      ) : (
+                        <EyeOff size={12} className="text-rose-400" />
+                      )}
+                      <span>{z.title.replace(/^หมวด/, "")}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+      </section>
+
       {/* Top Control & Summary Card */}
-      <div className="fy-card relative overflow-hidden p-4 sm:p-5">
+      <div className="fy-card relative overflow-hidden p-3.5 sm:p-4" data-smart-section="ค้นหา & เพิ่มเมนู">
         <span
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-[#00E676] via-[#00D4FF] to-[#B266FF]"
         />
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div>
-            <div className="mb-1 flex flex-wrap items-center gap-2">
-              <p className="text-sm font-extrabold tabular-nums text-[var(--fy-fg)] sm:text-base">
+            <div className="mb-0.5 flex flex-wrap items-center gap-2">
+              <p className="text-xs font-extrabold tabular-nums text-[var(--fy-fg)] sm:text-sm">
                 เมนูขายจริง ({shop.menu.length} รายการ)
               </p>
-              <CyberLiveRadarGif label="อัปเดตทันที 0ms" accent="#00E676" />
+              <CyberLiveRadarGif label="อัปเดต 0ms" accent="#00E676" />
             </div>
-            <p className="text-xs tabular-nums text-[var(--fy-fg-m)]">
-              เปิดขาย <b className="text-[#00E676]">{shop.menu.filter((m) => m.inStock).length}</b> · พักหมดชั่วคราว{" "}
-              <b className="text-[#FFC400]">{shop.menu.filter((m) => !m.inStock).length}</b>
+            <p className="text-[11px] tabular-nums text-[var(--fy-fg-m)]">
+              พร้อมขาย <b className="text-[#00E676]">{shop.menu.filter((m) => m.inStock).length}</b> · พักหมด{" "}
+              <b className="text-[#FFC400]">{shop.menu.filter((m) => !m.inStock).length}</b> · โชว์เว็บ{" "}
+              <b className="text-[#00D4FF]">{visibleWebItemsCount}</b>
               {shop.deletedMenu.length > 0 && (
                 <>
                   {" "}
-                  · ลบ/เลิกขายแล้ว{" "}
+                  · ถังพัก{" "}
                   <button
                     type="button"
                     onClick={() => {
@@ -503,14 +721,24 @@ export function StaffMenuPanel({
                     }}
                     className="font-extrabold text-[#FF3B5C] underline underline-offset-2"
                   >
-                    {shop.deletedMenu.length} รายการ (กู้คืนได้)
+                    {shop.deletedMenu.length} รายการ
                   </button>
                 </>
               )}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              id="staff-menu-collapse-all"
+              onClick={toggleAllZones}
+              className="jg-action-spring inline-flex min-h-[36px] items-center gap-1 rounded-full border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-3 text-[11px] font-extrabold text-[var(--fy-fg)]"
+            >
+              {allZonesCollapsed ? <ChevronDown size={13} /> : <ChevronUp size={13} />}
+              <span>{allZonesCollapsed ? "กางทุกหมวด" : "ย่อทุกหมวด"}</span>
+            </button>
+
             {shop.deletedMenu.length > 0 && (
               <button
                 type="button"
@@ -520,30 +748,30 @@ export function StaffMenuPanel({
                   playSfx("tap");
                   setShowDeletedTray((v) => !v);
                 }}
-                className="jg-action-spring inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[#FF3B5C]/45 bg-[#FF3B5C]/12 px-3.5 text-xs font-extrabold text-[#FF3B5C]"
+                className="jg-action-spring inline-flex min-h-[36px] items-center gap-1 rounded-full border border-[#FF3B5C]/45 bg-[#FF3B5C]/12 px-3 text-[11px] font-extrabold text-[#FF3B5C]"
               >
-                <ArchiveRestore size={14} />
-                <span>ถังพักที่ลบ ({shop.deletedMenu.length})</span>
+                <ArchiveRestore size={13} />
+                <span>ถังพัก ({shop.deletedMenu.length})</span>
               </button>
             )}
 
             {canEdit ? (
               <button
                 type="button"
-                className="jg-staff-btn-primary-cyber !min-h-[44px] !px-4 !text-xs"
+                className="jg-staff-btn-primary-cyber jg-step-cta-beacon !min-h-[38px] !px-3.5 !text-xs"
                 onClick={() => openNew()}
                 id="staff-menu-add"
               >
-                <Plus size={15} /> เพิ่มสินค้าใหม่
+                <Plus size={14} /> เพิ่มสินค้า
               </button>
             ) : (
               <div className="flex flex-wrap items-center gap-2">
                 <span
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 py-1.5 text-xs font-medium text-[var(--fy-fg-m)]"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2.5 py-1 text-[11px] font-medium text-[var(--fy-fg-m)]"
                   id="staff-menu-readonly-badge"
                 >
-                  <Lock size={12} />
-                  โหมดพนักงาน: ดูราคาและสถานะสินค้า
+                  <Lock size={11} />
+                  ดูอย่างเดียว
                 </span>
                 {onRequestOwnerUnlock && (
                   <BrandPngButton
@@ -560,19 +788,19 @@ export function StaffMenuPanel({
         </div>
 
         {/* Instant Filter Search */}
-        <div className="mt-3.5">
+        <div className="mt-2.5">
           <label className="relative block">
             <Search
-              size={15}
-              className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[var(--fy-fg-m)]"
+              size={14}
+              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[var(--fy-fg-m)]"
             />
             <input
               type="search"
               id="staff-menu-search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="ค้นหาชื่อเมนูที่จะแก้ไขราคา หรือกดถังขยะเพื่อลบสินค้าที่เลิกขาย..."
-              className="h-10 w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] pr-3 pl-9.5 text-sm text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-[#00D4FF] focus:outline-none"
+              placeholder="ค้นหาชื่อเมนูเพื่อแก้ราคา สลับโชว์หน้าเว็บ หรือลบสินค้าที่เลิกขาย..."
+              className="h-9 w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] pr-3 pl-8.5 text-xs text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-[#00D4FF] focus:outline-none sm:text-sm"
             />
           </label>
         </div>
@@ -859,6 +1087,15 @@ export function StaffMenuPanel({
             snapshot={subcatSnap}
             canEdit={canEdit}
             busy={busy}
+            collapsed={Boolean(collapsedZones[zone.id]) && !query.trim()}
+            onToggleCollapse={() => {
+              unlockSfx();
+              playSfx("tap");
+              setCollapsedZones((prev) => ({ ...prev, [zone.id]: !prev[zone.id] }));
+            }}
+            isCatHiddenOnWeb={shop.visibility.hiddenCategories.includes(zone.id)}
+            hiddenItemIds={shop.visibility.hiddenItemIds}
+            onToggleItemWeb={(item) => toggleWebItem(item)}
             actions={subcatActions}
             onToggleStock={(item) => void toggleItemStock(item)}
             onEdit={openEdit}
@@ -873,6 +1110,7 @@ export function StaffMenuPanel({
         <section
           className="fy-card overflow-hidden border-[#FF3B5C]/40"
           id="staff-deleted-menu-tray"
+          data-smart-section="ถังพักที่ลบ"
           aria-label="รายการเมนูที่ลบหรือเลิกขายแล้ว"
         >
           <button
@@ -1017,6 +1255,11 @@ function MenuZoneSection({
   snapshot,
   canEdit,
   busy,
+  collapsed = false,
+  onToggleCollapse,
+  isCatHiddenOnWeb = false,
+  hiddenItemIds = [],
+  onToggleItemWeb,
   actions,
   onToggleStock,
   onEdit,
@@ -1028,6 +1271,11 @@ function MenuZoneSection({
   snapshot: MenuSubcatSnapshot;
   canEdit: boolean;
   busy: boolean;
+  collapsed?: boolean;
+  onToggleCollapse?: () => void;
+  isCatHiddenOnWeb?: boolean;
+  hiddenItemIds?: string[];
+  onToggleItemWeb: (item: LiveMenuItem) => void;
   actions: SubcatActions;
   onToggleStock: (item: LiveMenuItem) => void;
   onEdit: (item: LiveMenuItem) => void;
@@ -1092,6 +1340,7 @@ function MenuZoneSection({
       style={{ borderColor: `${zone.accent}3b` } as CSSProperties}
       aria-label={zone.title}
       id={`staff-menu-zone-${zone.id}`}
+      data-smart-section={zone.title.replace(/^หมวด/, "").split(" (")[0]}
       data-cat={zone.id}
     >
       <span
@@ -1100,66 +1349,92 @@ function MenuZoneSection({
         style={{ backgroundColor: zone.accent }}
       />
 
-      {/* Category header */}
+      {/* Category header (with built-in ย่อ/กาง collapse button) */}
       <div
-        className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--fy-border)] px-3.5 py-3 sm:px-4"
+        className={`flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:px-4 ${
+          collapsed ? "" : "border-b border-[var(--fy-border)]"
+        }`}
         style={{ background: `linear-gradient(90deg, ${zone.accent}14, transparent)` } as CSSProperties}
       >
-        <div className="flex min-w-0 items-center gap-2.5">
-          <BadgeIcon name={zone.icon} size="md" />
+        <button
+          type="button"
+          onClick={onToggleCollapse}
+          className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+          id={`staff-zone-collapse-${zone.id}`}
+        >
+          <BadgeIcon name={zone.icon} size="sm" />
           <div className="min-w-0">
-            <h2 className="flex items-center gap-1.5 truncate text-xs font-extrabold text-[var(--fy-fg)] sm:text-sm">
+            <h2 className="flex flex-wrap items-center gap-1.5 truncate text-xs font-extrabold text-[var(--fy-fg)] sm:text-sm">
               <span>{zone.title}</span>
               {zone.gy && <GreenYellowChips size="xs" />}
+              {isCatHiddenOnWeb && (
+                <span className="rounded-full border border-rose-400/40 bg-rose-500/12 px-2 py-0.5 text-[10px] font-bold text-rose-400">
+                  ซ่อนหน้าเว็บ
+                </span>
+              )}
             </h2>
-            <p className="font-mono text-[11px] tabular-nums text-[var(--fy-fg-m)]">
+            <p className="font-mono text-[10.5px] tabular-nums text-[var(--fy-fg-m)]">
               {items.length} รายการ · {subcats.length} หมวดย่อย
             </p>
           </div>
+        </button>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {canEdit && !collapsed && (
+            <>
+              <button
+                type="button"
+                onClick={() => onAddItem("")}
+                className="jg-action-spring inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-xl border px-2.5 text-[11px] font-extrabold"
+                style={
+                  {
+                    borderColor: `${zone.accent}55`,
+                    backgroundColor: `${zone.accent}18`,
+                    color: zone.accent,
+                  } as CSSProperties
+                }
+                id={`staff-zone-add-item-${zone.id}`}
+              >
+                <Plus size={12} />
+                <span>เพิ่ม</span>
+              </button>
+              <button
+                type="button"
+                id={`staff-subcat-add-${zone.id}`}
+                disabled={busy}
+                onClick={() => {
+                  unlockSfx();
+                  playSfx("tap");
+                  setAdding((v) => !v);
+                  setNewIcon(SUBCAT_DEFAULT_ICON[zone.id]);
+                }}
+                className="jg-action-spring inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-xl border border-[var(--fy-border-strong)] bg-[var(--fy-muted)] px-2 text-[11px] font-bold text-[var(--fy-fg)] disabled:opacity-50"
+              >
+                <BadgeIcon name="ui-plus" size="xs" />
+                <span className="hidden sm:inline">หมวดย่อย</span>
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            aria-expanded={!collapsed}
+            className="jg-action-spring inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2.5 text-[11px] font-bold text-[var(--fy-fg)]"
+          >
+            <span>{collapsed ? "กาง" : "ย่อ"}</span>
+            {collapsed ? <ChevronDown size={13} /> : <ChevronUp size={13} />}
+          </button>
         </div>
-        {canEdit && (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => onAddItem("")}
-              className="jg-action-spring inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded-xl border px-2.5 text-xs font-extrabold"
-              style={
-                {
-                  borderColor: `${zone.accent}55`,
-                  backgroundColor: `${zone.accent}18`,
-                  color: zone.accent,
-                } as CSSProperties
-              }
-              id={`staff-zone-add-item-${zone.id}`}
-            >
-              <Plus size={13} />
-              <span>เพิ่มในหมวดนี้</span>
-            </button>
-            <button
-              type="button"
-              id={`staff-subcat-add-${zone.id}`}
-              disabled={busy}
-              onClick={() => {
-                unlockSfx();
-                playSfx("tap");
-                setAdding((v) => !v);
-                setNewIcon(SUBCAT_DEFAULT_ICON[zone.id]);
-              }}
-              className="jg-action-spring inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded-xl border border-[var(--fy-border-strong)] bg-[var(--fy-muted)] px-2.5 text-xs font-bold text-[var(--fy-fg)] disabled:opacity-50"
-            >
-              <BadgeIcon name="ui-plus" size="xs" />
-              <span className="hidden sm:inline">สร้างหมวดย่อย</span>
-            </button>
-          </div>
-        )}
       </div>
 
-      {/* Create subcat inline form */}
-      {canEdit && adding && (
-        <form
-          onSubmit={submitNew}
-          className="grid min-w-0 gap-2.5 border-b border-[var(--fy-border)] bg-[var(--fy-card-muted)] p-3.5 sm:px-4"
-          id={`staff-subcat-create-${zone.id}`}
+      {!collapsed && (
+        <>
+          {/* Create subcat inline form */}
+          {canEdit && adding && (
+            <form
+              onSubmit={submitNew}
+              className="grid min-w-0 gap-2.5 border-b border-[var(--fy-border)] bg-[var(--fy-card-muted)] p-3.5 sm:px-4"
+              id={`staff-subcat-create-${zone.id}`}
         >
           <label className="grid gap-1 text-xs font-semibold text-[var(--fy-fg-m)]">
             ชื่อหมวดย่อยใหม่ใน {zone.title}
@@ -1390,6 +1665,8 @@ function MenuZoneSection({
                       index={rowIndex}
                       accent={zone.accent}
                       canEdit={canEdit}
+                      hiddenOnWeb={isCatHiddenOnWeb || hiddenItemIds.includes(item.id)}
+                      onToggleWeb={() => onToggleItemWeb(item)}
                       subcats={subcats}
                       currentSubcat={sc?.id ?? ""}
                       confirmingDelete={confirmDeleteItemId === item.id}
@@ -1414,6 +1691,8 @@ function MenuZoneSection({
           </div>
         );
       })}
+        </>
+      )}
     </section>
   );
 }
@@ -1423,6 +1702,8 @@ function MenuItemRow({
   index,
   accent,
   canEdit,
+  hiddenOnWeb = false,
+  onToggleWeb,
   subcats,
   currentSubcat,
   confirmingDelete,
@@ -1437,6 +1718,8 @@ function MenuItemRow({
   index: number;
   accent: string;
   canEdit: boolean;
+  hiddenOnWeb?: boolean;
+  onToggleWeb?: () => void;
   subcats: MenuSubcat[];
   currentSubcat: string;
   confirmingDelete: boolean;
@@ -1455,10 +1738,10 @@ function MenuItemRow({
   return (
     <div
       id={`staff-menu-row-${item.id}`}
-      className="min-w-0 px-3.5 py-3 transition hover:bg-[var(--fy-muted)]/45 sm:px-4"
+      className="min-w-0 px-3 py-2.5 transition hover:bg-[var(--fy-muted)]/45 sm:px-4"
     >
-      <div className="grid min-w-0 grid-cols-[30px_46px_minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[40px_54px_minmax(0,1fr)_90px_auto]">
-        <span className="font-mono text-xs tabular-nums text-[var(--fy-fg-m)]">
+      <div className="grid min-w-0 grid-cols-[26px_42px_minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[36px_48px_minmax(0,1fr)_84px_auto]">
+        <span className="font-mono text-[11px] tabular-nums text-[var(--fy-fg-m)]">
           #{String(index).padStart(2, "0")}
         </span>
 
@@ -1470,49 +1753,49 @@ function MenuItemRow({
             disabled={!canEdit}
             onClick={() => onToggleStock(item)}
             aria-label={`สลับสถานะ ${item.name}`}
-            className={`inline-flex min-h-[42px] min-w-[42px] items-center justify-center rounded-xl transition ${
+            className={`inline-flex min-h-[36px] min-w-[38px] items-center justify-center rounded-xl transition ${
               !canEdit ? "cursor-not-allowed opacity-65" : ""
             }`}
           >
             <span
-              className={`relative inline-flex h-5.5 w-10 items-center rounded-full transition ${
+              className={`relative inline-flex h-5 w-9 items-center rounded-full transition ${
                 item.inStock ? "bg-[#00E676]" : "bg-slate-500/45"
               }`}
             >
               <span
-                className={`inline-block size-4 transform rounded-full bg-white shadow transition ${
-                  item.inStock ? "translate-x-5" : "translate-x-1"
+                className={`inline-block size-3.5 transform rounded-full bg-white shadow transition ${
+                  item.inStock ? "translate-x-4.5" : "translate-x-1"
                 }`}
               />
             </span>
           </button>
         </div>
 
-        <div className="flex min-w-0 items-center gap-2.5">
+        <div className="flex min-w-0 items-center gap-2">
           <span
-            className="grid size-10 shrink-0 place-items-center rounded-xl border p-1"
-            style={
-              {
-                borderColor: `${accent}40`,
-                backgroundColor: `${accent}12`,
-              } as CSSProperties
-            }
+            className="jg-mini-icon-pod grid size-9.5 shrink-0 place-items-center rounded-xl border p-1"
+            style={{ borderColor: `${accent}58` } as CSSProperties}
           >
             <img
               src={displayThumb}
               alt=""
               aria-hidden="true"
-              width={36}
-              height={36}
+              width={34}
+              height={34}
               loading="lazy"
               decoding="async"
-              className="size-8 object-contain"
+              className="jg-mini-icon-img size-7.5 object-contain"
             />
           </span>
           <div className="min-w-0">
             <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-              <p className="truncate text-xs font-extrabold text-[var(--fy-fg)] sm:text-sm">{item.name}</p>
+              <p className="truncate text-xs font-extrabold text-[var(--fy-fg)] sm:text-[13px]">{item.name}</p>
               <BrandStatusBadge kind={item.inStock ? "ready" : "out-stock"} size="xs" />
+              {hiddenOnWeb && (
+                <span className="rounded-md border border-slate-400/35 bg-slate-500/15 px-1.5 py-0.5 text-[9.5px] font-bold text-slate-300">
+                  เฉพาะ POS
+                </span>
+              )}
             </div>
             <p className="truncate text-[11px] text-[var(--fy-fg-m)]">
               <span className="font-mono font-extrabold tabular-nums text-[#FFC400] sm:hidden">
@@ -1528,11 +1811,11 @@ function MenuItemRow({
           </div>
         </div>
 
-        <span className="hidden text-right font-mono text-sm font-black tabular-nums text-[#FFC400] sm:block">
+        <span className="hidden text-right font-mono text-xs font-black tabular-nums text-[#FFC400] sm:block sm:text-sm">
           ฿{item.price}
         </span>
 
-        <div className="flex items-center justify-end gap-1.5">
+        <div className="flex items-center justify-end gap-1">
           {canEdit ? (
             confirmingDelete ? (
               <div className="flex items-center gap-1">
@@ -1540,28 +1823,45 @@ function MenuItemRow({
                   type="button"
                   onClick={onConfirmDelete}
                   id={`staff-menu-delete-confirm-${item.id}`}
-                  className="jg-action-spring inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-[#FF3B5C] bg-[#FF3B5C] px-2.5 text-[11px] font-black text-white"
+                  className="jg-action-spring inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-[#FF3B5C] bg-[#FF3B5C] px-2 text-[11px] font-black text-white"
                 >
-                  <Trash2 size={12} /> ยืนยันลบ
+                  <Trash2 size={11} /> ยืนยันลบ
                 </button>
                 <button
                   type="button"
                   onClick={onCancelDelete}
-                  className="inline-flex min-h-[38px] items-center rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2 text-[11px] font-bold text-[var(--fy-fg-m)]"
+                  className="inline-flex min-h-[34px] items-center rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2 text-[11px] font-bold text-[var(--fy-fg-m)]"
                 >
                   ยกเลิก
                 </button>
               </div>
             ) : (
               <>
+                {onToggleWeb && (
+                  <button
+                    type="button"
+                    onClick={onToggleWeb}
+                    id={`staff-menu-web-${item.id}`}
+                    title={hiddenOnWeb ? "กดเพื่อเปิดโชว์หน้าเว็บ" : "กดเพื่อซ่อนจากหน้าเว็บ (ยังขายใน POS ได้)"}
+                    aria-label={hiddenOnWeb ? `เปิดโชว์ ${item.name} บนหน้าเว็บ` : `ซ่อน ${item.name} จากหน้าเว็บ`}
+                    className={`jg-action-spring inline-flex min-h-[34px] items-center gap-1 rounded-xl border px-2 text-[11px] font-extrabold ${
+                      hiddenOnWeb
+                        ? "border-slate-500/40 bg-slate-500/12 text-slate-400"
+                        : "border-[#00E676]/45 bg-[#00E676]/12 text-[#00E676]"
+                    }`}
+                  >
+                    {hiddenOnWeb ? <EyeOff size={12} /> : <Eye size={12} />}
+                    <span className="hidden md:inline">{hiddenOnWeb ? "ซ่อนเว็บ" : "โชว์เว็บ"}</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => onEdit(item)}
                   id={`staff-menu-edit-${item.id}`}
-                  className="jg-action-spring inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-[#00D4FF]/40 bg-[#00D4FF]/12 px-2.5 text-xs font-extrabold text-[#00D4FF]"
+                  className="jg-action-spring inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-[#00D4FF]/40 bg-[#00D4FF]/12 px-2 text-[11px] font-extrabold text-[#00D4FF]"
                 >
                   <Pencil size={12} />
-                  <span className="hidden sm:inline">แก้ไข</span>
+                  <span className="hidden sm:inline">แก้</span>
                 </button>
                 <button
                   type="button"
@@ -1569,9 +1869,9 @@ function MenuItemRow({
                   id={`staff-menu-delete-${item.id}`}
                   aria-label={`ลบ ${item.name} ออกจากเมนู`}
                   title="ลบสินค้าที่เลิกขายออกจากเมนู"
-                  className="jg-action-spring inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-xl border border-[#FF3B5C]/40 bg-[#FF3B5C]/12 px-2 text-xs font-extrabold text-[#FF3B5C]"
+                  className="jg-action-spring inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-xl border border-[#FF3B5C]/40 bg-[#FF3B5C]/12 px-1.5 text-xs font-extrabold text-[#FF3B5C]"
                 >
-                  <Trash2 size={13} />
+                  <Trash2 size={12} />
                 </button>
               </>
             )

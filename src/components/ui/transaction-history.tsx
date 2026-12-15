@@ -2,6 +2,8 @@ import { useMemo, useRef, useState, type FormEvent } from "react";
 import {
   Banknote,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Clock,
   Crown,
   FileText,
@@ -204,6 +206,7 @@ export function TransactionHistoryList({
   const [viewMode, setViewMode] = useState<TxViewMode>("timeline");
   const [q, setQ] = useState("");
   const [showNotesOnAll, setShowNotesOnAll] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
 
   // Inline Editor State
   const [editingKey, setEditingKey] = useState<string | null>(null);
@@ -468,9 +471,19 @@ export function TransactionHistoryList({
               {bill.lines.map((ln, idx) => (
                 <span
                   key={`${ln.shortName}-${idx}`}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2 py-1 text-xs font-bold text-[var(--fy-fg)]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2 py-0.5 text-xs font-bold text-[var(--fy-fg)]"
                 >
-                  <img src={ln.iconSrc} alt="" width={16} height={16} loading="lazy" decoding="async" className="size-4 object-contain" />
+                  <span className="jg-mini-icon-pod grid size-5.5 shrink-0 place-items-center rounded-md border border-white/15 p-0.5">
+                    <img
+                      src={ln.iconSrc}
+                      alt=""
+                      width={18}
+                      height={18}
+                      loading="lazy"
+                      decoding="async"
+                      className="jg-mini-icon-img size-4 object-contain"
+                    />
+                  </span>
                   <span>{ln.shortName}</span>
                   <span className="font-mono text-[11px] text-[#FFC400]">×{ln.qty}</span>
                 </span>
@@ -521,7 +534,7 @@ export function TransactionHistoryList({
                 setViewMode("timeline");
                 openEditor(it);
               }}
-              className="jg-action-spring inline-flex min-h-9 items-center gap-1 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2.5 text-xs font-bold text-[var(--fy-fg)]"
+              className="jg-action-spring inline-flex min-h-8 items-center gap-1 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2.5 text-xs font-bold text-[var(--fy-fg)]"
             >
               <Pencil size={12} /> แก้
             </button>
@@ -533,593 +546,627 @@ export function TransactionHistoryList({
   );
 
   return (
-    <section className="fy-card jg-3d-banner p-4 sm:p-5" id="tx-history-section">
-      {/* Top Bar: Short Title + View Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex items-center gap-2.5">
-          <div className="jg-3d-tile grid size-10 shrink-0 place-items-center rounded-xl border border-[#00E676]/40 bg-[#00E676]/14 text-[#00E676]">
-            <ReceiptText size={18} />
+    <section
+      className="fy-card jg-3d-banner p-3 sm:p-4"
+      id="tx-history-section"
+      data-smart-section={title}
+    >
+      {/* Top Bar: Compact Title + View Switcher + Collapse Toggle */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <div className="jg-mini-icon-pod jg-3d-tile grid size-8.5 shrink-0 place-items-center rounded-xl border border-[#00E676]/40 bg-[#00E676]/14 text-[#00E676]">
+            <ReceiptText size={16} />
           </div>
           <div>
-            <h2 className="font-display text-base font-extrabold tracking-tight text-[var(--fy-fg)] sm:text-lg">
-              {title}
-            </h2>
-            <p className="text-[11px] font-medium text-[var(--fy-fg-m)]">
+            <div className="flex items-center gap-1.5">
+              <h2 className="font-display text-sm font-extrabold tracking-tight text-[var(--fy-fg)] sm:text-base">
+                {title}
+              </h2>
+              <span className="rounded-full border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2 py-0.5 font-mono text-[10px] font-extrabold tabular-nums text-[var(--fy-fg-m)]">
+                {filtered.length}
+              </span>
+            </div>
+            <p className="text-[10.5px] font-medium text-[var(--fy-fg-m)]">
               ลำดับบิล · ผู้ทำรายการ · แยกสีเงินสด/เงินโอน
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <div className="inline-flex rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] p-1">
-            <button
-              type="button"
-              onClick={() => {
-                unlockSfx();
-                playSfx("tap");
-                setViewMode("timeline");
-              }}
-              id="tx-view-timeline"
-              className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-extrabold transition ${
-                viewMode === "timeline"
-                  ? "bg-[#A6FF00] text-[#050816]"
-                  : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
-              }`}
-            >
-              บิลการ์ด
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                unlockSfx();
-                playSfx("tap");
-                setViewMode("table");
-              }}
-              id="tx-view-table"
-              className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-extrabold transition ${
-                viewMode === "table"
-                  ? "bg-[#A6FF00] text-[#050816]"
-                  : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
-              }`}
-            >
-              ตารางรวม
-            </button>
-          </div>
+          {!collapsed && (
+            <>
+              <div className="inline-flex rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] p-0.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    unlockSfx();
+                    playSfx("tap");
+                    setViewMode("timeline");
+                  }}
+                  id="tx-view-timeline"
+                  className={`inline-flex min-h-7.5 items-center gap-1 rounded-lg px-2.5 text-[11px] font-extrabold transition ${
+                    viewMode === "timeline"
+                      ? "bg-[#A6FF00] text-[#050816]"
+                      : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
+                  }`}
+                >
+                  บิลการ์ด
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    unlockSfx();
+                    playSfx("tap");
+                    setViewMode("table");
+                  }}
+                  id="tx-view-table"
+                  className={`inline-flex min-h-7.5 items-center gap-1 rounded-lg px-2.5 text-[11px] font-extrabold transition ${
+                    viewMode === "table"
+                      ? "bg-[#A6FF00] text-[#050816]"
+                      : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
+                  }`}
+                >
+                  ตารางรวม
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  unlockSfx();
+                  playSfx("tap");
+                  setShowNotesOnAll((v) => !v);
+                }}
+                className={`jg-action-spring inline-flex min-h-8 items-center gap-1.5 rounded-xl border px-2 text-[11px] font-bold ${
+                  showNotesOnAll
+                    ? "border-[#FFC400]/55 bg-[#FFC400]/15 text-[#FFC400]"
+                    : "border-[var(--fy-border)] bg-[var(--fy-surface-2)] text-[var(--fy-fg-m)]"
+                }`}
+                id="tx-toggle-banknotes"
+                title="แสดงหรือซ่อนธนบัตรเงินสด"
+              >
+                <Banknote size={13} className="shrink-0" />
+                <span className="hidden sm:inline">{showNotesOnAll ? "ซ่อนแบงก์" : "รูปแบงก์"}</span>
+              </button>
+            </>
+          )}
 
           <button
             type="button"
+            id="tx-toggle-collapse"
+            aria-expanded={!collapsed}
             onClick={() => {
               unlockSfx();
               playSfx("tap");
-              setShowNotesOnAll((v) => !v);
+              setCollapsed((c) => !c);
             }}
-            className={`jg-action-spring inline-flex min-h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold ${
-              showNotesOnAll
-                ? "border-[#FFC400]/55 bg-[#FFC400]/15 text-[#FFC400]"
-                : "border-[var(--fy-border)] bg-[var(--fy-surface-2)] text-[var(--fy-fg-m)]"
-            }`}
-            id="tx-toggle-banknotes"
-            title="แสดงหรือซ่อนธนบัตรเงินสด"
+            className="jg-action-spring inline-flex min-h-8 items-center gap-1 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2.5 text-[11px] font-extrabold text-[var(--fy-fg-m)] hover:border-white/25 hover:text-[var(--fy-fg)]"
           >
-            <Banknote size={14} className="shrink-0" />
-            <span className="hidden sm:inline">{showNotesOnAll ? "ซ่อนแบงก์" : "รูปแบงก์"}</span>
+            {collapsed ? <ChevronDown size={13} /> : <ChevronUp size={13} />}
+            <span>{collapsed ? "กาง" : "ย่อ"}</span>
           </button>
         </div>
       </div>
 
-      {/* Compact Search + Distinct Color-Grouped Filter Chips */}
-      <div className="mt-3.5 grid gap-2.5">
-        <div className="relative">
-          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2">
-            <BadgeIcon name="ui-search" size="xs" />
-          </span>
-          <input
-            type="search"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="ค้นหา รายการที่ #, รหัสบิล, ผู้ทำรายการ, ยอดเงิน..."
-            aria-label="ค้นหารายการบิล"
-            className="min-h-[42px] w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] pl-9 pr-3.5 text-base text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-[#00E676] focus:outline-none sm:text-xs"
-            id="tx-search"
-          />
-        </div>
+      {!collapsed && (
+        <>
+          {/* Compact Search + Distinct Color-Grouped Filter Chips */}
+          <div className="mt-2.5 grid gap-2">
+            <div className="relative">
+              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2">
+                <BadgeIcon name="ui-search" size="xs" />
+              </span>
+              <input
+                type="search"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="ค้นหา รายการที่ #, รหัสบิล, ผู้ทำรายการ, ยอดเงิน..."
+                aria-label="ค้นหารายการบิล"
+                className="min-h-[38px] w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] pl-9 pr-3 text-base text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-[#00E676] focus:outline-none sm:text-xs"
+                id="tx-search"
+              />
+            </div>
 
-        <div className="flex gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {FILTERS.map((f) => {
-            const on = filter === f.id;
-            return (
-              <button
-                key={f.id}
-                type="button"
-                onClick={() => {
-                  unlockSfx();
-                  playSfx("filter");
-                  setFilter(f.id);
-                }}
-                id={`tx-filter-${f.id}`}
-                className={`jg-action-spring inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-extrabold ${
-                  on ? f.activeCls : f.idleCls
-                }`}
-              >
-                {f.renderIcon()}
-                <span>{f.label}</span>
-                <span
-                  className={`rounded-full px-1.5 font-mono text-[10px] font-black tabular-nums ${
-                    on ? "bg-black/20 text-current" : "bg-black/15 dark:bg-white/10"
-                  }`}
-                >
-                  {f.count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Mode A: Sortable Data Table */}
-      {viewMode === "table" ? (
-        <div className="mt-3.5">
-          <JaguarDataTable
-            id="tx-data-table"
-            data={filtered}
-            columns={tableColumns}
-            getRowId={(r) => r.item.key}
-            selectable
-            emptyText={emptyText}
-          />
-        </div>
-      ) : groupedByDay.length === 0 ? (
-        <div className="mt-4 flex flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed border-[var(--fy-border)] bg-[var(--fy-surface-2)] py-10 text-center text-xs text-[var(--fy-fg-m)]">
-          <img
-            src="/brand/mascot/3064.webp"
-            alt="ยังไม่มีรายการบิล"
-            className="h-20 w-20 object-contain opacity-90"
-          />
-          <span>{emptyText}</span>
-        </div>
-      ) : (
-        /* Mode B: Space-Action Hierarchical Bill Cards */
-        <div className="mt-4 grid gap-4">
-          {groupedByDay.map((group) => (
-            <div key={group.dayKey} className="grid gap-3">
-              {/* Day Summary Strip with Separated Cash vs Transfer Mini-Badges */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-3.5 py-2.5 text-xs">
-                <div className="flex items-center gap-2">
-                  <span className="font-display text-sm font-extrabold text-[var(--fy-fg)]">
-                    {group.dayLabel}
-                  </span>
-                  <span className="rounded-full border border-[var(--fy-border)] bg-[var(--fy-card)] px-2 py-0.5 font-mono text-[11px] font-bold text-[var(--fy-fg-m)]">
-                    {group.rows.length} รายการ
-                  </span>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] font-extrabold tabular-nums">
-                  {group.cashSum > 0 && (
-                    <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/35 bg-emerald-500/12 px-2 py-0.5 text-emerald-600 dark:text-[#00E676]">
-                      <MoneyBagMiniIcon size={12} />
-                      ฿{Math.round(group.cashSum).toLocaleString("th-TH")}
-                    </span>
-                  )}
-                  {group.transferSum > 0 && (
-                    <span className="inline-flex items-center gap-1 rounded-lg border border-sky-500/35 bg-sky-500/12 px-2 py-0.5 text-sky-600 dark:text-[#38BDF8]">
-                      <Landmark size={12} />
-                      ฿{Math.round(group.transferSum).toLocaleString("th-TH")}
-                    </span>
-                  )}
-                  {group.outSum > 0 && (
-                    <span className="inline-flex items-center gap-1 rounded-lg border border-rose-500/35 bg-rose-500/12 px-2 py-0.5 text-rose-600 dark:text-rose-300">
-                      −฿{Math.round(group.outSum).toLocaleString("th-TH")}
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {/* Hierarchical Space-Action Bill Cards */}
-              <ul className="grid gap-3.5" id={`tx-day-${group.dayKey}`}>
-                {group.rows.map(({ item, bill, seqNo }) => {
-                  const th = getPaymentTheme(bill.paymentGroup);
-                  const isIncome = item.kind === "income";
-                  const isEditing = editingKey === item.key;
-                  const editable = Boolean(onEdit && (item.id != null || item.orderCode));
-
-                  return (
-                    <li
-                      key={item.key}
-                      className={`jg-3d-tile relative overflow-hidden rounded-2xl border bg-[var(--fy-card)] p-3.5 pl-4 transition sm:p-4 sm:pl-5 ${th.cardBorderCls}`}
+            <div className="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {FILTERS.map((f) => {
+                const on = filter === f.id;
+                return (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => {
+                      unlockSfx();
+                      playSfx("filter");
+                      setFilter(f.id);
+                    }}
+                    id={`tx-filter-${f.id}`}
+                    className={`jg-action-spring inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-extrabold ${
+                      on ? f.activeCls : f.idleCls
+                    }`}
+                  >
+                    {f.renderIcon()}
+                    <span>{f.label}</span>
+                    <span
+                      className={`rounded-full px-1.5 font-mono text-[10px] font-black tabular-nums ${
+                        on ? "bg-black/20 text-current" : "bg-black/15 dark:bg-white/10"
+                      }`}
                     >
-                      {/* Full-height Color-Coded Payment Accent Stripe (Emerald=Cash, Cyan=Transfer, Crimson=Expense) */}
-                      <span
-                        aria-hidden="true"
-                        className={`pointer-events-none absolute inset-y-0 left-0 w-1.5 ${th.leftBarCls}`}
-                      />
+                      {f.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
-                      {/* ── TIER 1: "รายการที่ #" Header + Short Code + Dedicated "ผู้ทำรายการ" Slot ── */}
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex min-w-0 flex-wrap items-center gap-2">
-                          <span className="inline-flex items-center gap-1 rounded-xl border border-[#FFC400]/50 bg-[#FFC400]/16 px-2.5 py-1 font-display text-xs font-black tracking-tight text-amber-800 dark:text-[#FFC400]">
-                            รายการที่ #{seqNo}
-                          </span>
-                          {bill.billCode && (
-                            <span className="rounded-lg border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2 py-0.5 font-mono text-[11px] font-bold tracking-wide text-[var(--fy-fg-m)]">
-                              {bill.billCode}
-                            </span>
-                          )}
-                          <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold tabular-nums text-[var(--fy-fg-m)]">
-                            <Clock size={11} />
-                            {fmtClockShort(item.at)} น.
-                          </span>
-                        </div>
+          {/* Mode A: Sortable Data Table */}
+          {viewMode === "table" ? (
+            <div className="mt-3">
+              <JaguarDataTable
+                id="tx-data-table"
+                data={filtered}
+                columns={tableColumns}
+                getRowId={(r) => r.item.key}
+                selectable
+                emptyText={emptyText}
+              />
+            </div>
+          ) : groupedByDay.length === 0 ? (
+            <div className="mt-3 flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[var(--fy-border)] bg-[var(--fy-surface-2)] py-8 text-center text-xs text-[var(--fy-fg-m)]">
+              <img
+                src="/brand/mascot/3064.webp"
+                alt="ยังไม่มีรายการบิล"
+                className="h-16 w-16 object-contain opacity-90"
+              />
+              <span>{emptyText}</span>
+            </div>
+          ) : (
+            /* Mode B: Compact Space-Action Hierarchical Bill Cards */
+            <div className="mt-3 grid gap-3">
+              {groupedByDay.map((group) => (
+                <div key={group.dayKey} className="grid gap-2.5">
+                  {/* Day Summary Strip with Separated Cash vs Transfer Mini-Badges */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-3 py-2 text-xs">
+                    <div className="flex items-center gap-2">
+                      <span className="font-display text-xs font-extrabold text-[var(--fy-fg)] sm:text-sm">
+                        {group.dayLabel}
+                      </span>
+                      <span className="rounded-full border border-[var(--fy-border)] bg-[var(--fy-card)] px-2 py-0.5 font-mono text-[10.5px] font-bold text-[var(--fy-fg-m)]">
+                        {group.rows.length} รายการ
+                      </span>
+                    </div>
 
-                        {/* Separated "ผู้ทำรายการ" Trust Slot (+ Member Pill if attached) */}
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {bill.memberName && (
-                            <span className="inline-flex items-center gap-1 rounded-xl border border-violet-400/45 bg-violet-500/14 px-2.5 py-1 text-[11px] font-extrabold text-violet-700 dark:text-violet-200">
-                              <Crown size={11} className="text-[#FFC400]" />
-                              <span className="max-w-[96px] truncate">{bill.memberName}</span>
-                            </span>
-                          )}
-                          <div className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2.5 py-1 text-[11px]">
-                            <UserCheck size={12} className="shrink-0 text-[#00E676]" />
-                            <span className="text-[var(--fy-fg-m)]">ผู้ทำรายการ</span>
-                            <span className="max-w-[110px] truncate font-extrabold text-[var(--fy-fg)]">
-                              {bill.actorName}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
+                    <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] font-extrabold tabular-nums">
+                      {group.cashSum > 0 && (
+                        <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/35 bg-emerald-500/12 px-2 py-0.5 text-emerald-600 dark:text-[#00E676]">
+                          <MoneyBagMiniIcon size={12} />
+                          ฿{Math.round(group.cashSum).toLocaleString("th-TH")}
+                        </span>
+                      )}
+                      {group.transferSum > 0 && (
+                        <span className="inline-flex items-center gap-1 rounded-lg border border-sky-500/35 bg-sky-500/12 px-2 py-0.5 text-sky-600 dark:text-[#38BDF8]">
+                          <Landmark size={12} />
+                          ฿{Math.round(group.transferSum).toLocaleString("th-TH")}
+                        </span>
+                      )}
+                      {group.outSum > 0 && (
+                        <span className="inline-flex items-center gap-1 rounded-lg border border-rose-500/35 bg-rose-500/12 px-2 py-0.5 text-rose-600 dark:text-rose-300">
+                          −฿{Math.round(group.outSum).toLocaleString("th-TH")}
+                        </span>
+                      )}
+                    </div>
+                  </div>
 
-                      {/* ── TIER 2: Distinct Payment Group Band ("เงินสด" vs "เงินโอน") + High-Contrast Large "จำนวนเงิน" ── */}
-                      <div
-                        className={`mt-3 flex items-center justify-between gap-3 rounded-2xl border p-2.5 sm:px-3.5 sm:py-3 ${th.bandCls}`}
-                      >
-                        <div className="flex min-w-0 items-center gap-2.5">
-                          <div
-                            className={`grid size-10 shrink-0 place-items-center rounded-xl border shadow-2xs ${th.iconBoxCls}`}
-                          >
-                            {th.group === "cash" ? (
-                              <MoneyBagMiniIcon size={19} />
-                            ) : th.group === "transfer" ? (
-                              <Landmark size={18} />
-                            ) : (
-                              <Wallet size={18} />
-                            )}
-                          </div>
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span
-                                className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-black ${th.pillCls}`}
-                              >
-                                {bill.paymentLabel}
+                  {/* Hierarchical Space-Action Bill Cards */}
+                  <ul className="grid gap-2.5" id={`tx-day-${group.dayKey}`}>
+                    {group.rows.map(({ item, bill, seqNo }) => {
+                      const th = getPaymentTheme(bill.paymentGroup);
+                      const isIncome = item.kind === "income";
+                      const isEditing = editingKey === item.key;
+                      const editable = Boolean(onEdit && (item.id != null || item.orderCode));
+
+                      return (
+                        <li
+                          key={item.key}
+                          className={`jg-3d-tile relative overflow-hidden rounded-2xl border bg-[var(--fy-card)] p-2.5 pl-3.5 transition sm:p-3 sm:pl-4 ${th.cardBorderCls}`}
+                        >
+                          {/* Full-height Color-Coded Payment Accent Stripe */}
+                          <span
+                            aria-hidden="true"
+                            className={`pointer-events-none absolute inset-y-0 left-0 w-1.5 ${th.leftBarCls}`}
+                          />
+
+                          {/* ── TIER 1: "รายการที่ #" Header + Short Code + Dedicated "ผู้ทำรายการ" Slot ── */}
+                          <div className="flex flex-wrap items-center justify-between gap-1.5">
+                            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                              <span className="inline-flex items-center gap-1 rounded-lg border border-[#FFC400]/50 bg-[#FFC400]/16 px-2 py-0.5 font-display text-[11px] font-black tracking-tight text-amber-800 dark:text-[#FFC400]">
+                                รายการที่ #{seqNo}
                               </span>
-                              {item.kind === "expense" &&
-                                (item.pocket === "advance" || item.pocket2 === "advance") && (
-                                  <span
-                                    className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${advancePayerStyle(item.advancedBy).badgeCls}`}
-                                  >
-                                    สำรอง {item.advancedBy || ""} {item.advanceCleared ? "· คืนแล้ว" : "· รอคืน"}
-                                  </span>
+                              {bill.billCode && (
+                                <span className="rounded-lg border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-1.5 py-0.5 font-mono text-[10.5px] font-bold tracking-wide text-[var(--fy-fg-m)]">
+                                  {bill.billCode}
+                                </span>
+                              )}
+                              <span className="inline-flex items-center gap-1 font-mono text-[10.5px] font-semibold tabular-nums text-[var(--fy-fg-m)]">
+                                <Clock size={10} />
+                                {fmtClockShort(item.at)} น.
+                              </span>
+                            </div>
+
+                            {/* Separated "ผู้ทำรายการ" Trust Slot (+ Member Pill if attached) */}
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {bill.memberName && (
+                                <span className="inline-flex items-center gap-1 rounded-lg border border-violet-400/45 bg-violet-500/14 px-2 py-0.5 text-[10.5px] font-extrabold text-violet-700 dark:text-violet-200">
+                                  <Crown size={10} className="text-[#FFC400]" />
+                                  <span className="max-w-[88px] truncate">{bill.memberName}</span>
+                                </span>
+                              )}
+                              <div className="inline-flex items-center gap-1 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2 py-0.5 text-[10.5px]">
+                                <UserCheck size={11} className="shrink-0 text-[#00E676]" />
+                                <span className="text-[var(--fy-fg-m)]">ผู้ทำรายการ</span>
+                                <span className="max-w-[100px] truncate font-extrabold text-[var(--fy-fg)]">
+                                  {bill.actorName}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* ── TIER 2: Distinct Payment Group Band ("เงินสด" vs "เงินโอน") + Compact High-Contrast "จำนวนเงิน" ── */}
+                          <div
+                            className={`mt-2 flex items-center justify-between gap-2 rounded-xl border p-2 sm:px-3 sm:py-2 ${th.bandCls}`}
+                          >
+                            <div className="flex min-w-0 items-center gap-2">
+                              <div
+                                className={`jg-mini-icon-pod grid size-8.5 shrink-0 place-items-center rounded-xl border shadow-2xs ${th.iconBoxCls}`}
+                              >
+                                {th.group === "cash" ? (
+                                  <MoneyBagMiniIcon size={17} />
+                                ) : th.group === "transfer" ? (
+                                  <Landmark size={16} />
+                                ) : (
+                                  <Wallet size={16} />
                                 )}
-                              {!item.counted && (
-                                <span className="inline-flex items-center gap-0.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-[#A6FF00]">
-                                  <CheckCircle2 size={10} /> ผูกบิล
+                              </div>
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span
+                                    className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-black ${th.pillCls}`}
+                                  >
+                                    {bill.paymentLabel}
+                                  </span>
+                                  {item.kind === "expense" &&
+                                    (item.pocket === "advance" || item.pocket2 === "advance") && (
+                                      <span
+                                        className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${advancePayerStyle(item.advancedBy).badgeCls}`}
+                                      >
+                                        สำรอง {item.advancedBy || ""} {item.advanceCleared ? "· คืนแล้ว" : "· รอคืน"}
+                                      </span>
+                                    )}
+                                  {!item.counted && (
+                                    <span className="inline-flex items-center gap-0.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-[#A6FF00]">
+                                      <CheckCircle2 size={10} /> ผูกบิล
+                                    </span>
+                                  )}
+                                </div>
+                                {bill.paymentSubLabel && (
+                                  <p className="mt-0.5 truncate text-[10.5px] font-medium text-[var(--fy-fg-m)]">
+                                    {bill.paymentSubLabel}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* High-Contrast Compact "จำนวนเงิน" Box */}
+                            <div
+                              className={`shrink-0 rounded-xl border px-2.5 py-1 text-right shadow-inner sm:px-3 ${th.amountWellCls}`}
+                            >
+                              <span className="block text-[9px] font-bold tracking-wider text-white/65 uppercase">
+                                จำนวนเงิน
+                              </span>
+                              <span
+                                className={`block font-mono text-base font-black leading-tight tracking-tight tabular-nums sm:text-xl ${th.amountTextCls}`}
+                              >
+                                {isIncome ? "+" : "−"}฿{Math.round(item.amount).toLocaleString("th-TH")}
+                              </span>
+                              {bill.priceOverrideNote && (
+                                <span className="mt-0.5 block font-mono text-[9.5px] font-bold text-[#FFC400]">
+                                  {bill.priceOverrideNote}
                                 </span>
                               )}
                             </div>
-                            {bill.paymentSubLabel && (
-                              <p className="mt-0.5 truncate text-[11px] font-medium text-[var(--fy-fg-m)]">
-                                {bill.paymentSubLabel}
-                              </p>
-                            )}
                           </div>
-                        </div>
 
-                        {/* High-Contrast Large "จำนวนเงิน" Box */}
-                        <div
-                          className={`shrink-0 rounded-xl border px-3 py-1.5 text-right shadow-inner sm:px-4 ${th.amountWellCls}`}
-                        >
-                          <span className="block text-[9.5px] font-bold tracking-wider text-white/65 uppercase">
-                            จำนวนเงิน
-                          </span>
-                          <span
-                            className={`block font-mono text-lg font-black leading-tight tracking-tight tabular-nums sm:text-2xl ${th.amountTextCls}`}
-                          >
-                            {isIncome ? "+" : "−"}฿{Math.round(item.amount).toLocaleString("th-TH")}
-                          </span>
-                          {bill.priceOverrideNote && (
-                            <span className="mt-0.5 block font-mono text-[10px] font-bold text-[#FFC400]">
-                              {bill.priceOverrideNote}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* ── TIER 3: Airy Product Items Table with Cart & Product Mini-Icons ── */}
-                      {bill.lines.length > 0 ? (
-                        <div className="mt-3 overflow-hidden rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)]">
-                          <div className="flex items-center justify-between border-b border-[var(--fy-border)] px-3 py-1.5 text-[10.5px] font-bold text-[var(--fy-fg-m)]">
-                            <span className="inline-flex items-center gap-1.5">
-                              <ShoppingCart size={12} className="text-[#00E676]" />
-                              <span>รายการสินค้า ({bill.lines.length})</span>
-                            </span>
-                            <span>จำนวน</span>
-                          </div>
-                          <div className="divide-y divide-[var(--fy-border)]">
-                            {bill.lines.map((ln, idx) => (
-                              <div
-                                key={`${ln.shortName}-${idx}`}
-                                className="flex items-center justify-between gap-2.5 px-3 py-2 text-xs"
-                              >
-                                <div className="flex min-w-0 items-center gap-2.5">
-                                  <img
-                                    src={ln.iconSrc}
-                                    alt=""
-                                    width={22}
-                                    height={22}
-                                    loading="lazy"
-                                    decoding="async"
-                                    className="size-5.5 shrink-0 object-contain drop-shadow-2xs"
-                                  />
-                                  <span className="truncate font-bold text-[var(--fy-fg)]">
-                                    {ln.shortName}
-                                  </span>
-                                </div>
-                                <div className="flex shrink-0 items-center gap-2">
-                                  {typeof ln.price === "number" && ln.price > 0 && (
-                                    <span className="font-mono text-[11px] font-semibold tabular-nums text-[var(--fy-fg-m)]">
-                                      ฿{(ln.price * ln.qty).toLocaleString("th-TH")}
-                                    </span>
-                                  )}
-                                  <span className="inline-flex min-w-8 items-center justify-center rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] px-2 py-0.5 font-mono text-xs font-black tabular-nums text-[var(--fy-fg)]">
-                                    ×{ln.qty}
-                                  </span>
-                                </div>
+                          {/* ── TIER 3: Airy Product Items Table with Framed Crystal-Clear Mini-Icons ── */}
+                          {bill.lines.length > 0 ? (
+                            <div className="mt-2 overflow-hidden rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)]">
+                              <div className="flex items-center justify-between border-b border-[var(--fy-border)] px-2.5 py-1 text-[10px] font-bold text-[var(--fy-fg-m)]">
+                                <span className="inline-flex items-center gap-1.5">
+                                  <ShoppingCart size={11} className="text-[#00E676]" />
+                                  <span>รายการสินค้า ({bill.lines.length})</span>
+                                </span>
+                                <span>จำนวน</span>
                               </div>
-                            ))}
-                          </div>
-                        </div>
-                      ) : (
-                        !bill.billCode && (
-                          <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-3 py-2 text-xs">
-                            <span className="font-bold text-[var(--fy-fg)]">{bill.shortHeaderTitle}</span>
-                            {bill.cleanRemark && (
-                              <span className="truncate text-[11px] text-[var(--fy-fg-m)]">
-                                {bill.cleanRemark}
-                              </span>
-                            )}
-                          </div>
-                        )
-                      )}
-
-                      {/* ── TIER 4: Clean Remark Chip + Banknote Breakdown + Space-Action Buttons ── */}
-                      {(bill.cleanRemark && (bill.lines.length > 0 || bill.billCode)) ||
-                      (showNotesOnAll && th.group === "cash" && item.amount >= 1) ||
-                      (editable && canEdit) ? (
-                        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                          <div className="min-w-0 flex-1">
-                            {bill.cleanRemark && (bill.lines.length > 0 || bill.billCode) && (
-                              <span className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-amber-400/35 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-amber-800 dark:text-amber-200">
-                                <FileText size={11} className="shrink-0" />
-                                <span className="truncate">{bill.cleanRemark}</span>
-                              </span>
-                            )}
-                            {showNotesOnAll && th.group === "cash" && item.amount >= 1 && (
-                              <ThaiCashBreakdownStrip
-                                amount={item.amount}
-                                maxChips={5}
-                                size="xs"
-                                className="mt-1.5"
-                              />
-                            )}
-                          </div>
-
-                          {editable && canEdit && (
-                            <div className="flex shrink-0 items-center gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  unlockSfx();
-                                  playSfx("tap");
-                                  if (isEditing) setEditingKey(null);
-                                  else openEditor(item);
-                                }}
-                                id={`tx-edit-${item.key}`}
-                                aria-label={`แก้ไข รายการที่ #${seqNo}`}
-                                className="jg-action-spring inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-3 py-1 text-xs font-extrabold text-[var(--fy-fg)] hover:border-[#FFC400]/55"
-                              >
-                                <Pencil size={12} className="text-[#FFC400]" />
-                                <span>{isEditing ? "ปิด" : "แก้ไข"}</span>
-                              </button>
-                              {item.id != null && onDelete && (
-                                <button
-                                  type="button"
-                                  aria-label="ลบรายการธุรกรรม"
-                                  title="ลบรายการธุรกรรม"
-                                  onClick={() => {
-                                    unlockSfx();
-                                    playSfx("tap");
-                                    onDelete(item.id as number);
-                                  }}
-                                  className="jg-action-spring inline-flex size-9 items-center justify-center rounded-xl border border-rose-500/35 bg-rose-500/10 text-rose-500 hover:bg-rose-500/20"
-                                >
-                                  <Trash2 size={13} />
-                                </button>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      ) : null}
-
-                      {/* Inline Edit Drawer */}
-                      {isEditing && canEdit && (
-                        <form
-                          onSubmit={(e) => void submitEdit(e, item)}
-                          className="mt-3.5 grid gap-2.5 rounded-2xl border border-[#FFC400]/40 bg-[var(--fy-surface-2)] p-3.5"
-                          id={`tx-edit-form-${item.key}`}
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="inline-flex min-w-0 items-center gap-1.5 text-xs font-extrabold text-[var(--fy-fg)]">
-                              <Pencil size={13} className="text-[#FFC400]" />
-                              <span className="truncate">
-                                แก้ไข รายการที่ #{seqNo} {bill.billCode ? `(${bill.billCode})` : ""}
-                              </span>
-                            </span>
-                          </div>
-
-                          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                            <label className="grid gap-1 text-[11px] font-semibold text-[var(--fy-fg-m)]">
-                              จำนวนเงินจริง (฿)
-                              <input
-                                type="number"
-                                min={0}
-                                value={editAmt}
-                                onChange={(e) => setEditAmt(e.target.value)}
-                                required
-                                className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 font-mono text-base font-black text-[var(--fy-fg)] sm:text-sm"
-                              />
-                            </label>
-
-                            {item.src === "order" ? (
-                              <label className="grid gap-1 text-[11px] font-semibold text-[var(--fy-fg-m)]">
-                                ช่องทางชำระเงิน
-                                <input
-                                  type="text"
-                                  value={editArea}
-                                  onChange={(e) => setEditArea(e.target.value)}
-                                  placeholder="เช่น เคาน์เตอร์ · เงินสด หรือ เคาน์เตอร์ · โอน/QR"
-                                  className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 text-base text-[var(--fy-fg)] sm:text-xs"
-                                />
-                              </label>
-                            ) : (
-                              <label className="grid gap-1 text-[11px] font-semibold text-[var(--fy-fg-m)]">
-                                หมวดหมู่
-                                <select
-                                  value={EXPENSE_CATS.includes(editCat) ? editCat : "__custom"}
-                                  onChange={(e) => {
-                                    if (e.target.value !== "__custom") setEditCat(e.target.value);
-                                  }}
-                                  className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 text-base font-bold text-[var(--fy-fg)] sm:text-xs"
-                                >
-                                  {EXPENSE_CATS.map((c) => (
-                                    <option key={c} value={c}>
-                                      {c}
-                                    </option>
-                                  ))}
-                                  {!EXPENSE_CATS.includes(editCat) && (
-                                    <option value="__custom">{editCat || "กำหนดเอง"}</option>
-                                  )}
-                                </select>
-                              </label>
-                            )}
-                          </div>
-
-                          {/* Pocket + Advance Payer (นอต / หนอน) Editor for Expenses */}
-                          {item.kind === "expense" && item.id != null && (
-                            <div className="grid gap-2 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-2.5">
-                              <span className="text-[11px] font-bold text-[var(--fy-fg-m)]">กระเป๋าเงินที่ตัดจ่าย</span>
-                              <div className="grid grid-cols-3 gap-1.5">
-                                {EXPENSE_POCKETS.map((p) => (
-                                  <button
-                                    key={p.key}
-                                    type="button"
-                                    onClick={() => setEditPocket(p.key)}
-                                    className={`min-h-[38px] rounded-lg border px-2 text-[11px] font-extrabold transition ${
-                                      editPocket === p.key
-                                        ? "border-[#A6FF00] bg-[#A6FF00] text-[#050816]"
-                                        : "border-[var(--fy-border)] bg-[var(--fy-surface-2)] text-[var(--fy-fg)]"
-                                    }`}
+                              <div className="divide-y divide-[var(--fy-border)]">
+                                {bill.lines.map((ln, idx) => (
+                                  <div
+                                    key={`${ln.shortName}-${idx}`}
+                                    className="flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs"
                                   >
-                                    {p.short}
-                                  </button>
+                                    <div className="flex min-w-0 items-center gap-2">
+                                      <span className="jg-mini-icon-pod grid size-7 shrink-0 place-items-center rounded-lg border border-white/15 p-0.5">
+                                        <img
+                                          src={ln.iconSrc}
+                                          alt=""
+                                          width={22}
+                                          height={22}
+                                          loading="lazy"
+                                          decoding="async"
+                                          className="jg-mini-icon-img size-5.5 shrink-0 object-contain"
+                                        />
+                                      </span>
+                                      <span className="truncate font-bold text-[var(--fy-fg)]">
+                                        {ln.shortName}
+                                      </span>
+                                    </div>
+                                    <div className="flex shrink-0 items-center gap-1.5">
+                                      {typeof ln.price === "number" && ln.price > 0 && (
+                                        <span className="font-mono text-[11px] font-semibold tabular-nums text-[var(--fy-fg-m)]">
+                                          ฿{(ln.price * ln.qty).toLocaleString("th-TH")}
+                                        </span>
+                                      )}
+                                      <span className="inline-flex min-w-7 items-center justify-center rounded-md border border-[var(--fy-border)] bg-[var(--fy-card)] px-1.5 py-0.5 font-mono text-[11px] font-black tabular-nums text-[var(--fy-fg)]">
+                                        ×{ln.qty}
+                                      </span>
+                                    </div>
+                                  </div>
                                 ))}
                               </div>
-
-                              {editPocket === "advance" && (
-                                <div className="grid gap-2 border-t border-[var(--fy-border)] pt-2">
-                                  <span className="text-[11px] font-bold text-sky-400">
-                                    ผู้สำรองจ่าย
+                            </div>
+                          ) : (
+                            !bill.billCode && (
+                              <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2.5 py-1.5 text-xs">
+                                <span className="font-bold text-[var(--fy-fg)]">{bill.shortHeaderTitle}</span>
+                                {bill.cleanRemark && (
+                                  <span className="truncate text-[11px] text-[var(--fy-fg-m)]">
+                                    {bill.cleanRemark}
                                   </span>
-                                  <div className="flex flex-wrap items-center gap-1.5">
-                                    {ADVANCE_PAYERS.map((payer) => (
+                                )}
+                              </div>
+                            )
+                          )}
+
+                          {/* ── TIER 4: Clean Remark Chip + Banknote Breakdown + Space-Action Buttons ── */}
+                          {(bill.cleanRemark && (bill.lines.length > 0 || bill.billCode)) ||
+                          (showNotesOnAll && th.group === "cash" && item.amount >= 1) ||
+                          (editable && canEdit) ? (
+                            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                              <div className="min-w-0 flex-1">
+                                {bill.cleanRemark && (bill.lines.length > 0 || bill.billCode) && (
+                                  <span className="inline-flex max-w-full items-center gap-1 rounded-lg border border-amber-400/35 bg-amber-500/10 px-2 py-0.5 text-[10.5px] font-semibold text-amber-800 dark:text-amber-200">
+                                    <FileText size={10} className="shrink-0" />
+                                    <span className="truncate">{bill.cleanRemark}</span>
+                                  </span>
+                                )}
+                                {showNotesOnAll && th.group === "cash" && item.amount >= 1 && (
+                                  <ThaiCashBreakdownStrip
+                                    amount={item.amount}
+                                    maxChips={5}
+                                    size="xs"
+                                    className="mt-1.5"
+                                  />
+                                )}
+                              </div>
+
+                              {editable && canEdit && (
+                                <div className="flex shrink-0 items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      unlockSfx();
+                                      playSfx("tap");
+                                      if (isEditing) setEditingKey(null);
+                                      else openEditor(item);
+                                    }}
+                                    id={`tx-edit-${item.key}`}
+                                    aria-label={`แก้ไข รายการที่ #${seqNo}`}
+                                    className="jg-action-spring inline-flex min-h-8 items-center gap-1 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2.5 py-0.5 text-[11px] font-extrabold text-[var(--fy-fg)] hover:border-[#FFC400]/55"
+                                  >
+                                    <Pencil size={11} className="text-[#FFC400]" />
+                                    <span>{isEditing ? "ปิด" : "แก้ไข"}</span>
+                                  </button>
+                                  {item.id != null && onDelete && (
+                                    <button
+                                      type="button"
+                                      aria-label="ลบรายการธุรกรรม"
+                                      title="ลบรายการธุรกรรม"
+                                      onClick={() => {
+                                        unlockSfx();
+                                        playSfx("tap");
+                                        onDelete(item.id as number);
+                                      }}
+                                      className="jg-action-spring inline-flex size-8 items-center justify-center rounded-xl border border-rose-500/35 bg-rose-500/10 text-rose-500 hover:bg-rose-500/20"
+                                    >
+                                      <Trash2 size={12} />
+                                    </button>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          ) : null}
+
+                          {/* Inline Edit Drawer */}
+                          {isEditing && canEdit && (
+                            <form
+                              onSubmit={(e) => void submitEdit(e, item)}
+                              className="mt-2.5 grid gap-2 rounded-2xl border border-[#FFC400]/40 bg-[var(--fy-surface-2)] p-3"
+                              id={`tx-edit-form-${item.key}`}
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="inline-flex min-w-0 items-center gap-1.5 text-xs font-extrabold text-[var(--fy-fg)]">
+                                  <Pencil size={13} className="text-[#FFC400]" />
+                                  <span className="truncate">
+                                    แก้ไข รายการที่ #{seqNo} {bill.billCode ? `(${bill.billCode})` : ""}
+                                  </span>
+                                </span>
+                              </div>
+
+                              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                <label className="grid gap-1 text-[11px] font-semibold text-[var(--fy-fg-m)]">
+                                  จำนวนเงินจริง (฿)
+                                  <input
+                                    type="number"
+                                    min={0}
+                                    value={editAmt}
+                                    onChange={(e) => setEditAmt(e.target.value)}
+                                    required
+                                    className="min-h-[40px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 font-mono text-base font-black text-[var(--fy-fg)] sm:text-sm"
+                                  />
+                                </label>
+
+                                {item.src === "order" ? (
+                                  <label className="grid gap-1 text-[11px] font-semibold text-[var(--fy-fg-m)]">
+                                    ช่องทางชำระเงิน
+                                    <input
+                                      type="text"
+                                      value={editArea}
+                                      onChange={(e) => setEditArea(e.target.value)}
+                                      placeholder="เช่น เคาน์เตอร์ · เงินสด หรือ เคาน์เตอร์ · โอน/QR"
+                                      className="min-h-[40px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 text-base text-[var(--fy-fg)] sm:text-xs"
+                                    />
+                                  </label>
+                                ) : (
+                                  <label className="grid gap-1 text-[11px] font-semibold text-[var(--fy-fg-m)]">
+                                    หมวดหมู่
+                                    <select
+                                      value={EXPENSE_CATS.includes(editCat) ? editCat : "__custom"}
+                                      onChange={(e) => {
+                                        if (e.target.value !== "__custom") setEditCat(e.target.value);
+                                      }}
+                                      className="min-h-[40px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 text-base font-bold text-[var(--fy-fg)] sm:text-xs"
+                                    >
+                                      {EXPENSE_CATS.map((c) => (
+                                        <option key={c} value={c}>
+                                          {c}
+                                        </option>
+                                      ))}
+                                      {!EXPENSE_CATS.includes(editCat) && (
+                                        <option value="__custom">{editCat || "กำหนดเอง"}</option>
+                                      )}
+                                    </select>
+                                  </label>
+                                )}
+                              </div>
+
+                              {/* Pocket + Advance Payer (นอต / หนอน) Editor for Expenses */}
+                              {item.kind === "expense" && item.id != null && (
+                                <div className="grid gap-2 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-2.5">
+                                  <span className="text-[11px] font-bold text-[var(--fy-fg-m)]">กระเป๋าเงินที่ตัดจ่าย</span>
+                                  <div className="grid grid-cols-3 gap-1.5">
+                                    {EXPENSE_POCKETS.map((p) => (
                                       <button
-                                        key={payer}
+                                        key={p.key}
                                         type="button"
-                                        onClick={() => setEditAdvancedBy(payer)}
-                                        className={`min-h-[36px] rounded-lg border px-3 text-xs font-extrabold transition ${
-                                          editAdvancedBy === payer
-                                            ? payer === "นอต"
-                                              ? "border-[#38BDF8] bg-[#38BDF8] text-[#050816]"
-                                              : "border-[#C084FC] bg-[#C084FC] text-[#050816]"
+                                        onClick={() => setEditPocket(p.key)}
+                                        className={`min-h-[36px] rounded-lg border px-2 text-[11px] font-extrabold transition ${
+                                          editPocket === p.key
+                                            ? "border-[#A6FF00] bg-[#A6FF00] text-[#050816]"
                                             : "border-[var(--fy-border)] bg-[var(--fy-surface-2)] text-[var(--fy-fg)]"
                                         }`}
                                       >
-                                        สำรองโดย {payer}
+                                        {p.short}
                                       </button>
                                     ))}
-                                    <input
-                                      type="text"
-                                      value={editAdvancedBy}
-                                      onChange={(e) => setEditAdvancedBy(e.target.value)}
-                                      placeholder="หรือระบุชื่ออื่น..."
-                                      maxLength={40}
-                                      className="min-h-[38px] min-w-[120px] flex-1 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2.5 text-base font-bold text-[var(--fy-fg)] sm:text-xs"
-                                    />
                                   </div>
-                                  <label className="inline-flex items-center gap-2 text-xs font-bold text-[var(--fy-fg-m)]">
-                                    <input
-                                      type="checkbox"
-                                      checked={editAdvanceCleared}
-                                      onChange={(e) => setEditAdvanceCleared(e.target.checked)}
-                                      className="size-4 accent-[#A6FF00]"
-                                    />
-                                    ทำเครื่องหมายว่าเคลียร์คืนเงินแล้ว
-                                  </label>
+
+                                  {editPocket === "advance" && (
+                                    <div className="grid gap-2 border-t border-[var(--fy-border)] pt-2">
+                                      <span className="text-[11px] font-bold text-sky-400">
+                                        ผู้สำรองจ่าย
+                                      </span>
+                                      <div className="flex flex-wrap items-center gap-1.5">
+                                        {ADVANCE_PAYERS.map((payer) => (
+                                          <button
+                                            key={payer}
+                                            type="button"
+                                            onClick={() => setEditAdvancedBy(payer)}
+                                            className={`min-h-[34px] rounded-lg border px-2.5 text-xs font-extrabold transition ${
+                                              editAdvancedBy === payer
+                                                ? payer === "นอต"
+                                                  ? "border-[#38BDF8] bg-[#38BDF8] text-[#050816]"
+                                                  : "border-[#C084FC] bg-[#C084FC] text-[#050816]"
+                                                : "border-[var(--fy-border)] bg-[var(--fy-surface-2)] text-[var(--fy-fg)]"
+                                            }`}
+                                          >
+                                            สำรองโดย {payer}
+                                          </button>
+                                        ))}
+                                        <input
+                                          type="text"
+                                          value={editAdvancedBy}
+                                          onChange={(e) => setEditAdvancedBy(e.target.value)}
+                                          placeholder="หรือระบุชื่ออื่น..."
+                                          maxLength={40}
+                                          className="min-h-[36px] min-w-[120px] flex-1 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2.5 text-base font-bold text-[var(--fy-fg)] sm:text-xs"
+                                        />
+                                      </div>
+                                      <label className="inline-flex items-center gap-2 text-xs font-bold text-[var(--fy-fg-m)]">
+                                        <input
+                                          type="checkbox"
+                                          checked={editAdvanceCleared}
+                                          onChange={(e) => setEditAdvanceCleared(e.target.checked)}
+                                          className="size-4 accent-[#A6FF00]"
+                                        />
+                                        ทำเครื่องหมายว่าเคลียร์คืนเงินแล้ว
+                                      </label>
+                                    </div>
+                                  )}
                                 </div>
                               )}
-                            </div>
+
+                              <label className="grid gap-1 text-[11px] font-semibold text-[var(--fy-fg-m)]">
+                                หมายเหตุ
+                                <input
+                                  type="text"
+                                  value={editNote}
+                                  onChange={(e) => setEditNote(e.target.value)}
+                                  maxLength={120}
+                                  placeholder="ระบุเหตุผลที่แก้ไข..."
+                                  className="min-h-[40px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 text-base text-[var(--fy-fg)] sm:text-xs"
+                                />
+                              </label>
+
+                              <div className="flex items-center justify-end gap-2 pt-1">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    unlockSfx();
+                                    playSfx("tap");
+                                    setEditingKey(null);
+                                  }}
+                                  className="fy-ghost-btn !min-h-[38px] !px-3.5 !text-xs"
+                                >
+                                  ยกเลิก
+                                </button>
+                                <button
+                                  type="submit"
+                                  disabled={saving}
+                                  className="fy-pill-btn !min-h-[38px] !px-3.5 !text-xs"
+                                >
+                                  {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+                                  บันทึก
+                                </button>
+                              </div>
+                            </form>
                           )}
-
-                          <label className="grid gap-1 text-[11px] font-semibold text-[var(--fy-fg-m)]">
-                            หมายเหตุ
-                            <input
-                              type="text"
-                              value={editNote}
-                              onChange={(e) => setEditNote(e.target.value)}
-                              maxLength={120}
-                              placeholder="ระบุเหตุผลที่แก้ไข..."
-                              className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 text-base text-[var(--fy-fg)] sm:text-xs"
-                            />
-                          </label>
-
-                          <div className="flex items-center justify-end gap-2 pt-1">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                unlockSfx();
-                                playSfx("tap");
-                                setEditingKey(null);
-                              }}
-                              className="fy-ghost-btn !min-h-[42px] !px-4 !text-xs"
-                            >
-                              ยกเลิก
-                            </button>
-                            <button
-                              type="submit"
-                              disabled={saving}
-                              className="fy-pill-btn !min-h-[42px] !px-4 !text-xs"
-                            >
-                              {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-                              บันทึก
-                            </button>
-                          </div>
-                        </form>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          )}
+        </>
       )}
     </section>
   );

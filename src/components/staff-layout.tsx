@@ -1,7 +1,11 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "@tanstack/react-router";
 import {
+  ArrowUp,
+  ChevronDown,
+  ChevronUp,
+  Compass,
   FileText,
   LayoutGrid,
   Moon,
@@ -97,7 +101,7 @@ export interface StaffLayoutProps {
 
 export function StaffCyberDivider({ className = "" }: { className?: string }) {
   return (
-    <div className={`pointer-events-none select-none py-1 ${className}`} aria-hidden="true">
+    <div className={`pointer-events-none select-none py-0.5 ${className}`} aria-hidden="true">
       <img
         src={BRAND_ASSETS.decor_staff.divider}
         alt=""
@@ -105,7 +109,7 @@ export function StaffCyberDivider({ className = "" }: { className?: string }) {
         height={56}
         loading="lazy"
         decoding="async"
-        className="mx-auto h-4 w-full max-w-4xl object-contain opacity-85"
+        className="mx-auto h-3.5 w-full max-w-4xl object-contain opacity-85"
       />
     </div>
   );
@@ -117,6 +121,11 @@ function resolveActiveBottomTab(view: OwnerView): BottomBarTabId {
   if (view === "orders") return "orders";
   if (view === "shift") return "shift";
   return "menu";
+}
+
+interface SmartLandmark {
+  label: string;
+  el: HTMLElement;
 }
 
 export function StaffLayout({
@@ -145,6 +154,10 @@ export function StaffLayout({
   children,
 }: StaffLayoutProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [compactHeader, setCompactHeader] = useState(false);
+  const [showScrollTop, setShowScrollTop] = useState(false);
+  const [smartNavOpen, setSmartNavOpen] = useState(false);
+  const [landmarks, setLandmarks] = useState<SmartLandmark[]>([]);
   const { speakingText, voiceMuted, toggleVoice } = useVoiceAnnouncer();
   const activeBottomTab = drawerOpen ? "menu" : resolveActiveBottomTab(activeView);
   const isDark = theme === "dark";
@@ -153,6 +166,49 @@ export function StaffLayout({
   useEffect(() => {
     preloadHotVoices();
   }, []);
+
+  // Auto-compact sticky header & show Scroll-to-Top button smoothly via passive rAF scroll listener
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    let raf = 0;
+    const onScroll = () => {
+      if (raf) return;
+      raf = window.requestAnimationFrame(() => {
+        raf = 0;
+        const y = window.scrollY || 0;
+        setCompactHeader((prev) => (y > 52 ? true : y < 20 ? false : prev));
+        setShowScrollTop((prev) => (y > 220 ? true : y < 120 ? false : prev));
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (raf) window.cancelAnimationFrame(raf);
+    };
+  }, []);
+
+  // Scan visible [data-smart-section] landmarks inside the currently active (non-hidden) tab
+  const refreshLandmarks = useCallback(() => {
+    if (typeof document === "undefined") return;
+    const nodes = Array.from(document.querySelectorAll<HTMLElement>("main [data-smart-section]"));
+    const seen = new Set<string>();
+    const visible: SmartLandmark[] = [];
+    for (const el of nodes) {
+      if (el.offsetParent === null) continue;
+      const label = (el.getAttribute("data-smart-section") ?? "").trim();
+      if (!label || seen.has(label)) continue;
+      seen.add(label);
+      visible.push({ label, el });
+    }
+    setLandmarks(visible);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const t = window.setTimeout(refreshLandmarks, 90);
+    return () => window.clearTimeout(t);
+  }, [activeView, refreshLandmarks]);
 
   const showSearch =
     activeView === "pos" ||
@@ -215,26 +271,32 @@ export function StaffLayout({
       data-staff-theme={theme}
       data-backoffice="true"
     >
-      {/* ── Top Header Bar (Logo + Write Status Badge + 5 Desktop Tabs + Gold Cash Capsule + เมนู 4×2) ── */}
+      {/* ── Top Header Bar (Auto-Compacting on Scroll + Logo + Write Status Badge + 5 Desktop Tabs + Gold Cash Capsule + เมนู 4×2) ── */}
       <header
-        className={`sticky top-0 z-30 border-b backdrop-blur-md ${
+        className={`sticky top-0 z-30 border-b backdrop-blur-md transition-all duration-150 ${
           isDark
-            ? "border-white/10 bg-[#0B1114]/82 text-[#F1F6F4]"
-            : "border-[#0B1114]/10 bg-[#F6FAF7]/78 text-[#0B1114]"
+            ? "border-white/10 bg-[#0B1114]/88 text-[#F1F6F4]"
+            : "border-[#0B1114]/10 bg-[#F6FAF7]/86 text-[#0B1114]"
         }`}
       >
-        <div className="pointer-events-none h-2 w-full overflow-hidden opacity-85" aria-hidden="true">
-          <img
-            src={BRAND_ASSETS.decor_staff.header_ribbon}
-            alt=""
-            width={1024}
-            height={106}
-            decoding="async"
-            className="h-full w-full object-cover"
-          />
-        </div>
+        {!compactHeader && (
+          <div className="pointer-events-none h-1.5 w-full overflow-hidden opacity-85" aria-hidden="true">
+            <img
+              src={BRAND_ASSETS.decor_staff.header_ribbon}
+              alt=""
+              width={1024}
+              height={106}
+              decoding="async"
+              className="h-full w-full object-cover"
+            />
+          </div>
+        )}
 
-        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2 px-3 py-2 sm:px-5 lg:px-6">
+        <div
+          className={`mx-auto flex max-w-[1440px] items-center justify-between gap-2 px-3 transition-all duration-150 sm:px-5 lg:px-6 ${
+            compactHeader ? "py-1" : "py-1.5"
+          }`}
+        >
           {/* Left: Brand Logo + Write Mode Status Badge */}
           <div className="flex min-w-0 items-center gap-2">
             <button
@@ -248,19 +310,21 @@ export function StaffLayout({
                 width={120}
                 height={60}
                 decoding="async"
-                className="h-8 w-auto shrink-0 object-contain"
+                className={`w-auto shrink-0 object-contain transition-all ${compactHeader ? "h-6.5" : "h-7.5"}`}
               />
               <div className="hidden min-w-0 lg:block">
                 <p className="truncate text-xs font-extrabold tracking-tight">
                   JAGUAR SPK · Backoffice
                 </p>
-                <p
-                  className={`truncate text-[10px] font-semibold ${
-                    isDark ? "text-[#9AB0A8]" : "text-[#40544B]"
-                  }`}
-                >
-                  {isOwner ? "เจ้าของร้าน" : "พนักงานกะ"} · {staffName}
-                </p>
+                {!compactHeader && (
+                  <p
+                    className={`truncate text-[10px] font-semibold ${
+                      isDark ? "text-[#9AB0A8]" : "text-[#40544B]"
+                    }`}
+                  >
+                    {isOwner ? "เจ้าของร้าน" : "พนักงานกะ"} · {staffName}
+                  </p>
+                )}
               </div>
             </button>
 
@@ -275,7 +339,7 @@ export function StaffLayout({
               height={26}
               decoding="async"
               id="staff-header-write-badge"
-              className="h-6 w-auto shrink-0 select-none object-contain"
+              className="h-5.5 w-auto shrink-0 select-none object-contain"
             />
 
             <CyberLiveRadarGif
@@ -288,7 +352,7 @@ export function StaffLayout({
           {/* Center: Desktop 5-Tab Pill Dock */}
           <nav
             aria-label="แถบเมนูหลัก 5 หมวด"
-            className="hidden items-center gap-1.5 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-1.5 md:flex"
+            className="hidden items-center gap-1 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-1 md:flex"
           >
             {PRIMARY_5_NAV.map((tab) => {
               const active = activeBottomTab === tab.id;
@@ -302,7 +366,7 @@ export function StaffLayout({
                   onPointerEnter={() => handlePrefetch(tab.targetView)}
                   onTouchStart={() => handlePrefetch(tab.targetView)}
                   aria-current={active ? "page" : undefined}
-                  className={`jg-action-spring relative inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-extrabold ${
+                  className={`jg-action-spring relative inline-flex min-h-8.5 items-center gap-1.5 rounded-xl px-3 py-1 text-xs font-extrabold ${
                     active
                       ? isDark
                         ? "border border-[#00D4FF]/60 bg-gradient-to-r from-[#00D4FF]/20 to-[#00E676]/15 text-[#A6FF00] shadow-xs"
@@ -345,7 +409,7 @@ export function StaffLayout({
                 }
               }}
               onPointerEnter={() => handlePrefetch("shift")}
-              className="jg-gold-cash-pill jg-action-spring inline-flex min-h-9 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-extrabold sm:px-3"
+              className="jg-gold-cash-pill jg-action-spring inline-flex min-h-8.5 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-extrabold sm:px-3"
               title="ยอดเงินสดเก๊ะ & กระเป๋าเงินร้าน"
             >
               <img
@@ -374,7 +438,7 @@ export function StaffLayout({
                   : "เสียงผู้หญิงแจ้งเตือนเปิดอยู่ (แตะเพื่อปิด)"
               }
               aria-label={voiceMuted ? "เปิดเสียงผู้หญิงแจ้งเตือน" : "ปิดเสียงผู้หญิงแจ้งเตือน"}
-              className={`jg-action-spring inline-flex min-h-9 items-center gap-1.5 rounded-xl border px-2 py-1 text-[11px] font-extrabold ${
+              className={`jg-action-spring inline-flex min-h-8.5 items-center gap-1 rounded-xl border px-2 py-1 text-[11px] font-extrabold ${
                 voiceMuted
                   ? "border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg-m)] opacity-75"
                   : speakingText
@@ -395,10 +459,10 @@ export function StaffLayout({
                   onRefresh();
                 }}
                 aria-label="รีเฟรชข้อมูลหลังบ้าน"
-                className="jg-action-spring inline-flex size-9 items-center justify-center rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)]"
+                className="jg-action-spring inline-flex size-8.5 items-center justify-center rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)]"
               >
                 <RefreshCw
-                  size={15}
+                  size={14}
                   className={loading ? "animate-spin text-[#00E676]" : "text-[#00E676]"}
                 />
               </button>
@@ -414,9 +478,9 @@ export function StaffLayout({
               }}
               aria-label="เปิดเมนูด่วน 4x2 และตั้งค่า"
               aria-expanded={drawerOpen}
-              className="jg-action-spring inline-flex size-9 items-center justify-center rounded-xl border border-[#00D4FF]/35 bg-[var(--fy-card)]"
+              className="jg-action-spring inline-flex size-8.5 items-center justify-center rounded-xl border border-[#00D4FF]/35 bg-[var(--fy-card)]"
             >
-              <LayoutGrid size={17} className="text-[#00D4FF]" />
+              <LayoutGrid size={16} className="text-[#00D4FF]" />
             </button>
           </div>
         </div>
@@ -429,7 +493,7 @@ export function StaffLayout({
             aria-live="polite"
             className="mx-auto max-w-[1440px] px-3 pb-1.5 sm:px-5 lg:px-6"
           >
-            <div className="jg-voice-live-pill jg-pop-in flex items-center justify-between gap-2.5 rounded-xl px-3 py-1.5 text-xs font-extrabold">
+            <div className="jg-voice-live-pill jg-pop-in flex items-center justify-between gap-2.5 rounded-xl px-3 py-1 text-xs font-extrabold">
               <div className="flex min-w-0 items-center gap-2">
                 <span className="inline-flex h-3.5 items-end gap-[2px]" aria-hidden="true">
                   <span className="jg-gif-eq-bar h-3.5 w-[2.5px] rounded-full bg-[#00E676]" />
@@ -449,22 +513,24 @@ export function StaffLayout({
           </div>
         )}
 
-        {/* Subtle Cyber Header Divider Frame */}
-        <div className="pointer-events-none h-2 w-full overflow-hidden opacity-75" aria-hidden="true">
-          <img
-            src={BRAND_ASSETS.decor_staff.divider}
-            alt=""
-            width={1024}
-            height={56}
-            loading="lazy"
-            decoding="async"
-            className="mx-auto h-full w-full max-w-[1440px] object-contain"
-          />
-        </div>
+        {/* Subtle Cyber Header Divider Frame (Hidden when auto-compacted on scroll) */}
+        {!compactHeader && (
+          <div className="pointer-events-none h-1.5 w-full overflow-hidden opacity-75" aria-hidden="true">
+            <img
+              src={BRAND_ASSETS.decor_staff.divider}
+              alt=""
+              width={1024}
+              height={56}
+              loading="lazy"
+              decoding="async"
+              className="mx-auto h-full w-full max-w-[1440px] object-contain"
+            />
+          </div>
+        )}
 
         {/* Optional contextual search bar */}
         {showSearch && onSearchChange && (
-          <div className="mx-auto max-w-[1440px] px-3 pb-2.5 sm:px-5 lg:px-6">
+          <div className="mx-auto max-w-[1440px] px-3 pb-2 sm:px-5 lg:px-6">
             <label className="relative block">
               <img
                 src={BRAND_ASSETS.extra_ops.search}
@@ -481,7 +547,7 @@ export function StaffLayout({
                 value={search}
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder="ค้นหาสินค้า, รหัสบิล, สมาชิก..."
-                className="h-10 w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] pr-3 pl-9.5 text-sm font-medium outline-none focus:border-[#00D4FF]/70"
+                className="h-9 w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] pr-3 pl-9.5 text-sm font-medium outline-none focus:border-[#00D4FF]/70"
               />
             </label>
           </div>
@@ -489,9 +555,98 @@ export function StaffLayout({
       </header>
 
       {/* ── Main Content Stage (1440x900 2-col ready, 390x844 overflow-x = 0) ── */}
-      <main className="mx-auto w-full max-w-[1440px] px-3.5 pt-4 pb-26 sm:px-5 sm:pt-5 lg:px-6 lg:pb-12">
+      <main className="mx-auto w-full max-w-[1440px] px-3 pt-3 pb-32 sm:px-5 sm:pt-4 lg:px-6 lg:pb-24">
         {children}
       </main>
+
+      {/* ── Floating Smart Quick-Jump & Scroll-to-Top Navigator ("เลื่อนอัจฉริยะ") ── */}
+      <div
+        className="pointer-events-none fixed right-2.5 bottom-[68px] z-30 flex max-w-[calc(100vw-20px)] flex-col items-end gap-1.5 md:right-3.5 md:bottom-3"
+        id="staff-smart-scroll-dock"
+        aria-label="แถบเลื่อนอัจฉริยะข้ามหมวด"
+      >
+        {smartNavOpen && landmarks.length > 0 && (
+          <div
+            className={`pointer-events-auto flex max-w-[calc(100vw-24px)] flex-wrap items-center justify-end gap-1.5 rounded-2xl border p-2 shadow-xl backdrop-blur-md ${
+              isDark
+                ? "border-[#00D4FF]/40 bg-[#0B1114]/94 text-[#F1F6F4]"
+                : "border-[#059669]/35 bg-white/95 text-[#0B1114]"
+            }`}
+            id="staff-smart-scroll-menu"
+          >
+            {landmarks.map((lm) => (
+              <button
+                key={lm.label}
+                type="button"
+                onClick={() => {
+                  unlockSfx();
+                  playSfx("tap");
+                  lm.el.scrollIntoView({ behavior: "smooth", block: "start" });
+                  setSmartNavOpen(false);
+                }}
+                className={`jg-action-spring inline-flex min-h-7.5 items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold ${
+                  isDark
+                    ? "border-white/15 bg-[#131C20] text-[#E2ECE8] hover:border-[#00E676]/60 hover:text-[#A6FF00]"
+                    : "border-[#0B1114]/12 bg-[#F6FAF7] text-[#0B1114] hover:border-[#059669]"
+                }`}
+              >
+                <span>{lm.label}</span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="pointer-events-auto flex items-center gap-1.5">
+          <button
+            type="button"
+            id="staff-smart-scroll-btn"
+            aria-expanded={smartNavOpen}
+            aria-label="เลื่อนอัจฉริยะข้ามหมวด"
+            onClick={() => {
+              unlockSfx();
+              playSfx("tap");
+              refreshLandmarks();
+              setSmartNavOpen((o) => !o);
+            }}
+            className={`jg-action-spring inline-flex min-h-8 items-center gap-1 rounded-full border px-2.5 py-1 text-[10.5px] font-extrabold shadow-md backdrop-blur-md transition-opacity ${
+              smartNavOpen
+                ? "border-[#A6FF00] bg-[#A6FF00] text-[#050816]"
+                : showScrollTop
+                  ? isDark
+                    ? "border-[#00D4FF]/50 bg-[#0B1114]/92 text-[#00D4FF]"
+                    : "border-[#059669]/45 bg-white/94 text-[#059669]"
+                  : isDark
+                    ? "border-white/15 bg-[#0B1114]/82 text-[#9EE9FF] opacity-85 hover:opacity-100"
+                    : "border-[#0B1114]/15 bg-white/86 text-[#059669] opacity-85 hover:opacity-100"
+            }`}
+          >
+            <Compass size={12} />
+            <span>เลื่อนอัจฉริยะ</span>
+            {smartNavOpen ? <ChevronDown size={11} /> : <ChevronUp size={11} />}
+          </button>
+
+          {showScrollTop && (
+            <button
+              type="button"
+              id="staff-scroll-top-btn"
+              aria-label="เลื่อนกลับขึ้นบนสุด"
+              onClick={() => {
+                unlockSfx();
+                playSfx("tap");
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+              className={`jg-action-spring inline-flex min-h-8.5 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-extrabold shadow-lg backdrop-blur-md ${
+                isDark
+                  ? "border-[#FFC400]/50 bg-[#0B1114]/90 text-[#FFC400]"
+                  : "border-amber-600/45 bg-white/92 text-amber-700"
+              }`}
+            >
+              <ArrowUp size={13} />
+              <span>บนสุด</span>
+            </button>
+          )}
+        </div>
+      </div>
 
       {/* ── Fixed 5-Tab Sticky Bottom Bar (h-16 thumb-friendly) ── */}
       <nav

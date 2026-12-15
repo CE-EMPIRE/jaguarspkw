@@ -13,6 +13,7 @@ import { filterItemsBySubcat, subcatChipsForCat, validSubcatSelection } from "@/
 import { useMenuSubcats } from "@/lib/menu-subcats-store";
 import { BRAND_ASSETS, getModernProductIcon } from "@/lib/brand-assets";
 import { CyberLiveRadarGif } from "@/components/ui/cyber-motion-badges";
+import { isItemVisibleOnStorefront } from "@/lib/storefront-visibility";
 
 const TeslaMarketingShowcase = lazy(() =>
   import("@/components/tesla-marketing-showcase").then((m) => ({ default: m.TeslaMarketingShowcase })),
@@ -172,10 +173,10 @@ function Home() {
     }
   }, [navigate]);
 
-  const { menu, findLiveProduct } = useShopMenu();
+  const { menu, visibility, findLiveProduct } = useShopMenu();
   const cart = useShopCart();
   const [filter, setFilter] = useState<Filter>("all");
-  const [promoSlide, setPromoSlide] = useState<0 | 1>(0);
+  const [promoSlide, setPromoSlide] = useState<0 | 1>(1);
   const subcatSnap = useMenuSubcats();
   const [subcatSel, setSubcatSel] = useState("all");
   const [comboFormula, setComboFormula] = useState<"สูตรแดง" | "สูตรเงิน" | "สูตรไก่">("สูตรแดง");
@@ -206,7 +207,7 @@ function Home() {
     );
     els.forEach((el) => io.observe(el));
     return () => io.disconnect();
-  }, [filter, subcatSel]);
+  }, [filter, subcatSel, visibility]);
 
   useEffect(() => {
     setHydrated(true);
@@ -234,6 +235,13 @@ function Home() {
     rail.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
   }, [filter]);
 
+  // Reset active filter if staff hid that category from storefront
+  useEffect(() => {
+    if (filter !== "all" && filter !== "hot" && visibility.hiddenCategories.includes(filter)) {
+      setFilter("all");
+    }
+  }, [filter, visibility.hiddenCategories]);
+
   if (hostRedirectLabel) {
     return (
       <div className="grid min-h-[70vh] place-items-center text-sm text-muted">
@@ -241,10 +249,14 @@ function Home() {
       </div>
     );
   }
-  const superboof1Item = menu.find((m) => m.id === "superboof1");
-  const hasSuperboof3 = menu.some((m) => m.id === "superboof");
+  const storefrontMenu = menu.filter((m) => isItemVisibleOnStorefront(m, visibility));
+  const superboof1Item = storefrontMenu.find((m) => m.id === "superboof1");
+  const hasSuperboof3 = storefrontMenu.some((m) => m.id === "superboof");
   // Deduplicate superboof1 into the unified superboof card (1G / 3G selector)
-  const dedupedMenu = hasSuperboof3 ? menu.filter((m) => m.id !== "superboof1") : menu;
+  const dedupedMenu = hasSuperboof3 ? storefrontMenu.filter((m) => m.id !== "superboof1") : storefrontMenu;
+  const visibleFilters = FILTERS.filter(
+    (f) => f.id === "all" || f.id === "hot" || !visibility.hiddenCategories.includes(f.id),
+  );
   const hotItems = dedupedMenu
     .filter((m) => Boolean(m.hotRank && m.hotRank <= 4 && m.inStock))
     .sort((a, b) => (a.hotRank ?? 99) - (b.hotRank ?? 99));
@@ -259,10 +271,10 @@ function Home() {
           activeSubcat,
           subcatSnap,
         );
-  const showComboCard = filter === "all";
+  const showComboCard = filter === "all" && visibility.showComboPromo;
   const displayCount = visible.length + (showComboCard ? 1 : 0);
   const counts: Record<Filter, number> = {
-    all: dedupedMenu.length + 1,
+    all: dedupedMenu.length + (visibility.showComboPromo ? 1 : 0),
     hot: hotItems.length,
     bottle: dedupedMenu.filter((m) => m.cat === "bottle").length,
     promo_gy: dedupedMenu.filter((m) => m.cat === "promo_gy").length,
@@ -373,27 +385,29 @@ function Home() {
               <Link to="/" hash="menu" className="jg-cyber-cta-primary !min-h-12 !px-6 !text-sm" id="hero-cta-menu">
                 <span>เลือกเมนูหน้าร้าน</span> <ArrowRight size={18} />
               </Link>
-              <button
-                type="button"
-                className="btn btn-gold relative inline-flex items-center gap-2"
-                onClick={() => {
-                  cart.add(COMBO.id);
-                  cart.setCartOpen(true);
-                }}
-                id="hero-cta-combo"
-              >
-                <img
-                  src={BRAND_ASSETS.decor_front.badge_hex}
-                  alt=""
-                  aria-hidden="true"
-                  width={28}
-                  height={28}
-                  loading="lazy"
-                  decoding="async"
-                  className="size-6 shrink-0 object-contain"
-                />
-                <span>ชุดคอมโบหน้าร้าน ฿{COMBO.price}</span>
-              </button>
+              {visibility.showComboPromo && (
+                <button
+                  type="button"
+                  className="btn btn-gold relative inline-flex items-center gap-2"
+                  onClick={() => {
+                    cart.add(COMBO.id);
+                    cart.setCartOpen(true);
+                  }}
+                  id="hero-cta-combo"
+                >
+                  <img
+                    src={BRAND_ASSETS.decor_front.badge_hex}
+                    alt=""
+                    aria-hidden="true"
+                    width={28}
+                    height={28}
+                    loading="lazy"
+                    decoding="async"
+                    className="size-6 shrink-0 object-contain"
+                  />
+                  <span>ชุดคอมโบหน้าร้าน ฿{COMBO.price}</span>
+                </button>
+              )}
             </div>
 
             <div
@@ -428,139 +442,145 @@ function Home() {
       </section>
 
       <div className="wrap">
-        {/* ── Cyber-Chill 2-Slide Promo Carousel (Left 55% Clean Dark Zone strictly) ── */}
-        <section
-          id="cyber-promo-carousel"
-          aria-label="โปรโมชันพิเศษหน้าร้าน"
-          className="mt-4"
-        >
-          <div className="relative overflow-hidden rounded-2xl border border-[#A6FF00]/25 bg-[#050816] shadow-[0_18px_40px_-16px_rgba(0,0,0,0.8)]">
-            {promoSlide === 0 ? (
-              <div
-                key="slide-combo-150"
-                id="promo-slide-combo-150"
-                className="relative min-h-[188px] w-full bg-cover bg-right bg-no-repeat sm:min-h-[230px]"
-                style={{
-                  backgroundImage: `url(${BRAND_ASSETS.banners.combo_150})`,
-                }}
-              >
-                {/* Left 55% Clean Dark Zone */}
-                <div className="flex min-h-[188px] w-[55%] max-w-[55%] flex-col justify-center py-4 pr-2 pl-4 sm:min-h-[230px] sm:py-6 sm:pl-7">
-                  <span className="inline-flex w-fit items-center gap-1 rounded-full border border-[#FFC400]/45 bg-[#050816]/85 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wider text-[#FFC400] uppercase">
-                    HOT COMBO · ฿150
-                  </span>
-                  <h2 className="mt-1.5 font-display text-lg leading-tight font-black text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] sm:text-2xl md:text-3xl">
-                    ชุดคอมโบ ฿{COMBO.price}
-                  </h2>
-                  <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-slate-200 sm:text-xs">
-                    น้ำสมุนไพร 1L (แดง/เงิน/ไก่) + ดอกคัดเกรด (ซุปเปอร์บูฟ/โมชิ/คิง/ไมอามี่/ทริม)
-                  </p>
-                  <div className="mt-3">
+        {/* ── Cyber-Chill Promo Banner (Left 55% Clean Dark Zone strictly; Combo slide only if showComboPromo) ── */}
+        {visibility.showPromoBanner && (
+          <section
+            id="cyber-promo-carousel"
+            aria-label="โปรโมชันพิเศษหน้าร้าน"
+            className="mt-4"
+          >
+            <div className="relative overflow-hidden rounded-2xl border border-[#A6FF00]/25 bg-[#050816] shadow-[0_18px_40px_-16px_rgba(0,0,0,0.8)]">
+              {visibility.showComboPromo && promoSlide === 0 ? (
+                <div
+                  key="slide-combo-150"
+                  id="promo-slide-combo-150"
+                  className="relative min-h-[188px] w-full bg-cover bg-right bg-no-repeat sm:min-h-[230px]"
+                  style={{
+                    backgroundImage: `url(${BRAND_ASSETS.banners.combo_150})`,
+                  }}
+                >
+                  {/* Left 55% Clean Dark Zone */}
+                  <div className="flex min-h-[188px] w-[55%] max-w-[55%] flex-col justify-center py-4 pr-2 pl-4 sm:min-h-[230px] sm:py-6 sm:pl-7">
+                    <span className="inline-flex w-fit items-center gap-1 rounded-full border border-[#FFC400]/45 bg-[#050816]/85 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wider text-[#FFC400] uppercase">
+                      HOT COMBO · ฿150
+                    </span>
+                    <h2 className="mt-1.5 font-display text-lg leading-tight font-black text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] sm:text-2xl md:text-3xl">
+                      ชุดคอมโบ ฿{COMBO.price}
+                    </h2>
+                    <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-slate-200 sm:text-xs">
+                      น้ำสมุนไพร 1L (แดง/เงิน/ไก่) + ดอกคัดเกรด (ซุปเปอร์บูฟ/โมชิ/คิง/ไมอามี่/ทริม)
+                    </p>
+                    <div className="mt-3">
+                      <button
+                        type="button"
+                        id="banner-combo-cta"
+                        onClick={() => {
+                          cart.add(COMBO.id);
+                          cart.setCartOpen(true);
+                        }}
+                        className="jg-cyber-cta-primary !min-h-9 !px-3.5 !text-xs sm:!min-h-10 sm:!px-5 sm:!text-sm"
+                      >
+                        <span>สั่งชุดคอมโบ ฿{COMBO.price}</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div
+                  key="slide-vip-10plus1"
+                  id="promo-slide-vip-10plus1"
+                  className="relative min-h-[188px] w-full bg-cover bg-right bg-no-repeat sm:min-h-[230px]"
+                  style={{
+                    backgroundImage: `url(${BRAND_ASSETS.banners.vip_10plus1})`,
+                  }}
+                >
+                  {/* Left 55% Clean Dark Zone */}
+                  <div className="flex min-h-[188px] w-[55%] max-w-[55%] flex-col justify-center py-4 pr-2 pl-4 sm:min-h-[230px] sm:py-6 sm:pl-7">
+                    <span className="inline-flex w-fit items-center gap-1 rounded-full border border-[#A6FF00]/45 bg-[#050816]/85 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wider text-[#A6FF00] uppercase">
+                      VIP CLUB · 10 แถม 1
+                    </span>
+                    <h2 className="mt-1.5 font-display text-lg leading-tight font-black text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] sm:text-2xl md:text-3xl">
+                      บัตร VIP สะสม {STAMP_GOAL} แถม 1
+                    </h2>
+                    <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-slate-200 sm:text-xs">
+                      ทุกขวด 1L และทุกถุงรับ 1 แต้มทันที แต้มไม่หายแม้เปลี่ยนเครื่อง
+                    </p>
+                    <div className="mt-3">
+                      <Link
+                        to="/card"
+                        id="banner-vip-cta"
+                        className="jg-cyber-cta-primary !min-h-9 !px-3.5 !text-xs sm:!min-h-10 sm:!px-5 sm:!text-sm"
+                      >
+                        <span>เปิดบัตร VIP 10+1</span>
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Carousel Controls (only shown when Combo promo is also enabled) */}
+              {visibility.showComboPromo && (
+                <div className="flex items-center justify-between border-t border-[#A6FF00]/15 bg-[#050816]/90 px-3.5 py-2">
+                  <div className="flex items-center gap-1.5" role="tablist" aria-label="เลือกแบนเนอร์โปรโมชัน">
                     <button
                       type="button"
-                      id="banner-combo-cta"
-                      onClick={() => {
-                        cart.add(COMBO.id);
-                        cart.setCartOpen(true);
-                      }}
-                      className="jg-cyber-cta-primary !min-h-9 !px-3.5 !text-xs sm:!min-h-10 sm:!px-5 sm:!text-sm"
+                      role="tab"
+                      aria-selected={promoSlide === 0}
+                      onClick={() => setPromoSlide(0)}
+                      id="promo-dot-0"
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold transition ${
+                        promoSlide === 0
+                          ? "bg-[#A6FF00] text-[#050816]"
+                          : "bg-[#0D1F10] text-slate-300 hover:text-white"
+                      }`}
                     >
-                      <span>สั่งชุดคอมโบ ฿{COMBO.price}</span>
+                      1 · คอมโบ ฿150
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={promoSlide === 1}
+                      onClick={() => setPromoSlide(1)}
+                      id="promo-dot-1"
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold transition ${
+                        promoSlide === 1
+                          ? "bg-[#FFC400] text-[#050816]"
+                          : "bg-[#0D1F10] text-slate-300 hover:text-white"
+                      }`}
+                    >
+                      2 · VIP 10 แถม 1
+                    </button>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      aria-label="แบนเนอร์ก่อนหน้า"
+                      onClick={() => setPromoSlide((s) => (s === 0 ? 1 : 0))}
+                      className="inline-flex size-7 items-center justify-center rounded-full border border-[#A6FF00]/25 bg-[#0D1F10] text-slate-200 hover:border-[#A6FF00]"
+                    >
+                      <ChevronLeft size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="แบนเนอร์ถัดไป"
+                      onClick={() => setPromoSlide((s) => (s === 0 ? 1 : 0))}
+                      className="inline-flex size-7 items-center justify-center rounded-full border border-[#A6FF00]/25 bg-[#0D1F10] text-slate-200 hover:border-[#A6FF00]"
+                    >
+                      <ChevronRight size={14} />
                     </button>
                   </div>
                 </div>
-              </div>
-            ) : (
-              <div
-                key="slide-vip-10plus1"
-                id="promo-slide-vip-10plus1"
-                className="relative min-h-[188px] w-full bg-cover bg-right bg-no-repeat sm:min-h-[230px]"
-                style={{
-                  backgroundImage: `url(${BRAND_ASSETS.banners.vip_10plus1})`,
-                }}
-              >
-                {/* Left 55% Clean Dark Zone */}
-                <div className="flex min-h-[188px] w-[55%] max-w-[55%] flex-col justify-center py-4 pr-2 pl-4 sm:min-h-[230px] sm:py-6 sm:pl-7">
-                  <span className="inline-flex w-fit items-center gap-1 rounded-full border border-[#A6FF00]/45 bg-[#050816]/85 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wider text-[#A6FF00] uppercase">
-                    VIP CLUB · 10 แถม 1
-                  </span>
-                  <h2 className="mt-1.5 font-display text-lg leading-tight font-black text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] sm:text-2xl md:text-3xl">
-                    บัตร VIP สะสม {STAMP_GOAL} แถม 1
-                  </h2>
-                  <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-slate-200 sm:text-xs">
-                    ทุกขวด 1L และทุกถุงรับ 1 แต้มทันที แต้มไม่หายแม้เปลี่ยนเครื่อง
-                  </p>
-                  <div className="mt-3">
-                    <Link
-                      to="/card"
-                      id="banner-vip-cta"
-                      className="jg-cyber-cta-primary !min-h-9 !px-3.5 !text-xs sm:!min-h-10 sm:!px-5 sm:!text-sm"
-                    >
-                      <span>เปิดบัตร VIP 10+1</span>
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Carousel Controls */}
-            <div className="flex items-center justify-between border-t border-[#A6FF00]/15 bg-[#050816]/90 px-3.5 py-2">
-              <div className="flex items-center gap-1.5" role="tablist" aria-label="เลือกแบนเนอร์โปรโมชัน">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={promoSlide === 0}
-                  onClick={() => setPromoSlide(0)}
-                  id="promo-dot-0"
-                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold transition ${
-                    promoSlide === 0
-                      ? "bg-[#A6FF00] text-[#050816]"
-                      : "bg-[#0D1F10] text-slate-300 hover:text-white"
-                  }`}
-                >
-                  1 · คอมโบ ฿150
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={promoSlide === 1}
-                  onClick={() => setPromoSlide(1)}
-                  id="promo-dot-1"
-                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold transition ${
-                    promoSlide === 1
-                      ? "bg-[#FFC400] text-[#050816]"
-                      : "bg-[#0D1F10] text-slate-300 hover:text-white"
-                  }`}
-                >
-                  2 · VIP 10 แถม 1
-                </button>
-              </div>
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  aria-label="แบนเนอร์ก่อนหน้า"
-                  onClick={() => setPromoSlide((s) => (s === 0 ? 1 : 0))}
-                  className="inline-flex size-7 items-center justify-center rounded-full border border-[#A6FF00]/25 bg-[#0D1F10] text-slate-200 hover:border-[#A6FF00]"
-                >
-                  <ChevronLeft size={14} />
-                </button>
-                <button
-                  type="button"
-                  aria-label="แบนเนอร์ถัดไป"
-                  onClick={() => setPromoSlide((s) => (s === 0 ? 1 : 0))}
-                  className="inline-flex size-7 items-center justify-center rounded-full border border-[#A6FF00]/25 bg-[#0D1F10] text-slate-200 hover:border-[#A6FF00]"
-                >
-                  <ChevronRight size={14} />
-                </button>
-              </div>
+              )}
             </div>
-          </div>
-        </section>
+          </section>
+        )}
 
         {/* ── Slim Promo & AI Concierge Bar ── */}
-        <Suspense fallback={null}>
-          <TeslaMarketingShowcase />
-        </Suspense>
+        {visibility.showAiConciergeBar && (
+          <Suspense fallback={null}>
+            <TeslaMarketingShowcase showComboPromo={visibility.showComboPromo} />
+          </Suspense>
+        )}
 
         {/* ── Menu (3D Dimensional JAGUAR SPK Showcase Banner + Live Grid) ── */}
         <section id="menu" className="section wall wall-menu !mt-5" aria-labelledby="menu-title">
@@ -672,7 +692,7 @@ function Home() {
           {/* Clean Minimalist Filter Pills */}
           <div className="seg-wrap mt-3.5 mb-3">
             <div ref={segRef} className="seg" role="tablist" aria-label="กรองเมนู">
-              {FILTERS.map((f) => (
+              {visibleFilters.map((f) => (
                 <button
                   key={f.id}
                   type="button"
@@ -733,188 +753,194 @@ function Home() {
           )}
         </section>
 
-        {/* ── Combo ── */}
-        <section className="section" aria-labelledby="combo-title">
-          <div
-            className="panel combo relative overflow-hidden"
-            style={{
-              backgroundImage: `linear-gradient(90deg, rgba(11,17,20,0.92) 0%, rgba(19,28,32,0.88) 62%, rgba(11,17,20,0.72) 100%), url(${BRAND_ASSETS.banners.combo_150})`,
-              backgroundSize: "cover",
-              backgroundPosition: "center",
-            }}
-          >
-            <div className="combo-media overflow-hidden">
-              <img src={BRAND_ASSETS.products_modern.formula_red} alt="น้ำกระท่อมสูตรแดง 1 ลิตร" width={768} height={768} loading="lazy" decoding="async" />
-              <img src={BRAND_ASSETS.products_modern.flower_jar} alt="โหลแก้วดอกกัญชาคัดเกรด" width={768} height={768} loading="lazy" decoding="async" />
-              <img
-                src={BRAND_ASSETS.decor_front.ice_splash}
-                alt=""
-                aria-hidden="true"
-                width={180}
-                height={180}
-                loading="lazy"
-                decoding="async"
-                className="pointer-events-none !h-20 !w-20 absolute right-2 bottom-2 z-[1] select-none !object-contain opacity-90"
-              />
-              <span className="combo-plus" aria-hidden>
-                <Plus size={20} />
-              </span>
-            </div>
-            <div className="relative p-5 md:p-8 md:pl-2">
-              <div className="flex items-center justify-between gap-2.5">
-                <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-amber-400/80 bg-[#0B1114]/90 p-0.5 shadow-[0_0_16px_rgba(245,158,11,0.3)]">
+        {/* ── Combo (Hidden by default; controllable via Storefront Visibility settings in /staff) ── */}
+        {visibility.showComboPromo && (
+          <section className="section" aria-labelledby="combo-title">
+            <div
+              className="panel combo relative overflow-hidden"
+              style={{
+                backgroundImage: `linear-gradient(90deg, rgba(11,17,20,0.92) 0%, rgba(19,28,32,0.88) 62%, rgba(11,17,20,0.72) 100%), url(${BRAND_ASSETS.banners.combo_150})`,
+                backgroundSize: "cover",
+                backgroundPosition: "center",
+              }}
+            >
+              <div className="combo-media overflow-hidden">
+                <img src={BRAND_ASSETS.products_modern.formula_red} alt="น้ำกระท่อมสูตรแดง 1 ลิตร" width={768} height={768} loading="lazy" decoding="async" />
+                <img src={BRAND_ASSETS.products_modern.flower_jar} alt="โหลแก้วดอกกัญชาคัดเกรด" width={768} height={768} loading="lazy" decoding="async" />
+                <img
+                  src={BRAND_ASSETS.decor_front.ice_splash}
+                  alt=""
+                  aria-hidden="true"
+                  width={180}
+                  height={180}
+                  loading="lazy"
+                  decoding="async"
+                  className="pointer-events-none !h-20 !w-20 absolute right-2 bottom-2 z-[1] select-none !object-contain opacity-90"
+                />
+                <span className="combo-plus" aria-hidden>
+                  <Plus size={20} />
+                </span>
+              </div>
+              <div className="relative p-5 md:p-8 md:pl-2">
+                <div className="flex items-center justify-between gap-2.5">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-amber-400/80 bg-[#0B1114]/90 p-0.5 shadow-[0_0_16px_rgba(245,158,11,0.3)]">
+                      <img
+                        src={BRAND_ASSETS.products_modern.combo_150}
+                        alt="ชุดคอมโบ 150"
+                        width={44}
+                        height={44}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full rounded-full object-contain"
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <BrandEyebrow tone="gold">ชุดคอมโบคุ้มสุดหน้าร้าน</BrandEyebrow>
+                      <BrandDisplay as="h2" id="combo-title" gradient="gold" className="mt-0.5 text-3xl sm:text-4xl">
+                        ชุดคอมโบ ฿{COMBO.price}
+                      </BrandDisplay>
+                    </div>
+                  </div>
+                  <div className="relative shrink-0">
                     <img
-                      src={BRAND_ASSETS.products_modern.combo_150}
-                      alt="ชุดคอมโบ 150"
-                      width={44}
-                      height={44}
+                      src={BRAND_ASSETS.decor_front.badge_hex}
+                      alt=""
+                      aria-hidden="true"
+                      width={64}
+                      height={64}
                       loading="lazy"
                       decoding="async"
-                      className="h-full w-full rounded-full object-contain"
+                      className="pointer-events-none size-14 select-none object-contain drop-shadow-[0_6px_14px_rgba(0,0,0,0.35)] sm:size-16"
                     />
                   </div>
-                  <div className="min-w-0">
-                    <BrandEyebrow tone="gold">ชุดคอมโบคุ้มสุดหน้าร้าน</BrandEyebrow>
-                    <BrandDisplay as="h2" id="combo-title" gradient="gold" className="mt-0.5 text-3xl sm:text-4xl">
-                      ชุดคอมโบ ฿{COMBO.price}
-                    </BrandDisplay>
+                </div>
+                <p className="lede mt-2 text-slate-200">
+                  จับคู่คุ้มสุดที่หน้าร้าน — เลือกสูตรน้ำ 1 ลิตร และดอกคัดเกรดที่ชอบได้ทันที
+                </p>
+                <div className="mt-3 space-y-2" id="combo-options">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[11px] font-extrabold text-amber-300">สูตรน้ำ:</span>
+                    {(["สูตรแดง", "สูตรเงิน", "สูตรไก่"] as const).map((f) => (
+                      <button
+                        key={f}
+                        type="button"
+                        onClick={() => setComboFormula(f)}
+                        className={`rounded-full border px-2.5 py-1 text-xs font-extrabold transition ${
+                          comboFormula === f
+                            ? "border-[#00A651] bg-[#A6FF00] text-[#050816]"
+                            : "border-white/20 bg-[#131C20] text-slate-200 hover:border-emerald-400"
+                        }`}
+                      >
+                        {f.replace("สูตร", "")}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[11px] font-extrabold text-amber-300">ดอก:</span>
+                    {(["Superboof", "Mochi", "คิง", "ไมอามี่", "Trim"] as const).map((fl) => (
+                      <button
+                        key={fl}
+                        type="button"
+                        onClick={() => setComboFlower(fl)}
+                        className={`rounded-full border px-2.5 py-1 text-xs font-extrabold transition ${
+                          comboFlower === fl
+                            ? "border-amber-400 bg-[#FFC400] text-[#050816]"
+                            : "border-white/20 bg-[#131C20] text-slate-200 hover:border-amber-400"
+                        }`}
+                      >
+                        {fl}
+                      </button>
+                    ))}
                   </div>
                 </div>
-                <div className="relative shrink-0">
-                  <img
-                    src={BRAND_ASSETS.decor_front.badge_hex}
-                    alt=""
-                    aria-hidden="true"
-                    width={64}
-                    height={64}
-                    loading="lazy"
-                    decoding="async"
-                    className="pointer-events-none size-14 select-none object-contain drop-shadow-[0_6px_14px_rgba(0,0,0,0.35)] sm:size-16"
-                  />
-                </div>
-              </div>
-              <p className="lede mt-2 text-slate-200">
-                จับคู่คุ้มสุดที่หน้าร้าน — เลือกสูตรน้ำ 1 ลิตร และดอกคัดเกรดที่ชอบได้ทันที
-              </p>
-              <div className="mt-3 space-y-2" id="combo-options">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[11px] font-extrabold text-amber-300">สูตรน้ำ:</span>
-                  {(["สูตรแดง", "สูตรเงิน", "สูตรไก่"] as const).map((f) => (
+                <div className="mt-4 flex flex-wrap items-center gap-2.5">
+                  {comboQty > 0 ? (
+                    <QtyStepper id={COMBO.id} qty={comboQty} label={COMBO.name} />
+                  ) : (
                     <button
-                      key={f}
                       type="button"
-                      onClick={() => setComboFormula(f)}
-                      className={`rounded-full border px-2.5 py-1 text-xs font-extrabold transition ${
-                        comboFormula === f
-                          ? "border-[#00A651] bg-[#A6FF00] text-[#050816]"
-                          : "border-white/20 bg-[#131C20] text-slate-200 hover:border-emerald-400"
-                      }`}
+                      className="btn btn-gold"
+                      onClick={() => {
+                        try {
+                          localStorage.setItem("jg-combo-choice", `${comboFormula} + ${comboFlower}`);
+                        } catch {
+                          /* ignore */
+                        }
+                        cart.add(COMBO.id);
+                      }}
+                      id="combo-add"
                     >
-                      {f.replace("สูตร", "")}
+                      <Plus size={18} /> ใส่ตะกร้า
                     </button>
-                  ))}
-                </div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[11px] font-extrabold text-amber-300">ดอก:</span>
-                  {(["Superboof", "Mochi", "คิง", "ไมอามี่", "Trim"] as const).map((fl) => (
-                    <button
-                      key={fl}
-                      type="button"
-                      onClick={() => setComboFlower(fl)}
-                      className={`rounded-full border px-2.5 py-1 text-xs font-extrabold transition ${
-                        comboFlower === fl
-                          ? "border-amber-400 bg-[#FFC400] text-[#050816]"
-                          : "border-white/20 bg-[#131C20] text-slate-200 hover:border-amber-400"
-                      }`}
-                    >
-                      {fl}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="mt-4 flex flex-wrap items-center gap-2.5">
-                {comboQty > 0 ? (
-                  <QtyStepper id={COMBO.id} qty={comboQty} label={COMBO.name} />
-                ) : (
-                  <button
-                    type="button"
-                    className="btn btn-gold"
-                    onClick={() => {
-                      try {
-                        localStorage.setItem("jg-combo-choice", `${comboFormula} + ${comboFlower}`);
-                      } catch {
-                        /* ignore */
-                      }
-                      cart.add(COMBO.id);
-                    }}
-                    id="combo-add"
+                  )}
+                  <a
+                    href={`https://line.me/R/oaMessage/@880beqva/?${encodeURIComponent(
+                      `แวะรับหน้าร้าน ชุดคอมโบ ฿${COMBO.price} (${comboFormula} + ดอก ${comboFlower}) ครับ`,
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-primary h-10 px-4 text-xs"
+                    id="combo-line-direct"
                   >
-                    <Plus size={18} /> ใส่ตะกร้า
-                  </button>
-                )}
-                <a
-                  href={`https://line.me/R/oaMessage/@880beqva/?${encodeURIComponent(
-                    `แวะรับหน้าร้าน ชุดคอมโบ ฿${COMBO.price} (${comboFormula} + ดอก ${comboFlower}) ครับ`,
-                  )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn-primary h-10 px-4 text-xs"
-                  id="combo-line-direct"
-                >
-                  <MessageCircle size={15} /> ทักจองรับหน้าร้าน {LINE_ID}
-                </a>
+                    <MessageCircle size={15} /> ทักจองรับหน้าร้าน {LINE_ID}
+                  </a>
+                </div>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
+        )}
 
         {/* ── How it works (Walk-In Storefront) ── */}
-        <section className="section" aria-labelledby="how-title">
-          <div className="panel rider">
-            <div className="rider-art">
-              <img
-                src="/brand/mascot/3062.webp"
-                alt="มาสคอตเสือจากัวร์ JAGUAR SPK ต้อนรับหน้าร้าน"
-                loading="lazy"
-                decoding="async"
-                width={900}
-                height={900}
-                className="jg-rider-scooter pointer-events-none select-none object-contain"
-              />
+        {visibility.showHowItWorks && (
+          <section className="section" aria-labelledby="how-title">
+            <div className="panel rider">
+              <div className="rider-art">
+                <img
+                  src="/brand/mascot/3062.webp"
+                  alt="มาสคอตเสือจากัวร์ JAGUAR SPK ต้อนรับหน้าร้าน"
+                  loading="lazy"
+                  decoding="async"
+                  width={900}
+                  height={900}
+                  className="jg-rider-scooter pointer-events-none select-none object-contain"
+                />
+              </div>
+              <div className="p-5 md:p-8">
+                <p className="eyebrow">แวะซื้อหน้าร้านซอยบุญศิริ 6</p>
+                <h2 id="how-title" className="h-section mt-2">
+                  รับของง่าย 3 ขั้นตอน
+                </h2>
+                <ol className="mt-5 grid gap-3">
+                  {[
+                    { n: "01", icon: "/icons/3d/krt-red.webp", t: "เลือกเมนูที่ชอบ", d: "ดูเมนูสดใหม่หรือกดจองคิวไว้ล่วงหน้า" },
+                    { n: "02", icon: "/icons/3d/pro-cat-gy.webp", t: "แวะรับที่หน้าร้าน", d: "ซอยบุญศิริ 6 เปิดต้อนรับ 24 ชม. ทุกวัน" },
+                    { n: "03", icon: "/icons/3d/fin-cashier.webp", t: "ชำระเงินสด หรือ โอน QR", d: "สะสมแต้ม 10 แถม 1 ทันทีทุกขวดและทุกถุง" },
+                  ].map((s) => (
+                    <li key={s.n} className="step">
+                      <img src={s.icon} alt="" width={128} height={128} loading="lazy" decoding="async" />
+                      <div>
+                        <p className="step-n">ขั้นตอน {s.n}</p>
+                        <p className="mt-1 font-display text-lg font-semibold">{s.t}</p>
+                        <p className="text-sm text-muted">{s.d}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </div>
             </div>
-            <div className="p-5 md:p-8">
-              <p className="eyebrow">แวะซื้อหน้าร้านซอยบุญศิริ 6</p>
-              <h2 id="how-title" className="h-section mt-2">
-                รับของง่าย 3 ขั้นตอน
-              </h2>
-              <ol className="mt-5 grid gap-3">
-                {[
-                  { n: "01", icon: "/icons/3d/krt-red.webp", t: "เลือกเมนูที่ชอบ", d: "ดูเมนูสดใหม่หรือกดจองคิวไว้ล่วงหน้า" },
-                  { n: "02", icon: "/icons/3d/pro-cat-gy.webp", t: "แวะรับที่หน้าร้าน", d: "ซอยบุญศิริ 6 เปิดต้อนรับ 24 ชม. ทุกวัน" },
-                  { n: "03", icon: "/icons/3d/fin-cashier.webp", t: "ชำระเงินสด หรือ โอน QR", d: "สะสมแต้ม 10 แถม 1 ทันทีทุกขวดและทุกถุง" },
-                ].map((s) => (
-                  <li key={s.n} className="step">
-                    <img src={s.icon} alt="" width={128} height={128} loading="lazy" decoding="async" />
-                    <div>
-                      <p className="step-n">ขั้นตอน {s.n}</p>
-                      <p className="mt-1 font-display text-lg font-semibold">{s.t}</p>
-                      <p className="text-sm text-muted">{s.d}</p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          </div>
-        </section>
+          </section>
+        )}
 
         {/* ── Loyalty ── */}
-        <ClubSection />
+        {visibility.showVipClub && <ClubSection />}
 
         {/* ── Store Locator & Map (Viewport-deferred so Google Maps SDK never blocks initial load) ── */}
-        <ViewportLazySection minHeight={320} rootMargin="360px">
-          <StoreLocator />
-        </ViewportLazySection>
+        {visibility.showStoreMap && (
+          <ViewportLazySection minHeight={320} rootMargin="360px">
+            <StoreLocator />
+          </ViewportLazySection>
+        )}
 
         {/* ── Footer ── */}
         <footer className="section pb-6">

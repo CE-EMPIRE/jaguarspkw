@@ -277,6 +277,8 @@ export function JaguarPosCounter({
   const [sessionReceipts, setSessionReceipts] = useState<(PosSaleResult & { memberCode?: string })[]>([]);
   const [fallbackRecentOrders, setFallbackRecentOrders] = useState<OrderView[]>([]);
   const [recentOpen, setRecentOpen] = useState(true);
+  const [quickTopOpen, setQuickTopOpen] = useState(true);
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(() => new Set());
   const [vipSlipData, setVipSlipData] = useState<VipSlipCardData | null>(null);
   const [flashId, setFlashId] = useState<string | null>(null);
   const [financeTab, setFinanceTab] = useState<FinanceControlTab | null>(null);
@@ -906,68 +908,186 @@ export function JaguarPosCounter({
         }
       />
 
-      <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_350px]">
-        {/* ── Left: Clean Matte Product Counter ── */}
-        <div className="grid min-w-0 grid-cols-1 gap-4">
-          {/* 1-Tap Quick-Sell Top 3 Strip */}
-          {quickTop3.length > 0 && (
-            <div
-              className="grid grid-cols-3 gap-2"
-              id="pos-quick-top3"
-              aria-label="ปุ่มลัดสินค้าขายดี 3 อันดับ"
+      {/* ── 3-Step Guided Live Progress Strip + Master Category Collapse & Mobile Checkout Jump ── */}
+      <div
+        className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 py-2 text-[11px]"
+        id="pos-step-guide"
+        aria-label="ลำดับขั้นตอนการขายหน้าร้าน"
+      >
+        <div className="flex flex-wrap items-center gap-1.5 font-extrabold">
+          <span
+            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 transition ${
+              ticketEntries.length === 0
+                ? "jg-step-pill-active border-[#A6FF00] bg-[#A6FF00] text-[#050816]"
+                : "border-emerald-500/45 bg-emerald-500/14 text-emerald-400"
+            }`}
+          >
+            <span>1. แตะเลือกสินค้า</span>
+            {totalCount > 0 && <span className="font-mono">({totalCount})</span>}
+          </span>
+          <span className="jg-step-arrow-bob text-[#00D4FF]">➜</span>
+          <span
+            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 transition ${
+              ticketEntries.length > 0 && activeCashMode && cashInput === ""
+                ? "jg-step-pill-active border-[#00D4FF] bg-[#00D4FF] text-[#050816]"
+                : ticketEntries.length > 0
+                  ? "border-sky-400/45 bg-sky-500/14 text-sky-300"
+                  : "border-[var(--fy-border)] text-[var(--fy-fg-m)]"
+            }`}
+          >
+            <span>2. ช่องทางชำระ / สมาชิก</span>
+          </span>
+          <span className="jg-step-arrow-bob text-[#00E676]">➜</span>
+          <span
+            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 transition ${
+              ticketEntries.length > 0 && (!activeCashMode || cashNum >= effectivePayable)
+                ? "jg-step-pill-active border-[#00E676] bg-[#00E676] text-[#050816]"
+                : "border-[var(--fy-border)] text-[var(--fy-fg-m)]"
+            }`}
+          >
+            <span>3. กดบันทึกขาย</span>
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          {grouped.length > 1 && (
+            <button
+              type="button"
+              id="pos-collapse-all-cats"
+              onClick={() => {
+                playSfx("tap");
+                const allCollapsed = grouped.every((g) => collapsedGroups.has(g.key));
+                if (allCollapsed) {
+                  setCollapsedGroups(new Set());
+                  setQuickTopOpen(true);
+                } else {
+                  setCollapsedGroups(new Set(grouped.map((g) => g.key)));
+                  setQuickTopOpen(false);
+                }
+              }}
+              className="inline-flex min-h-7 items-center gap-1 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2.5 py-0.5 text-[11px] font-extrabold text-[var(--fy-fg-m)] hover:border-white/25 hover:text-[var(--fy-fg)]"
             >
-              {quickTop3.map((item) => {
-                const qty = ticket.get(item.id)?.qty ?? 0;
-                const isFlash = flashId === item.id;
-                const catColor = PRODUCT_CAT_COLORS[item.cat] ?? PRODUCT_CAT_COLORS.bottle;
-                return (
-                  <button
-                    key={`quick-${item.id}`}
-                    type="button"
-                    onClick={() => addItem(item)}
-                    className={`fy-card relative flex min-h-[76px] flex-col items-center justify-center gap-1 overflow-hidden p-2 text-center transition duration-150 sm:min-h-[64px] sm:flex-row sm:justify-start sm:gap-2.5 sm:px-3 sm:text-left ${
-                      isFlash
-                        ? "scale-[0.97] !border-[#A6FF00]"
-                        : qty > 0
-                          ? "!border-[#00E676]"
-                          : "hover:border-[#00A651]/55 active:scale-95"
-                    }`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`pointer-events-none absolute inset-y-2 left-0 w-[3px] rounded-r-full ${catColor.sectionBarCls}`}
-                    />
-                    <img
-                      src={item.image}
-                      alt={item.name}
-                      width={48}
-                      height={48}
-                      loading="eager"
-                      decoding="async"
-                      className="size-11 shrink-0 rounded-xl object-contain"
-                    />
-                    <div className="w-full min-w-0 flex-1">
-                      <p className="truncate text-[11px] font-extrabold leading-tight text-[var(--fy-fg)] sm:text-xs">
-                        {item.name}
-                      </p>
-                      <span className="mt-0.5 inline-block font-mono text-xs font-black tabular-nums text-[var(--jg-gold)]">
-                        ฿{item.price}
-                      </span>
-                    </div>
-                    {qty > 0 && (
-                      <span className="absolute right-1.5 top-1.5 grid min-w-5 place-items-center rounded-full bg-[#A6FF00] px-1.5 font-mono text-[10px] font-extrabold tabular-nums text-[#050816] shadow-xs">
-                        ×{qty}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
+              {grouped.every((g) => collapsedGroups.has(g.key)) ? (
+                <>
+                  <ChevronDown size={12} />
+                  <span>กางทุกหมวด</span>
+                </>
+              ) : (
+                <>
+                  <ChevronUp size={12} />
+                  <span>ย่อทุกหมวด</span>
+                </>
+              )}
+            </button>
+          )}
+
+          {totalCount > 0 && (
+            <button
+              type="button"
+              id="pos-jump-to-checkout"
+              onClick={() => {
+                playSfx("tap");
+                document.getElementById("pos-register")?.scrollIntoView({ behavior: "smooth", block: "start" });
+              }}
+              className="jg-step-cta-beacon inline-flex min-h-7 items-center gap-1 rounded-full bg-[#A6FF00] px-2.5 py-0.5 text-[11px] font-black text-[#050816] xl:hidden"
+            >
+              <span>ไปคิดเงิน ฿{effectivePayable.toLocaleString("th-TH")} ↓</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="grid min-w-0 grid-cols-1 gap-3.5 xl:grid-cols-[minmax(0,1fr)_344px]">
+        {/* ── Left: Clean Matte Product Counter ── */}
+        <div
+          className={`grid min-w-0 grid-cols-1 gap-3 rounded-2xl transition ${
+            ticketEntries.length === 0 ? "jg-step-active-glow p-2 sm:p-2.5" : ""
+          }`}
+          data-smart-section="เลือกสินค้า POS"
+        >
+          {/* 1-Tap Quick-Sell Top 3 Strip (Collapsible) */}
+          {quickTop3.length > 0 && (
+            <div className="grid gap-1.5" data-smart-section="ขายด่วน 3 อันดับ">
+              <div className="flex items-center justify-between px-0.5">
+                <span className="text-[11px] font-extrabold text-[var(--jg-gold)]">
+                  ★ ขายด่วน 3 อันดับแรก (แตะ 1 ครั้งเข้าบิล)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSfx("tap");
+                    setQuickTopOpen((o) => !o);
+                  }}
+                  aria-expanded={quickTopOpen}
+                  className="inline-flex items-center gap-0.5 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2 py-0.5 text-[10.5px] font-bold text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
+                >
+                  {quickTopOpen ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                  <span>{quickTopOpen ? "ย่อ" : "กาง"}</span>
+                </button>
+              </div>
+
+              {quickTopOpen && (
+                <div
+                  className="grid grid-cols-3 gap-1.5 sm:gap-2"
+                  id="pos-quick-top3"
+                  aria-label="ปุ่มลัดสินค้าขายดี 3 อันดับ"
+                >
+                  {quickTop3.map((item) => {
+                    const qty = ticket.get(item.id)?.qty ?? 0;
+                    const isFlash = flashId === item.id;
+                    const catColor = PRODUCT_CAT_COLORS[item.cat] ?? PRODUCT_CAT_COLORS.bottle;
+                    return (
+                      <button
+                        key={`quick-${item.id}`}
+                        type="button"
+                        onClick={() => addItem(item)}
+                        className={`fy-card relative flex min-h-[62px] flex-col items-center justify-center gap-1 overflow-hidden p-1.5 text-center transition duration-150 sm:min-h-[56px] sm:flex-row sm:justify-start sm:gap-2 sm:px-2.5 sm:text-left ${
+                          isFlash
+                            ? "scale-[0.97] !border-[#A6FF00]"
+                            : qty > 0
+                              ? "!border-[#00E676]"
+                              : "hover:border-[#00A651]/55 active:scale-95"
+                        }`}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`pointer-events-none absolute inset-y-1.5 left-0 w-[3px] rounded-r-full ${catColor.sectionBarCls}`}
+                        />
+                        <span className="jg-mini-icon-pod grid size-9 shrink-0 place-items-center rounded-xl border border-white/15 p-1 sm:size-10">
+                          <img
+                            src={item.image}
+                            alt={item.name}
+                            width={40}
+                            height={40}
+                            loading="eager"
+                            decoding="async"
+                            className="jg-mini-icon-img size-7 shrink-0 object-contain sm:size-8"
+                          />
+                        </span>
+                        <div className="w-full min-w-0 flex-1">
+                          <p className="truncate text-[11px] font-extrabold leading-tight text-[var(--fy-fg)]">
+                            {item.name}
+                          </p>
+                          <span className="mt-0.5 inline-block font-mono text-xs font-black tabular-nums text-[var(--jg-gold)]">
+                            ฿{item.price}
+                          </span>
+                        </div>
+                        {qty > 0 && (
+                          <span className="absolute right-1 top-1 grid min-w-5 place-items-center rounded-full bg-[#A6FF00] px-1 font-mono text-[10px] font-extrabold tabular-nums text-[#050816] shadow-xs">
+                            ×{qty}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
 
           {/* Color-Coded Product Category Pill Bar */}
           <div
-            className="flex items-center gap-1.5 overflow-x-auto rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card-muted)] p-1.5 sm:w-fit [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="flex items-center gap-1.5 overflow-x-auto rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card-muted)] p-1 sm:w-fit [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             role="tablist"
             aria-label="หมวดสินค้าเคาน์เตอร์"
           >
@@ -987,11 +1107,13 @@ export function JaguarPosCounter({
                     setCat(t.id);
                   }}
                   id={`pos-cat-${t.id}`}
-                  className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold whitespace-nowrap transition active:scale-95 ${
+                  className={`inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold whitespace-nowrap transition active:scale-95 ${
                     on ? pc.activeCls : pc.idleCls
                   }`}
                 >
-                  <img src={t.icon} alt="" width={22} height={22} loading="lazy" decoding="async" className="size-5 shrink-0 rounded-md object-contain" />
+                  <span className="jg-mini-icon-pod grid size-5.5 shrink-0 place-items-center rounded-md border border-white/15 p-0.5">
+                    <img src={t.icon} alt="" width={18} height={18} loading="lazy" decoding="async" className="jg-mini-icon-img size-4 shrink-0 object-contain" />
+                  </span>
                   <span>{t.label}</span>
                   {t.gy && <GreenYellowChips size="xs" />}
                   <span
@@ -1006,127 +1128,154 @@ export function JaguarPosCounter({
             })}
           </div>
 
-          {/* Grouped Product Mini-Icon Grids */}
+          {/* Grouped Product Mini-Icon Grids (Each Category Collapsible!) */}
           {grouped.length === 0 ? (
-            <div className="fy-card flex flex-col items-center justify-center gap-2.5 p-8 text-center text-xs text-[var(--fy-fg-m)]">
+            <div className="fy-card flex flex-col items-center justify-center gap-2 p-6 text-center text-xs text-[var(--fy-fg-m)]">
               <img
                 src="/brand/mascot/3064.webp"
                 alt="ไม่พบสินค้า"
                 loading="lazy"
                 decoding="async"
-                className="h-20 w-20 object-contain"
+                className="h-16 w-16 object-contain"
               />
               <p className="font-semibold text-[var(--fy-fg)]">ไม่พบสินค้าที่ตรงกับคำค้นหา</p>
             </div>
           ) : (
             grouped.map((group) => {
               const gc = PRODUCT_CAT_COLORS[group.key] ?? PRODUCT_CAT_COLORS.bottle;
+              const isGroupCollapsed = collapsedGroups.has(group.key);
               return (
-              <section
-                key={group.key}
-                className="grid min-w-0 grid-cols-1 gap-2"
-                aria-label={group.meta.title}
-              >
-                <div className="flex items-center justify-between gap-2 px-0.5">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span
-                      aria-hidden="true"
-                      className={`h-4 w-1 shrink-0 rounded-full ${gc.sectionBarCls}`}
-                    />
-                    <img src={group.meta.icon} alt="" width={24} height={24} loading="lazy" decoding="async" className="size-6 shrink-0 rounded-md object-contain" />
-                    <h2 className={`flex items-center gap-1.5 truncate text-xs font-extrabold ${gc.sectionTextCls}`}>
-                      <span>{group.meta.title}</span>
-                      {group.meta.gy && <GreenYellowChips size="xs" />}
-                    </h2>
-                  </div>
-                  <span className={`shrink-0 rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums ${gc.badgeCls}`}>
-                    {group.items.length} รายการ
-                  </span>
-                </div>
+                <section
+                  key={group.key}
+                  className="grid min-w-0 grid-cols-1 gap-1.5"
+                  aria-label={group.meta.title}
+                  data-smart-section={group.meta.title}
+                >
+                  <button
+                    type="button"
+                    aria-expanded={!isGroupCollapsed}
+                    onClick={() => {
+                      playSfx("tap");
+                      setCollapsedGroups((prev) => {
+                        const next = new Set(prev);
+                        if (next.has(group.key)) next.delete(group.key);
+                        else next.add(group.key);
+                        return next;
+                      });
+                    }}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-transparent px-1 py-1 text-left transition hover:border-[var(--fy-border)] hover:bg-[var(--fy-surface-2)]/60"
+                  >
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span
+                        aria-hidden="true"
+                        className={`h-4 w-1 shrink-0 rounded-full ${gc.sectionBarCls}`}
+                      />
+                      <span className="jg-mini-icon-pod grid size-6.5 shrink-0 place-items-center rounded-lg border border-white/15 p-0.5">
+                        <img src={group.meta.icon} alt="" width={22} height={22} loading="lazy" decoding="async" className="jg-mini-icon-img size-5 shrink-0 object-contain" />
+                      </span>
+                      <h2 className={`flex items-center gap-1.5 truncate text-xs font-extrabold ${gc.sectionTextCls}`}>
+                        <span>{group.meta.title}</span>
+                        {group.meta.gy && <GreenYellowChips size="xs" />}
+                      </h2>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <span className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums ${gc.badgeCls}`}>
+                        {group.items.length} รายการ
+                      </span>
+                      <span className="inline-flex items-center gap-0.5 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--fy-fg-m)]">
+                        {isGroupCollapsed ? <ChevronDown size={12} /> : <ChevronUp size={12} />}
+                        <span>{isGroupCollapsed ? "กาง" : "ย่อ"}</span>
+                      </span>
+                    </div>
+                  </button>
 
-                <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
-                  {group.items.map((item) => {
-                    const qty = ticket.get(item.id)?.qty ?? 0;
-                    const isFlash = flashId === item.id;
-                    const isLowStock =
-                      item.inStock &&
-                      item.stockQty !== undefined &&
-                      item.stockQty <= (item.stockLow ?? 5);
-                    const cueText = POS_SKU_CUE[item.id] ?? item.sub;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        disabled={!item.inStock}
-                        onClick={() => addItem(item)}
-                        id={`pos-item-${item.id}`}
-                        className={`fy-card group relative flex min-h-[76px] items-center gap-2 overflow-hidden p-2 text-left transition duration-150 sm:gap-2.5 sm:p-2.5 ${
-                          !item.inStock
-                            ? "cursor-not-allowed opacity-45"
-                            : isFlash
-                              ? "scale-[0.97] !border-[#A6FF00]"
-                              : qty > 0
-                                ? "!border-[#00E676] ring-1 ring-[#00E676]/40"
-                                : "hover:border-[#00A651]/55 active:scale-[0.98]"
-                        }`}
-                      >
-                        <span
-                          aria-hidden="true"
-                          className={`pointer-events-none absolute inset-y-2 left-0 w-[3px] rounded-r-full ${gc.sectionBarCls}`}
-                        />
-
-                        {qty > 0 && (
-                          <span className="absolute right-1.5 top-1.5 z-10 grid min-w-5 place-items-center rounded-full bg-[#A6FF00] px-1.5 py-0.5 font-mono text-[10px] font-extrabold tabular-nums text-[#050816] shadow-xs">
-                            ×{qty}
-                          </span>
-                        )}
-                        {!item.inStock && (
-                          <span className="absolute right-1.5 top-1.5 z-10 rounded-full bg-rose-500/90 px-1.5 py-0.5 text-[9px] font-extrabold text-white">
-                            หมด
-                          </span>
-                        )}
-
-                        <img
-                          src={item.image}
-                          alt={item.name}
-                          width={56}
-                          height={56}
-                          className="size-11 shrink-0 rounded-xl object-contain transition-transform duration-150 group-hover:scale-105 sm:size-[54px]"
-                          loading="lazy"
-                          decoding="async"
-                        />
-
-                        <div className="min-w-0 flex-1">
-                          <p
-                            className={`line-clamp-2 text-[11.5px] font-extrabold leading-tight text-[var(--fy-fg)] sm:text-[13px] ${
-                              qty > 0 || !item.inStock ? "pr-6" : ""
+                  {!isGroupCollapsed && (
+                    <div className="grid grid-cols-2 gap-1.5 sm:gap-2 lg:grid-cols-3">
+                      {group.items.map((item) => {
+                        const qty = ticket.get(item.id)?.qty ?? 0;
+                        const isFlash = flashId === item.id;
+                        const isLowStock =
+                          item.inStock &&
+                          item.stockQty !== undefined &&
+                          item.stockQty <= (item.stockLow ?? 5);
+                        const cueText = POS_SKU_CUE[item.id] ?? item.sub;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            disabled={!item.inStock}
+                            onClick={() => addItem(item)}
+                            id={`pos-item-${item.id}`}
+                            className={`fy-card group relative flex min-h-[64px] items-center gap-2 overflow-hidden p-1.5 pl-2.5 text-left transition duration-150 sm:p-2 ${
+                              !item.inStock
+                                ? "cursor-not-allowed opacity-45"
+                                : isFlash
+                                  ? "scale-[0.97] !border-[#A6FF00]"
+                                  : qty > 0
+                                    ? "!border-[#00E676] ring-1 ring-[#00E676]/40"
+                                    : "hover:border-[#00A651]/55 active:scale-[0.98]"
                             }`}
                           >
-                            {item.name}
-                          </p>
-                          <p className="mt-0.5 truncate text-[10px] font-semibold text-[var(--fy-fg-m)]">
-                            {cueText}
-                          </p>
-                          <div className="mt-1 flex items-center justify-between gap-1">
-                            <span className="font-mono text-sm font-black tabular-nums text-[var(--jg-gold)]">
-                              ฿{item.price}
-                            </span>
-                            {isLowStock ? (
-                              <span className="rounded-full border border-amber-400/45 bg-amber-500/15 px-1.5 py-0.5 font-mono text-[9px] font-extrabold text-amber-400">
-                                เหลือ {item.stockQty}
-                              </span>
-                            ) : (
-                              <span className="inline-flex size-5 items-center justify-center rounded-full bg-[#00A651]/18 text-[#00E676] transition group-hover:bg-[#00A651] group-hover:text-white">
-                                <Plus size={12} strokeWidth={2.75} />
+                            <span
+                              aria-hidden="true"
+                              className={`pointer-events-none absolute inset-y-1.5 left-0 w-[3px] rounded-r-full ${gc.sectionBarCls}`}
+                            />
+
+                            {qty > 0 && (
+                              <span className="absolute right-1.5 top-1.5 z-10 grid min-w-5 place-items-center rounded-full bg-[#A6FF00] px-1.5 py-0.5 font-mono text-[10px] font-extrabold tabular-nums text-[#050816] shadow-xs">
+                                ×{qty}
                               </span>
                             )}
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
+                            {!item.inStock && (
+                              <span className="absolute right-1.5 top-1.5 z-10 rounded-full bg-rose-500/90 px-1.5 py-0.5 text-[9px] font-extrabold text-white">
+                                หมด
+                              </span>
+                            )}
+
+                            <span className="jg-mini-icon-pod grid size-10 shrink-0 place-items-center rounded-xl border border-white/15 p-1 sm:size-11">
+                              <img
+                                src={item.image}
+                                alt={item.name}
+                                width={44}
+                                height={44}
+                                className="jg-mini-icon-img size-8 shrink-0 object-contain transition-transform duration-150 group-hover:scale-108 sm:size-9"
+                                loading="lazy"
+                                decoding="async"
+                              />
+                            </span>
+
+                            <div className="min-w-0 flex-1">
+                              <p
+                                className={`line-clamp-1 text-[11.5px] font-extrabold leading-tight text-[var(--fy-fg)] sm:text-xs ${
+                                  qty > 0 || !item.inStock ? "pr-6" : ""
+                                }`}
+                              >
+                                {item.name}
+                              </p>
+                              <p className="mt-0.5 truncate text-[10px] font-semibold text-[var(--fy-fg-m)]">
+                                {cueText}
+                              </p>
+                              <div className="mt-0.5 flex items-center justify-between gap-1">
+                                <span className="font-mono text-xs font-black tabular-nums text-[var(--jg-gold)] sm:text-sm">
+                                  ฿{item.price}
+                                </span>
+                                {isLowStock ? (
+                                  <span className="rounded-full border border-amber-400/45 bg-amber-500/15 px-1.5 py-0.5 font-mono text-[9px] font-extrabold text-amber-400">
+                                    เหลือ {item.stockQty}
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex size-5 items-center justify-center rounded-full bg-[#00A651]/18 text-[#00E676] transition group-hover:bg-[#00A651] group-hover:text-white">
+                                    <Plus size={11} strokeWidth={2.75} />
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
               );
             })
           )}
@@ -1134,16 +1283,19 @@ export function JaguarPosCounter({
 
         {/* ── Right: Checkout Terminal & Cash Keypad Register ── */}
         <aside
-          className="fy-card flex min-w-0 flex-col gap-3.5 p-4 xl:sticky xl:top-20 xl:self-start"
+          className={`fy-card flex min-w-0 flex-col gap-3 p-3.5 transition xl:sticky xl:top-16 xl:self-start ${
+            ticketEntries.length > 0 ? "jg-step-active-cyan" : ""
+          }`}
           id="pos-register"
+          data-smart-section="ช่องคิดเงิน POS"
         >
-          <div className="flex items-center justify-between border-b border-[var(--fy-border)] pb-3">
+          <div className="flex items-center justify-between border-b border-[var(--fy-border)] pb-2.5">
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-sm font-bold text-[var(--fy-fg)]">บิลปัจจุบัน</p>
                 {totalCount > 0 && <BrandStatusBadge kind="preparing" size="xs" />}
               </div>
-              <p className="text-xs tabular-nums text-[#94A3B8]">{totalCount} ชิ้นในรายการ</p>
+              <p className="text-[11px] tabular-nums text-[#94A3B8]">{totalCount} ชิ้นในรายการ</p>
             </div>
             {ticketEntries.length > 0 && (
               <button
@@ -1154,7 +1306,7 @@ export function JaguarPosCounter({
                   setCashInput("");
                   setActualInput("");
                 }}
-                className="jg-clean-btn-danger !min-h-[38px] !px-3 !text-xs"
+                className="jg-clean-btn-danger !min-h-[34px] !px-2.5 !text-xs"
                 aria-label="ล้างบิล"
                 id="pos-clear"
               >
@@ -1166,7 +1318,7 @@ export function JaguarPosCounter({
           {/* Receipt confirmation banner after checkout */}
           {receipt && (
             <div
-              className="grid min-w-0 grid-cols-1 gap-2 rounded-2xl border border-[#00A651]/45 bg-[#0D1F10] p-3.5 text-xs"
+              className="grid min-w-0 grid-cols-1 gap-2 rounded-2xl border border-[#00A651]/45 bg-[#0D1F10] p-3 text-xs"
               id="pos-receipt"
             >
               <div className="flex items-center justify-between">
@@ -1188,7 +1340,7 @@ export function JaguarPosCounter({
               </p>
 
               {receipt.memberSnapshot && (
-                <div className="rounded-xl border border-[#A6FF00]/35 bg-[#060B08] px-3 py-2 text-[11px] font-semibold text-[#A6FF00]">
+                <div className="rounded-xl border border-[#A6FF00]/35 bg-[#060B08] px-2.5 py-1.5 text-[11px] font-semibold text-[#A6FF00]">
                   <div className="flex flex-wrap items-center justify-between gap-1">
                     <span>
                       {receipt.memberSnapshot.autoCreated
@@ -1218,7 +1370,7 @@ export function JaguarPosCounter({
                 type="button"
                 onClick={() => openReceiptVipSlip(receipt)}
                 id="pos-vip-slip-btn"
-                className="fy-pill-btn !min-h-[42px] w-full"
+                className="fy-pill-btn !min-h-[38px] w-full"
               >
                 <Ticket size={14} /> การ์ดสลิป VIP (PNG)
               </button>
@@ -1227,7 +1379,7 @@ export function JaguarPosCounter({
                 <button
                   type="button"
                   onClick={() => printThermalReceipt(receipt)}
-                  className="jg-clean-btn flex-1 !min-h-[40px] !px-2.5 !text-xs"
+                  className="jg-clean-btn flex-1 !min-h-[36px] !px-2.5 !text-xs"
                   id="pos-print-receipt"
                 >
                   <Printer size={13} /> พิมพ์ใบเสร็จ
@@ -1239,7 +1391,7 @@ export function JaguarPosCounter({
                       playSfx("tap");
                       onGoStamp(stampTargetForReceipt);
                     }}
-                    className="jg-clean-btn flex-1 !min-h-[40px] !px-2.5 !text-xs"
+                    className="jg-clean-btn flex-1 !min-h-[36px] !px-2.5 !text-xs"
                   >
                     <BadgeIcon name="ui-stamp" size="xs" /> บัตรแต้ม
                   </button>
@@ -1251,7 +1403,7 @@ export function JaguarPosCounter({
           {/* Staff Quota confirmation banner */}
           {quotaReceipt && (
             <div
-              className="grid min-w-0 grid-cols-1 gap-1.5 rounded-2xl border border-[#B266FF]/45 bg-[#160F24] p-3.5 text-xs"
+              className="grid min-w-0 grid-cols-1 gap-1.5 rounded-2xl border border-[#B266FF]/45 bg-[#160F24] p-3 text-xs"
               id="pos-quota-receipt"
             >
               <div className="flex items-center justify-between gap-2">
@@ -1275,34 +1427,36 @@ export function JaguarPosCounter({
             </div>
           )}
 
-          {/* Itemized list */}
+          {/* Itemized list with Framed Mini-Icons */}
           {ticketEntries.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[var(--fy-border)] py-6 text-center text-xs text-[var(--fy-fg-m)]">
+            <div className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-[var(--fy-border)] py-5 text-center text-xs text-[var(--fy-fg-m)]">
               <img
                 src="/brand/mascot/3064.webp"
                 alt="ยังไม่มีรายการในบิล"
-                className="h-16 w-16 object-contain opacity-90"
+                className="h-14 w-14 object-contain opacity-90"
               />
               <span>แตะเลือกรายการสินค้าด้านซ้ายเพื่อเปิดบิล</span>
             </div>
           ) : (
             <ul
-              className="grid max-h-64 min-w-0 grid-cols-1 gap-2 overflow-y-auto pr-1"
+              className="grid max-h-56 min-w-0 grid-cols-1 gap-1.5 overflow-y-auto pr-1"
               id="pos-ticket-lines"
             >
               {ticketEntries.map(({ item, qty }) => (
                 <li
                   key={item.id}
-                  className="flex items-center justify-between gap-2.5 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card-muted)] p-2"
+                  className="flex items-center justify-between gap-2 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card-muted)] p-1.5"
                 >
-                  <img
-                    src={item.image}
-                    alt=""
-                    width={40}
-                    height={40}
-                    decoding="async"
-                    className="size-10 shrink-0 rounded-lg object-contain"
-                  />
+                  <span className="jg-mini-icon-pod grid size-9 shrink-0 place-items-center rounded-lg border border-white/15 p-0.5">
+                    <img
+                      src={item.image}
+                      alt=""
+                      width={36}
+                      height={36}
+                      decoding="async"
+                      className="jg-mini-icon-img size-7.5 shrink-0 object-contain"
+                    />
+                  </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-xs font-bold text-[var(--fy-fg)]">
                       {item.name}
@@ -1316,18 +1470,18 @@ export function JaguarPosCounter({
                       type="button"
                       onClick={() => decItem(item.id)}
                       aria-label={`ลด ${item.name}`}
-                      className="grid size-10 place-items-center rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg)] transition active:scale-95"
+                      className="grid size-8 place-items-center rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg)] transition active:scale-95"
                     >
-                      <Minus size={14} />
+                      <Minus size={13} />
                     </button>
-                    <span className="w-6 text-center font-mono text-xs font-extrabold tabular-nums text-[var(--fy-fg)]">{qty}</span>
+                    <span className="w-5 text-center font-mono text-xs font-extrabold tabular-nums text-[var(--fy-fg)]">{qty}</span>
                     <button
                       type="button"
                       onClick={() => addItem(item)}
                       aria-label={`เพิ่ม ${item.name}`}
-                      className="grid size-10 place-items-center rounded-xl bg-[#A6FF00] text-[#050816] transition active:scale-95"
+                      className="grid size-8 place-items-center rounded-xl bg-[#A6FF00] text-[#050816] transition active:scale-95"
                     >
-                      <Plus size={14} />
+                      <Plus size={13} />
                     </button>
                   </div>
                 </li>
@@ -1351,7 +1505,7 @@ export function JaguarPosCounter({
                 setQuotaMode(false);
                 setCashInput("");
               }}
-              className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl text-xs font-extrabold transition ${
+              className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl text-xs font-extrabold transition ${
                 !quotaMode
                   ? "bg-[#A6FF00] text-[#050816]"
                   : "text-[#94A3B8] hover:text-white"
@@ -1370,7 +1524,7 @@ export function JaguarPosCounter({
                 setQuotaMode(true);
                 setCashInput("");
               }}
-              className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl text-xs font-extrabold transition ${
+              className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl text-xs font-extrabold transition ${
                 quotaMode
                   ? "bg-[#B266FF] text-white shadow-xs"
                   : "text-[#C4B5FD] hover:text-white"
@@ -1384,7 +1538,7 @@ export function JaguarPosCounter({
           {/* ── Staff Quota Custom-Pay Box ("ใช้โควต้าพนักงาน · เลือกได้จะจ่ายเท่าไหร่") ── */}
           {quotaMode ? (
             <div
-              className="grid min-w-0 grid-cols-1 gap-2.5 rounded-2xl border border-[#B266FF]/45 bg-[#120D1D] p-3"
+              className="grid min-w-0 grid-cols-1 gap-2 rounded-2xl border border-[#B266FF]/45 bg-[#120D1D] p-2.5"
               id="pos-quota-box"
             >
               <div className="flex items-center justify-between gap-2">
@@ -1425,7 +1579,7 @@ export function JaguarPosCounter({
                         playSfx("tap");
                         setQuotaEmp(name);
                       }}
-                      className={`min-h-[32px] rounded-full border px-2.5 text-[11px] font-extrabold transition active:scale-95 ${
+                      className={`min-h-[30px] rounded-full border px-2.5 text-[11px] font-extrabold transition active:scale-95 ${
                         quotaEmp === name
                           ? "border-[#B266FF] bg-[#B266FF] text-white"
                           : "border-white/15 bg-[#060B08] text-slate-200 hover:border-white/35"
@@ -1441,13 +1595,13 @@ export function JaguarPosCounter({
                     placeholder="ชื่อพนักงาน"
                     aria-label="ชื่อพนักงานที่ใช้โควต้า"
                     id="pos-quota-emp"
-                    className="min-h-[32px] min-w-[96px] flex-1 rounded-xl border border-white/15 bg-[#060B08] px-2.5 text-xs font-bold text-white placeholder:text-slate-500 focus:border-[#B266FF] focus:outline-none"
+                    className="min-h-[30px] min-w-[96px] flex-1 rounded-xl border border-white/15 bg-[#060B08] px-2.5 text-xs font-bold text-white placeholder:text-slate-500 focus:border-[#B266FF] focus:outline-none"
                   />
                 </div>
               </div>
 
               {/* Custom amount staff chooses to pay */}
-              <div className="grid grid-cols-1 gap-1.5 rounded-xl border border-white/12 bg-[#060B08] p-2.5">
+              <div className="grid grid-cols-1 gap-1.5 rounded-xl border border-white/12 bg-[#060B08] p-2">
                 <div className="flex items-center justify-between gap-2">
                   <label
                     htmlFor="pos-quota-pay-input"
@@ -1465,7 +1619,7 @@ export function JaguarPosCounter({
                       onChange={(e) => setQuotaPayInput(e.target.value)}
                       placeholder="0"
                       id="pos-quota-pay-input"
-                      className="min-h-10 w-28 rounded-lg border border-[#B266FF]/50 bg-[#120D1D] px-2.5 py-1 text-right font-mono text-base font-extrabold tabular-nums text-[#A6FF00] [appearance:textfield] focus:border-[#A6FF00] focus:outline-none sm:text-sm [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                      className="min-h-9 w-24 rounded-lg border border-[#B266FF]/50 bg-[#120D1D] px-2 py-1 text-right font-mono text-base font-extrabold tabular-nums text-[#A6FF00] [appearance:textfield] focus:border-[#A6FF00] focus:outline-none sm:text-sm [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                     />
                   </div>
                 </div>
@@ -1486,7 +1640,7 @@ export function JaguarPosCounter({
                           playSfx("tap");
                           setQuotaPayInput(String(preset.val));
                         }}
-                        className={`min-h-[32px] rounded-lg border px-1.5 text-[10.5px] font-extrabold tabular-nums transition active:scale-95 ${
+                        className={`min-h-[30px] rounded-lg border px-1 text-[10.5px] font-extrabold tabular-nums transition active:scale-95 ${
                           active
                             ? "border-[#A6FF00] bg-[#A6FF00] text-[#050816]"
                             : "border-white/12 bg-[#120D1D] text-slate-200 hover:border-white/30"
@@ -1517,7 +1671,7 @@ export function JaguarPosCounter({
                         playSfx("tap");
                         setQuotaPayMethod(m.id);
                       }}
-                      className={`min-h-[36px] rounded-lg text-[11px] font-extrabold transition ${
+                      className={`min-h-[34px] rounded-lg text-[11px] font-extrabold transition ${
                         quotaPayMethod === m.id ? m.activeCls : "text-slate-400 hover:text-white"
                       }`}
                     >
@@ -1533,7 +1687,7 @@ export function JaguarPosCounter({
                 onChange={(e) => setQuotaNote(e.target.value)}
                 placeholder="หมายเหตุโควต้า (ถ้ามี)"
                 id="pos-quota-note"
-                className="min-h-10 w-full rounded-xl border border-white/12 bg-[#060B08] px-3 text-xs text-white placeholder:text-slate-500 focus:border-[#B266FF] focus:outline-none"
+                className="min-h-9 w-full rounded-xl border border-white/12 bg-[#060B08] px-3 text-xs text-white placeholder:text-slate-500 focus:border-[#B266FF] focus:outline-none"
               />
             </div>
           ) : (
@@ -1546,13 +1700,13 @@ export function JaguarPosCounter({
                   setPayMethod("cash");
                 }}
                 id="pos-pay-cash"
-                className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl text-xs font-bold transition ${
+                className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl text-xs font-bold transition ${
                   payMethod === "cash"
                     ? "bg-[#00A651] text-white"
                     : "text-[#94A3B8] hover:text-white"
                 }`}
               >
-                <BadgeIcon name="ui-ledger" size="sm" />
+                <MoneyBagMiniIcon size={14} />
                 เงินสด
               </button>
               <button
@@ -1562,13 +1716,13 @@ export function JaguarPosCounter({
                   setPayMethod("qr");
                 }}
                 id="pos-pay-qr"
-                className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl text-xs font-bold transition ${
+                className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl text-xs font-bold transition ${
                   payMethod === "qr"
                     ? "bg-[#38BDF8] text-[#050816]"
                     : "text-[#94A3B8] hover:text-white"
                 }`}
               >
-                <BadgeIcon name="ui-qr-scan" size="sm" />
+                <Landmark size={14} />
                 โอน / QR
               </button>
             </div>
@@ -2030,7 +2184,7 @@ export function JaguarPosCounter({
                 {quotaMode ? "ยอดที่พนักงานเลือกจ่าย" : "ยอดสุทธิ"}
               </span>
               <span
-                className="font-mono text-2xl font-extrabold tabular-nums text-[#FFC400] sm:text-3xl"
+                className="font-mono text-xl font-extrabold tabular-nums text-[#FFC400] sm:text-2xl"
                 id="pos-total"
               >
                 ฿{effectivePayable.toLocaleString("th-TH")}
@@ -2040,7 +2194,9 @@ export function JaguarPosCounter({
               type="button"
               disabled={ticketEntries.length === 0 || busy}
               onClick={() => void checkout()}
-              className="jg-staff-btn-primary-cyber min-h-12 w-full px-4 text-sm tabular-nums disabled:opacity-40"
+              className={`jg-staff-btn-primary-cyber min-h-11 w-full px-4 text-sm tabular-nums disabled:opacity-40 ${
+                ticketEntries.length > 0 && !busy ? "jg-step-cta-beacon" : ""
+              }`}
               id="pos-checkout"
             >
               {busy ? (
@@ -2068,8 +2224,9 @@ export function JaguarPosCounter({
           {/* Recent POS Bills & Quick VIP Slip Re-open Strip */}
           {mergedRecentBills.length > 0 && (
             <section
-              className="grid min-w-0 grid-cols-1 gap-2 border-t border-[var(--fy-border)] pt-3"
+              className="grid min-w-0 grid-cols-1 gap-2 border-t border-[var(--fy-border)] pt-2.5"
               id="pos-recent-bills"
+              data-smart-section="บิลขายล่าสุด"
               aria-label="บิลขายล่าสุด"
             >
               <button

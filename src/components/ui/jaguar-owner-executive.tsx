@@ -3,6 +3,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   ChevronDown,
   ChevronRight,
+  ChevronUp,
   Clock3,
   Download,
   ExternalLink,
@@ -160,6 +161,24 @@ export function JaguarOwnerExecutive({
   const [unitFilter, setUnitFilter] = useState<UnitTab>("all");
   const [expandedRowId, setExpandedRowId] = useState<string | null>(null);
   const [financeModalTab, setFinanceModalTab] = useState<FinanceControlTab | null>(null);
+  const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({});
+
+  const ALL_EXEC_SECTIONS = ["time", "finance", "quickGrid", "units"] as const;
+  const allExecCollapsed = ALL_EXEC_SECTIONS.every((k) => Boolean(collapsedSections[k]));
+  const toggleSection = (key: string) => {
+    unlockSfx();
+    playSfx("tap");
+    setCollapsedSections((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+  const toggleAllSections = () => {
+    unlockSfx();
+    playSfx("tap");
+    if (allExecCollapsed) {
+      setCollapsedSections({});
+    } else {
+      setCollapsedSections({ time: true, finance: true, quickGrid: true, units: true });
+    }
+  };
 
   const handleSelectTier1 = (next: TimeTier1) => {
     unlockSfx();
@@ -396,11 +415,12 @@ export function JaguarOwnerExecutive({
   const crimsonText = isDark ? "text-rose-400" : "text-rose-600";
 
   return (
-    <div className="grid grid-cols-1 min-w-0 gap-4" data-overview-root="true">
-      {/* 1. 3D JAGUAR SPK Executive Command Banner (Branch & Live Status) */}
+    <div className="grid grid-cols-1 min-w-0 gap-3" data-overview-root="true">
+      {/* 1. 3D JAGUAR SPK Executive Command Banner (Branch & Live Status + Master Collapse Toggle) */}
       <section
         aria-label="แถบสาขาและสถานะสด"
-        className={`jg-3d-banner relative flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5 sm:py-4 ${cardSurface}`}
+        data-smart-section="สถานะสาขา"
+        className={`jg-3d-banner relative flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-3 sm:px-4 ${cardSurface}`}
         style={{
           borderColor: isDark ? "rgba(0, 230, 118, 0.36)" : "rgba(5, 150, 105, 0.28)",
         }}
@@ -428,45 +448,45 @@ export function JaguarOwnerExecutive({
         </div>
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#00E676] via-[#A6FF00] to-[#FFC400]"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px] bg-gradient-to-r from-[#00E676] via-[#A6FF00] to-[#FFC400]"
         />
 
-        <div className="relative z-10 flex min-w-0 items-center gap-3">
-          <div className="jg-3d-tile grid size-11 shrink-0 place-items-center rounded-2xl border border-emerald-400/45 bg-gradient-to-br from-emerald-500/25 to-emerald-500/5">
+        <div className="relative z-10 flex min-w-0 items-center gap-2.5">
+          <div className="jg-mini-icon-pod jg-3d-tile grid size-9.5 shrink-0 place-items-center rounded-xl border border-emerald-400/45 bg-gradient-to-br from-emerald-500/25 to-emerald-500/5">
             <img
               src={BRAND_ASSETS.extra_ops.live_status}
               alt=""
               aria-hidden="true"
-              width={26}
-              height={26}
+              width={24}
+              height={24}
               decoding="async"
-              className="jg-medallion-float size-6.5 shrink-0 object-contain"
+              className="jg-mini-icon-img jg-medallion-float size-5.5 shrink-0 object-contain"
             />
           </div>
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
               <CyberLiveRadarGif label="LIVE 24 ชม." accent="#00E676" />
               <span className="rounded-full border border-[#FFC400]/45 bg-[#FFC400]/15 px-2 py-0.5 text-[10px] font-black text-[#FFC400]">
-                JAGUAR SPK 3D
+                JAGUAR SPK
               </span>
             </div>
-            <div className="mt-1 flex min-w-0 items-center gap-1.5 text-xs font-extrabold sm:text-base">
-              <MapPin size={14} className={`shrink-0 ${emeraldText}`} />
+            <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs font-extrabold sm:text-sm">
+              <MapPin size={13} className={`shrink-0 ${emeraldText}`} />
               <span className="truncate">สาขา ซอยบุญศิริ 6 · ปากน้ำ สมุทรปราการ</span>
             </div>
           </div>
         </div>
 
-        <div className="relative z-10 flex flex-wrap items-center gap-2 text-xs">
+        <div className="relative z-10 flex flex-wrap items-center gap-1.5 text-xs">
           <button
             type="button"
             onClick={() => onViewChange("orders")}
             onMouseEnter={() => effectiveToken && prefetchStaffTab("orders", effectiveToken)}
-            className={`jg-action-spring inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-extrabold backdrop-blur-xs ${
+            className={`jg-action-spring inline-flex min-h-8 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-extrabold backdrop-blur-xs ${
               pendingOrdersCount > 0
                 ? isDark
-                  ? "border-amber-400/65 bg-amber-500/22 text-amber-200 shadow-sm"
-                  : "border-amber-600/50 bg-amber-500/18 text-amber-900"
+                  ? "jg-step-cta-beacon border-amber-400/70 bg-amber-500/24 text-amber-200 shadow-sm"
+                  : "jg-step-cta-beacon border-amber-600/55 bg-amber-500/20 text-amber-900"
                 : `${subSurface} ${mutedText}`
             }`}
           >
@@ -474,29 +494,38 @@ export function JaguarOwnerExecutive({
               src={BRAND_ASSETS.ops_modern.orders_list}
               alt=""
               aria-hidden="true"
-              width={15}
-              height={15}
-              loading="lazy"
+              width={18}
+              height={18}
               decoding="async"
-              className="size-4 shrink-0 object-contain"
+              className="jg-mini-icon-img size-4.5 shrink-0 object-contain"
             />
             <span>บิลรอทำ {pendingOrdersCount}</span>
           </button>
-          <span className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold backdrop-blur-xs ${subSurface}`}>
-            <Sparkles size={13} className="text-[#FFC400]" />
-            แต้มวันนี้ +{dash?.todayStamps ?? 0}
+          <span className={`inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-extrabold backdrop-blur-xs ${subSurface}`}>
+            <Sparkles size={12} className="text-[#FFC400]" />
+            แต้ม +{dash?.todayStamps ?? 0}
           </span>
+          <button
+            type="button"
+            id="overview-collapse-all-btn"
+            onClick={toggleAllSections}
+            className={`jg-action-spring inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-extrabold backdrop-blur-xs ${subSurface}`}
+          >
+            {allExecCollapsed ? <ChevronDown size={13} /> : <ChevronUp size={13} />}
+            <span>{allExecCollapsed ? "กางทั้งหมด" : "ย่อทั้งหมด"}</span>
+          </button>
         </div>
       </section>
 
-      {/* 2. 2-Tier Time Filter (รายวัน/สัปดาห์/เดือน + วันนี้/เมื่อวาน/7 วัน/30 วัน/กำหนดเอง HH:MM) */}
+      {/* 2. 2-Tier Time Filter (Collapsible) */}
       <section
         aria-label="ตัวกรองเวลา 2 ชั้น"
-        className={`grid gap-2.5 rounded-2xl p-3 sm:p-3.5 ${cardSurface}`}
+        data-smart-section="ตัวกรองเวลา"
+        className={`grid gap-2 rounded-2xl p-2.5 sm:p-3 ${cardSurface}`}
       >
-        {/* Tier 1 */}
+        {/* Tier 1 + Collapse Button */}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex rounded-xl border border-[var(--fy-border)] bg-[var(--fy-bg)] p-1">
+          <div className="inline-flex rounded-xl border border-[var(--fy-border)] bg-[var(--fy-bg)] p-0.5">
             {(
               [
                 { id: "day", label: "รายวัน", icon: BRAND_ASSETS.extra_ops.today_daily },
@@ -511,7 +540,7 @@ export function JaguarOwnerExecutive({
                   type="button"
                   id={`overview-t1-${opt.id}`}
                   onClick={() => handleSelectTier1(opt.id)}
-                  className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-extrabold transition ${
+                  className={`inline-flex min-h-7.5 items-center gap-1.5 rounded-lg px-2.5 text-xs font-extrabold transition ${
                     active
                       ? "bg-[#00E676] text-[#05110B]"
                       : `${mutedText} hover:opacity-100`
@@ -521,644 +550,729 @@ export function JaguarOwnerExecutive({
                     src={opt.icon}
                     alt=""
                     aria-hidden="true"
-                    width={15}
-                    height={15}
-                    loading="lazy"
+                    width={18}
+                    height={18}
                     decoding="async"
-                    className="size-3.5 shrink-0 object-contain"
+                    className="jg-mini-icon-img size-4.5 shrink-0 object-contain"
                   />
                   <span>{opt.label}</span>
                 </button>
               );
             })}
           </div>
-          <span className={`inline-flex items-center gap-1 text-[11px] font-semibold ${mutedText}`}>
-            <Clock3 size={12} />
-            {analysis?.window.label ?? eco.range.label}
-          </span>
+          <div className="flex items-center gap-2">
+            <span className={`inline-flex items-center gap-1 text-[11px] font-semibold ${mutedText}`}>
+              <Clock3 size={12} />
+              {analysis?.window.label ?? eco.range.label}
+            </span>
+            <button
+              type="button"
+              aria-expanded={!collapsedSections.time}
+              onClick={() => toggleSection("time")}
+              className={`inline-flex min-h-7 items-center gap-0.5 rounded-lg px-2 text-[10.5px] font-bold ${subSurface}`}
+            >
+              {collapsedSections.time ? <ChevronDown size={12} /> : <ChevronUp size={12} />}
+              <span>{collapsedSections.time ? "กาง" : "ย่อ"}</span>
+            </button>
+          </div>
         </div>
 
         {/* Tier 2 */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          {(
-            [
-              { id: "today", label: "วันนี้", icon: BRAND_ASSETS.extra_ops.today_daily },
-              { id: "yesterday", label: "เมื่อวาน", icon: undefined },
-              { id: "7d", label: "7 วัน", icon: BRAND_ASSETS.extra_ops.weekly_7d },
-              { id: "30d", label: "30 วัน", icon: BRAND_ASSETS.extra_ops.monthly_30d },
-              { id: "custom", label: "กำหนดเอง HH:MM", icon: undefined },
-            ] as const
-          ).map((opt) => {
-            const active = tier2 === opt.id;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                id={`overview-t2-${opt.id}`}
-                onClick={() => handleSelectTier2(opt.id)}
-                className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition ${
-                  active
-                    ? isDark
-                      ? "border-amber-400/60 bg-amber-400/20 text-amber-300"
-                      : "border-amber-600/50 bg-amber-500/18 text-amber-800"
-                    : `${subSurface} ${mutedText}`
-                }`}
-              >
-                {opt.icon && (
-                  <img
-                    src={opt.icon}
-                    alt=""
-                    aria-hidden="true"
-                    width={15}
-                    height={15}
-                    loading="lazy"
-                    decoding="async"
-                    className="size-3.5 shrink-0 object-contain"
+        {!collapsedSections.time && (
+          <>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: "today", label: "วันนี้", icon: BRAND_ASSETS.extra_ops.today_daily },
+                  { id: "yesterday", label: "เมื่อวาน", icon: undefined },
+                  { id: "7d", label: "7 วัน", icon: BRAND_ASSETS.extra_ops.weekly_7d },
+                  { id: "30d", label: "30 วัน", icon: BRAND_ASSETS.extra_ops.monthly_30d },
+                  { id: "custom", label: "กำหนดเอง HH:MM", icon: undefined },
+                ] as const
+              ).map((opt) => {
+                const active = tier2 === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    id={`overview-t2-${opt.id}`}
+                    onClick={() => handleSelectTier2(opt.id)}
+                    className={`inline-flex min-h-7.5 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11.5px] font-bold transition ${
+                      active
+                        ? isDark
+                          ? "border-amber-400/60 bg-amber-400/20 text-amber-300"
+                          : "border-amber-600/50 bg-amber-500/18 text-amber-800"
+                        : `${subSurface} ${mutedText}`
+                    }`}
+                  >
+                    {opt.icon && (
+                      <img
+                        src={opt.icon}
+                        alt=""
+                        aria-hidden="true"
+                        width={18}
+                        height={18}
+                        decoding="async"
+                        className="jg-mini-icon-img size-4.5 shrink-0 object-contain"
+                      />
+                    )}
+                    <span>{opt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {tier2 === "custom" && (
+              <div className={`grid grid-cols-2 gap-2 rounded-xl p-2 sm:grid-cols-4 ${subSurface}`}>
+                <label className="grid gap-1 text-[11px] font-bold">
+                  <span className={mutedText}>จากวันที่</span>
+                  <input
+                    type="date"
+                    value={customFromDate}
+                    onChange={(e) => {
+                      setCustomFromDate(e.target.value);
+                      eco.set({ preset: "custom", from: e.target.value, to: customToDate });
+                    }}
+                    className="min-h-9 rounded-lg border px-2 text-base font-semibold sm:text-xs"
                   />
-                )}
-                <span>{opt.label}</span>
-              </button>
-            );
-          })}
+                </label>
+                <label className="grid gap-1 text-[11px] font-bold">
+                  <span className={mutedText}>เวลาเริ่ม (HH:MM)</span>
+                  <input
+                    type="time"
+                    value={customStartTime}
+                    onChange={(e) => setCustomStartTime(e.target.value)}
+                    className="min-h-9 rounded-lg border px-2 text-base font-semibold sm:text-xs"
+                  />
+                </label>
+                <label className="grid gap-1 text-[11px] font-bold">
+                  <span className={mutedText}>ถึงวันที่</span>
+                  <input
+                    type="date"
+                    value={customToDate}
+                    onChange={(e) => {
+                      setCustomToDate(e.target.value);
+                      eco.set({ preset: "custom", from: customFromDate, to: e.target.value });
+                    }}
+                    className="min-h-9 rounded-lg border px-2 text-base font-semibold sm:text-xs"
+                  />
+                </label>
+                <label className="grid gap-1 text-[11px] font-bold">
+                  <span className={mutedText}>ถึงเวลา (HH:MM)</span>
+                  <input
+                    type="time"
+                    value={customEndTime}
+                    onChange={(e) => setCustomEndTime(e.target.value)}
+                    className="min-h-9 rounded-lg border px-2 text-base font-semibold sm:text-xs"
+                  />
+                </label>
+              </div>
+            )}
+          </>
+        )}
+      </section>
+
+      {/* 3. Hero Finance Card 2 ฝั่ง (Collapsible + Compact High-Clarity Metrics) */}
+      <section
+        aria-label="สรุปการเงินร้าน"
+        data-smart-section="สรุปการเงิน"
+        className={`jg-3d-banner grid grid-cols-1 gap-2.5 p-3 sm:p-4 ${cardSurface}`}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold">
+            <span className={emeraldText}>รายรับ {baht(periodIncome)}</span>
+            <span className="opacity-40">·</span>
+            <span className={crimsonText}>รายจ่าย {baht(periodExpense)}</span>
+            <span className="opacity-40">·</span>
+            <span className={goldText}>กำไรสุทธิ {baht(periodNet)}</span>
+          </div>
+          <button
+            type="button"
+            id="overview-toggle-finance"
+            aria-expanded={!collapsedSections.finance}
+            onClick={() => toggleSection("finance")}
+            className={`inline-flex min-h-7 shrink-0 items-center gap-0.5 rounded-lg px-2 text-[10.5px] font-bold ${subSurface}`}
+          >
+            {collapsedSections.finance ? <ChevronDown size={12} /> : <ChevronUp size={12} />}
+            <span>{collapsedSections.finance ? "กาง" : "ย่อ"}</span>
+          </button>
         </div>
 
-        {tier2 === "custom" && (
-          <div className={`grid grid-cols-2 gap-2 rounded-xl p-2.5 sm:grid-cols-4 ${subSurface}`}>
-            <label className="grid gap-1 text-[11px] font-bold">
-              <span className={mutedText}>จากวันที่</span>
-              <input
-                type="date"
-                value={customFromDate}
-                onChange={(e) => {
-                  setCustomFromDate(e.target.value);
-                  eco.set({ preset: "custom", from: e.target.value, to: customToDate });
-                }}
-                className="min-h-10 rounded-lg border px-2 text-base font-semibold sm:text-xs"
-              />
-            </label>
-            <label className="grid gap-1 text-[11px] font-bold">
-              <span className={mutedText}>เวลาเริ่ม (HH:MM)</span>
-              <input
-                type="time"
-                value={customStartTime}
-                onChange={(e) => setCustomStartTime(e.target.value)}
-                className="min-h-10 rounded-lg border px-2 text-base font-semibold sm:text-xs"
-              />
-            </label>
-            <label className="grid gap-1 text-[11px] font-bold">
-              <span className={mutedText}>ถึงวันที่</span>
-              <input
-                type="date"
-                value={customToDate}
-                onChange={(e) => {
-                  setCustomToDate(e.target.value);
-                  eco.set({ preset: "custom", from: customFromDate, to: e.target.value });
-                }}
-                className="min-h-10 rounded-lg border px-2 text-base font-semibold sm:text-xs"
-              />
-            </label>
-            <label className="grid gap-1 text-[11px] font-bold">
-              <span className={mutedText}>ถึงเวลา (HH:MM)</span>
-              <input
-                type="time"
-                value={customEndTime}
-                onChange={(e) => setCustomEndTime(e.target.value)}
-                className="min-h-10 rounded-lg border px-2 text-base font-semibold sm:text-xs"
-              />
-            </label>
+        {!collapsedSections.finance && (
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
+            {/* Left side: Income Green + Expense Red + Mini Donut */}
+            <div className="grid gap-2.5 lg:col-span-7 sm:grid-cols-12">
+              <div className="grid gap-2.5 sm:col-span-7">
+                <div className="jg-3d-emerald rounded-2xl border border-emerald-400/45 bg-gradient-to-br from-emerald-500/20 via-emerald-500/10 to-transparent p-3">
+                  <div className="flex items-center justify-between">
+                    <span className={`inline-flex items-center gap-2 text-xs font-extrabold ${emeraldText}`}>
+                      <span className="jg-mini-icon-pod grid size-7.5 shrink-0 place-items-center rounded-lg border border-emerald-400/40 p-0.5">
+                        <img
+                          src={BRAND_ASSETS.extra_ops.total_revenue}
+                          alt=""
+                          aria-hidden="true"
+                          width={24}
+                          height={24}
+                          decoding="async"
+                          className="jg-mini-icon-img size-6 shrink-0 object-contain"
+                        />
+                      </span>
+                      <span>รายรับรวมช่วงนี้</span>
+                    </span>
+                    <span className={`font-mono text-[11px] font-bold ${emeraldText}`}>
+                      {analysis?.orderCount ?? ledger?.orderCount ?? 0} บิล
+                    </span>
+                  </div>
+                  <p className={`mt-1 font-mono text-xl font-black tabular-nums sm:text-2xl ${emeraldText}`}>
+                    {baht(periodIncome)}
+                  </p>
+                  <p className={`mt-0.5 text-[11px] font-semibold ${mutedText}`}>
+                    สด {baht(periodCashIn)} · โอน/QR {baht(periodQrIn)}
+                  </p>
+                </div>
+
+                <div className="jg-3d-crimson rounded-2xl border border-rose-400/45 bg-gradient-to-br from-rose-500/20 via-rose-500/10 to-transparent p-3">
+                  <div className="flex items-center justify-between">
+                    <span className={`inline-flex items-center gap-2 text-xs font-extrabold ${crimsonText}`}>
+                      <span className="jg-mini-icon-pod grid size-7.5 shrink-0 place-items-center rounded-lg border border-rose-400/40 p-0.5">
+                        <img
+                          src={BRAND_ASSETS.extra_ops.total_expenses}
+                          alt=""
+                          aria-hidden="true"
+                          width={24}
+                          height={24}
+                          decoding="async"
+                          className="jg-mini-icon-img size-6 shrink-0 object-contain"
+                        />
+                      </span>
+                      <span>รายจ่ายรวม</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onViewChange("ledger");
+                        if (typeof window !== "undefined") {
+                          window.setTimeout(() => window.dispatchEvent(new CustomEvent("jg-focus-expense")), 60);
+                        }
+                      }}
+                      className={`text-[11px] font-bold underline decoration-rose-400/50 underline-offset-2 ${crimsonText}`}
+                    >
+                      ดูรายการ
+                    </button>
+                  </div>
+                  <p className={`mt-1 font-mono text-lg font-black tabular-nums sm:text-xl ${crimsonText}`}>
+                    {baht(periodExpense)}
+                  </p>
+                  <p className={`mt-0.5 text-[11px] font-semibold ${mutedText}`}>
+                    ต้นทุนขายสินค้า (COGS): {baht(analysis?.totalCogs ?? 0)}
+                  </p>
+                </div>
+              </div>
+
+              {/* Mini Donut Ring */}
+              <div className={`jg-3d-tile flex flex-col items-center justify-center rounded-2xl p-2.5 sm:col-span-5 ${subSurface}`}>
+                <JaguarDonutChart
+                  slices={donutSlices}
+                  centerTitle="สัดส่วนเงิน"
+                  unitPrefix="฿"
+                  id="overview-mini-donut"
+                />
+              </div>
+            </div>
+
+            {/* Right side: 3D Gold Vault Net Profit / Working Capital */}
+            <div className="jg-3d-gold relative flex flex-col justify-between gap-2.5 overflow-hidden rounded-2xl border border-amber-400/55 bg-gradient-to-br from-amber-500/22 via-amber-500/10 to-transparent p-3.5 lg:col-span-5">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 right-0 w-[62%] select-none overflow-hidden"
+              >
+                <img
+                  src={BRAND_ASSETS.layouts_3d.finance}
+                  alt=""
+                  width={640}
+                  height={360}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full object-cover object-right opacity-38 saturate-125"
+                />
+                <div
+                  className="absolute inset-0"
+                  style={{
+                    background: isDark
+                      ? "linear-gradient(90deg, rgba(16,26,32,0.92) 0%, rgba(16,26,32,0.62) 48%, rgba(16,26,32,0.18) 100%)"
+                      : "linear-gradient(90deg, rgba(255,251,235,0.95) 0%, rgba(255,251,235,0.75) 52%, rgba(255,251,235,0.25) 100%)",
+                  }}
+                />
+              </div>
+              <div className="relative z-10">
+                <div className="flex items-center justify-between gap-2">
+                  <span className={`inline-flex items-center gap-2 text-xs font-extrabold ${goldText}`}>
+                    <span className="jg-mini-icon-pod grid size-7.5 shrink-0 place-items-center rounded-lg border border-amber-400/40 p-0.5">
+                      <img
+                        src={BRAND_ASSETS.extra_ops.pending_capital}
+                        alt=""
+                        aria-hidden="true"
+                        width={24}
+                        height={24}
+                        decoding="async"
+                        className="jg-mini-icon-img size-6 shrink-0 object-contain"
+                      />
+                    </span>
+                    <span>กำไรสุทธิ &amp; เงินพักทุน</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (isOwner) setFinanceModalTab("safe");
+                      else onOpenQuickWorkingCapital?.();
+                    }}
+                    className={`inline-flex items-center gap-1 rounded-full border border-amber-500/45 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-extrabold transition active:scale-95 ${goldText}`}
+                  >
+                    จัดการกระเป๋า <ExternalLink size={11} />
+                  </button>
+                </div>
+
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <div className={`rounded-xl p-2 ${subSurface}`}>
+                    <p className={`text-[10.5px] font-bold ${mutedText}`}>กำไรสุทธิ (หักทุน+จ่าย)</p>
+                    <p className={`mt-0.5 font-mono text-lg font-black tabular-nums sm:text-xl ${goldText}`}>
+                      {baht(periodNet)}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onOpenQuickWorkingCapital?.()}
+                    className={`rounded-xl p-2 text-left transition hover:border-amber-400/60 ${subSurface}`}
+                  >
+                    <p className={`inline-flex items-center gap-1 text-[10.5px] font-bold ${mutedText}`}>
+                      <img
+                        src={BRAND_ASSETS.extra_ops.pending_capital}
+                        alt=""
+                        aria-hidden="true"
+                        width={14}
+                        height={14}
+                        loading="lazy"
+                        decoding="async"
+                        className="size-3.5 shrink-0 object-contain"
+                      />
+                      <span>เงินพักทุนสีทอง</span>
+                    </p>
+                    <p className={`mt-0.5 font-mono text-lg font-black tabular-nums sm:text-xl ${goldText}`}>
+                      {baht(workingCapital)}
+                    </p>
+                  </button>
+                </div>
+              </div>
+
+              <div className="relative z-10 grid grid-cols-2 gap-2 text-xs">
+                <button
+                  type="button"
+                  onClick={() => onViewChange("shift")}
+                  onMouseEnter={() => effectiveToken && prefetchStaffTab("shift", effectiveToken)}
+                  className={`jg-3d-tile jg-action-spring flex items-center justify-between gap-1.5 rounded-xl px-2.5 py-1.5 font-bold backdrop-blur-xs ${subSurface}`}
+                >
+                  <span className={`inline-flex items-center gap-1.5 ${mutedText}`}>
+                    <img
+                      src={BRAND_ASSETS.extra_ops.cash_in_hand}
+                      alt=""
+                      aria-hidden="true"
+                      width={16}
+                      height={16}
+                      loading="lazy"
+                      decoding="async"
+                      className="size-4 shrink-0 object-contain"
+                    />
+                    <span>{pocketMeta("counter_cash").short}</span>
+                  </span>
+                  <span className={`font-mono ${goldText}`}>{baht(counterCash)}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onViewChange("vault")}
+                  onMouseEnter={() => effectiveToken && prefetchStaffTab("vault", effectiveToken)}
+                  className={`jg-3d-tile jg-action-spring flex items-center justify-between gap-1.5 rounded-xl px-2.5 py-1.5 font-bold backdrop-blur-xs ${subSurface}`}
+                >
+                  <span className={`inline-flex items-center gap-1.5 ${mutedText}`}>
+                    <img
+                      src={BRAND_ASSETS.ops_modern.shift_safe}
+                      alt=""
+                      aria-hidden="true"
+                      width={16}
+                      height={16}
+                      loading="lazy"
+                      decoding="async"
+                      className="size-4 shrink-0 object-contain"
+                    />
+                    <span>ตู้เซฟ</span>
+                  </span>
+                  <span className={`font-mono ${emeraldText}`}>{baht(safeBalance)}</span>
+                </button>
+              </div>
+            </div>
           </div>
         )}
       </section>
 
-      {/* 3. Hero Finance Card 2 ฝั่ง (Left: Green Income + Red Expense + Mini Donut | Right: 3D Gold Vault Net Profit / Working Capital) */}
-      <section
-        aria-label="สรุปการเงินร้าน"
-        className={`jg-3d-banner grid grid-cols-1 gap-3.5 p-4 sm:p-5 lg:grid-cols-12 ${cardSurface}`}
-      >
-        {/* Left side: Income Green + Expense Red + Mini Donut */}
-        <div className="grid gap-3 lg:col-span-7 sm:grid-cols-12">
-          <div className="grid gap-3 sm:col-span-7">
-            <div className="jg-3d-emerald rounded-2xl border border-emerald-400/45 bg-gradient-to-br from-emerald-500/20 via-emerald-500/10 to-transparent p-3.5">
-              <div className="flex items-center justify-between">
-                <span className={`inline-flex items-center gap-2 text-xs font-extrabold ${emeraldText}`}>
-                  <img
-                    src={BRAND_ASSETS.extra_ops.total_revenue}
-                    alt=""
-                    aria-hidden="true"
-                    width={22}
-                    height={22}
-                    loading="lazy"
-                    decoding="async"
-                    className="size-5 shrink-0 object-contain"
-                  />
-                  <span>รายรับรวมช่วงนี้</span>
-                </span>
-                <span className={`font-mono text-[11px] font-bold ${emeraldText}`}>
-                  {analysis?.orderCount ?? ledger?.orderCount ?? 0} บิล
-                </span>
-              </div>
-              <p className={`mt-1 font-mono text-2xl font-black tabular-nums sm:text-3xl ${emeraldText}`}>
-                {baht(periodIncome)}
-              </p>
-              <p className={`mt-1 text-[11px] font-semibold ${mutedText}`}>
-                สด {baht(periodCashIn)} · โอน/QR {baht(periodQrIn)}
-              </p>
-            </div>
-
-            <div className="jg-3d-crimson rounded-2xl border border-rose-400/45 bg-gradient-to-br from-rose-500/20 via-rose-500/10 to-transparent p-3.5">
-              <div className="flex items-center justify-between">
-                <span className={`inline-flex items-center gap-2 text-xs font-extrabold ${crimsonText}`}>
-                  <img
-                    src={BRAND_ASSETS.extra_ops.total_expenses}
-                    alt=""
-                    aria-hidden="true"
-                    width={22}
-                    height={22}
-                    loading="lazy"
-                    decoding="async"
-                    className="size-5 shrink-0 object-contain"
-                  />
-                  <span>รายจ่ายรวม</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onViewChange("ledger");
-                    if (typeof window !== "undefined") {
-                      window.setTimeout(() => window.dispatchEvent(new CustomEvent("jg-focus-expense")), 60);
-                    }
-                  }}
-                  className={`text-[11px] font-bold underline decoration-rose-400/50 underline-offset-2 ${crimsonText}`}
-                >
-                  ดูรายการ
-                </button>
-              </div>
-              <p className={`mt-1 font-mono text-xl font-black tabular-nums sm:text-2xl ${crimsonText}`}>
-                {baht(periodExpense)}
-              </p>
-              <p className={`mt-0.5 text-[11px] font-semibold ${mutedText}`}>
-                ต้นทุนขายสินค้า (COGS): {baht(analysis?.totalCogs ?? 0)}
-              </p>
-            </div>
-          </div>
-
-          {/* Mini Donut Ring */}
-          <div className={`jg-3d-tile flex flex-col items-center justify-center rounded-2xl p-3 sm:col-span-5 ${subSurface}`}>
-            <JaguarDonutChart
-              slices={donutSlices}
-              centerTitle="สัดส่วนเงิน"
-              unitPrefix="฿"
-              id="overview-mini-donut"
-            />
-          </div>
-        </div>
-
-        {/* Right side: 3D Gold Vault Net Profit / Working Capital */}
-        <div className="jg-3d-gold relative flex flex-col justify-between gap-3 overflow-hidden rounded-2xl border border-amber-400/55 bg-gradient-to-br from-amber-500/22 via-amber-500/10 to-transparent p-4 lg:col-span-5">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-0 w-[62%] select-none overflow-hidden"
-          >
-            <img
-              src={BRAND_ASSETS.layouts_3d.finance}
-              alt=""
-              width={640}
-              height={360}
-              loading="lazy"
-              decoding="async"
-              className="h-full w-full object-cover object-right opacity-38 saturate-125"
-            />
-            <div
-              className="absolute inset-0"
-              style={{
-                background: isDark
-                  ? "linear-gradient(90deg, rgba(16,26,32,0.92) 0%, rgba(16,26,32,0.62) 48%, rgba(16,26,32,0.18) 100%)"
-                  : "linear-gradient(90deg, rgba(255,251,235,0.95) 0%, rgba(255,251,235,0.75) 52%, rgba(255,251,235,0.25) 100%)",
-              }}
-            />
-          </div>
-          <div className="relative z-10">
-            <div className="flex items-center justify-between gap-2">
-              <span className={`inline-flex items-center gap-2 text-xs font-extrabold ${goldText}`}>
-                <img
-                  src={BRAND_ASSETS.extra_ops.pending_capital}
-                  alt=""
-                  aria-hidden="true"
-                  width={22}
-                  height={22}
-                  loading="lazy"
-                  decoding="async"
-                  className="size-5 shrink-0 object-contain"
-                />
-                <span>กำไรสุทธิ &amp; เงินพักทุน</span>
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  if (isOwner) setFinanceModalTab("safe");
-                  else onOpenQuickWorkingCapital?.();
-                }}
-                className={`inline-flex items-center gap-1 rounded-full border border-amber-500/45 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-extrabold transition active:scale-95 ${goldText}`}
-              >
-                จัดการกระเป๋า <ExternalLink size={11} />
-              </button>
-            </div>
-
-            <div className="mt-2.5 grid grid-cols-2 gap-2.5">
-              <div className={`rounded-xl p-2.5 ${subSurface}`}>
-                <p className={`text-[11px] font-bold ${mutedText}`}>กำไรสุทธิ (หักทุน+จ่าย)</p>
-                <p className={`mt-0.5 font-mono text-xl font-black tabular-nums ${goldText}`}>
-                  {baht(periodNet)}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => onOpenQuickWorkingCapital?.()}
-                className={`rounded-xl p-2.5 text-left transition hover:border-amber-400/60 ${subSurface}`}
-              >
-                <p className={`inline-flex items-center gap-1 text-[11px] font-bold ${mutedText}`}>
-                  <img
-                    src={BRAND_ASSETS.extra_ops.pending_capital}
-                    alt=""
-                    aria-hidden="true"
-                    width={14}
-                    height={14}
-                    loading="lazy"
-                    decoding="async"
-                    className="size-3.5 shrink-0 object-contain"
-                  />
-                  <span>เงินพักทุนสีทอง</span>
-                </p>
-                <p className={`mt-0.5 font-mono text-xl font-black tabular-nums ${goldText}`}>
-                  {baht(workingCapital)}
-                </p>
-              </button>
-            </div>
-          </div>
-
-          <div className="relative z-10 grid grid-cols-2 gap-2 text-xs">
-            <button
-              type="button"
-              onClick={() => onViewChange("shift")}
-              onMouseEnter={() => effectiveToken && prefetchStaffTab("shift", effectiveToken)}
-              className={`jg-3d-tile jg-action-spring flex items-center justify-between gap-1.5 rounded-xl px-2.5 py-2 font-bold backdrop-blur-xs ${subSurface}`}
-            >
-              <span className={`inline-flex items-center gap-1.5 ${mutedText}`}>
-                <img
-                  src={BRAND_ASSETS.extra_ops.cash_in_hand}
-                  alt=""
-                  aria-hidden="true"
-                  width={16}
-                  height={16}
-                  loading="lazy"
-                  decoding="async"
-                  className="size-4 shrink-0 object-contain"
-                />
-                <span>{pocketMeta("counter_cash").short}</span>
-              </span>
-              <span className={`font-mono ${goldText}`}>{baht(counterCash)}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onViewChange("vault")}
-              onMouseEnter={() => effectiveToken && prefetchStaffTab("vault", effectiveToken)}
-              className={`jg-3d-tile jg-action-spring flex items-center justify-between gap-1.5 rounded-xl px-2.5 py-2 font-bold backdrop-blur-xs ${subSurface}`}
-            >
-              <span className={`inline-flex items-center gap-1.5 ${mutedText}`}>
-                <img
-                  src={BRAND_ASSETS.ops_modern.shift_safe}
-                  alt=""
-                  aria-hidden="true"
-                  width={16}
-                  height={16}
-                  loading="lazy"
-                  decoding="async"
-                  className="size-4 shrink-0 object-contain"
-                />
-                <span>ตู้เซฟ</span>
-              </span>
-              <span className={`font-mono ${emeraldText}`}>{baht(safeBalance)}</span>
-            </button>
-          </div>
-        </div>
-      </section>
-
       <StaffCyberDivider />
 
-      {/* 4. 4x2 Quick Grid (operations_grid_8 all 8 icons with vibrant 3D domain accents) */}
-      <section aria-label="เมนูด่วน 8 รายการหลัก" className={`jg-3d-banner p-4 sm:p-5 ${cardSurface}`}>
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      {/* 4. 4x2 Quick Grid (operations_grid_8 all 8 icons with vibrant 3D domain accents + Collapsible) */}
+      <section
+        aria-label="เมนูด่วน 8 รายการหลัก"
+        data-smart-section="เมนูด่วน 8 ปุ่ม"
+        className={`jg-3d-banner p-3 sm:p-4 ${cardSurface}`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Layers size={15} className={emeraldText} />
-            <h2 className="text-xs font-extrabold tracking-wide sm:text-sm">เมนูด่วนปฏิบัติการ (8 ปุ่มไว · มิติ 3D)</h2>
+            <h2 className="text-xs font-extrabold tracking-wide sm:text-sm">เมนูด่วนปฏิบัติการ (8 ปุ่มไว)</h2>
             <CyberLiveRadarGif label="0ms" accent="#00D4FF" className="hidden sm:inline-flex" />
           </div>
-          <button
-            type="button"
-            id="overview-manage-menu-btn"
-            onClick={() => {
-              unlockSfx();
-              playSfx("tap");
-              onViewChange("menu");
-            }}
-            onPointerEnter={() => effectiveToken && prefetchStaffTab("menu", effectiveToken)}
-            className="jg-action-spring inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[#A6FF00]/50 bg-[#A6FF00]/14 px-3 py-1 text-[11px] font-extrabold text-[#A6FF00]"
-          >
-            <Pencil size={11} />
-            <span>แก้ไข/ลบเมนูสินค้า</span>
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              id="overview-manage-menu-btn"
+              onClick={() => {
+                unlockSfx();
+                playSfx("tap");
+                onViewChange("menu");
+              }}
+              onPointerEnter={() => effectiveToken && prefetchStaffTab("menu", effectiveToken)}
+              className="jg-action-spring inline-flex min-h-7.5 items-center gap-1 rounded-full border border-[#A6FF00]/50 bg-[#A6FF00]/14 px-2.5 py-0.5 text-[11px] font-extrabold text-[#A6FF00]"
+            >
+              <Pencil size={11} />
+              <span>แก้ไข/โชว์เว็บ</span>
+            </button>
+            <button
+              type="button"
+              id="overview-toggle-quickgrid"
+              aria-expanded={!collapsedSections.quickGrid}
+              onClick={() => toggleSection("quickGrid")}
+              className={`inline-flex min-h-7 items-center gap-0.5 rounded-lg px-2 text-[10.5px] font-bold ${subSurface}`}
+            >
+              {collapsedSections.quickGrid ? <ChevronDown size={12} /> : <ChevronUp size={12} />}
+              <span>{collapsedSections.quickGrid ? "กาง" : "ย่อ"}</span>
+            </button>
+          </div>
         </div>
-        <div className="grid grid-cols-4 gap-2.5 sm:gap-3.5" id="overview-operations-grid-8">
-          {BRAND_ASSETS.operations_grid_8.map((op) => {
-            const opAccent =
-              op.id === "pos"
-                ? "#00E676"
-                : op.id === "orders"
-                  ? "#00D4FF"
-                  : op.id === "shift"
-                    ? "#FFC400"
-                    : op.id === "expense"
-                      ? "#FF3B5C"
-                      : op.id === "boil"
-                        ? "#FF9F1C"
-                        : op.id === "stock"
-                          ? "#38BDF8"
-                          : op.id === "vip"
-                            ? "#B266FF"
-                            : "#A6FF00";
-            return (
-              <button
-                key={op.id}
-                type="button"
-                id={`op-grid-${op.id}`}
-                onClick={() => {
-                  unlockSfx();
-                  playSfx("tap");
-                  onViewChange(op.targetView);
-                  if (typeof window !== "undefined") {
-                    if (op.id === "scan_qr") {
-                      window.setTimeout(() => window.dispatchEvent(new CustomEvent("jg-open-slip-ocr")), 60);
-                    } else if (op.id === "expense") {
-                      window.setTimeout(() => window.dispatchEvent(new CustomEvent("jg-focus-expense")), 60);
+
+        {!collapsedSections.quickGrid && (
+          <div className="mt-2.5 grid grid-cols-4 gap-2 sm:gap-2.5" id="overview-operations-grid-8">
+            {BRAND_ASSETS.operations_grid_8.map((op) => {
+              const opAccent =
+                op.id === "pos"
+                  ? "#00E676"
+                  : op.id === "orders"
+                    ? "#00D4FF"
+                    : op.id === "shift"
+                      ? "#FFC400"
+                      : op.id === "expense"
+                        ? "#FF3B5C"
+                        : op.id === "boil"
+                          ? "#FF9F1C"
+                          : op.id === "stock"
+                            ? "#38BDF8"
+                            : op.id === "vip"
+                              ? "#B266FF"
+                              : "#A6FF00";
+              return (
+                <button
+                  key={op.id}
+                  type="button"
+                  id={`op-grid-${op.id}`}
+                  onClick={() => {
+                    unlockSfx();
+                    playSfx("tap");
+                    onViewChange(op.targetView);
+                    if (typeof window !== "undefined") {
+                      if (op.id === "scan_qr") {
+                        window.setTimeout(() => window.dispatchEvent(new CustomEvent("jg-open-slip-ocr")), 60);
+                      } else if (op.id === "expense") {
+                        window.setTimeout(() => window.dispatchEvent(new CustomEvent("jg-focus-expense")), 60);
+                      }
                     }
-                  }
-                }}
-                onPointerEnter={() => effectiveToken && prefetchStaffTab(op.targetView, effectiveToken)}
-                onTouchStart={() => effectiveToken && prefetchStaffTab(op.targetView, effectiveToken)}
-                className={`jg-3d-tile jg-action-spring group relative flex min-w-0 flex-col items-center justify-center gap-1.5 overflow-hidden rounded-2xl p-2.5 text-center sm:p-3.5 ${subSurface}`}
-                style={
-                  {
-                    borderColor: `${opAccent}4d`,
-                    background: isDark
-                      ? `linear-gradient(155deg, ${opAccent}18 0%, rgba(16,26,32,0.88) 72%)`
-                      : `linear-gradient(155deg, ${opAccent}14 0%, rgba(255,255,255,0.95) 75%)`,
-                  } as CSSProperties
-                }
-              >
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px]"
-                  style={{ backgroundColor: opAccent }}
-                />
-                <span
-                  className="grid size-10 shrink-0 place-items-center rounded-xl border sm:size-12"
+                  }}
+                  onPointerEnter={() => effectiveToken && prefetchStaffTab(op.targetView, effectiveToken)}
+                  onTouchStart={() => effectiveToken && prefetchStaffTab(op.targetView, effectiveToken)}
+                  className={`jg-3d-tile jg-action-spring group relative flex min-w-0 flex-col items-center justify-center gap-1 overflow-hidden rounded-2xl p-2 text-center sm:p-2.5 ${subSurface} ${
+                    op.id === "pos" && pendingOrdersCount === 0 ? "jg-step-active-glow" : ""
+                  }`}
                   style={
                     {
-                      borderColor: `${opAccent}40`,
-                      backgroundColor: `${opAccent}14`,
+                      borderColor: `${opAccent}4d`,
+                      background: isDark
+                        ? `linear-gradient(155deg, ${opAccent}18 0%, rgba(16,26,32,0.88) 72%)`
+                        : `linear-gradient(155deg, ${opAccent}14 0%, rgba(255,255,255,0.95) 75%)`,
                     } as CSSProperties
                   }
                 >
-                  <img
-                    src={op.icon}
-                    alt={op.label}
-                    width={42}
-                    height={42}
-                    loading="lazy"
-                    decoding="async"
-                    className="size-8 shrink-0 object-contain transition-transform group-hover:scale-110 sm:size-10"
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px]"
+                    style={{ backgroundColor: opAccent }}
                   />
-                </span>
-                <span className="w-full truncate text-[11px] font-extrabold leading-tight sm:text-xs">
-                  {op.label}
-                </span>
-                <span className={`hidden w-full truncate text-[10px] font-medium sm:block ${mutedText}`}>
-                  {op.hint}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+                  <span
+                    className="jg-mini-icon-pod grid size-9.5 shrink-0 place-items-center rounded-xl border sm:size-11"
+                    style={
+                      {
+                        borderColor: `${opAccent}45`,
+                        backgroundColor: `${opAccent}16`,
+                      } as CSSProperties
+                    }
+                  >
+                    <img
+                      src={op.icon}
+                      alt={op.label}
+                      width={36}
+                      height={36}
+                      loading="lazy"
+                      decoding="async"
+                      className="jg-mini-icon-img size-7.5 shrink-0 object-contain transition-transform group-hover:scale-110 sm:size-8.5"
+                    />
+                  </span>
+                  <span className="w-full truncate text-[11px] font-extrabold leading-tight sm:text-xs">
+                    {op.label}
+                  </span>
+                  <span className={`hidden w-full truncate text-[10px] font-medium sm:block ${mutedText}`}>
+                    {op.hint}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       <StaffCyberDivider />
 
-      {/* 5. Real-Unit Sales Breakdown Table (ขวด / กรัม / ซอง / ชุด แตะแถวกางดู % ช่องทางได้) */}
-      <section aria-label="ตารางวิเคราะห์หน่วยขายจริง" className={`rounded-2xl p-3.5 sm:p-4 ${cardSurface}`}>
+      {/* 5. Real-Unit Sales Breakdown Table (ขวด / กรัม / ซอง / ชุด แตะแถวกางดู % ช่องทางได้ + Collapsible) */}
+      <section
+        aria-label="ตารางวิเคราะห์หน่วยขายจริง"
+        data-smart-section="วิเคราะห์หน่วยขาย"
+        className={`rounded-2xl p-3 sm:p-3.5 ${cardSurface}`}
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-extrabold sm:text-base">
+            <h2 className="text-xs font-extrabold sm:text-sm">
               วิเคราะห์หน่วยขายจริง (ขวด · กรัม · ซอง · ชุด)
             </h2>
-            <p className={`text-[11px] font-semibold ${mutedText}`}>
+            <p className={`text-[10.5px] font-semibold ${mutedText}`}>
               แตะที่แต่ละแถวเพื่อกางดูสัดส่วน % ช่องทางขาย (เงินสด / โอน QR / เดลิเวอรี่)
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
-            {(
-              [
-                { id: "all", label: "ทั้งหมด" },
-                { id: "bottle", label: "ขวด" },
-                { id: "gram", label: "กรัม" },
-                { id: "pack", label: "ซอง" },
-                { id: "piece", label: "ชุด" },
-              ] as const
-            ).map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setUnitFilter(t.id)}
-                className={`min-h-8 rounded-full border px-2.5 text-[11px] font-bold transition ${
-                  unitFilter === t.id
-                    ? isDark
-                      ? "border-emerald-400/60 bg-emerald-500/20 text-emerald-300"
-                      : "border-emerald-600/50 bg-emerald-500/15 text-emerald-800"
-                    : `${subSurface} ${mutedText}`
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
+            {!collapsedSections.units &&
+              (
+                [
+                  { id: "all", label: "ทั้งหมด" },
+                  { id: "bottle", label: "ขวด" },
+                  { id: "gram", label: "กรัม" },
+                  { id: "pack", label: "ซอง" },
+                  { id: "piece", label: "ชุด" },
+                ] as const
+              ).map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setUnitFilter(t.id)}
+                  className={`min-h-7 rounded-full border px-2 text-[11px] font-bold transition ${
+                    unitFilter === t.id
+                      ? isDark
+                        ? "border-emerald-400/60 bg-emerald-500/20 text-emerald-300"
+                        : "border-emerald-600/50 bg-emerald-500/15 text-emerald-800"
+                      : `${subSurface} ${mutedText}`
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            <button
+              type="button"
+              id="overview-toggle-units"
+              aria-expanded={!collapsedSections.units}
+              onClick={() => toggleSection("units")}
+              className={`inline-flex min-h-7 items-center gap-0.5 rounded-lg px-2 text-[10.5px] font-bold ${subSurface}`}
+            >
+              {collapsedSections.units ? <ChevronDown size={12} /> : <ChevronUp size={12} />}
+              <span>{collapsedSections.units ? "กาง" : "ย่อ"}</span>
+            </button>
           </div>
         </div>
 
-        {/* 4 Aggregate Unit Rows (Always expandable for instant channel % split) */}
-        <div className="mt-3 grid gap-2">
-          {unitGroups
-            .filter((g) => unitFilter === "all" || g.key === unitFilter)
-            .map((grp) => {
-              const rowKey = `unit-${grp.key}`;
-              const expanded = expandedRowId === rowKey;
-              return (
-                <div key={grp.key} className={`overflow-hidden rounded-xl ${subSurface}`}>
-                  <button
-                    type="button"
-                    aria-expanded={expanded}
-                    onClick={() => {
-                      unlockSfx();
-                      playSfx("tap");
-                      setExpandedRowId((cur) => (cur === rowKey ? null : rowKey));
-                    }}
-                    className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left transition hover:opacity-95"
-                  >
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <img
-                        src={grp.icon}
-                        alt=""
-                        aria-hidden="true"
-                        width={28}
-                        height={28}
-                        loading="lazy"
-                        decoding="async"
-                        className="size-7 shrink-0 object-contain"
-                      />
-                      <div className="min-w-0">
-                        <p className="truncate text-xs font-extrabold sm:text-sm">
-                          {grp.label} · {grp.title}
-                        </p>
-                        <p className={`text-[11px] font-semibold ${mutedText}`}>
-                          {grp.skuCount} รายการ · สด {grp.channels.cash.pct}% · โอน {grp.channels.qr.pct}%
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-3 text-right">
-                      <div>
-                        <p className="font-mono text-sm font-black tabular-nums">
-                          {grp.qty.toLocaleString("th-TH")} {grp.label}
-                        </p>
-                        <p className={`font-mono text-[11px] font-bold ${emeraldText}`}>
-                          {baht(grp.revenue)}
-                        </p>
-                      </div>
-                      {expanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-                    </div>
-                  </button>
-
-                  {expanded && (
-                    <div className="border-t border-[var(--fy-border)] px-3 py-2.5 text-xs">
-                      <div className="grid gap-2 sm:grid-cols-3">
-                        <div className={`rounded-lg p-2 ${cardSurface}`}>
-                          <div className="flex justify-between font-bold">
-                            <span className={emeraldText}>เงินสดหน้าร้าน</span>
-                            <span className="font-mono">{grp.channels.cash.pct}%</span>
-                          </div>
-                          <p className={`mt-0.5 font-mono text-[11px] ${mutedText}`}>
-                            {grp.channels.cash.units.toLocaleString("th-TH")} {grp.label} · {baht(grp.channels.cash.revenue)}
-                          </p>
-                          <div className={`mt-1.5 h-1.5 w-full overflow-hidden rounded-full ${isDark ? "bg-white/10" : "bg-black/10"}`}>
-                            <div className="h-full bg-emerald-400" style={{ width: `${grp.channels.cash.pct}%` }} />
-                          </div>
-                        </div>
-                        <div className={`rounded-lg p-2 ${cardSurface}`}>
-                          <div className="flex justify-between font-bold">
-                            <span className="text-[#0284C7] dark:text-sky-400">โอน / QR</span>
-                            <span className="font-mono">{grp.channels.qr.pct}%</span>
-                          </div>
-                          <p className={`mt-0.5 font-mono text-[11px] ${mutedText}`}>
-                            {grp.channels.qr.units.toLocaleString("th-TH")} {grp.label} · {baht(grp.channels.qr.revenue)}
-                          </p>
-                          <div className={`mt-1.5 h-1.5 w-full overflow-hidden rounded-full ${isDark ? "bg-white/10" : "bg-black/10"}`}>
-                            <div className="h-full bg-sky-400" style={{ width: `${grp.channels.qr.pct}%` }} />
-                          </div>
-                        </div>
-                        <div className={`rounded-lg p-2 ${cardSurface}`}>
-                          <div className="flex justify-between font-bold">
-                            <span className={goldText}>เดลิเวอรี่ / อื่นๆ</span>
-                            <span className="font-mono">{grp.channels.delivery.pct}%</span>
-                          </div>
-                          <p className={`mt-0.5 font-mono text-[11px] ${mutedText}`}>
-                            {grp.channels.delivery.units.toLocaleString("th-TH")} {grp.label} · {baht(grp.channels.delivery.revenue)}
-                          </p>
-                          <div className={`mt-1.5 h-1.5 w-full overflow-hidden rounded-full ${isDark ? "bg-white/10" : "bg-black/10"}`}>
-                            <div className="h-full bg-amber-400" style={{ width: `${grp.channels.delivery.pct}%` }} />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-        </div>
-
-        {/* Individual SKU Breakdown Table inside Unit Table */}
-        {visibleProductRows.length > 0 && (
-          <div className="mt-3 overflow-x-auto rounded-xl border border-[var(--fy-border)]">
-            <table className="w-full min-w-[320px] border-collapse text-left text-xs">
-              <thead>
-                <tr className={`border-b border-[var(--fy-border)] ${subSurface} ${mutedText}`}>
-                  <th className="px-3 py-2 font-bold">สินค้า</th>
-                  <th className="px-2 py-2 text-right font-bold">จำนวนจริง</th>
-                  <th className="px-3 py-2 text-right font-bold">ยอดขาย</th>
-                </tr>
-              </thead>
-              <tbody>
-                {visibleProductRows.slice(0, 14).map((row) => {
-                  const key = `sku-${row.id}`;
-                  const isOpen = expandedRowId === key;
-                  const rowRev = Math.max(1, row.revenue);
-                  const cashP = Math.round((row.channels.cash.revenue / rowRev) * 100);
-                  const qrP = Math.round((row.channels.qr.revenue / rowRev) * 100);
-                  const delP = Math.max(0, 100 - cashP - qrP);
+        {!collapsedSections.units && (
+          <>
+            {/* 4 Aggregate Unit Rows (Always expandable for instant channel % split) */}
+            <div className="mt-2.5 grid gap-1.5">
+              {unitGroups
+                .filter((g) => unitFilter === "all" || g.key === unitFilter)
+                .map((grp) => {
+                  const rowKey = `unit-${grp.key}`;
+                  const expanded = expandedRowId === rowKey;
                   return (
-                    <Fragment key={row.id}>
-                      <tr
-                        onClick={() => setExpandedRowId((cur) => (cur === key ? null : key))}
-                        className="cursor-pointer border-b border-[var(--fy-border)] transition hover:bg-white/[0.03]"
+                    <div key={grp.key} className={`overflow-hidden rounded-xl ${subSurface}`}>
+                      <button
+                        type="button"
+                        aria-expanded={expanded}
+                        onClick={() => {
+                          unlockSfx();
+                          playSfx("tap");
+                          setExpandedRowId((cur) => (cur === rowKey ? null : rowKey));
+                        }}
+                        className="flex w-full items-center justify-between gap-2 px-2.5 py-2 text-left transition hover:opacity-95"
                       >
-                        <td className="px-3 py-2 font-bold">
-                          <div className="flex items-center gap-1.5">
-                            {isOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} className="opacity-55" />}
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span className="jg-mini-icon-pod grid size-8 shrink-0 place-items-center rounded-lg border border-white/15 p-0.5">
                             <img
-                              src={getModernProductIcon(row.id)}
+                              src={grp.icon}
                               alt=""
                               aria-hidden="true"
-                              width={18}
-                              height={18}
+                              width={24}
+                              height={24}
                               loading="lazy"
                               decoding="async"
-                              className="size-4.5 shrink-0 object-contain"
+                              className="jg-mini-icon-img size-6 shrink-0 object-contain"
                             />
-                            <span className="truncate">{row.name}</span>
+                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate text-xs font-extrabold sm:text-sm">
+                              {grp.label} · {grp.title}
+                            </p>
+                            <p className={`text-[10.5px] font-semibold ${mutedText}`}>
+                              {grp.skuCount} รายการ · สด {grp.channels.cash.pct}% · โอน {grp.channels.qr.pct}%
+                            </p>
                           </div>
-                        </td>
-                        <td className="px-2 py-2 text-right font-mono font-bold tabular-nums">
-                          {row.displayQty.toLocaleString("th-TH")} {row.unitLabel}
-                        </td>
-                        <td className="px-3 py-2 text-right font-mono font-extrabold tabular-nums text-emerald-400">
-                          {baht(row.revenue)}
-                        </td>
-                      </tr>
-                      {isOpen && (
-                        <tr key={`${row.id}-detail`} className={`border-b border-[var(--fy-border)] ${subSurface}`}>
-                          <td colSpan={3} className="px-3 py-2 text-[11px]">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="text-emerald-400 font-bold">สด {cashP}% ({baht(row.channels.cash.revenue)})</span>
-                              <span className="text-sky-400 font-bold">โอน QR {qrP}% ({baht(row.channels.qr.revenue)})</span>
-                              {delP > 0 && (
-                                <span className="text-amber-300 font-bold">อื่นๆ {delP}% ({baht(row.channels.delivery.revenue)})</span>
-                              )}
-                              <span className={mutedText}>กำไรขั้นต้น {baht(row.grossProfit)}</span>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2.5 text-right">
+                          <div>
+                            <p className="font-mono text-xs font-black tabular-nums sm:text-sm">
+                              {grp.qty.toLocaleString("th-TH")} {grp.label}
+                            </p>
+                            <p className={`font-mono text-[11px] font-bold ${emeraldText}`}>
+                              {baht(grp.revenue)}
+                            </p>
+                          </div>
+                          {expanded ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+                        </div>
+                      </button>
+
+                      {expanded && (
+                        <div className="border-t border-[var(--fy-border)] px-2.5 py-2 text-xs">
+                          <div className="grid gap-2 sm:grid-cols-3">
+                            <div className={`rounded-lg p-2 ${cardSurface}`}>
+                              <div className="flex justify-between font-bold">
+                                <span className={emeraldText}>เงินสดหน้าร้าน</span>
+                                <span className="font-mono">{grp.channels.cash.pct}%</span>
+                              </div>
+                              <p className={`mt-0.5 font-mono text-[11px] ${mutedText}`}>
+                                {grp.channels.cash.units.toLocaleString("th-TH")} {grp.label} · {baht(grp.channels.cash.revenue)}
+                              </p>
+                              <div className={`mt-1.5 h-1.5 w-full overflow-hidden rounded-full ${isDark ? "bg-white/10" : "bg-black/10"}`}>
+                                <div className="h-full bg-emerald-400" style={{ width: `${grp.channels.cash.pct}%` }} />
+                              </div>
                             </div>
-                          </td>
-                        </tr>
+                            <div className={`rounded-lg p-2 ${cardSurface}`}>
+                              <div className="flex justify-between font-bold">
+                                <span className="text-[#0284C7] dark:text-sky-400">โอน / QR</span>
+                                <span className="font-mono">{grp.channels.qr.pct}%</span>
+                              </div>
+                              <p className={`mt-0.5 font-mono text-[11px] ${mutedText}`}>
+                                {grp.channels.qr.units.toLocaleString("th-TH")} {grp.label} · {baht(grp.channels.qr.revenue)}
+                              </p>
+                              <div className={`mt-1.5 h-1.5 w-full overflow-hidden rounded-full ${isDark ? "bg-white/10" : "bg-black/10"}`}>
+                                <div className="h-full bg-sky-400" style={{ width: `${grp.channels.qr.pct}%` }} />
+                              </div>
+                            </div>
+                            <div className={`rounded-lg p-2 ${cardSurface}`}>
+                              <div className="flex justify-between font-bold">
+                                <span className={goldText}>เดลิเวอรี่ / อื่นๆ</span>
+                                <span className="font-mono">{grp.channels.delivery.pct}%</span>
+                              </div>
+                              <p className={`mt-0.5 font-mono text-[11px] ${mutedText}`}>
+                                {grp.channels.delivery.units.toLocaleString("th-TH")} {grp.label} · {baht(grp.channels.delivery.revenue)}
+                              </p>
+                              <div className={`mt-1.5 h-1.5 w-full overflow-hidden rounded-full ${isDark ? "bg-white/10" : "bg-black/10"}`}>
+                                <div className="h-full bg-amber-400" style={{ width: `${grp.channels.delivery.pct}%` }} />
+                              </div>
+                            </div>
+                          </div>
+                        </div>
                       )}
-                    </Fragment>
+                    </div>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
+            </div>
+
+            {/* Individual SKU Breakdown Table inside Unit Table */}
+            {visibleProductRows.length > 0 && (
+              <div className="mt-2.5 overflow-x-auto rounded-xl border border-[var(--fy-border)]">
+                <table className="w-full min-w-[320px] border-collapse text-left text-xs">
+                  <thead>
+                    <tr className={`border-b border-[var(--fy-border)] ${subSurface} ${mutedText}`}>
+                      <th className="px-3 py-1.5 font-bold">สินค้า</th>
+                      <th className="px-2 py-1.5 text-right font-bold">จำนวนจริง</th>
+                      <th className="px-3 py-1.5 text-right font-bold">ยอดขาย</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visibleProductRows.slice(0, 14).map((row) => {
+                      const key = `sku-${row.id}`;
+                      const isOpen = expandedRowId === key;
+                      const rowRev = Math.max(1, row.revenue);
+                      const cashP = Math.round((row.channels.cash.revenue / rowRev) * 100);
+                      const qrP = Math.round((row.channels.qr.revenue / rowRev) * 100);
+                      const delP = Math.max(0, 100 - cashP - qrP);
+                      return (
+                        <Fragment key={row.id}>
+                          <tr
+                            onClick={() => setExpandedRowId((cur) => (cur === key ? null : key))}
+                            className="cursor-pointer border-b border-[var(--fy-border)] transition hover:bg-white/[0.03]"
+                          >
+                            <td className="px-3 py-1.5 font-bold">
+                              <div className="flex items-center gap-1.5">
+                                {isOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} className="opacity-55" />}
+                                <span className="jg-mini-icon-pod grid size-6 shrink-0 place-items-center rounded-md border border-white/15 p-0.5">
+                                  <img
+                                    src={getModernProductIcon(row.id)}
+                                    alt=""
+                                    aria-hidden="true"
+                                    width={18}
+                                    height={18}
+                                    loading="lazy"
+                                    decoding="async"
+                                    className="jg-mini-icon-img size-4.5 shrink-0 object-contain"
+                                  />
+                                </span>
+                                <span className="truncate">{row.name}</span>
+                              </div>
+                            </td>
+                            <td className="px-2 py-1.5 text-right font-mono font-bold tabular-nums">
+                              {row.displayQty.toLocaleString("th-TH")} {row.unitLabel}
+                            </td>
+                            <td className="px-3 py-1.5 text-right font-mono font-extrabold tabular-nums text-emerald-400">
+                              {baht(row.revenue)}
+                            </td>
+                          </tr>
+                          {isOpen && (
+                            <tr key={`${row.id}-detail`} className={`border-b border-[var(--fy-border)] ${subSurface}`}>
+                              <td colSpan={3} className="px-3 py-1.5 text-[11px]">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <span className="text-emerald-400 font-bold">สด {cashP}% ({baht(row.channels.cash.revenue)})</span>
+                                  <span className="text-sky-400 font-bold">โอน QR {qrP}% ({baht(row.channels.qr.revenue)})</span>
+                                  {delP > 0 && (
+                                    <span className="text-amber-300 font-bold">อื่นๆ {delP}% ({baht(row.channels.delivery.revenue)})</span>
+                                  )}
+                                  <span className={mutedText}>กำไรขั้นต้น {baht(row.grossProfit)}</span>
+                                </div>
+                              </td>
+                            </tr>
+                          )}
+                        </Fragment>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
         )}
       </section>
 

@@ -81,10 +81,13 @@ const CONCIERGE_PRESETS = [
   "สายดื่มง่าย ผสมน้ำตาลสดเย็นๆ",
 ] as const;
 
-export function TeslaMarketingShowcase() {
+export function TeslaMarketingShowcase({ showComboPromo = false }: { showComboPromo?: boolean }) {
   const cart = useShopCart();
   const { user } = useCurrentUserState();
   const [slideIdx, setSlideIdx] = useState(0);
+  const visibleSlides = showComboPromo
+    ? PROMO_SLIDES
+    : PROMO_SLIDES.filter((s) => s.id !== "combo-150");
 
   // Modals: "concierge" | "referral" | null
   const [activeModal, setActiveModal] = useState<"concierge" | "referral" | null>(null);
@@ -120,12 +123,12 @@ export function TeslaMarketingShowcase() {
 
   // Auto-advance banner every 5.5s unless modal open
   useEffect(() => {
-    if (activeModal) return;
+    if (activeModal || visibleSlides.length <= 1) return;
     const t = window.setInterval(() => {
-      setSlideIdx((cur) => (cur + 1) % PROMO_SLIDES.length);
+      setSlideIdx((cur) => (cur + 1) % visibleSlides.length);
     }, 5500);
     return () => window.clearInterval(t);
-  }, [activeModal]);
+  }, [activeModal, visibleSlides.length]);
 
   const handleSlideAction = (slide: PromoSlide) => {
     unlockSfx();
@@ -186,7 +189,7 @@ export function TeslaMarketingShowcase() {
     }
   };
 
-  const activeSlide = PROMO_SLIDES[slideIdx] ?? PROMO_SLIDES[0];
+  const activeSlide = visibleSlides[slideIdx % Math.max(1, visibleSlides.length)] ?? visibleSlides[0];
 
   return (
     <section id="tesla-marketing-hub" aria-label="สิทธิพิเศษและเครื่องมือช่วยเลือกหน้าร้าน" className="mt-4 grid gap-2.5">

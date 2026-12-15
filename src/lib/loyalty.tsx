@@ -12,6 +12,11 @@ import { useRouterState } from "@tanstack/react-router";
 import { COMBO, COMBO_DUO, COMBO_TRIO, FREE_SHIP, MENU, type MenuItem, type Priced } from "@/lib/catalog";
 import { pushDataLayer, toGtmItem } from "@/lib/gtm";
 import { getStorefrontBootstrap, type HotSeller, type MenuOverride } from "@/lib/ops-api";
+import {
+  DEFAULT_STOREFRONT_VISIBILITY,
+  normalizeStorefrontVisibility,
+  type StorefrontVisibilityConfig,
+} from "@/lib/storefront-visibility";
 import type { PublicStock } from "@/lib/stock-api";
 import { playSfx } from "@/lib/sfx";
 
@@ -136,6 +141,7 @@ export type ShopMenuApi = {
   ready: boolean;
   menu: LiveMenuItem[];
   deletedMenu: LiveMenuItem[];
+  visibility: StorefrontVisibilityConfig;
   findLiveProduct: (id: string) => (Priced & { image?: string; cat?: string }) | undefined;
   refreshMenu: () => void;
   /** 0ms optimistic menu state mutators so UI responds instantaneously before server ACK. */
@@ -143,6 +149,7 @@ export type ShopMenuApi = {
   optimisticDeleteMenu: (id: string, permanent?: boolean) => void;
   optimisticRestoreMenu: (id: string) => void;
   optimisticResetMenu: (id: string) => void;
+  optimisticSetVisibility: (next: StorefrontVisibilityConfig) => void;
 };
 
 export type ShopCartApi = {
@@ -175,6 +182,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const [cartOpen, setCartOpen] = useState(false);
   const [pulseTick, setPulseTick] = useState(0);
   const [overrides, setOverrides] = useState<MenuOverride[]>([]);
+  const [visibility, setVisibility] = useState<StorefrontVisibilityConfig>(DEFAULT_STOREFRONT_VISIBILITY);
 
   const [stock, setStock] = useState<PublicStock>({});
   const [hot, setHot] = useState<HotSeller[]>([
@@ -185,6 +193,10 @@ export function ShopProvider({ children }: { children: ReactNode }) {
 
   const menuFetchedRef = useRef(false);
 
+  const optimisticSetVisibility = useCallback((next: StorefrontVisibilityConfig) => {
+    setVisibility(normalizeStorefrontVisibility(next));
+  }, []);
+
   const refreshMenu = useCallback(() => {
     menuFetchedRef.current = true;
     getStorefrontBootstrap()
@@ -192,6 +204,9 @@ export function ShopProvider({ children }: { children: ReactNode }) {
         setOverrides(res.overrides);
         setStock(res.stock);
         setHot(res.hot);
+        if (res.visibility) {
+          setVisibility(normalizeStorefrontVisibility(res.visibility));
+        }
       })
       .catch(() => {});
   }, []);
@@ -409,23 +424,27 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       ready,
       menu,
       deletedMenu,
+      visibility,
       findLiveProduct,
       refreshMenu,
       optimisticUpsertMenu,
       optimisticDeleteMenu,
       optimisticRestoreMenu,
       optimisticResetMenu,
+      optimisticSetVisibility,
     }),
     [
       ready,
       menu,
       deletedMenu,
+      visibility,
       findLiveProduct,
       refreshMenu,
       optimisticUpsertMenu,
       optimisticDeleteMenu,
       optimisticRestoreMenu,
       optimisticResetMenu,
+      optimisticSetVisibility,
     ],
   );
 

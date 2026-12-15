@@ -1504,12 +1504,14 @@ function JaguarOwnerDashboardInner({
                               return (
                                 <article
                                   key={o.orderCode}
-                                  className={`fy-card relative flex flex-col justify-between overflow-hidden rounded-2xl border p-4 pl-5 shadow-sm transition ${
+                                  className={`fy-card relative flex flex-col justify-between overflow-hidden rounded-2xl border p-3 pl-4 shadow-sm transition sm:p-3.5 sm:pl-4.5 ${
                                     o.status === "cancelled"
                                       ? "border-rose-500/30 opacity-80"
-                                      : isTransfer
-                                        ? "border-sky-500/30 hover:border-sky-400/55"
-                                        : "border-emerald-500/30 hover:border-emerald-400/55"
+                                      : o.status === "received"
+                                        ? "jg-step-active-glow border-emerald-400/50"
+                                        : isTransfer
+                                          ? "border-sky-500/30 hover:border-sky-400/55"
+                                          : "border-emerald-500/30 hover:border-emerald-400/55"
                                   }`}
                                   id={`staff-order-${o.orderCode}`}
                                 >
@@ -1525,20 +1527,20 @@ function JaguarOwnerDashboardInner({
                                     }`}
                                   />
 
-                                  <div className="space-y-3">
+                                  <div className="space-y-2">
                                     {/* TIER 1: Prominent "รายการที่ #" + Short Code & Time + Separated "ผู้ทำรายการ" */}
-                                    <div className="space-y-2">
+                                    <div className="space-y-1.5">
                                       <div className="flex items-start justify-between gap-2">
                                         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                                           <span
-                                            className={`inline-flex shrink-0 items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-black tracking-tight shadow-xs ${
+                                            className={`inline-flex shrink-0 items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-black tracking-tight shadow-xs ${
                                               isTransfer
                                                 ? "border-sky-400/45 bg-sky-500/16 text-sky-600 dark:text-sky-200"
                                                 : "border-emerald-400/45 bg-emerald-500/16 text-emerald-700 dark:text-[#A6FF00]"
                                             }`}
                                           >
                                             <span>รายการที่</span>
-                                            <span className="font-mono text-sm tabular-nums">#{seqNo}</span>
+                                            <span className="font-mono text-xs tabular-nums">#{seqNo}</span>
                                           </span>
                                           <span className="font-mono text-xs font-extrabold tabular-nums text-[var(--fy-fg)]">
                                             {o.orderCode}
@@ -1549,7 +1551,7 @@ function JaguarOwnerDashboardInner({
                                         </div>
 
                                         <div className="flex shrink-0 items-center gap-1.5">
-                                          <BrandStatusBadge kind={fulfilmentKind} size="sm" />
+                                          <BrandStatusBadge kind={fulfilmentKind} size="xs" />
                                           {isOwner && (
                                             <button
                                               type="button"
@@ -1573,7 +1575,7 @@ function JaguarOwnerDashboardInner({
                                               title={`แก้ไขบิล ${o.orderCode}`}
                                               id={`order-edit-btn-${o.orderCode}`}
                                             >
-                                              <BadgeIcon name="ui-edit" size="md" />
+                                              <BadgeIcon name="ui-edit" size="sm" />
                                             </button>
                                           )}
                                         </div>
@@ -1581,13 +1583,13 @@ function JaguarOwnerDashboardInner({
 
                                       {/* Distinct Operator ("ผู้ทำรายการ") & Member Capsules */}
                                       <div className="flex flex-wrap items-center gap-1.5">
-                                        <div className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2.5 py-1 text-[11px]">
-                                          <UserCheck size={12} className="shrink-0 text-amber-500 dark:text-[#FFC400]" />
+                                        <div className="inline-flex items-center gap-1 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2 py-0.5 text-[10.5px]">
+                                          <UserCheck size={11} className="shrink-0 text-amber-500 dark:text-[#FFC400]" />
                                           <span className="text-[10px] font-semibold text-[var(--fy-fg-m)]">ผู้ทำรายการ</span>
                                           <span className="font-extrabold text-[var(--fy-fg)]">{actorName}</span>
                                         </div>
                                         {memberName && (
-                                          <span className="inline-flex items-center gap-1 rounded-xl border border-amber-400/35 bg-amber-500/12 px-2.5 py-1 text-[11px] font-extrabold text-amber-600 dark:text-[#FFC400]">
+                                          <span className="inline-flex items-center gap-1 rounded-lg border border-amber-400/35 bg-amber-500/12 px-2 py-0.5 text-[10.5px] font-extrabold text-amber-600 dark:text-[#FFC400]">
                                             <Crown size={11} className="shrink-0" />
                                             <span>{memberName}</span>
                                           </span>
@@ -1598,7 +1600,7 @@ function JaguarOwnerDashboardInner({
 
                                     {/* TIER 2: Color-Grouped Payment Band ("เงินสด" vs "เงินโอน") + High-Contrast "จำนวนเงิน" */}
                                     <div
-                                      className={`flex items-center justify-between gap-2.5 rounded-2xl border p-2.5 ${
+                                      className={`flex items-center justify-between gap-2 rounded-xl border p-2 ${
                                         isTransfer
                                           ? "border-sky-400/35 bg-gradient-to-r from-sky-500/15 via-cyan-500/6 to-transparent"
                                           : "border-emerald-500/35 bg-gradient-to-r from-emerald-500/15 via-emerald-500/6 to-transparent"
@@ -1606,13 +1608,13 @@ function JaguarOwnerDashboardInner({
                                     >
                                       <div className="flex min-w-0 items-center gap-2">
                                         <span
-                                          className={`flex size-9 shrink-0 items-center justify-center rounded-xl border shadow-xs ${
+                                          className={`jg-mini-icon-pod flex size-8 shrink-0 items-center justify-center rounded-lg border shadow-xs ${
                                             isTransfer
                                               ? "border-sky-400/45 bg-sky-500/20 text-sky-600 dark:text-sky-300"
                                               : "border-emerald-400/45 bg-emerald-500/20 text-emerald-700 dark:text-[#A6FF00]"
                                           }`}
                                         >
-                                          {isTransfer ? <Landmark size={17} /> : <MoneyBagMiniIcon size={18} />}
+                                          {isTransfer ? <Landmark size={15} /> : <MoneyBagMiniIcon size={16} />}
                                         </span>
                                         <div className="min-w-0">
                                           <span
@@ -1631,7 +1633,7 @@ function JaguarOwnerDashboardInner({
                                       </div>
 
                                       <div
-                                        className={`shrink-0 rounded-xl border px-3 py-1.5 text-right shadow-inner ${
+                                        className={`shrink-0 rounded-xl border px-2.5 py-1 text-right shadow-inner ${
                                           isTransfer
                                             ? "border-sky-400/40 bg-[#060C12]/90"
                                             : "border-emerald-400/40 bg-[#060F0B]/90"
@@ -1641,7 +1643,7 @@ function JaguarOwnerDashboardInner({
                                           จำนวนเงิน
                                         </p>
                                         <p
-                                          className={`font-mono text-lg leading-tight font-black tabular-nums sm:text-xl ${
+                                          className={`font-mono text-base leading-tight font-black tabular-nums sm:text-lg ${
                                             o.status === "cancelled"
                                               ? "text-rose-400 line-through"
                                               : isTransfer
@@ -1654,11 +1656,11 @@ function JaguarOwnerDashboardInner({
                                       </div>
                                     </div>
 
-                                    {/* TIER 3: Airy Product Items Table + Mini-Icons */}
+                                    {/* TIER 3: Airy Product Items Table + Framed Crystal-Clear Mini-Icons */}
                                     <div className="overflow-hidden rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)]/70">
-                                      <div className="flex items-center justify-between border-b border-[var(--fy-border)] px-3 py-1.5 text-[10px] font-bold text-[var(--fy-fg-m)]">
+                                      <div className="flex items-center justify-between border-b border-[var(--fy-border)] px-2.5 py-1 text-[10px] font-bold text-[var(--fy-fg-m)]">
                                         <span className="inline-flex items-center gap-1.5">
-                                          <ShoppingCart size={12} className="text-[var(--jg-emerald)]" />
+                                          <ShoppingCart size={11} className="text-[var(--jg-emerald)]" />
                                           <span>รายการสินค้า</span>
                                         </span>
                                         <span className="font-mono tabular-nums">รวม {totalQty} ชิ้น</span>
@@ -1671,27 +1673,29 @@ function JaguarOwnerDashboardInner({
                                           return (
                                             <div
                                               key={`${it.id}-${itemIdx}`}
-                                              className="flex items-center justify-between gap-2 px-3 py-2 text-xs"
+                                              className="flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs"
                                             >
-                                              <span className="flex min-w-0 items-center gap-2.5 font-bold text-[var(--fy-fg)]">
+                                              <span className="flex min-w-0 items-center gap-2 font-bold text-[var(--fy-fg)]">
                                                 {miniImg && (
-                                                  <img
-                                                    src={miniImg}
-                                                    alt=""
-                                                    width={24}
-                                                    height={24}
-                                                    loading="lazy"
-                                                    decoding="async"
-                                                    className="size-6 shrink-0 rounded-md object-contain"
-                                                  />
+                                                  <span className="jg-mini-icon-pod grid size-7 shrink-0 place-items-center rounded-lg border border-white/15 p-0.5">
+                                                    <img
+                                                      src={miniImg}
+                                                      alt=""
+                                                      width={24}
+                                                      height={24}
+                                                      loading="lazy"
+                                                      decoding="async"
+                                                      className="jg-mini-icon-img size-5.5 shrink-0 object-contain"
+                                                    />
+                                                  </span>
                                                 )}
                                                 <span className="truncate">{shortName}</span>
                                               </span>
-                                              <div className="flex shrink-0 items-center gap-2">
+                                              <div className="flex shrink-0 items-center gap-1.5">
                                                 <span className="rounded-md border border-[var(--fy-border)] bg-[var(--fy-card)] px-1.5 py-0.5 font-mono text-[11px] font-extrabold tabular-nums text-[var(--fy-fg)]">
                                                   ×{it.qty}
                                                 </span>
-                                                <span className="min-w-[44px] text-right font-mono text-xs font-extrabold tabular-nums text-[var(--jg-gold)]">
+                                                <span className="min-w-[40px] text-right font-mono text-xs font-extrabold tabular-nums text-[var(--jg-gold)]">
                                                   ฿{(it.price * it.qty).toLocaleString("th-TH")}
                                                 </span>
                                               </div>
@@ -1706,9 +1710,9 @@ function JaguarOwnerDashboardInner({
                                         {["รอยืนยัน", "กำลังเตรียม", "พร้อมส่ง"].map((lbl, sIdx) => {
                                           const done = sIdx <= stepIdx;
                                           return (
-                                            <div key={lbl} className="grid gap-1">
+                                            <div key={lbl} className="grid gap-0.5">
                                               <span
-                                                className={`h-1.5 rounded-full transition-colors ${
+                                                className={`h-1 rounded-full transition-colors ${
                                                   done
                                                     ? stepIdx === 2
                                                       ? "bg-[#10B981]"
@@ -1717,7 +1721,7 @@ function JaguarOwnerDashboardInner({
                                                 }`}
                                               />
                                               <span
-                                                className={`text-[10px] font-medium ${
+                                                className={`text-[9.5px] font-medium ${
                                                   done ? "text-[var(--fy-fg)]" : "text-[var(--fy-fg-m)] opacity-65"
                                                 }`}
                                               >
@@ -1730,7 +1734,7 @@ function JaguarOwnerDashboardInner({
                                     )}
 
                                     {(priceOverrideNote || cleanNote) && (
-                                      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-3 py-1.5 text-[11px] text-[var(--fy-fg-m)]">
+                                      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2.5 py-1 text-[11px] text-[var(--fy-fg-m)]">
                                         {priceOverrideNote && (
                                           <span className="rounded-md border border-amber-400/35 bg-amber-500/12 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-600 dark:text-[#FFC400]">
                                             {priceOverrideNote}
@@ -1786,7 +1790,7 @@ function JaguarOwnerDashboardInner({
                                           setBusyCode(null);
                                         }
                                       }}
-                                      className="mt-3 grid gap-2.5 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] p-3 text-xs"
+                                      className="mt-2.5 grid gap-2 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] p-2.5 text-xs"
                                     >
                                       <div className="flex items-center justify-between gap-2">
                                         <span className="font-bold text-[var(--fy-fg)]">แก้ไขบิล {o.orderCode}</span>
@@ -1800,7 +1804,7 @@ function JaguarOwnerDashboardInner({
                                           }}
                                           className="jg-medallion-btn"
                                         >
-                                          <BadgeIcon name="ui-close" size="md" />
+                                          <BadgeIcon name="ui-close" size="sm" />
                                         </button>
                                       </div>
 
@@ -1813,7 +1817,7 @@ function JaguarOwnerDashboardInner({
                                           onChange={(e) =>
                                             setEditingOrder({ ...editingOrder, status: e.target.value as OrderStatus })
                                           }
-                                          className="min-h-[42px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-bg)] px-2.5 text-base font-semibold text-[var(--fy-fg)] focus:border-[#10B981] focus:outline-none sm:text-sm"
+                                          className="min-h-[38px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-bg)] px-2.5 text-base font-semibold text-[var(--fy-fg)] focus:border-[#10B981] focus:outline-none sm:text-xs"
                                         >
                                           <option value="received">รับออเดอร์</option>
                                           <option value="delivering">กำลังส่ง</option>
@@ -1831,7 +1835,7 @@ function JaguarOwnerDashboardInner({
                                             min={0}
                                             value={editingOrder.total}
                                             onChange={(e) => setEditingOrder({ ...editingOrder, total: e.target.value })}
-                                            className="min-h-[42px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-bg)] px-2.5 font-mono text-base font-bold tabular-nums text-[var(--jg-gold)] focus:border-[#10B981] focus:outline-none sm:text-sm"
+                                            className="min-h-[38px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-bg)] px-2.5 font-mono text-base font-bold tabular-nums text-[var(--jg-gold)] focus:border-[#10B981] focus:outline-none sm:text-xs"
                                           />
                                         </label>
                                         <label className="grid gap-1 text-[11px] font-semibold text-[var(--fy-fg-m)]">
@@ -1841,7 +1845,7 @@ function JaguarOwnerDashboardInner({
                                             type="text"
                                             value={editingOrder.area}
                                             onChange={(e) => setEditingOrder({ ...editingOrder, area: e.target.value })}
-                                            className="min-h-[42px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-bg)] px-2.5 text-base text-[var(--fy-fg)] focus:border-[#10B981] focus:outline-none sm:text-sm"
+                                            className="min-h-[38px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-bg)] px-2.5 text-base text-[var(--fy-fg)] focus:border-[#10B981] focus:outline-none sm:text-xs"
                                           />
                                         </label>
                                       </div>
@@ -1853,13 +1857,13 @@ function JaguarOwnerDashboardInner({
                                           placeholder="หมายเหตุ..."
                                           value={editingOrder.note}
                                           onChange={(e) => setEditingOrder({ ...editingOrder, note: e.target.value })}
-                                          className="min-h-[42px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-bg)] px-2.5 text-base text-[var(--fy-fg)] focus:border-[#10B981] focus:outline-none sm:text-sm"
+                                          className="min-h-[38px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-bg)] px-2.5 text-base text-[var(--fy-fg)] focus:border-[#10B981] focus:outline-none sm:text-xs"
                                         />
                                       </label>
                                       <button
                                         type="submit"
                                         disabled={isBusy}
-                                        className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#A6FF00] px-4 text-xs font-extrabold text-[#0B1114] transition hover:brightness-105 disabled:opacity-50"
+                                        className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#A6FF00] px-4 text-xs font-extrabold text-[#0B1114] transition hover:brightness-105 disabled:opacity-50"
                                       >
                                         {isBusy ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
                                         บันทึกการแก้ไข
@@ -1867,52 +1871,58 @@ function JaguarOwnerDashboardInner({
                                     </form>
                                   )}
 
-                                  {/* Footer: Fulfilment Action Buttons */}
+                                  {/* Footer: Step-Guided Glowing Fulfilment Action Buttons */}
                                   {(o.status === "received" || o.status === "delivering") && (
-                                    <div className="mt-3.5 flex flex-wrap items-center justify-end gap-1.5 border-t border-[var(--fy-border)] pt-3">
-                                      {o.status === "received" && (
+                                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-1.5 border-t border-[var(--fy-border)] pt-2.5">
+                                      <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-[#A6FF00]">
+                                        <span className="jg-step-arrow-bob">➜</span>
+                                        <span>{o.status === "received" ? "ขั้นถัดไป: กดรับออเดอร์" : "ขั้นถัดไป: กดส่งสำเร็จ"}</span>
+                                      </span>
+                                      <div className="flex flex-wrap items-center gap-1.5">
+                                        {o.status === "received" && (
+                                          <button
+                                            type="button"
+                                            id={`order-ship-${o.orderCode}`}
+                                            disabled={isBusy}
+                                            onClick={() => void setOrderStatus(o.orderCode, "delivering")}
+                                            className="jg-step-cta-beacon inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-[#10B981]/65 bg-[#10B981]/24 px-3 text-xs font-extrabold text-[var(--jg-emerald)] transition hover:bg-[#10B981]/32 active:scale-95 disabled:opacity-50"
+                                          >
+                                            {isBusy ? (
+                                              <Loader2 size={13} className="animate-spin" />
+                                            ) : (
+                                              <BadgeIcon name="ui-verify" size="xs" />
+                                            )}
+                                            <span>รับออเดอร์</span>
+                                          </button>
+                                        )}
+                                        {o.status === "delivering" && (
+                                          <button
+                                            type="button"
+                                            className="jg-step-cta-beacon inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-[#A6FF00] px-3.5 text-xs font-extrabold text-[#0B1114] transition hover:brightness-105 active:scale-95 disabled:opacity-50"
+                                            disabled={isBusy}
+                                            onClick={() => void setOrderStatus(o.orderCode, "delivered")}
+                                            id={`order-done-${o.orderCode}`}
+                                          >
+                                            {isBusy ? (
+                                              <Loader2 size={13} className="animate-spin" />
+                                            ) : (
+                                              <BadgeIcon name="ui-verify" size="xs" />
+                                            )}
+                                            <span>ส่งสำเร็จ</span>
+                                          </button>
+                                        )}
                                         <button
                                           type="button"
-                                          id={`order-ship-${o.orderCode}`}
+                                          id={`order-cancel-${o.orderCode}`}
                                           disabled={isBusy}
-                                          onClick={() => void setOrderStatus(o.orderCode, "delivering")}
-                                          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#10B981]/50 bg-[#10B981]/18 px-3 text-xs font-bold text-[var(--jg-emerald)] transition hover:bg-[#10B981]/28 active:scale-95 disabled:opacity-50"
+                                          aria-label={`ยกเลิกบิล ${o.orderCode}`}
+                                          onClick={() => void setOrderStatus(o.orderCode, "cancelled")}
+                                          className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-rose-500/40 bg-rose-500/12 px-2.5 text-xs font-bold text-[var(--jg-crimson)] transition hover:border-rose-500/70 active:scale-95 disabled:opacity-50"
                                         >
-                                          {isBusy ? (
-                                            <Loader2 size={13} className="animate-spin" />
-                                          ) : (
-                                            <BadgeIcon name="ui-verify" size="xs" />
-                                          )}
-                                          <span>รับออเดอร์</span>
+                                          <BadgeIcon name="ui-trash-red" size="xs" />
+                                          <span>ยกเลิก</span>
                                         </button>
-                                      )}
-                                      {o.status === "delivering" && (
-                                        <button
-                                          type="button"
-                                          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-[#A6FF00] px-3.5 text-xs font-extrabold text-[#0B1114] transition hover:brightness-105 active:scale-95 disabled:opacity-50"
-                                          disabled={isBusy}
-                                          onClick={() => void setOrderStatus(o.orderCode, "delivered")}
-                                          id={`order-done-${o.orderCode}`}
-                                        >
-                                          {isBusy ? (
-                                            <Loader2 size={13} className="animate-spin" />
-                                          ) : (
-                                            <BadgeIcon name="ui-verify" size="xs" />
-                                          )}
-                                          <span>ส่งสำเร็จ</span>
-                                        </button>
-                                      )}
-                                      <button
-                                        type="button"
-                                        id={`order-cancel-${o.orderCode}`}
-                                        disabled={isBusy}
-                                        aria-label={`ยกเลิกบิล ${o.orderCode}`}
-                                        onClick={() => void setOrderStatus(o.orderCode, "cancelled")}
-                                        className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-rose-500/40 bg-rose-500/12 px-3 text-xs font-bold text-[var(--jg-crimson)] transition hover:border-rose-500/70 active:scale-95 disabled:opacity-50"
-                                      >
-                                        <BadgeIcon name="ui-trash-red" size="xs" />
-                                        <span>ยกเลิก</span>
-                                      </button>
+                                      </div>
                                     </div>
                                   )}
                                 </article>
