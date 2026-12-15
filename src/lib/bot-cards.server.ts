@@ -26,15 +26,17 @@ for (const [path, url] of Object.entries(thumbs)) {
   if (name !== "logo") THUMB[name] = url;
 }
 
-const GOLD = "#E8C35E";
-const GOLD_HI = "#FFF1B8";
+const GOLD = "#FFC400";
+const GOLD_HI = "#FFE57F";
 const GOLD_LO = "#8F6A1A";
-const EM = "#2EE88A";
-const EM_LO = "#056E3B";
-const RED = "#FF6B6B";
-const ORANGE = "#FFB057";
-const TEXT_SUB = "#9BB5A6";
-const DARK = "#030706";
+const EM = "#00E676";
+const EM_LO = "#00A651";
+const LIME = "#A6FF00";
+const CYAN = "#00D4FF";
+const RED = "#FF3B5C";
+const ORANGE = "#FF9F1C";
+const TEXT_SUB = "#9AB0A8";
+const DARK = "#0B1114";
 
 const bahtF = (n: number) => `${n < 0 ? "-" : ""}฿${Math.abs(Math.round(n)).toLocaleString("en-US")}`;
 const decode = (u: string) => Buffer.from(u.split(",")[1], "base64");
@@ -52,20 +54,20 @@ const img = (src: string, w: number, hgt: number, style: Record<string, any> = {
 
 const ANIM = { on: false };
 
-/** Minimal hairline gold corner ticks (v2.0 Obsidian Glass). */
+/** Cyber-Chill neon corner brackets (Lime + Cyan). */
 function cornerPins(): N[] {
-  const s = 18;
+  const s = 20;
   const off = 14;
-  const base = { position: "absolute", width: s, height: s, opacity: 0.65 };
+  const base = { position: "absolute", width: s, height: s, opacity: 0.78 };
   return [
-    h("div", { ...base, top: off, left: off, borderTop: `2px solid ${GOLD_HI}`, borderLeft: `2px solid ${GOLD_HI}`, borderTopLeftRadius: 6 }),
-    h("div", { ...base, top: off, right: off, borderTop: `2px solid ${GOLD_HI}`, borderRight: `2px solid ${GOLD_HI}`, borderTopRightRadius: 6 }),
-    h("div", { ...base, bottom: off, left: off, borderBottom: `2px solid ${GOLD_HI}`, borderLeft: `2px solid ${GOLD_HI}`, borderBottomLeftRadius: 6 }),
-    h("div", { ...base, bottom: off, right: off, borderBottom: `2px solid ${GOLD_HI}`, borderRight: `2px solid ${GOLD_HI}`, borderBottomRightRadius: 6 }),
+    h("div", { ...base, top: off, left: off, borderTop: `2.5px solid ${LIME}`, borderLeft: `2.5px solid ${LIME}`, borderTopLeftRadius: 7 }),
+    h("div", { ...base, top: off, right: off, borderTop: `2.5px solid ${CYAN}`, borderRight: `2.5px solid ${CYAN}`, borderTopRightRadius: 7 }),
+    h("div", { ...base, bottom: off, left: off, borderBottom: `2.5px solid ${CYAN}`, borderLeft: `2.5px solid ${CYAN}`, borderBottomLeftRadius: 7 }),
+    h("div", { ...base, bottom: off, right: off, borderBottom: `2.5px solid ${GOLD}`, borderRight: `2.5px solid ${GOLD}`, borderBottomRightRadius: 7 }),
   ];
 }
 
-/** Obsidian Glass v2.0 outer shell — ultra-clean 1.5px metallic gold hairline rim, deep emerald-obsidian lighting & subtle studio depth. */
+/** Cyber-Chill v3.0 Matte Dark (#0B1114 / #131C20) outer shell with Emerald-Cyan-Gold rim lighting. */
 function frame(w: number, hgt: number, children: any[], p = 1, watermark = true): N {
   const innerW = w - 28;
   const innerH = hgt - 28;
@@ -75,9 +77,9 @@ function frame(w: number, hgt: number, children: any[], p = 1, watermark = true)
           position: "absolute",
           top: -80,
           left: -360 + p * (w + 620),
-          width: 140,
+          width: 150,
           height: hgt + 240,
-          background: "linear-gradient(90deg, rgba(255,241,184,0), rgba(255,241,184,.12), rgba(255,241,184,0))",
+          background: "linear-gradient(90deg, rgba(0,212,255,0), rgba(166,255,0,.14), rgba(0,212,255,0))",
           transform: "rotate(18deg)",
         }),
       ]
@@ -90,9 +92,9 @@ function frame(w: number, hgt: number, children: any[], p = 1, watermark = true)
       height: hgt,
       padding: 14,
       boxSizing: "border-box",
-      background: `linear-gradient(150deg, #07120d 0%, ${DARK} 55%, #060d0a 100%)`,
+      background: `linear-gradient(150deg, #050816 0%, ${DARK} 55%, #071316 100%)`,
       fontFamily: "Kanit",
-      color: "#F6F3EC",
+      color: "#F1F6F4",
     },
     h(
       "div",
@@ -102,7 +104,7 @@ function frame(w: number, hgt: number, children: any[], p = 1, watermark = true)
         boxSizing: "border-box",
         borderRadius: 32,
         padding: 2,
-        background: `linear-gradient(135deg, ${GOLD_HI} 0%, ${GOLD} 24%, rgba(143,106,26,.45) 52%, ${GOLD} 78%, ${GOLD_HI} 100%)`,
+        background: `linear-gradient(135deg, ${LIME} 0%, ${EM} 28%, ${CYAN} 58%, ${GOLD} 100%)`,
       },
       h(
         "div",
@@ -112,13 +114,11 @@ function frame(w: number, hgt: number, children: any[], p = 1, watermark = true)
           flexDirection: "column",
           borderRadius: 30,
           padding: "24px 34px 20px 34px",
-          background: "#040b08",
+          background: DARK,
           position: "relative",
           overflow: "hidden",
         },
-        // Subtle carbon-emerald backdrop at low opacity for Obsidian Glass clarity
-        img(bgUrl, innerW, innerH, { position: "absolute", top: 0, left: 0, objectFit: "cover", opacity: 0.42 }),
-        // Asymmetric emerald + champagne gold studio rim lighting
+        img(bgUrl, innerW, innerH, { position: "absolute", top: 0, left: 0, objectFit: "cover", opacity: 0.28 }),
         h("div", {
           position: "absolute",
           top: 0,
@@ -126,16 +126,13 @@ function frame(w: number, hgt: number, children: any[], p = 1, watermark = true)
           width: innerW,
           height: innerH,
           background:
-            "radial-gradient(circle at 14% 4%, rgba(46,232,138,.20) 0%, rgba(4,11,8,0) 48%), radial-gradient(circle at 88% 12%, rgba(232,195,94,.16) 0%, rgba(4,11,8,0) 44%), linear-gradient(180deg, rgba(3,8,6,.25) 0%, rgba(3,7,6,.82) 100%)",
+            "radial-gradient(circle at 12% 4%, rgba(0,230,118,.22) 0%, rgba(11,17,20,0) 48%), radial-gradient(circle at 88% 10%, rgba(0,212,255,.18) 0%, rgba(11,17,20,0) 44%), radial-gradient(circle at 82% 92%, rgba(255,196,0,.13) 0%, rgba(11,17,20,0) 44%), linear-gradient(180deg, rgba(11,17,20,.30) 0%, rgba(11,17,20,.88) 100%)",
         }),
-        // Subtle crowned jaguar crest watermark
         ...(watermark
           ? [img(emblemUrl, 240, 240, { position: "absolute", right: -28, bottom: -36, opacity: 0.08, objectFit: "contain" })]
           : []),
         ...cornerPins(),
-        // Foreground content container
         h("div", { flex: 1, flexDirection: "column", position: "relative", boxSizing: "border-box" }, ...children),
-        // Micro Obsidian v2.0 footer signature
         h(
           "div",
           {
@@ -144,13 +141,13 @@ function frame(w: number, hgt: number, children: any[], p = 1, watermark = true)
             alignItems: "center",
             marginTop: 12,
             paddingTop: 10,
-            borderTop: "1px solid rgba(255,255,255,.07)",
+            borderTop: "1px solid rgba(0,212,255,.16)",
             fontSize: 13,
-            color: "rgba(155,181,166,.78)",
+            color: "rgba(154,176,168,.85)",
             letterSpacing: 1.2,
           },
-          h("div", { fontWeight: 700, color: "rgba(232,195,94,.85)" }, "JAGUAR SPK · MIDNIGHT ATELIER"),
-          h("div", {}, "LIVE OPS · CARD v2.0"),
+          h("div", { fontWeight: 700, color: LIME }, "JAGUAR SPK · CYBER-CHILL SYSTEM"),
+          h("div", { color: CYAN, fontWeight: 700 }, "2-WAY TELEGRAM SYNC · v3.0"),
         ),
         ...shine,
       ),
@@ -158,7 +155,7 @@ function frame(w: number, hgt: number, children: any[], p = 1, watermark = true)
   );
 }
 
-/** Executive Obsidian v2.0 header with sleek hairline divider, frosted LIVE status capsule & 3D emblem. */
+/** Cyber-Chill v3.0 header with neon divider, frosted LIVE status capsule & 3D emblem. */
 function header(title: string, sub: string, badge?: string, p = 1, iconSrc = emblemUrl): N {
   const live = Boolean(badge && /LIVE|NEW|VAULT|โอนเก็บ|จ่าย|รับ|เสร็จสิ้น/i.test(badge));
   const pulse = ANIM.on ? 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(p * Math.PI * 2)) : 1;
@@ -169,17 +166,17 @@ function header(title: string, sub: string, badge?: string, p = 1, iconSrc = emb
       justifyContent: "space-between",
       paddingBottom: 14,
       marginBottom: 16,
-      borderBottom: "1px solid rgba(232,195,94,.22)",
+      borderBottom: "1px solid rgba(0,212,255,.24)",
     },
     h(
       "div",
       { alignItems: "center" },
       img(logoUrl, 186, 82, { marginRight: 18, objectFit: "contain" }),
-      h("div", { width: 1.5, height: 54, background: "linear-gradient(180deg, rgba(232,195,94,0), rgba(232,195,94,.6), rgba(232,195,94,0))", marginRight: 18 }),
+      h("div", { width: 2, height: 54, background: `linear-gradient(180deg, rgba(0,212,255,0), ${LIME}, rgba(0,212,255,0))`, marginRight: 18 }),
       h(
         "div",
         { flexDirection: "column" },
-        h("div", { fontSize: 13, fontWeight: 700, color: GOLD, letterSpacing: 2.4 }, "JAGUAR SPK · LIVE POS v2.0"),
+        h("div", { fontSize: 13, fontWeight: 700, color: LIME, letterSpacing: 2.2 }, "JAGUAR SPK · CYBER-CHILL LIVE OPS"),
         h("div", { fontSize: 38, fontWeight: 700, lineHeight: 1.08, color: "#FFFFFF" }, title),
         h("div", { fontSize: 17, color: TEXT_SUB, marginTop: 2 }, sub),
       ),
@@ -194,12 +191,12 @@ function header(title: string, sub: string, badge?: string, p = 1, iconSrc = emb
               alignItems: "center",
               padding: "8px 18px",
               borderRadius: 99,
-              border: `1.5px solid rgba(232,195,94,.65)`,
-              color: GOLD_HI,
+              border: `1.5px solid ${CYAN}`,
+              color: "#E8FBFF",
               fontSize: 18,
               fontWeight: 700,
               whiteSpace: "nowrap",
-              background: "linear-gradient(180deg, rgba(20,38,28,.88), rgba(7,15,11,.94))",
+              background: "linear-gradient(180deg, rgba(19,28,32,.92), rgba(11,17,20,.96))",
               marginRight: 14,
             },
             live
@@ -207,7 +204,7 @@ function header(title: string, sub: string, badge?: string, p = 1, iconSrc = emb
                   width: 10,
                   height: 10,
                   borderRadius: 5,
-                  background: EM,
+                  background: LIME,
                   marginRight: 9,
                   opacity: pulse,
                 })
@@ -220,7 +217,7 @@ function header(title: string, sub: string, badge?: string, p = 1, iconSrc = emb
   );
 }
 
-function pill(text: string, color: string, bg = "rgba(6,14,10,.82)"): N {
+function pill(text: string, color: string, bg = "rgba(19,28,32,.9)"): N {
   return h(
     "div",
     {
@@ -238,7 +235,7 @@ function pill(text: string, color: string, bg = "rgba(6,14,10,.82)"): N {
   );
 }
 
-/** Smoked-glass KPI tile v2.0 with subtle hairline rim and luminous top accent line. */
+/** Matte Dark #131C20 KPI tile v3.0 with crisp 1px cyber border and luminous top accent bar. */
 function kpiCard(label: string, subLabel: string, value: string, accent: string, mr = 16): N {
   return h(
     "div",
@@ -248,8 +245,8 @@ function kpiCard(label: string, subLabel: string, value: string, accent: string,
       justifyContent: "space-between",
       padding: "16px 22px 18px 22px",
       borderRadius: 22,
-      border: "1px solid rgba(255,255,255,.11)",
-      background: "linear-gradient(165deg, rgba(13,30,21,.88) 0%, rgba(5,12,9,.94) 100%)",
+      border: "1px solid rgba(0,212,255,.18)",
+      background: "linear-gradient(165deg, rgba(19,28,32,.95) 0%, rgba(11,17,20,.98) 100%)",
       marginRight: mr,
       position: "relative",
       overflow: "hidden",
@@ -258,7 +255,7 @@ function kpiCard(label: string, subLabel: string, value: string, accent: string,
     h(
       "div",
       { justifyContent: "space-between", alignItems: "center" },
-      h("div", { fontSize: 19, fontWeight: 700, color: "#EAF3EE" }, label),
+      h("div", { fontSize: 19, fontWeight: 700, color: "#F1F6F4" }, label),
       h(
         "div",
         {
@@ -268,7 +265,7 @@ function kpiCard(label: string, subLabel: string, value: string, accent: string,
           letterSpacing: 1.4,
           padding: "2px 9px",
           borderRadius: 99,
-          background: "rgba(255,255,255,.06)",
+          background: "rgba(255,255,255,.07)",
         },
         subLabel,
       ),

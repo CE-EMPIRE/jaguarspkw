@@ -301,13 +301,15 @@ export async function prefetchAllStaffCoreTabs(token: string, force = false): Pr
     ]);
   });
 
-  // Wave 2: 4x2 Quick Grid secondary modules
+  // Wave 2: 4x2 Quick Grid secondary modules (including Telegram Command Center)
   scheduleIdle(2000, () => {
+    prefetchStaffChunk("bot");
     void Promise.allSettled([
       STAFF_CORE_TAB_FETCHERS.ledger(token),
       STAFF_CORE_TAB_FETCHERS.vault(token),
       STAFF_CORE_TAB_FETCHERS.batch(token),
       STAFF_CORE_TAB_FETCHERS.perks(token),
+      STAFF_CORE_TAB_FETCHERS.botStatus(token),
     ]);
   });
 }

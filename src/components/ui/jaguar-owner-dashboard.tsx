@@ -603,6 +603,7 @@ function JaguarOwnerDashboardInner({
   const route = useMemo(() => consolidateStaffView(activeView), [activeView]);
 
   const [mountedTabs, setMountedTabs] = useState<Set<PrimaryStaffTab>>(() => new Set([route.primaryTab]));
+  const [mountedBotDrawer, setMountedBotDrawer] = useState<boolean>(() => route.drawerView === "bot");
   const [mountedPosSub, setMountedPosSub] = useState<Set<string>>(
     () => new Set([route.primaryTab === "pos" ? `${route.posSub}:${route.posMode}` : "sale:normal"]),
   );
@@ -614,6 +615,9 @@ function JaguarOwnerDashboardInner({
   );
 
   useEffect(() => {
+    if (route.drawerView === "bot") {
+      setMountedBotDrawer(true);
+    }
     if (route.drawerView) return;
     setMountedTabs((prev) => {
       if (prev.has(route.primaryTab)) return prev;
@@ -2109,8 +2113,48 @@ function JaguarOwnerDashboardInner({
               </div>
             )}
 
-            {/* DRAWER OVERFLOW WORKSPACES: สมาชิก VIP / บอท / ตั้งค่า + Log */}
-            {route.drawerView && (
+            {/* KEEP-ALIVE TELEGRAM COMMAND CENTER */}
+            {mountedBotDrawer && (
+              <div
+                className={route.drawerView === "bot" ? "grid min-w-0 grid-cols-1 gap-3" : "hidden"}
+                aria-hidden={route.drawerView !== "bot"}
+                data-drawer-workspace="bot"
+              >
+                <div className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 py-2">
+                  <button
+                    type="button"
+                    id="drawer-back-to-tabs-bot"
+                    onClick={() => {
+                      unlockSfx();
+                      playSfx("tap");
+                      onViewChange("dash");
+                    }}
+                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-[var(--fy-border-strong)] bg-[var(--fy-surface-2)] px-3 text-xs font-bold text-[var(--fy-fg)] transition hover:border-[#00D4FF]/50"
+                  >
+                    <BadgeIcon name="ui-back" size="2xs" />
+                    <span>กลับหน้าภาพรวม 5 แท็บ</span>
+                  </button>
+                  <span className="text-[11px] font-bold text-[var(--fy-fg-m)]">
+                    เมนูระบบ ≡ · ศูนย์บัญชาการ Telegram Cyber-Chill
+                  </span>
+                </div>
+                <KeepAliveFreeze
+                  active={route.drawerView === "bot"}
+                  deps={[token, isOwner, theme, staffName]}
+                >
+                  <BotSettingsWorkspace
+                    token={token}
+                    isOwner={isOwner}
+                    theme={theme}
+                    staffName={staffName}
+                    onNavigateView={onViewChange}
+                  />
+                </KeepAliveFreeze>
+              </div>
+            )}
+
+            {/* DRAWER OVERFLOW WORKSPACES: สมาชิก VIP / ตั้งค่า + Log */}
+            {route.drawerView && route.drawerView !== "bot" && (
               <div className="grid min-w-0 grid-cols-1 gap-3.5" data-drawer-workspace={route.drawerView}>
                 <div className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 py-2">
                   <button
@@ -2128,17 +2172,11 @@ function JaguarOwnerDashboardInner({
                   </button>
                   <span className="text-[11px] font-bold text-[var(--fy-fg-m)]">
                     เมนูระบบ ≡ ·{" "}
-                    {route.drawerView === "stamp"
-                      ? "สมาชิก VIP & ปั๊มแต้ม"
-                      : route.drawerView === "bot"
-                        ? "บอท Telegram & Facebook"
-                        : "ตั้งค่าระบบ & Log"}
+                    {route.drawerView === "stamp" ? "สมาชิก VIP & ปั๊มแต้ม" : "ตั้งค่าระบบ & Log"}
                   </span>
                 </div>
 
                 {route.drawerView === "stamp" && stampConsole}
-
-                {route.drawerView === "bot" && <BotSettingsWorkspace token={token} isOwner={isOwner} />}
 
                 {route.drawerView === "settings" && (
                   <div className="grid min-w-0 grid-cols-1 gap-4" id="staff-settings-panel">

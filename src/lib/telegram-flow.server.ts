@@ -126,7 +126,8 @@ async function getWarmWorker(): Promise<TessWorker> {
 
 /** Try Vision OCR (Thai slip + Thai cash banknotes) first, then cached warm Tesseract worker (bounded 4.5s). */
 async function ocrTgPhotoAmount(fileId: string, chat: number, sql: Sql): Promise<SlipInfo | null> {
-  const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
+  const { resolveTelegramBotToken } = await import("@/lib/telegram.server");
+  const token = await resolveTelegramBotToken(sql);
   if (!token) return null;
   void tgCall("sendChatAction", { chat_id: chat, action: "typing" });
   try {

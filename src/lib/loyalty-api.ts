@@ -181,6 +181,21 @@ export const staffApply = createServerFn({ method: "POST" })
     await sql`
       insert into stamp_events (user_id, kind, action, delta, points_after, staff_label)
       values (${profile.userId}, ${data.kind}, ${data.action}, ${delta}, ${rows[0].points}, ${data.staffLabel})`;
+    if (data.action === "redeem") {
+      const { runInBackground } = await import("@/lib/bg-task.server");
+      runInBackground("vip-redeem-telegram-sync", async () => {
+        const { notifyVipRedeemToTelegram, refreshLiveBoards } = await import("@/lib/telegram.server");
+        await Promise.all([
+          notifyVipRedeemToTelegram({
+            memberName: profile.displayLabel,
+            kind: data.kind,
+            remainingPoints: Number(rows[0].points ?? 0),
+            staffLabel: data.staffLabel || "พนักงาน",
+          }),
+          refreshLiveBoards(),
+        ]);
+      });
+    }
     const card = await readCard(sql, profile, 8);
     return {
       ...card,

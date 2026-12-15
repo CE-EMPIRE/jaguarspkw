@@ -182,17 +182,18 @@ async function afterOrderCreated(
     const low = await deductForOrder(sql, items, code);
     invalidatePublicCaches();
 
-    const hasBot = Boolean(process.env.TELEGRAM_BOT_TOKEN?.trim() || process.env.FB_PAGE_ACCESS_TOKEN?.trim());
-    if (hasBot) {
-      runInBackground("after-order-created-notify", async () => {
-        const { notifyNewOrder, notifyLowStock, refreshLiveBoards } = await import("@/lib/telegram.server");
-        await Promise.all([
-          notify ? notifyNewOrder({ code, total, items, area }) : Promise.resolve(),
-          low.length > 0 ? notifyLowStock(low) : Promise.resolve(),
-        ]);
-        await refreshLiveBoards();
-      });
-    }
+    runInBackground("after-order-created-notify", async () => {
+      const { notifyNewOrder, notifyLowStock, refreshLiveBoards, telegramActive } = await import(
+        "@/lib/telegram.server"
+      );
+      const hasBot = (await telegramActive(sql)) || Boolean(process.env.FB_PAGE_ACCESS_TOKEN?.trim());
+      if (!hasBot) return;
+      await Promise.all([
+        notify ? notifyNewOrder({ code, total, items, area }) : Promise.resolve(),
+        low.length > 0 ? notifyLowStock(low) : Promise.resolve(),
+      ]);
+      await refreshLiveBoards();
+    });
   } catch (e) {
     console.error("afterOrderCreated", e);
   }
@@ -222,10 +223,10 @@ async function syncOrderStockOnStatusChange(
     const { invalidatePublicCaches, runInBackground } = await import("@/lib/bg-task.server");
     const low = await deductForOrder(sql, parsed as OrderLine[], orderCode, staffLabel, shouldRestore);
     invalidatePublicCaches();
-    if (shouldRededuct && low.length > 0 && process.env.TELEGRAM_BOT_TOKEN?.trim()) {
+    if (shouldRededuct && low.length > 0) {
       runInBackground("status-rededuct-low-stock", async () => {
-        const { notifyLowStock } = await import("@/lib/telegram.server");
-        await notifyLowStock(low);
+        const { notifyLowStock, telegramActive } = await import("@/lib/telegram.server");
+        if (await telegramActive(sql)) await notifyLowStock(low);
       });
     }
   } catch (e) {
@@ -569,6 +570,23 @@ export const staffCreatePosSale = createServerFn({ method: "POST" })
           }
         }
         await afterOrderCreated(sql, data.items, rows[0].order_code, data.total, data.area, false);
+        const { runInBackground } = await import("@/lib/bg-task.server");
+        const snapForTg = memberSnapshot;
+        const orderCodeForTg = rows[0].order_code;
+        runInBackground("pos-sale-telegram-sync", async () => {
+          const { notifyPosSaleToTelegram } = await import("@/lib/telegram.server");
+          await notifyPosSaleToTelegram({
+            orderCode: orderCodeForTg,
+            total: data.total,
+            paymentMethod: data.paymentMethod,
+            items: data.items,
+            staffLabel: effectiveStaffLabel,
+            memberName: snapForTg?.displayName ?? null,
+            kratomEarned,
+            cannabisEarned,
+            note: finalNote,
+          });
+        });
         return {
           ...toOrderView(rows[0]),
           paymentMethod: data.paymentMethod,
@@ -1894,8 +1912,11 @@ export const staffCloseShift = createServerFn({ method: "POST" })
     // Auto-send Shift Closing Report to linked Telegram Bot staff chats
     let telegramSent = false;
     try {
-      const { esc, notifyStaff, refreshLiveBoards, telegramConfigured } = await import("@/lib/telegram.server");
-      if (telegramConfigured()) {
+      const { esc, notifyStaff, refreshLiveBoards, resolveTelegramRuntimeConfig } = await import(
+        "@/lib/telegram.server"
+      );
+      const tgCfg = await resolveTelegramRuntimeConfig(sql);
+      if (tgCfg.botToken && tgCfg.notifyMatrix.notifyShiftClose) {
         const diffLabel =
           rec.cashDiff === 0
             ? "ตรงเป๊ะ (฿0)"
@@ -1903,7 +1924,7 @@ export const staffCloseShift = createServerFn({ method: "POST" })
               ? `เงินเกิน +฿${rec.cashDiff.toLocaleString("th-TH")}`
               : `เงินขาด -฿${Math.abs(rec.cashDiff).toLocaleString("th-TH")}`;
         const msg = [
-          `<b>สรุปปิดกะ JAGUAR SPK #${rec.id}</b>`,
+          `🔐 <b>สรุปปิดกะ JAGUAR SPK #${rec.id}</b>`,
           `พนักงาน: <b>${esc(effectiveStaff)}</b>`,
           `────────────────`,
           `ยอดเปิดเก๊ะ: <b>฿${rec.openingFloat.toLocaleString("th-TH")}</b>`,
@@ -1920,9 +1941,9 @@ export const staffCloseShift = createServerFn({ method: "POST" })
           `ปั๊มแต้ม: +${rec.stampCount} · แลกฟรี: ${rec.redeemCount}`,
           ...(rec.note ? [`หมายเหตุ: ${esc(rec.note)}`] : []),
         ].join("\n");
-        await notifyStaff(msg);
+        const sentCount = await notifyStaff(msg);
         await refreshLiveBoards();
-        telegramSent = true;
+        telegramSent = sentCount > 0;
       }
     } catch (e) {
       console.error("shift close telegram notify", e);

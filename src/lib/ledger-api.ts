@@ -583,13 +583,30 @@ export const staffAddEntry = createServerFn({ method: "POST" })
                 ${isSlip ? "slip" : "manual"}, ${data.slipRef}, ${data.slipBank}, ${data.slipAt}, ${data.orderCode}, ${counts}, ${data.staff},
                 ${pocketRes.pocket}, ${pocketRes.pocketAmount}, ${pocketRes.pocket2}, ${pocketRes.pocket2Amount}, ${advancedBy})
         returning id::int as id`;
-      if (process.env.TELEGRAM_BOT_TOKEN?.trim()) {
-        const { runInBackground } = await import("@/lib/bg-task.server");
-        runInBackground("ledger-add-live-board", async () => {
-          const { refreshLiveBoards } = await import("@/lib/telegram.server");
-          await refreshLiveBoards();
-        });
-      }
+      const { runInBackground } = await import("@/lib/bg-task.server");
+      runInBackground("ledger-add-telegram-sync", async () => {
+        const { notifyExpenseToTelegram, refreshLiveBoards } = await import("@/lib/telegram.server");
+        const p1 = pocketMeta(pocketRes.pocket);
+        const pocketLabel =
+          data.kind === "expense"
+            ? pocketRes.pocket2 && (pocketRes.pocket2Amount ?? 0) > 0
+              ? `${p1.short} + ${pocketMeta(pocketRes.pocket2).short}`
+              : `${p1.short}${advancedBy ? ` โดย ${advancedBy}` : ""}`
+            : data.method === "cash"
+              ? "เงินสด"
+              : "โอน/QR";
+        await Promise.all([
+          notifyExpenseToTelegram({
+            kind: data.kind,
+            category: data.category,
+            amount: data.amount,
+            pocketLabel,
+            note: data.note,
+            staffLabel: data.staff,
+          }),
+          refreshLiveBoards(),
+        ]);
+      });
       return { id: r[0].id };
     } catch (e) {
       if (data.slipRef && /ledger_slip_ref_uidx|unique|duplicate/i.test(String(e instanceof Error ? e.message : e))) {
@@ -658,13 +675,11 @@ export const staffUpdateEntry = createServerFn({ method: "POST" })
         advanced_by = case when ${data.advancedBy !== undefined}::boolean then ${data.advancedBy ?? null} else advanced_by end,
         advance_cleared = case when ${data.advanceCleared !== undefined}::boolean then ${data.advanceCleared ?? false} else advance_cleared end
       where id = ${data.id}`;
-    if (process.env.TELEGRAM_BOT_TOKEN?.trim()) {
-      const { runInBackground } = await import("@/lib/bg-task.server");
-      runInBackground("ledger-update-live-board", async () => {
-        const { refreshLiveBoards } = await import("@/lib/telegram.server");
-        await refreshLiveBoards();
-      });
-    }
+    const { runInBackground } = await import("@/lib/bg-task.server");
+    runInBackground("ledger-update-live-board", async () => {
+      const { refreshLiveBoards } = await import("@/lib/telegram.server");
+      await refreshLiveBoards();
+    });
     return { ok: true };
   });
 
@@ -678,12 +693,10 @@ export const staffDeleteEntry = createServerFn({ method: "POST" })
     assertOwner(data.token);
     const sql = await getSql();
     await sql`delete from ledger_entries where id = ${data.id}`;
-    if (process.env.TELEGRAM_BOT_TOKEN?.trim()) {
-      const { runInBackground } = await import("@/lib/bg-task.server");
-      runInBackground("ledger-delete-live-board", async () => {
-        const { refreshLiveBoards } = await import("@/lib/telegram.server");
-        await refreshLiveBoards();
-      });
-    }
+    const { runInBackground } = await import("@/lib/bg-task.server");
+    runInBackground("ledger-delete-live-board", async () => {
+      const { refreshLiveBoards } = await import("@/lib/telegram.server");
+      await refreshLiveBoards();
+    });
     return { ok: true };
   });

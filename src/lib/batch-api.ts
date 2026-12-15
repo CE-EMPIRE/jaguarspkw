@@ -378,17 +378,27 @@ export const staffRecordBoilBatch = createServerFn({ method: "POST" })
       pocket2Amount: data.pocket2Amount,
       advancedBy: data.advancedBy,
     });
+    const { invalidatePublicCaches, runInBackground } = await import("@/lib/bg-task.server");
     if (data.addToStock) {
-      const { invalidatePublicCaches } = await import("@/lib/bg-task.server");
       invalidatePublicCaches();
     }
-    if (process.env.TELEGRAM_BOT_TOKEN?.trim()) {
-      const { runInBackground } = await import("@/lib/bg-task.server");
-      runInBackground("boil-batch-live-board", async () => {
-        const { refreshLiveBoards } = await import("@/lib/telegram.server");
-        await refreshLiveBoards();
-      });
-    }
+    runInBackground("boil-batch-telegram-sync", async () => {
+      const { notifyBoilBatchToTelegram, refreshLiveBoards } = await import("@/lib/telegram.server");
+      const { FLAVOR_META } = await import("@/lib/batch-constants");
+      const flLabel = FLAVOR_META[data.flavor]?.label ?? data.flavor;
+      await Promise.all([
+        notifyBoilBatchToTelegram({
+          flavorLabel: flLabel,
+          yieldBottles: batch.bottlesYield,
+          totalCost: batch.totalCost,
+          costPerBottle: batch.costPerBottle,
+          boilMinutes: batch.boilMinutes,
+          addedToStock: Boolean(data.addToStock),
+          staffLabel: data.staffLabel,
+        }),
+        refreshLiveBoards(),
+      ]);
+    });
     return batch;
   });
 
@@ -448,13 +458,20 @@ export const staffRecordWithdrawal = createServerFn({ method: "POST" })
       advancedBy: data.advancedBy,
       autoSplit: false,
     });
-    if (process.env.TELEGRAM_BOT_TOKEN?.trim()) {
-      const { runInBackground } = await import("@/lib/bg-task.server");
-      runInBackground("withdrawal-live-board", async () => {
-        const { refreshLiveBoards } = await import("@/lib/telegram.server");
-        await refreshLiveBoards();
-      });
-    }
+    const { runInBackground } = await import("@/lib/bg-task.server");
+    runInBackground("withdrawal-telegram-sync", async () => {
+      const { notifyExpenseToTelegram, refreshLiveBoards } = await import("@/lib/telegram.server");
+      await Promise.all([
+        notifyExpenseToTelegram({
+          kind: "expense",
+          category: `พนักงานเบิก (${data.employeeName})`,
+          amount: data.amount,
+          note: data.note,
+          staffLabel: data.staffLabel,
+        }),
+        refreshLiveBoards(),
+      ]);
+    });
     return res;
   });
 
@@ -470,13 +487,11 @@ export const staffDeleteWithdrawal = createServerFn({ method: "POST" })
     if (row?.ledger_id) {
       await sql`delete from ledger_entries where id = ${row.ledger_id}`;
     }
-    if (process.env.TELEGRAM_BOT_TOKEN?.trim()) {
-      const { runInBackground } = await import("@/lib/bg-task.server");
-      runInBackground("delete-withdrawal-live-board", async () => {
-        const { refreshLiveBoards } = await import("@/lib/telegram.server");
-        await refreshLiveBoards();
-      });
-    }
+    const { runInBackground } = await import("@/lib/bg-task.server");
+    runInBackground("delete-withdrawal-live-board", async () => {
+      const { refreshLiveBoards } = await import("@/lib/telegram.server");
+      await refreshLiveBoards();
+    });
     return { ok: true };
   });
 
@@ -526,12 +541,24 @@ export const staffQuickMixerExpense = createServerFn({ method: "POST" })
       advancedBy: data.advancedBy,
       autoSplit: false,
     });
-    if (process.env.TELEGRAM_BOT_TOKEN?.trim()) {
-      const { runInBackground } = await import("@/lib/bg-task.server");
-      runInBackground("quick-mixer-live-board", async () => {
-        const { refreshLiveBoards } = await import("@/lib/telegram.server");
-        await refreshLiveBoards();
-      });
-    }
+    const { runInBackground } = await import("@/lib/bg-task.server");
+    runInBackground("quick-mixer-telegram-sync", async () => {
+      const { notifyExpenseToTelegram, refreshLiveBoards } = await import("@/lib/telegram.server");
+      const { MIXER_PRESETS } = await import("@/lib/batch-constants");
+      const preset = MIXER_PRESETS.find((p) => p.key === data.presetKey);
+      const totalAmt = (data.customUnitPrice ?? preset?.unitPrice ?? 0) * data.qty;
+      await Promise.all([
+        totalAmt > 0
+          ? notifyExpenseToTelegram({
+              kind: "expense",
+              category: `${preset?.label ?? data.presetKey} ×${data.qty}`,
+              amount: totalAmt,
+              note: data.note,
+              staffLabel: data.staffLabel,
+            })
+          : Promise.resolve(),
+        refreshLiveBoards(),
+      ]);
+    });
     return res;
   });

@@ -8,10 +8,23 @@ import { createServerFn } from "@tanstack/react-start";
 import { getSql } from "@/lib/db";
 import { MENU } from "@/lib/catalog";
 
+import {
+  maskBotTokenPreview,
+  normalizeTelegramNotifyMatrix,
+  type TelegramActivityItem,
+  type TelegramBroadcastKind,
+  type TelegramNotifyMatrix,
+} from "@/lib/telegram-config";
+
 const TG_API = process.env.TELEGRAM_API_BASE?.trim() || "https://api.telegram.org";
 
-async function tgJson(method: string, init?: RequestInit): Promise<Record<string, unknown> | null> {
-  const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
+async function tgJson(
+  method: string,
+  init?: RequestInit,
+  tokenOverride?: string | null,
+): Promise<Record<string, unknown> | null> {
+  const { resolveTelegramBotToken } = await import("@/lib/telegram.server");
+  const token = tokenOverride?.trim() || (await resolveTelegramBotToken());
   if (!token) return null;
   try {
     const r = await fetch(`${TG_API}/bot${token}/${method}`, {
@@ -136,7 +149,12 @@ export type BotAutomation = {
 
 export type BotStatus = {
   configured: boolean;
+  tokenSource: "env" | "db" | null;
+  tokenPreview: string | null;
   webhookSecretSet: boolean;
+  secretSource: "env" | "db" | null;
+  notifyMatrix: TelegramNotifyMatrix;
+  recentActivity: TelegramActivityItem[];
   bot: { username: string | null; name: string | null } | null;
   webhook: { url: string | null; pending: number; lastErrorAt: string | null; lastError: string | null } | null;
   chats: {
@@ -169,14 +187,30 @@ export const staffBotStatus = createServerFn({ method: "POST" })
     const { assertStaff } = await import("@/lib/staff.server");
     assertStaff(data.token);
     const sql = await getSql();
-    const configured = Boolean(process.env.TELEGRAM_BOT_TOKEN?.trim());
 
-    const [{ getMessengerConfig }, { getBotAiConfig }] = await Promise.all([
+    const [{ getMessengerConfig }, { getBotAiConfig }, { resolveTelegramRuntimeConfig }] = await Promise.all([
       import("@/lib/messenger.server"),
       import("@/lib/bot-brain.server"),
+      import("@/lib/telegram.server"),
     ]);
 
-    const [chatRows, liveRows, draftRows, activityRows, me, info, fbCfg, fbChats, aiCfg] = await Promise.all([
+    const tgCfg = await resolveTelegramRuntimeConfig(sql);
+    const configured = Boolean(tgCfg.botToken);
+
+    const [
+      chatRows,
+      liveRows,
+      draftRows,
+      activityRows,
+      me,
+      info,
+      fbCfg,
+      fbChats,
+      aiCfg,
+      recentOrders,
+      recentLedger,
+      recentStock,
+    ] = await Promise.all([
       sql<{ chat_id: string; name: string | null; notify: boolean; created_at: string }>`
         select chat_id, name, notify, created_at::text as created_at
         from telegram_chats order by created_at desc limit 25`,
@@ -188,12 +222,53 @@ export const staffBotStatus = createServerFn({ method: "POST" })
           (select max(created_at)::text from orders) as last_order,
           (select max(created_at)::text from stock_moves) as last_stock,
           (select max(created_at)::text from telegram_drafts) as last_draft`,
-      data.probe ? tgJson("getMe") : Promise.resolve(null),
-      data.probe ? tgJson("getWebhookInfo") : Promise.resolve(null),
+      data.probe && configured ? tgJson("getMe", undefined, tgCfg.botToken) : Promise.resolve(null),
+      data.probe && configured ? tgJson("getWebhookInfo", undefined, tgCfg.botToken) : Promise.resolve(null),
       getMessengerConfig(sql),
       sql<{ psid: string; name: string | null; created_at: string }>`
         select psid, name, created_at::text as created_at from messenger_chats order by created_at desc limit 20`,
       getBotAiConfig(sql),
+      sql<{
+        order_code: string;
+        total: number;
+        status: string;
+        area: string | null;
+        staff_label: string | null;
+        created_at: string;
+      }>`
+        select order_code, total, status, area, staff_label, created_at::text as created_at
+        from orders
+        order by created_at desc
+        limit 8`.catch(() => []),
+      sql<{
+        id: number;
+        kind: "income" | "expense";
+        amount: number;
+        category: string;
+        source: string;
+        note: string | null;
+        staff_label: string | null;
+        created_at: string;
+      }>`
+        select id::int as id, kind, amount::float8 as amount, category, source, note, staff_label, created_at::text as created_at
+        from ledger_entries
+        order by created_at desc
+        limit 8`.catch(() => []),
+      sql<{
+        id: number;
+        item_id: string;
+        kind: string;
+        delta: number;
+        qty_after: number;
+        staff_label: string | null;
+        ref: string | null;
+        created_at: string;
+      }>`
+        select id::int as id, item_id, kind, delta::int as delta, qty_after::int as qty_after, staff_label, ref, created_at::text as created_at
+        from stock_moves
+        where ref = 'telegram' or staff_label like 'tg:%'
+        order by created_at desc
+        limit 6`.catch(() => []),
     ]);
     const lastErrorDate = Number(info?.last_error_date ?? 0);
 
@@ -202,47 +277,92 @@ export const staffBotStatus = createServerFn({ method: "POST" })
     const liveLast = liveRows[0]?.last_at ?? null;
     const activity = activityRows[0];
 
+    const stream: TelegramActivityItem[] = [
+      ...recentOrders.map((o): TelegramActivityItem => {
+        const fromTg = Boolean(o.staff_label?.startsWith("tg:"));
+        const isPos = Boolean(o.area?.includes("เคาน์เตอร์") || o.status === "delivered");
+        return {
+          id: `ord-${o.order_code}`,
+          kind: isPos ? "sale" : "order",
+          source: fromTg ? "telegram" : "web",
+          title: `${isPos ? "บิลขาย" : "ออเดอร์"} #${o.order_code}`,
+          detail: `${o.area ?? "หน้าร้าน"}${o.staff_label ? ` · ${o.staff_label.replace(/^tg:/, "TG·")}` : ""}`,
+          amount: Number(o.total ?? 0),
+          at: o.created_at,
+        };
+      }),
+      ...recentLedger.map((l): TelegramActivityItem => {
+        const fromTg = l.source === "telegram" || Boolean(l.staff_label?.startsWith("tg:"));
+        const isSlip = l.source === "slip";
+        return {
+          id: `led-${l.id}`,
+          kind: isSlip ? "slip" : "expense",
+          source: fromTg ? "telegram" : "web",
+          title: `${l.kind === "income" ? "รายรับ" : "รายจ่าย"} · ${l.category}`,
+          detail: `${l.note ? `${l.note} · ` : ""}${l.staff_label ? l.staff_label.replace(/^tg:/, "TG·") : isSlip ? "AI OCR สลิป" : "ระบบร้าน"}`,
+          amount: l.kind === "expense" ? -Math.abs(Number(l.amount)) : Number(l.amount),
+          at: l.created_at,
+        };
+      }),
+      ...recentStock.map((m): TelegramActivityItem => ({
+        id: `stk-${m.id}`,
+        kind: "stock",
+        source: "telegram",
+        title: `สต๊อก ${m.item_id} (${m.delta >= 0 ? `+${m.delta}` : m.delta})`,
+        detail: `คงเหลือ ${m.qty_after} · ${(m.staff_label ?? "TG").replace(/^tg:/, "TG·")}`,
+        amount: null,
+        at: m.created_at,
+      })),
+    ]
+      .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+      .slice(0, 12);
+
     const automations: BotAutomation[] = [
       {
         id: "new-order",
-        label: "แจ้งเตือนออเดอร์ใหม่",
-        description: "ส่งการ์ดออเดอร์เข้าแชทที่ผูกไว้ทุกครั้งที่มียอดใหม่",
-        enabled: configured && notifyOn > 0,
+        label: "แจ้งเตือนออเดอร์หน้าเว็บ",
+        description: "ส่งการ์ดออเดอร์พร้อมปุ่มกดรับ/ส่งในแชททันทีที่ลูกค้าสั่ง",
+        enabled: configured && notifyOn > 0 && tgCfg.notifyMatrix.notifyNewOrder,
+        lastAt: activity?.last_order ?? null,
+      },
+      {
+        id: "pos-sale",
+        label: "ซิงก์บิลขายหน้าร้าน POS",
+        description: "แจ้งสรุปยอดขายสด/โอนและแต้ม VIP เข้ากลุ่มแบบไม่หน่วงหน้าจอ",
+        enabled: configured && notifyOn > 0 && tgCfg.notifyMatrix.notifyPosSale,
         lastAt: activity?.last_order ?? null,
       },
       {
         id: "low-stock",
         label: "แจ้งเตือนสต๊อกใกล้หมด",
-        description: "เตือนเมื่อจำนวนคงเหลือต่ำกว่าเกณฑ์ขั้นต่ำของสินค้า",
-        enabled: configured && notifyOn > 0,
+        description: "เตือนพร้อมปุ่มกดรับของเข้า +10 ทันทีในแชท Telegram",
+        enabled: configured && notifyOn > 0 && tgCfg.notifyMatrix.notifyLowStock,
         lastAt: activity?.last_stock ?? null,
       },
       {
         id: "live-board",
-        label: "การ์ดสรุปยอด LIVE",
-        description: "อัปเดตข้อความสรุปยอดแบบปักหมุดทุกครั้งที่ยอดขายหรือสต๊อกเปลี่ยน",
+        label: "การ์ดสรุปยอดสด LIVE ปักหมุด",
+        description: "อัปเดตตัวเลขรายรับ-รายจ่ายบนการ์ดปักหมุดอัตโนมัติทุกความเคลื่อนไหว",
         enabled: configured && liveCount > 0,
         lastAt: liveLast,
       },
       {
         id: "slip-draft",
-        label: "อ่านสลิป / ใบเสร็จ",
-        description: "รับรูปสลิปจาก Telegram แล้วสร้างรายการบัญชีรอตรวจ",
+        label: "AI Vision อ่านสลิป & แบงก์เงินสด",
+        description: "ส่งรูปสลิปในแชทเพื่อจับคู่บิลและตัดสต๊อกใน 1 แตะ",
         enabled: configured,
         lastAt: activity?.last_draft ?? null,
-      },
-      {
-        id: "daily-summary",
-        label: "สรุปยอดประจำวัน",
-        description: "งานเบื้องหลังสรุปยอดขาย แต้ม และสต๊อกส่งเข้ากลุ่มพนักงาน",
-        enabled: configured,
-        lastAt: null,
       },
     ];
 
     return {
       configured,
-      webhookSecretSet: Boolean(process.env.TELEGRAM_WEBHOOK_SECRET?.trim()),
+      tokenSource: tgCfg.tokenSource,
+      tokenPreview: maskBotTokenPreview(tgCfg.botToken),
+      webhookSecretSet: Boolean(tgCfg.webhookSecret),
+      secretSource: tgCfg.secretSource,
+      notifyMatrix: tgCfg.notifyMatrix,
+      recentActivity: stream,
       bot: me
         ? {
             username: typeof me.username === "string" ? me.username : null,
@@ -393,6 +513,251 @@ export const staffMessengerTestGroup = createServerFn({ method: "POST" })
     );
   });
 
+export const staffTelegramConnectConfig = createServerFn({ method: "POST" })
+  .validator(
+    (input: {
+      token: string;
+      botToken?: string;
+      webhookSecret?: string;
+      webhookUrl?: string;
+      autoWebhook?: boolean;
+      clearToken?: boolean;
+    }) => ({
+      token: String(input?.token ?? ""),
+      botToken: input?.botToken !== undefined ? String(input.botToken).trim().slice(0, 200) : undefined,
+      webhookSecret: input?.webhookSecret !== undefined ? String(input.webhookSecret).trim().slice(0, 140) : undefined,
+      webhookUrl: input?.webhookUrl !== undefined ? String(input.webhookUrl).trim().slice(0, 500) : undefined,
+      autoWebhook: Boolean(input?.autoWebhook),
+      clearToken: Boolean(input?.clearToken),
+    }),
+  )
+  .handler(
+    async ({
+      data,
+    }): Promise<{
+      ok: true;
+      botUsername: string | null;
+      botName: string | null;
+      webhookSet: boolean;
+      commandsSynced: boolean;
+      description: string;
+    }> => {
+      const { assertOwner } = await import("@/lib/staff.server");
+      assertOwner(data.token);
+      const sql = await getSql();
+      const { saveTelegramCredentialsInDb, syncTelegramBotCommands } = await import("@/lib/telegram.server");
+
+      const cfg = await saveTelegramCredentialsInDb(sql, {
+        botToken: data.botToken,
+        webhookSecret: data.webhookSecret,
+        clearToken: data.clearToken,
+        autoGenerateSecret: data.autoWebhook,
+      });
+
+      if (data.clearToken) {
+        return {
+          ok: true,
+          botUsername: null,
+          botName: null,
+          webhookSet: false,
+          commandsSynced: false,
+          description: cfg.botToken
+            ? "ล้างโทเคนที่บันทึกในฐานข้อมูลแล้ว (กลับไปใช้โทเคนระบบ)"
+            : "ล้างโทเคนบอทที่บันทึกไว้เรียบร้อย",
+        };
+      }
+
+      if (!cfg.botToken) {
+        throw new Error("กรุณาวาง Bot Token จาก @BotFather ก่อนเชื่อมต่อ");
+      }
+
+      const me = await tgJson("getMe", undefined, cfg.botToken);
+      if (!me) {
+        throw new Error("เชื่อมต่อ Telegram ไม่สำเร็จ — กรุณาตรวจสอบว่า Bot Token จาก @BotFather ถูกต้อง");
+      }
+
+      const botUsername = typeof me.username === "string" ? me.username : null;
+      const botName = typeof me.first_name === "string" ? me.first_name : null;
+
+      let webhookSet = false;
+      if (data.autoWebhook && data.webhookUrl && /^https:\/\/[^\s]+$/i.test(data.webhookUrl)) {
+        const body: Record<string, unknown> = {
+          url: data.webhookUrl,
+          allowed_updates: ["message", "callback_query"],
+        };
+        if (cfg.webhookSecret && /^[A-Za-z0-9_-]{1,256}$/.test(cfg.webhookSecret)) {
+          body.secret_token = cfg.webhookSecret;
+        }
+        const whRes = await tgJson(
+          "setWebhook",
+          {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(body),
+          },
+          cfg.botToken,
+        );
+        webhookSet = Boolean(whRes);
+      }
+
+      const commandsSynced = await syncTelegramBotCommands(cfg.botToken);
+
+      return {
+        ok: true,
+        botUsername,
+        botName,
+        webhookSet,
+        commandsSynced,
+        description: `เชื่อมต่อ ${botUsername ? `@${botUsername}` : "บอท"} สำเร็จ${webhookSet ? " · ผูก Webhook อัตโนมัติแล้ว" : ""}${commandsSynced ? " · ซิงก์เมนูคำสั่งไทยแล้ว" : ""}`,
+      };
+    },
+  );
+
+export const staffTelegramSaveNotifyMatrix = createServerFn({ method: "POST" })
+  .validator((input: { token: string; matrix: unknown }) => ({
+    token: String(input?.token ?? ""),
+    matrix: normalizeTelegramNotifyMatrix(input?.matrix),
+  }))
+  .handler(async ({ data }): Promise<{ ok: true; matrix: TelegramNotifyMatrix }> => {
+    const { assertStaff } = await import("@/lib/staff.server");
+    assertStaff(data.token);
+    const sql = await getSql();
+    const { saveTelegramNotifyMatrixInDb } = await import("@/lib/telegram.server");
+    const saved = await saveTelegramNotifyMatrixInDb(sql, data.matrix);
+    return { ok: true, matrix: saved };
+  });
+
+export const staffTelegramQuickBroadcast = createServerFn({ method: "POST" })
+  .validator(
+    (input: {
+      token: string;
+      kind: TelegramBroadcastKind;
+      customMessage?: string;
+      staffLabel?: string;
+    }) => ({
+      token: String(input?.token ?? ""),
+      kind: input?.kind,
+      customMessage: String(input?.customMessage ?? "").trim().slice(0, 600),
+      staffLabel: String(input?.staffLabel ?? "").trim().slice(0, 40) || "ศูนย์บัญชาการหลังบ้าน",
+    }),
+  )
+  .handler(async ({ data }): Promise<{ ok: true; sent: number; label: string }> => {
+    const { assertStaff } = await import("@/lib/staff.server");
+    assertStaff(data.token);
+    const sql = await getSql();
+    const {
+      MAIN_KB,
+      esc,
+      notifyStaff,
+      notifyStaffCard,
+      resolveTelegramBotToken,
+      sendDailySummary,
+      startLiveBoard,
+      refreshLiveBoards,
+    } = await import("@/lib/telegram.server");
+
+    const botToken = await resolveTelegramBotToken(sql);
+    if (!botToken) {
+      throw new Error("ยังไม่ได้ตั้งค่า Bot Token — กรุณาผูกโทเคนจาก @BotFather ก่อนส่งการ์ดด่วน");
+    }
+
+    const chats = await sql<{ chat_id: string }>`select chat_id from telegram_chats where notify = true limit 25`;
+    if (chats.length === 0) {
+      throw new Error("ยังไม่มีแชทที่เปิดรับแจ้งเตือน — ให้พนักงานสแกน QR หรือพิมพ์ /login <PIN> ในบอทก่อน");
+    }
+
+    switch (data.kind) {
+      case "today_card": {
+        await sendDailySummary("สรุปยอดสดวันนี้ · CYBER-CHILL");
+        return { ok: true, sent: chats.length, label: `ส่งการ์ดสรุปยอดวันนี้เข้า ${chats.length} แชทเรียบร้อย` };
+      }
+      case "pin_live": {
+        const existing = await sql<{ chat_id: string }>`select chat_id from telegram_live`;
+        const existingSet = new Set(existing.map((e) => e.chat_id));
+        let pinned = 0;
+        for (const c of chats) {
+          if (!existingSet.has(c.chat_id)) {
+            if (await startLiveBoard(c.chat_id)) pinned++;
+          }
+        }
+        await refreshLiveBoards();
+        return {
+          ok: true,
+          sent: chats.length,
+          label:
+            pinned > 0
+              ? `ปักหมุดการ์ดสด LIVE ใหม่ ${pinned} แชท และซิงก์ตัวเลขล่าสุดแล้ว`
+              : `อัปเดตตัวเลขการ์ดสด LIVE ที่ปักหมุดไว้ทั้งหมดแล้ว`,
+        };
+      }
+      case "stock_card": {
+        const { listStock } = await import("@/lib/stock.server");
+        const { stockCard, stockGif } = await import("@/lib/bot-cards.server");
+        const rows = await listStock(sql);
+        const low = rows.filter((r) => r.tracked && r.qty <= r.low);
+        const targetRows = low.length > 0 ? low : rows.filter((r) => r.tracked).slice(0, 10);
+        const caption =
+          low.length > 0
+            ? `⚠️ <b>รายงานเช็กสต๊อกด่วน (ใกล้หมด ${low.length} รายการ)</b>\n` +
+              low.map((r) => `• ${esc(r.name)} เหลือ <b>${r.qty}</b>`).join("\n")
+            : `📦 <b>รายงานสต๊อกพร้อมขาย (${rows.filter((r) => r.tracked).length} SKU ปกติครบ)</b>`;
+        await notifyStaffCard(
+          () => stockCard(targetRows, low.length > 0 ? "สต๊อกใกล้หมด" : "สต๊อกพร้อมขาย"),
+          caption,
+          MAIN_KB,
+          () => stockGif(targetRows, low.length > 0 ? "สต๊อกใกล้หมด" : "สต๊อกพร้อมขาย"),
+        );
+        return { ok: true, sent: chats.length, label: `ส่งการ์ดเช็กสต๊อกเข้า ${chats.length} แชทเรียบร้อย` };
+      }
+      case "vault_card": {
+        const { vaultSnapshot } = await import("@/lib/ledger.server");
+        const { getPocketBalances } = await import("@/lib/batch.server");
+        const { vaultCard, vaultGif } = await import("@/lib/bot-cards.server");
+        const [v, pockets] = await Promise.all([vaultSnapshot(sql), getPocketBalances(sql)]);
+        const cap =
+          `🏦 <b>สรุปเซฟ & กระเป๋าเงิน 3 ส่วน · JAGUAR SPK</b>\n` +
+          `💵 เงินสดหน้าเก๊ะ: <b>฿${Math.round(pockets.counterCash.available).toLocaleString("th-TH")}</b>\n` +
+          `🏦 เงินพักทุน: <b>฿${Math.round(pockets.workingCapital.available).toLocaleString("th-TH")}</b>\n` +
+          `💳 สำรองจ่ายรอคืน: <b>฿${Math.round(pockets.advance.pendingReimburse).toLocaleString("th-TH")}</b>\n` +
+          `🔐 ตู้เซฟสะสม: <b>฿${Math.round(v.sweptTotal).toLocaleString("th-TH")}</b>`;
+        await notifyStaffCard(
+          () => vaultCard(v),
+          cap,
+          MAIN_KB,
+          () => vaultGif(v),
+        );
+        return { ok: true, sent: chats.length, label: `ส่งการ์ดตู้เซฟ & กระเป๋า 3 ส่วนเข้า ${chats.length} แชทแล้ว` };
+      }
+      case "shift_brief": {
+        const { handleTelegramMessage } = await import("@/lib/telegram.server");
+        const firstChat = chats[0].chat_id;
+        const text = await handleTelegramMessage(firstChat, data.staffLabel, "/shift");
+        const sent = await notifyStaff(text, MAIN_KB);
+        return { ok: true, sent, label: `ส่งสรุปเก๊ะ & กะปัจจุบันเข้า ${sent} แชทเรียบร้อย` };
+      }
+      case "custom_announce": {
+        if (!data.customMessage) {
+          throw new Error("กรุณาพิมพ์ข้อความประกาศถึงทีมงานก่อนกดส่ง");
+        }
+        const t = new Date().toLocaleTimeString("th-TH", {
+          timeZone: "Asia/Bangkok",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+        const msg =
+          `📢 <b>ประกาศด่วนทีมงาน · JAGUAR SPK</b> (${t} น.)\n` +
+          `────────────────\n` +
+          `${esc(data.customMessage)}\n` +
+          `────────────────\n` +
+          `👤 ส่งจาก: <b>${esc(data.staffLabel)}</b>`;
+        const sent = await notifyStaff(msg, MAIN_KB);
+        return { ok: true, sent, label: `ส่งประกาศด่วนเข้า ${sent} แชทเรียบร้อย` };
+      }
+      default:
+        throw new Error("ไม่รู้จักรูปแบบการส่งการ์ดด่วน");
+    }
+  });
+
 export const staffTelegramSetWebhook = createServerFn({ method: "POST" })
   .validator((input: { token: string; url: string }) => ({
     token: String(input?.token ?? ""),
@@ -401,19 +766,32 @@ export const staffTelegramSetWebhook = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<{ ok: true; description: string }> => {
     const { assertOwner } = await import("@/lib/staff.server");
     assertOwner(data.token);
-    const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
-    if (!token) throw new Error("ยังไม่ได้ตั้งค่า TELEGRAM_BOT_TOKEN");
-    if (!/^https:\/\/[^\s]+$/i.test(data.url)) throw new Error("Webhook ต้องเป็น HTTPS URL");
+    const sql = await getSql();
+    const { resolveTelegramRuntimeConfig, saveTelegramCredentialsInDb, syncTelegramBotCommands } = await import(
+      "@/lib/telegram.server"
+    );
+    let cfg = await resolveTelegramRuntimeConfig(sql);
+    if (!cfg.botToken) throw new Error("ยังไม่ได้ตั้งค่า Bot Token — กรุณาใส่โทเคนจาก @BotFather ก่อน");
+    if (!/^https:\/\/[^\s]+$/i.test(data.url)) throw new Error("Webhook ต้องเป็นลิงก์ HTTPS สาธารณะ");
+    if (!cfg.webhookSecret) {
+      cfg = await saveTelegramCredentialsInDb(sql, { autoGenerateSecret: true });
+    }
     const body: Record<string, unknown> = { url: data.url, allowed_updates: ["message", "callback_query"] };
-    const secret = process.env.TELEGRAM_WEBHOOK_SECRET?.trim();
-    if (secret && /^[A-Za-z0-9_-]{1,256}$/.test(secret)) body.secret_token = secret;
-    const res = await tgJson("setWebhook", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    if (!res) throw new Error("ตั้งค่า Webhook ไม่สำเร็จ — ตรวจสอบ URL และ token ของบอท");
-    return { ok: true, description: "ตั้งค่า Webhook เรียบร้อย" };
+    if (cfg.webhookSecret && /^[A-Za-z0-9_-]{1,256}$/.test(cfg.webhookSecret)) {
+      body.secret_token = cfg.webhookSecret;
+    }
+    const res = await tgJson(
+      "setWebhook",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      },
+      cfg.botToken,
+    );
+    if (!res) throw new Error("ตั้งค่า Webhook ไม่สำเร็จ — ตรวจสอบ URL และ Bot Token");
+    await syncTelegramBotCommands(cfg.botToken);
+    return { ok: true, description: "ผูก Webhook และซิงก์คำสั่งบอทเรียบร้อย" };
   });
 
 export const staffTelegramDeleteWebhook = createServerFn({ method: "POST" })
@@ -421,12 +799,18 @@ export const staffTelegramDeleteWebhook = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<{ ok: true }> => {
     const { assertOwner } = await import("@/lib/staff.server");
     assertOwner(data.token);
-    if (!process.env.TELEGRAM_BOT_TOKEN?.trim()) throw new Error("ยังไม่ได้ตั้งค่า TELEGRAM_BOT_TOKEN");
-    const res = await tgJson("deleteWebhook", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ drop_pending_updates: false }),
-    });
+    const { resolveTelegramBotToken } = await import("@/lib/telegram.server");
+    const botToken = await resolveTelegramBotToken();
+    if (!botToken) throw new Error("ยังไม่ได้ตั้งค่า Bot Token");
+    const res = await tgJson(
+      "deleteWebhook",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ drop_pending_updates: false }),
+      },
+      botToken,
+    );
     if (!res) throw new Error("ลบ Webhook ไม่สำเร็จ");
     return { ok: true };
   });
@@ -436,14 +820,24 @@ export const staffTelegramTest = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<{ sent: number; total: number }> => {
     const { assertStaff } = await import("@/lib/staff.server");
     assertStaff(data.token);
-    if (!process.env.TELEGRAM_BOT_TOKEN?.trim()) throw new Error("ยังไม่ได้ตั้งค่า TELEGRAM_BOT_TOKEN");
     const sql = await getSql();
+    const { MAIN_KB, resolveTelegramBotToken, sendTelegram } = await import("@/lib/telegram.server");
+    const botToken = await resolveTelegramBotToken(sql);
+    if (!botToken) throw new Error("ยังไม่ได้ตั้งค่า Bot Token");
     const chats = await sql<{ chat_id: string }>`select chat_id from telegram_chats where notify = true limit 20`;
-    if (chats.length === 0) throw new Error("ยังไม่มีแชทที่ผูกกับบอท");
-    const { sendTelegram } = await import("@/lib/telegram.server");
+    if (chats.length === 0) throw new Error("ยังไม่มีแชทที่ผูกกับบอท (พิมพ์ /login <PIN> ในแชทบอทก่อน)");
     let sent = 0;
+    const t = new Date().toLocaleTimeString("th-TH", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit" });
     for (const c of chats) {
-      if (await sendTelegram(c.chat_id, "🐆 <b>JAGUAR SPK</b>\nข้อความทดสอบจากหน้า Bot Settings — การเชื่อมต่อทำงานปกติ")) sent++;
+      if (
+        await sendTelegram(
+          c.chat_id,
+          `🐆 <b>JAGUAR SPK · CYBER-CHILL SYNC v3.0</b>\n✅ เชื่อมต่อระบบหลังบ้านแบบ 2 ทางพร้อมทำงาน 100% (${t} น.)\nกดปุ่มลัดด้านล่างเพื่อใช้งานทันที 👇`,
+          MAIN_KB,
+        )
+      ) {
+        sent++;
+      }
     }
     return { sent, total: chats.length };
   });
