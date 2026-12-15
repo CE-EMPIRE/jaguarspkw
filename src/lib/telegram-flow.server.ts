@@ -54,6 +54,7 @@ import {
   handleCallback,
   handleTelegramMessage,
   isLinked,
+  linkTelegramChat,
   notifyLowStock,
   refreshLiveBoards,
   sendAnimationTg,
@@ -62,13 +63,14 @@ import {
   startLiveBoard,
   stopLiveBoard,
   tgCall,
+  unlinkTelegramChat,
   type Kb,
 } from "@/lib/telegram.server";
 
 type TgPhoto = { file_id: string; file_unique_id: string; width?: number; height?: number };
 type TgMessage = {
   message_id: number;
-  chat: { id: number; type?: string };
+  chat: { id: number; type?: string; title?: string };
   from?: { id: number; first_name?: string; is_bot?: boolean };
   reply_to_message?: { from?: { is_bot?: boolean; username?: string } };
   text?: string;
@@ -962,7 +964,7 @@ async function runCommand(chat: string | number, userId: string, name: string, t
   }
   if (cmd === "start") {
     await cardCommand("menu", chat, replyTo);
-    await sendTelegram(chat, HELP);
+    await sendTelegram(chat, HELP, MAIN_KB);
     return;
   }
   if (cmd === "exp" || cmd === "inc" || cmd === "e" || cmd === "i") {
@@ -1286,13 +1288,43 @@ export async function handleUpdate(update: TgUpdate) {
   const cmd = text.startsWith("/") ? text.split(/\s+/)[0].toLowerCase().replace(/@.*$/, "") : "";
 
   if (cmd === "/login") {
-    if (!isPrivate) return void (await sendTelegram(chat, "🔒 ส่ง /login ในแชทส่วนตัวกับบอท (อย่าพิมพ์ PIN ในกลุ่ม)"));
-    return void (await sendTelegram(chat, await handleTelegramMessage(String(chat), name, text), MAIN_KB));
+    if (!isPrivate) return void (await sendTelegram(chat, "🔒 ส่ง /login ในแชทส่วนตัวกับบอท (อย่าพิมพ์ PIN ในกลุ่ม — ผูกส่วนตัวแล้วพิมพ์ /linkgroup ในกลุ่มได้เลย)"));
+    const reply = await handleTelegramMessage(String(chat), name, text);
+    const linkedNow = await isLinked(sql, String(chat));
+    return void (await sendTelegram(chat, reply, linkedNow ? MAIN_KB : undefined));
   }
   // Strangers in a group (e.g. customers posting slips) are ignored silently.
   if (!(await isLinked(sql, uid))) {
+    if (isPrivate && (cmd === "/start" || cmd === "/help")) {
+      await sendTelegram(chat, await handleTelegramMessage(String(chat), name, text));
+      return;
+    }
     if (isPrivate && (cmd || m.photo)) await sendTelegram(chat, "🔐 ส่ง <code>/login PIN</code> เพื่อเริ่มใช้งาน");
     return;
+  }
+
+  // Zero-PIN Telegram group linking for verified staff/owners:
+  if (!isPrivate) {
+    const cleanTitle = (m.chat.title ?? "").trim();
+    const groupLabel = `🏢 ${cleanTitle || "กลุ่มทีมงาน JAGUAR SPK"}`;
+    if (cmd === "/unlinkgroup") {
+      await unlinkTelegramChat(sql, String(chat));
+      await sendTelegram(chat, "👋 ยกเลิกการส่งแจ้งเตือนเข้ากลุ่มนี้แล้ว (ผูกใหม่พิมพ์ /linkgroup)");
+      return;
+    }
+    if (cmd === "/linkgroup") {
+      await linkTelegramChat(sql, String(chat), groupLabel);
+      await sendTelegram(
+        chat,
+        `✅ <b>ผูกกลุ่ม "${esc(cleanTitle || "กลุ่มทีมงาน JAGUAR SPK")}" เรียบร้อยแล้ว!</b>\n` +
+          `ทุกบิล ออเดอร์ สต๊อกใกล้หมด และสรุปปิดกะจะส่งเข้ากลุ่มนี้อัตโนมัติโดยไม่ต้องพิมพ์ PIN ในกลุ่ม (ยกเลิกพิมพ์ /unlinkgroup)`,
+        MAIN_KB,
+      );
+      return;
+    }
+    if (cmd === "/start" || cmd === "/live") {
+      await linkTelegramChat(sql, String(chat), groupLabel);
+    }
   }
 
   // Photo (Thai bank slip / Thai cash banknotes / receipt / goods):

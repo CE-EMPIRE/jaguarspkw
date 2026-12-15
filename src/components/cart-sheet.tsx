@@ -251,14 +251,25 @@ export function CartSheet() {
                         <RotateCcw size={16} /> สั่งซ้ำรายการล่าสุด ({lastCart.reduce((s, l) => s + l.qty, 0)} ชิ้น)
                       </button>
                     )}
-                    <button
-                      type="button"
-                      className="btn btn-gold w-full max-w-xs"
-                      onClick={() => shop.add(COMBO.id)}
-                      id="cart-add-combo"
-                    >
-                      ใส่ชุดคอมโบหน้าร้าน ฿{COMBO.price}
-                    </button>
+                    {shop.visibility.showComboPromo ? (
+                      <button
+                        type="button"
+                        className="btn btn-gold w-full max-w-xs"
+                        onClick={() => shop.add(COMBO.id)}
+                        id="cart-add-combo"
+                      >
+                        ใส่ชุดคอมโบหน้าร้าน ฿{COMBO.price}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn btn-gold w-full max-w-xs"
+                        onClick={() => shop.setCartOpen(false)}
+                        id="cart-browse-menu"
+                      >
+                        เลือกดูเมนูยอดนิยมหน้าร้าน
+                      </button>
+                    )}
                   </div>
                 </div>
               ) : (

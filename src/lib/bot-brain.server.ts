@@ -1167,6 +1167,18 @@ export async function answerShopConversation(
     };
   }
 
+  // 8b. VIP 10+1 Stamp Card inquiries ("เช็กแต้ม VIP", "แต้มสมาชิก", "แต้มลูกค้า บอย")
+  if (/(?:เช็กแต้ม|เช็คแต้ม|แต้มสมาชิก|แต้มลูกค้า|บัตร\s*vip|สมาชิก\s*vip|10\s*แถม\s*1)/i.test(t)) {
+    const { lookupVipSummary } = await import("@/lib/telegram.server");
+    const qMatch = t.match(/(?:แต้มลูกค้า|แต้มสมาชิก|เช็กแต้ม|เช็คแต้ม|สมาชิก\s*vip|บัตร\s*vip)\s+(.+)$/i);
+    const qClean = (qMatch?.[1] ?? "").replace(/^(?:vip|ของ|คุณ)\s*/i, "").trim();
+    return {
+      handled: true,
+      html: await lookupVipSummary(sql, qClean),
+      buttons: [[{ text: "👑 ดูสมาชิกแต้มสูงสุด", data: "c:vip" }]],
+    };
+  }
+
   // 9. Best-sellers & Store Manager Business Advice
   if (/(?:ขายดี|ขายอะไรดี|แนะนำ|วิเคราะห์|ภาพรวมร้าน|เป็นไงบ้าง|บริหาร|ร้านเป็นไง)/.test(t)) {
     const [snap, pockets, stock] = await Promise.all([ledgerSnapshot(sql), getPocketBalances(sql), listStock(sql)]);
@@ -1263,6 +1275,46 @@ export async function undoRecentExpense(sql: Sql): Promise<{ ok: boolean; text: 
 export async function simulateBotBrain(sql: Sql, rawText: string, staffName = "Owner") {
   const t = rawText.trim();
   const stock = await listStock(sql);
+
+  if (t.startsWith("/")) {
+    const [cmdRaw, ...args] = t.split(/\s+/);
+    const cmd = cmdRaw.toLowerCase().replace(/@.*$/, "");
+    const { buildLiveShiftBrief, dailySummary, HELP, lookupVipSummary } = await import("@/lib/telegram.server");
+    if (cmd === "/shift") {
+      return { intent: "คำสั่งลัด /shift (เช็กสถานะเก๊ะ & กะ)", html: await buildLiveShiftBrief(sql) };
+    }
+    if (cmd === "/vip") {
+      return { intent: "คำสั่งลัด /vip (เช็กแต้ม VIP 10+1)", html: await lookupVipSummary(sql, args.join(" ")) };
+    }
+    if (cmd === "/today") {
+      return { intent: "คำสั่งลัด /today (สรุปยอดวันนี้)", html: await dailySummary(sql) };
+    }
+    if (cmd === "/stock" || cmd === "/low") {
+      const rows = cmd === "/low" ? stock.filter((r) => r.tracked && r.qty <= r.low) : stock;
+      const lines = rows
+        .slice(0, 12)
+        .map((r) => `${!r.tracked ? "⚪" : r.qty <= 0 ? "🔴" : r.qty <= r.low ? "🟠" : "🟢"} <code>${r.shortCode}</code> ${esc(r.name)} — <b>${r.tracked ? r.qty : "∞"}</b>`)
+        .join("\n");
+      return {
+        intent: cmd === "/low" ? "คำสั่งลัด /low (สินค้าใกล้หมด)" : "คำสั่งลัด /stock (สต๊อก 18 SKU)",
+        html: rows.length ? `📦 <b>${cmd === "/low" ? "สินค้าใกล้หมด" : "สต๊อก 18 SKU"}</b>\n${lines}` : "✅ สต๊อกทุกรายการอยู่ในเกณฑ์ปกติ",
+      };
+    }
+    if (cmd === "/vault") {
+      const v = await vaultSnapshot(sql);
+      return {
+        intent: "คำสั่งลัด /vault (เซฟกำไร & กระเป๋าเงิน)",
+        html: `🏦 <b>เซฟเก็บกำไร</b>\nกำไรสุทธิสะสม: <b>${baht(v.netProfit)}</b> · โอนเก็บแล้ว: <b>${baht(v.sweptTotal)}</b> · รอตัดโอน: <b>${baht(v.unsweptAvailable)}</b>`,
+      };
+    }
+    if (cmd === "/linkgroup") {
+      return {
+        intent: "คำสั่งลัด /linkgroup (ผูกกลุ่มทีมงานไร้ PIN)",
+        html: `✅ พิมพ์ <code>/linkgroup</code> ในกลุ่ม Telegram ร้าน (โดยพนักงานที่ผูกแชทส่วนตัวแล้ว) ระบบจะส่งการ์ดแจ้งเตือนทุกบิลเข้ากลุ่มอัตโนมัติโดยไม่ต้องพิมพ์ PIN ในกลุ่ม`,
+      };
+    }
+    return { intent: `คำสั่งลัด ${cmd}`, html: HELP };
+  }
 
   const pocketCmd = parseNaturalPocketCommand(t);
   if (pocketCmd) {

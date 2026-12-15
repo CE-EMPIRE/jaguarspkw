@@ -108,7 +108,7 @@ export function MedallionSectionHeader({
         style={{ boxShadow: `0 0 10px ${accent}` }}
       />
 
-      <div className="relative z-10 flex min-w-0 flex-1 items-center gap-2.5 pl-1">
+      <div className="relative z-10 flex min-w-[11.5rem] flex-1 items-center gap-2.5 pl-1">
         {showMedallion && (
           <div
             className="jg-mini-icon-pod grid size-10 shrink-0 place-items-center rounded-xl border sm:size-11"

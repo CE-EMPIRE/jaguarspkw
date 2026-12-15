@@ -145,11 +145,22 @@ async function createPgliteSql(): Promise<Sql> {
   // passes serialized on a global chain so concurrent callers never
   // double-apply.
   const migrate = async (): Promise<void> => {
-    const migrations = import.meta.glob("/migrations/*.sql", {
-      query: "?raw",
-      import: "default",
-      eager: true,
-    }) as Record<string, string>;
+    const migrations =
+      typeof import.meta.glob === "function"
+        ? (import.meta.glob("/migrations/*.sql", {
+            query: "?raw",
+            import: "default",
+            eager: true,
+          }) as Record<string, string>)
+        : await (async () => {
+            const [fs, path] = await Promise.all([import("node:fs"), import("node:path")]);
+            const dir = path.resolve(process.cwd(), "migrations");
+            const out: Record<string, string> = {};
+            for (const f of fs.readdirSync(dir).filter((n) => n.endsWith(".sql")).sort()) {
+              out[`/migrations/${f}`] = fs.readFileSync(path.join(dir, f), "utf8");
+            }
+            return out;
+          })();
     const doneRows = await pg.query<{ name: string }>(
       "select name from _migrations",
     );

@@ -180,6 +180,7 @@ export const TELEGRAM_BOT_COMMANDS = [
   { command: "vault", description: "🏦 ดูยอดตู้เซฟ & กระเป๋าเงิน 3 ส่วน" },
   { command: "orders", description: "🛵 ดูคิวออเดอร์รอรับหน้าร้าน" },
   { command: "live", description: "📡 ปักหมุดการ์ดสรุปยอดสด LIVE" },
+  { command: "linkgroup", description: "🏢 ผูกกลุ่มทีมงานรับแจ้งเตือนโดยไม่ต้องพิมพ์ PIN" },
   { command: "help", description: "🐆 คู่มือคำสั่งบอท JAGUAR SPK" },
 ] as const;
 
@@ -636,9 +637,10 @@ export const HELP = `🐆 <b>JAGUAR SPK · CYBER-CHILL BOT v3.0</b>
 • 👷 พิมพ์ <code>เบิก บอย 300</code> หรือ /draw → บันทึกพนักงานเบิกตามชื่อ
 • 🫖 กด /boil → คำนวณต้นทุนหม้อ ได้กี่ขวด ต้มกี่นาที
 
-<b>👑 กะเงินสด & บัตรสมาชิก VIP 10+1</b>
+<b>👑 กะเงินสด · บัตร VIP 10+1 · ผูกกลุ่มทีมงาน</b>
 • 🔐 /shift → เช็กยอดเงินสดที่ต้องมีในเก๊ะ + ยอดโอนกะนี้แบบสดๆ
 • 👑 /vip หรือ <code>/vip ชื่อลูกค้า</code> → เช็กแต้มสะสมน้ำสมุนไพร & กัญชาทันที
+• 🏢 /linkgroup → พิมพ์ในกลุ่มร้านเพื่อรับการ์ดแจ้งเตือน 2 ทาง (ไม่ต้องพิมพ์ PIN ในกลุ่ม)
 
 <b>📊 คำสั่งลัด</b>
 /pos ขายด่วน · /today สรุปยอด · /shift เช็กเก๊ะ · /vip เช็กแต้ม
@@ -654,13 +656,26 @@ export async function isLinked(sql: Sql, chatId: string) {
   return ok;
 }
 
+export async function linkTelegramChat(sql: Sql, chatId: string, name: string): Promise<void> {
+  await sql`
+    insert into telegram_chats (chat_id, name, notify)
+    values (${chatId}, ${name.slice(0, 80)}, true)
+    on conflict (chat_id) do update set name = excluded.name, notify = true`;
+  linkedCache.set(chatId, { ok: true, exp: Date.now() + 60_000 });
+}
+
+export async function unlinkTelegramChat(sql: Sql, chatId: string): Promise<void> {
+  await sql`delete from telegram_chats where chat_id = ${chatId}`;
+  linkedCache.delete(chatId);
+}
+
 function stockLine(r: { shortCode: string; name: string; id: string; qty: number; low: number; tracked: boolean }) {
   if (!r.tracked) return `⚪ <code>${r.shortCode}</code> ${esc(r.name)} — ไม่ติดตาม`;
   const icon = r.qty <= 0 ? "🔴" : r.qty <= r.low ? "🟠" : "🟢";
   return `${icon} <code>${r.shortCode}</code> ${esc(r.name)} — <b>${r.qty}</b>`;
 }
 
-async function buildLiveShiftBrief(sql: Sql): Promise<string> {
+export async function buildLiveShiftBrief(sql: Sql): Promise<string> {
   const [{ ledgerSnapshot }, { getPocketBalances }] = await Promise.all([
     import("@/lib/ledger.server"),
     import("@/lib/batch.server"),
@@ -684,63 +699,39 @@ async function buildLiveShiftBrief(sql: Sql): Promise<string> {
   ].join("\n");
 }
 
-async function lookupVipSummary(sql: Sql, queryRaw: string): Promise<string> {
+export async function lookupVipSummary(sql: Sql, queryRaw: string): Promise<string> {
   const q = queryRaw.trim();
+  const { searchMembersInDb } = await import("./member-ops.server.ts");
+  const res = await searchMembersInDb(sql, {
+    q,
+    page: 1,
+    pageSize: q ? 6 : 8,
+    filter: "all",
+    sort: "points_desc",
+    hideTest: !q,
+  });
+
   if (!q) {
-    const rows = await sql<{
-      name: string | null;
-      member_code: string;
-      kratom: number;
-      cannabis: number;
-    }>`
-      select
-        u.name,
-        m.member_code,
-        coalesce((select b.points from stamp_balances b where b.user_id = m.user_id and b.kind = 'kratom'), 0)::int as kratom,
-        coalesce((select b.points from stamp_balances b where b.user_id = m.user_id and b.kind = 'cannabis'), 0)::int as cannabis
-      from members m
-      left join "user" u on u.id = m.user_id
-      order by (coalesce((select b.points from stamp_balances b where b.user_id = m.user_id and b.kind = 'kratom'), 0) +
-                coalesce((select b.points from stamp_balances b where b.user_id = m.user_id and b.kind = 'cannabis'), 0)) desc,
-               m.created_at desc
-      limit 8`;
-    if (!rows.length) {
+    if (!res.items.length) {
       return `👑 <b>บัตรสมาชิก VIP 10+1</b>\nยังไม่มีข้อมูลสมาชิก · พิมพ์ <code>/vip ชื่อลูกค้า</code> เพื่อค้นหา`;
     }
-    const lines = rows.map((r) => {
-      const ready = r.kratom >= 10 || r.cannabis >= 10 ? " 🎁<b>พร้อมแลกฟรี!</b>" : "";
-      return `• <b>${esc(r.name || r.member_code)}</b> — น้ำ <b>${r.kratom}/10</b> · กัญชา <b>${r.cannabis}/10</b>${ready}`;
+    const lines = res.items.map((r) => {
+      const ready = r.kratomPoints >= 10 || r.cannabisPoints >= 10 ? " 🎁<b>พร้อมแลกฟรี!</b>" : "";
+      const tag = r.vipTag ? ` · <i>${esc(r.vipTag)}</i>` : "";
+      return `• <b>${esc(r.displayName)}</b>${tag} — น้ำ <b>${r.kratomPoints}/10</b> · กัญชา <b>${r.cannabisPoints}/10</b>${ready}`;
     });
     return `👑 <b>สมาชิก VIP แต้มสูงสุด (10 แถม 1)</b>\n${lines.join("\n")}\n\n💡 ค้นหารายคน: พิมพ์ <code>/vip ชื่อหรือเบอร์</code>`;
   }
 
-  const like = `%${q.replace(/[%_]/g, "")}%`;
-  const rows = await sql<{
-    name: string | null;
-    email: string | null;
-    member_code: string;
-    kratom: number;
-    cannabis: number;
-  }>`
-    select
-      u.name,
-      u.email,
-      m.member_code,
-      coalesce((select b.points from stamp_balances b where b.user_id = m.user_id and b.kind = 'kratom'), 0)::int as kratom,
-      coalesce((select b.points from stamp_balances b where b.user_id = m.user_id and b.kind = 'cannabis'), 0)::int as cannabis
-    from members m
-    left join "user" u on u.id = m.user_id
-    where u.name ilike ${like} or u.email ilike ${like} or m.member_code ilike ${like}
-    order by m.created_at desc
-    limit 6`;
-  if (!rows.length) {
+  if (!res.items.length) {
     return `🔍 ไม่พบสมาชิกที่ตรงกับ "<b>${esc(q)}</b>"\n(หากลูกค้าซื้อหน้าร้าน POS พิมพ์ชื่อลูกค้าในช่องสมาชิก ระบบจะสร้างบัตรให้อัตโนมัติทันที)`;
   }
-  const lines = rows.map((r) => {
-    const ready = r.kratom >= 10 || r.cannabis >= 10 ? " 🎁<b>แลกฟรีได้ทันที!</b>" : "";
-    return `• <b>${esc(r.name || r.member_code)}</b> (<code>${esc(r.member_code)}</code>)\n  🧃 น้ำสมุนไพร: <b>${r.kratom}/10</b> · 🌿 กัญชา: <b>${r.cannabis}/10</b>${ready}`;
+  const lines = res.items.map((r) => {
+    const ready = r.kratomPoints >= 10 || r.cannabisPoints >= 10 ? " 🎁<b>แลกฟรีได้ทันที!</b>" : "";
+    const tag = r.vipTag ? ` [${esc(r.vipTag)}]` : "";
+    return `• <b>${esc(r.displayName)}</b>${tag}\n  🧃 น้ำสมุนไพร: <b>${r.kratomPoints}/10</b> · 🌿 กัญชา: <b>${r.cannabisPoints}/10</b>${ready}`;
   });
-  return `👑 <b>ผลการค้นหาบัตร VIP (${rows.length} ท่าน)</b>\n${lines.join("\n")}`;
+  return `👑 <b>ผลการค้นหาบัตร VIP (${res.items.length} ท่าน)</b>\n${lines.join("\n")}`;
 }
 
 export async function handleTelegramMessage(chatId: string, name: string, textRaw: string): Promise<string> {
@@ -770,9 +761,7 @@ export async function handleTelegramMessage(chatId: string, name: string, textRa
     } catch (e) {
       return `❌ ${esc(e instanceof Error ? e.message : "PIN ไม่ถูกต้อง")}`;
     }
-    await sql`insert into telegram_chats (chat_id, name) values (${chatId}, ${name})
-      on conflict (chat_id) do update set name = excluded.name`;
-    linkedCache.set(chatId, { ok: true, exp: Date.now() + 60_000 });
+    await linkTelegramChat(sql, chatId, name);
     return `✅ เชื่อมต่อระบบหลังบ้าน JAGUAR SPK สำเร็จ! ยินดีต้อนรับคุณ <b>${esc(name)}</b>\n\n${HELP}`;
   }
   if (!(await isLinked(sql, chatId))) return "🔐 ส่ง <code>/login PIN</code> เพื่อเริ่มใช้งาน";
@@ -780,8 +769,7 @@ export async function handleTelegramMessage(chatId: string, name: string, textRa
   const staff = `tg:${name}`.slice(0, 40);
   switch (cmd) {
     case "/logout":
-      await sql`delete from telegram_chats where chat_id = ${chatId}`;
-      linkedCache.delete(chatId);
+      await unlinkTelegramChat(sql, chatId);
       return "👋 ยกเลิกการเชื่อมต่อแชทนี้แล้ว";
     case "/stock": {
       const rows = await listStock(sql);

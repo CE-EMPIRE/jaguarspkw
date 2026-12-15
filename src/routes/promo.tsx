@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Check } from "lucide-react";
 import { COMBO, FREE_SHIP, MENU, STAMP_GOAL } from "@/lib/catalog";
-import { useShopCart } from "@/lib/loyalty";
+import { useShopCart, useShopMenu } from "@/lib/loyalty";
 import { BrandDisplay, BrandEyebrow, BrandPrice } from "@/components/ui/brand-typography";
 
 export const Route = createFileRoute("/promo")({
@@ -11,7 +11,7 @@ export const Route = createFileRoute("/promo")({
       { title: "โปรเด็ดหน้าร้าน · JAGUAR SPK" },
       {
         name: "description",
-        content: "รวมโปรโมชันหน้าร้าน JAGUAR SPK: โปรเขียว-เหลือง เซต 150 / เซต 200, คอมโบ 150฿, ซุปเปอร์บูฟ 3 กรัม 100฿ และสะสม 10 แถม 1",
+        content: "รวมโปรโมชันหน้าร้าน JAGUAR SPK: โปรเขียว-เหลือง เซต 150 / เซต 200, ซุปเปอร์บูฟ 3 กรัม 100฿ และสะสม 10 แถม 1",
       },
     ],
     links: [{ rel: "canonical", href: "https://jaguarspk.vercel.app/promo" }],
@@ -35,6 +35,7 @@ function useAdded() {
 
 function PromoPage() {
   const shop = useShopCart();
+  const { visibility } = useShopMenu();
   const { added, flash } = useAdded();
   const [bottle, setBottle] = useState(BOTTLES[0].id);
   const fill = Math.min(100, (shop.total / FREE_SHIP) * 100);
@@ -160,41 +161,43 @@ function PromoPage() {
               </article>
             )}
 
-            {/* Combo */}
-            <article className="deal deal-gold" id="deal-combo">
-              <img
-                src="/brand/ui/tag-combo-150.webp"
-                alt="ชุดคอมโบ 150฿"
-                className="deal-patch"
-                width={280}
-                height={60}
-                loading="lazy"
-                decoding="async"
-              />
-              <div className="deal-media duo">
-                <img src="/brand/menu-v2/kratom-red.webp" alt="" loading="lazy" decoding="async" width={768} height={768} />
-                <img src="/brand/menu-v2/cannabis-superboof.webp" alt="" loading="lazy" decoding="async" width={768} height={768} />
-              </div>
-              <div className="deal-body">
-                <h3 className="deal-title">ชุดคอมโบหน้าร้าน ฿{COMBO.price}</h3>
-                <p className="deal-note">น้ำสมุนไพร 1L (สูตรแดง/เงิน/ไก่) + ดอกคัดเกรด (ซุปเปอร์บูฟ/โมชิ/คิง/ไมอามี่/ทริม) แวะรับที่หน้าร้านซอยบุญศิริ 6</p>
-                <div className="deal-foot">
-                  <p className="price deal-price">฿{COMBO.price}</p>
-                  <button
-                    type="button"
-                    className="btn btn-gold deal-btn"
-                    onClick={() => {
-                      shop.add(COMBO.id);
-                      flash("combo");
-                    }}
-                    id="deal-combo-add"
-                  >
-                    {added === "combo" ? <Check size={18} /> : null}
-                    {added === "combo" ? "ใส่แล้ว!" : "ใส่ตะกร้า"}
-                  </button>
+            {/* Combo (governed by Storefront Visibility showComboPromo) */}
+            {visibility.showComboPromo && (
+              <article className="deal deal-gold" id="deal-combo">
+                <img
+                  src="/brand/ui/tag-combo-150.webp"
+                  alt="ชุดคอมโบ 150฿"
+                  className="deal-patch"
+                  width={280}
+                  height={60}
+                  loading="lazy"
+                  decoding="async"
+                />
+                <div className="deal-media duo">
+                  <img src="/brand/menu-v2/kratom-red.webp" alt="" loading="lazy" decoding="async" width={768} height={768} />
+                  <img src="/brand/menu-v2/cannabis-superboof.webp" alt="" loading="lazy" decoding="async" width={768} height={768} />
                 </div>
-              </div>
-            </article>
+                <div className="deal-body">
+                  <h3 className="deal-title">ชุดคอมโบหน้าร้าน ฿{COMBO.price}</h3>
+                  <p className="deal-note">น้ำสมุนไพร 1L (สูตรแดง/เงิน/ไก่) + ดอกคัดเกรด (ซุปเปอร์บูฟ/โมชิ/คิง/ไมอามี่/ทริม) แวะรับที่หน้าร้านซอยบุญศิริ 6</p>
+                  <div className="deal-foot">
+                    <p className="price deal-price">฿{COMBO.price}</p>
+                    <button
+                      type="button"
+                      className="btn btn-gold deal-btn"
+                      onClick={() => {
+                        shop.add(COMBO.id);
+                        flash("combo");
+                      }}
+                      id="deal-combo-add"
+                    >
+                      {added === "combo" ? <Check size={18} /> : null}
+                      {added === "combo" ? "ใส่แล้ว!" : "ใส่ตะกร้า"}
+                    </button>
+                  </div>
+                </div>
+              </article>
+            )}
 
             {/* Superboof */}
             <article className="deal" id="deal-superboof">
