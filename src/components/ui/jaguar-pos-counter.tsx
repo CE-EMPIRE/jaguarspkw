@@ -146,13 +146,13 @@ const CAT_TABS: {
     id: "addon",
     label: "มิกเซอร์",
     cue: "น้ำตาลสดแท้แช่เย็น",
-    icon: BRAND_ASSETS.pos_mini.palm_fresh,
+    icon: BRAND_ASSETS.real_icons.ice_palm,
   },
   {
     id: "combo",
     label: "ชุดโปร/คอมโบ",
     cue: "ชุดคุ้ม · ตัดสินใจไว",
-    icon: BRAND_ASSETS.pos_mini.combo_150,
+    icon: BRAND_ASSETS.real_icons.combo_150,
   },
 ];
 
@@ -188,12 +188,12 @@ const SECTION_META: Record<
   },
   addon: {
     title: "หมวดมิกเซอร์",
-    icon: BRAND_ASSETS.pos_mini.palm_fresh,
+    icon: BRAND_ASSETS.real_icons.ice_palm,
     badge: "น้ำตาลสดแท้แช่เย็น",
   },
   combo: {
     title: "หมวดชุดคอมโบ & โปรเคาน์เตอร์",
-    icon: BRAND_ASSETS.pos_mini.combo_150,
+    icon: BRAND_ASSETS.real_icons.combo_150,
     badge: "โปรชุดคุ้ม · ตัดสินใจไว",
   },
 };

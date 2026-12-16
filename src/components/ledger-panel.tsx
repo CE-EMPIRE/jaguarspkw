@@ -61,6 +61,7 @@ import { BadgeIcon, type BadgeIconName } from "@/components/ui/badge-icon";
 import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/lazy-staff-modules";
 import { DOMAIN_STYLES, LEDGER_TAB_COLORS } from "@/lib/domain-colors";
 import { BRAND_ASSETS } from "@/lib/brand-assets";
+import { fireActionFx } from "@/lib/action-fx";
 import {
   fetchStaffBatch,
   fetchStaffLedger,
@@ -564,6 +565,7 @@ export function StaffLedgerPanel({
       setSlipRef(info.ref ?? "");
       if (info.amount) {
         playSfx("stamp");
+        fireActionFx("slipOcr", { label: `อ่านสลิป ฿${Number(info.amount).toLocaleString("th-TH")}` });
         const res = await staffSuggestSlipMatches({ data: { token, amount: info.amount } }).catch(() => ({
           orders: [],
           products: [],
@@ -1934,7 +1936,8 @@ export function StaffLedgerPanel({
                   )}
                 </div>
               </div>
-              <label className="led-drop mt-2">
+              <label className={`led-drop mt-2 ${ocrBusy ? "relative overflow-hidden" : ""}`}>
+                {ocrBusy && <span className="jg-scan-beam" aria-hidden="true" />}
                 {ocrBusy ? <Loader2 className="animate-spin" size={22} /> : <Camera size={22} />}
                 <span>
                   {ocrBusy

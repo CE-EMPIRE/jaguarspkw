@@ -17,6 +17,8 @@ import {
 import { CyberLiveRadarGif, CyberSparkleGif } from "@/components/ui/cyber-motion-badges";
 import { BRAND_ASSETS } from "@/lib/brand-assets";
 import { requestOpenUnifiedHistory } from "@/lib/history-hub";
+import { channelForView } from "@/lib/staff-channels";
+import { StaffChannelGrid } from "@/components/ui/staff-channel-grid";
 import { prefetchStaffTab } from "@/lib/staff-query";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import { announceVoice, preloadHotVoices, useVoiceAnnouncer } from "@/lib/voice";
@@ -245,6 +247,8 @@ export function StaffLayout({
     }
   };
 
+  const activeChannel = channelForView(activeView);
+
   const handlePrefetch = (view?: LegacyOwnerView) => {
     if (!view || !token) return;
     prefetchStaffTab(view, token);
@@ -286,6 +290,15 @@ export function StaffLayout({
             : "border-[#0B1114]/10 bg-[#F6FAF7]/86 text-[#0B1114]"
         }`}
       >
+        {activeChannel && (
+          <div
+            id="staff-channel-accent"
+            data-channel={activeChannel.id}
+            className="jg-channel-accent pointer-events-none absolute inset-x-0 bottom-0 h-[3px]"
+            style={{ ["--jg-ch" as string]: activeChannel.color }}
+            aria-hidden="true"
+          />
+        )}
         {!compactHeader && (
           <div className="pointer-events-none h-1.5 w-full overflow-hidden opacity-85" aria-hidden="true">
             <img
@@ -705,6 +718,23 @@ export function StaffLayout({
                 </button>
               </div>
 
+              {/* 6-Channel Instant Visual Access (signature color per task) */}
+              <StaffChannelGrid
+                activeView={activeView}
+                activeChannelId={activeChannel?.id ?? null}
+                onPrefetch={handlePrefetch}
+                onPick={(c) => {
+                  if (c.action === "history") {
+                    unlockSfx();
+                    playSfx("filter");
+                    setDrawerOpen(false);
+                    requestOpenUnifiedHistory("all", onViewChange);
+                    return;
+                  }
+                  if (c.targetView) handleSelect(c.targetView, c.postEvent);
+                }}
+              />
+
               {/* 4×2 Quick Grid (8 Modules with Vibrant Domain Accents) */}
               <div className="mt-4 grid grid-cols-2 gap-3 overflow-y-auto pr-0.5 sm:grid-cols-4" id="staff-4x2-quick-grid">
                 {BRAND_ASSETS.menu_quick_grid_8.map((item) => {
@@ -784,7 +814,7 @@ export function StaffLayout({
                           />
                         )}
                         {item.id === "stock" && lowStockCount > 0 && (
-                          <span className="rounded-full bg-[#FF3B5C] px-1.5 py-0.5 text-[10px] font-black text-white">
+                          <span className="jg-alert-pulse rounded-full bg-[#FF3B5C] px-1.5 py-0.5 text-[10px] font-black text-white">
                             ใกล้หมด {lowStockCount}
                           </span>
                         )}

@@ -321,20 +321,62 @@ export const BRAND_ASSETS = {
     cat_promo_gy: "/assets/icons/pos_mini/cat-promo-gy.webp",
     cat_smoke: "/assets/icons/pos_mini/cat-smoke.webp",
   },
+  /**
+   * Frameless transparent product icon kit (21 pcs) traced from real @jaguar_spk
+   * product photos — 9 hero icons (256/128) + 12 mini icons (96/48), trimmed & WebP.
+   */
+  real_icons: {
+    formula_red_1l: "/assets/icons/real/formula-red-1l-128.webp",
+    formula_silver_1l: "/assets/icons/real/formula-silver-1l-128.webp",
+    formula_strong_1l: "/assets/icons/real/formula-strong-1l-128.webp",
+    kratom_leaf: "/assets/icons/real/kratom-red-vein-leaf-128.webp",
+    craft_bud: "/assets/icons/real/craft-bud-purple-128.webp",
+    jar_3g: "/assets/icons/real/jar-3g-gold-128.webp",
+    combo_150: "/assets/icons/real/combo-150-set-128.webp",
+    brew_pot: "/assets/icons/real/brew-pot-jg01-128.webp",
+    ice_palm: "/assets/icons/real/ice-palm-nectar-128.webp",
+    hero: {
+      formula_red_1l: "/assets/icons/real/formula-red-1l-256.webp",
+      formula_silver_1l: "/assets/icons/real/formula-silver-1l-256.webp",
+      formula_strong_1l: "/assets/icons/real/formula-strong-1l-256.webp",
+      kratom_leaf: "/assets/icons/real/kratom-red-vein-leaf-256.webp",
+      craft_bud: "/assets/icons/real/craft-bud-purple-256.webp",
+      jar_3g: "/assets/icons/real/jar-3g-gold-256.webp",
+      combo_150: "/assets/icons/real/combo-150-set-256.webp",
+      brew_pot: "/assets/icons/real/brew-pot-jg01-256.webp",
+      ice_palm: "/assets/icons/real/ice-palm-nectar-256.webp",
+    },
+    mini: {
+      bottle_red: "/assets/icons/real/mini-bottle-red-96.webp",
+      bottle_amber: "/assets/icons/real/mini-bottle-amber-96.webp",
+      kratom_leaf: "/assets/icons/real/mini-kratom-leaf-96.webp",
+      brew_pot: "/assets/icons/real/mini-brew-pot-96.webp",
+      craft_bud: "/assets/icons/real/mini-craft-bud-96.webp",
+      jar_3g: "/assets/icons/real/mini-jar-3g-96.webp",
+      digital_scale: "/assets/icons/real/mini-digital-scale-96.webp",
+      cigarette_pack: "/assets/icons/real/mini-cigarette-pack-96.webp",
+      ice_cube: "/assets/icons/real/mini-ice-cube-96.webp",
+      scooter_24h: "/assets/icons/real/mini-scooter-24h-96.webp",
+      vip_crown: "/assets/icons/real/mini-vip-crown-96.webp",
+      qr_scan_phone: "/assets/icons/real/mini-qr-scan-phone-96.webp",
+    },
+  },
 } as const;
 
 /**
  * Maps every one of the 18 store SKUs and 3 POS combos to its exact 1-to-1
- * true-to-product mini-icon in `/assets/icons/pos_mini/*.webp`.
+ * true-to-product mini-icon. Frameless real-product icons (`real_icons`) are
+ * used wherever the kit has an exact match; strain/brand-specific items keep
+ * their distinct `/assets/icons/pos_mini/*.webp` art so they stay tellable apart.
  */
 export function getPosMiniIcon(id: string, cat?: string): string {
   switch (id) {
     case "red":
-      return BRAND_ASSETS.pos_mini.kratom_red_1l;
+      return BRAND_ASSETS.real_icons.formula_red_1l;
     case "silver":
-      return BRAND_ASSETS.pos_mini.kratom_silver_1l;
+      return BRAND_ASSETS.real_icons.formula_silver_1l;
     case "kai":
-      return BRAND_ASSETS.pos_mini.kratom_kai_1l;
+      return BRAND_ASSETS.real_icons.formula_strong_1l;
     case "cap-gy":
       return BRAND_ASSETS.pos_mini.pro_cap_gy;
     case "fatech-syrup":
@@ -346,7 +388,7 @@ export function getPosMiniIcon(id: string, cat?: string): string {
     case "king":
       return BRAND_ASSETS.pos_mini.flower_king_1g;
     case "superboof":
-      return BRAND_ASSETS.pos_mini.flower_superboof_3g;
+      return BRAND_ASSETS.real_icons.jar_3g;
     case "superboof1":
       return BRAND_ASSETS.pos_mini.flower_superboof_1g;
     case "mochi":
@@ -360,24 +402,24 @@ export function getPosMiniIcon(id: string, cat?: string): string {
     case "vess-green":
       return BRAND_ASSETS.pos_mini.smoke_vess_green;
     case "kruengthip":
-      return BRAND_ASSETS.pos_mini.smoke_krongthip;
+      return BRAND_ASSETS.real_icons.mini.cigarette_pack;
     case "texas-blue":
       return BRAND_ASSETS.pos_mini.smoke_texas_blue;
     case "palm-fresh":
-      return BRAND_ASSETS.pos_mini.palm_fresh;
+      return BRAND_ASSETS.real_icons.ice_palm;
     case "combo-150":
-      return BRAND_ASSETS.pos_mini.combo_150;
+      return BRAND_ASSETS.real_icons.combo_150;
     case "pos-trio-mix":
       return BRAND_ASSETS.pos_mini.combo_trio_3x1l;
     case "combo-120":
       return BRAND_ASSETS.pos_mini.combo_duo_120;
     default:
-      if (cat === "bottle") return BRAND_ASSETS.pos_mini.cat_bottle;
+      if (cat === "bottle") return BRAND_ASSETS.real_icons.mini.bottle_amber;
       if (cat === "promo_gy") return BRAND_ASSETS.pos_mini.cat_promo_gy;
-      if (cat === "flower") return BRAND_ASSETS.pos_mini.flower_king_1g;
+      if (cat === "flower") return BRAND_ASSETS.real_icons.craft_bud;
       if (cat === "smoke") return BRAND_ASSETS.pos_mini.cat_smoke;
-      if (cat === "addon") return BRAND_ASSETS.pos_mini.palm_fresh;
-      return BRAND_ASSETS.pos_mini.combo_150;
+      if (cat === "addon") return BRAND_ASSETS.real_icons.ice_palm;
+      return BRAND_ASSETS.real_icons.combo_150;
   }
 }
 

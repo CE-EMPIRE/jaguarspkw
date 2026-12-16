@@ -19,6 +19,7 @@ import {
 } from "@/lib/storefront-visibility";
 import type { PublicStock } from "@/lib/stock-api";
 import { playSfx } from "@/lib/sfx";
+import { fireActionFx } from "@/lib/action-fx";
 
 /**
  * Cart state (device-local). Stamp cards live on the server — see
@@ -350,6 +351,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     const currentQty = cartRef.current.find((line) => line.id === id)?.qty ?? 0;
     if (currentQty >= 99) return;
     playSfx("icePop");
+    fireActionFx("addToCart", { label: `+1 ${product.name}` });
     setPulseTick((t) => t + 1);
     pushDataLayer("add_to_cart", {
       currency: "THB",

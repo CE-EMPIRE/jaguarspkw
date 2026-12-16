@@ -22,6 +22,7 @@ import { staffTelegramTest } from "@/lib/admin-api";
 import { BRAND_ASSETS, getModernProductIcon } from "@/lib/brand-assets";
 import { OpenUnifiedHistoryButton } from "@/components/ui/open-unified-history-button";
 import { fetchStaffShift, getCachedStaffShift, invalidateStaffGroups } from "@/lib/staff-query";
+import { fireActionFx } from "@/lib/action-fx";
 
 function fmtDateTime(iso: string) {
   try {
@@ -966,6 +967,7 @@ export function JaguarShiftClose({
                 void staffTelegramTest({ data: { token } })
                   .then((r) => {
                     playSfx("save");
+                    if (r.sent > 0) fireActionFx("telegram");
                     setToast({
                       msg:
                         r.sent > 0

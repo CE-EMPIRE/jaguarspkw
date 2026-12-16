@@ -21,8 +21,8 @@ describe("Space-Action Bill Formatter (bill-format)", () => {
 
   it("maps product names and SKU IDs to 1-to-1 mini-icons", () => {
     assert.match(resolveMiniIconForName("โมชิ (Moshi) 1G", "mochi"), /pos_mini\/flower-mochi-1g\.webp$/);
-    assert.match(resolveMiniIconForName("บุหรี่กรองทิพย์"), /pos_mini\/smoke-krongthip\.webp$/);
-    assert.match(resolveMiniIconForName("ฝาแดง 1L"), /pos_mini\/kratom-red-1l\.webp$/);
+    assert.match(resolveMiniIconForName("บุหรี่กรองทิพย์"), /real\/mini-cigarette-pack-96\.webp$/);
+    assert.match(resolveMiniIconForName("ฝาแดง 1L"), /real\/formula-red-1l-128\.webp$/);
   });
 
   it("parses structured POS transfer bill with member, operator, and product lines", () => {

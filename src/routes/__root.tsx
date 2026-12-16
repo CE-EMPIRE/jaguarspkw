@@ -3,6 +3,7 @@ import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-r
 import { AuthProvider } from "@/lib/auth/provider";
 import { GtmRouteTracker } from "@/components/gtm-route-tracker";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
+import { ActionFxLayer } from "@/components/ui/action-fx-layer";
 import { buildGtmHeadScript, buildGtmNoscriptHtml, getGtmId } from "@/lib/gtm";
 import { ShopProvider } from "@/lib/loyalty";
 import { ShopShell } from "@/components/shop-shell";
@@ -47,6 +48,7 @@ function RootDocument() {
             </ShopProvider>
           </StaffGate>
         </AuthProvider>
+        <ActionFxLayer />
         <Scripts />
       </body>
     </html>

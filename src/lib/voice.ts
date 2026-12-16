@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { getSharedAudioContext, isSfxMuted, unlockSfx } from "./sfx";
+import { fireActionFx, fxForVoice } from "./action-fx";
 
 /**
  * JAGUAR SPK — Studio Thai Female Voice Transaction Announcer (th-TH-PremwadeeNeural)
@@ -430,6 +431,7 @@ export function announceVoice(
   opts?: { delayMs?: number; force?: boolean },
 ): void {
   if (typeof window === "undefined") return;
+  fireActionFx(fxForVoice(kind));
   if (!opts?.force && isVoiceMuted()) return;
 
   const entry = VOICE_MAP[kind];
