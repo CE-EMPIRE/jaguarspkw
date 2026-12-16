@@ -303,7 +303,7 @@ export function VipSlipModal({ data, token, onClose, setToast }: VipSlipModalPro
               >
                 การ์ดสลิปลูกค้า VIP (PNG)
               </h2>
-              <p className="truncate font-mono text-[11px] text-emerald-300/85">
+              <p className="truncate font-sans tabular-nums text-[11px] text-emerald-300/85">
                 #{activeData.orderCode}
                 {rendered ? ` · ${rendered.width}×${rendered.height} px` : " · กำลังเตรียมภาพความคมชัดสูง"}
               </p>

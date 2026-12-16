@@ -167,7 +167,7 @@ export function JaguarDonutChart({
           <span className="max-w-[96px] truncate text-[10px] font-bold text-[var(--fy-fg-m)]">
             {active ? active.label : centerTitle}
           </span>
-          <span className="mt-0.5 font-mono text-base font-black text-[var(--fy-fg)]">
+          <span className="mt-0.5 font-sans tabular-nums text-base font-black text-[var(--fy-fg)]">
             {unitPrefix}
             {Math.round(active ? active.value : total).toLocaleString("th-TH")}
           </span>
@@ -205,7 +205,7 @@ export function JaguarDonutChart({
                   />
                   <span className="truncate font-bold">{s.label}</span>
                 </span>
-                <span className="shrink-0 font-mono text-[11px] font-extrabold">
+                <span className="shrink-0 font-sans tabular-nums text-[11px] font-extrabold">
                   <span className="text-[var(--fy-fg)]">
                     {unitPrefix}
                     {Math.round(s.value).toLocaleString("th-TH")}

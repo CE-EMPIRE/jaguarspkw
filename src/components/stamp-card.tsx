@@ -458,7 +458,7 @@ export function StampCard({ kind }: { kind: StampKind }) {
             <p className="flex items-center gap-2 font-display font-semibold">
               <History size={16} className="text-gold" /> ประวัติแต้ม &amp; การแลกฟรีล่าสุด
             </p>
-            <span className="rounded-full bg-white/5 px-2.5 py-0.5 font-mono text-[10px] font-bold text-em-hi">
+            <span className="rounded-full bg-white/5 px-2.5 py-0.5 font-sans tabular-nums text-[10px] font-bold text-em-hi">
               {history.length} รายการ
             </span>
           </div>
@@ -509,7 +509,7 @@ export function StampCard({ kind }: { kind: StampKind }) {
                               ACTION_LABEL[e.action]
                             )}
                           </span>
-                          <span className="font-mono text-[11px] font-bold text-ink/75">
+                          <span className="font-sans tabular-nums text-[11px] font-bold text-ink/75">
                             สะสม {e.pointsAfter}/{STAMP_GOAL}
                           </span>
                         </div>

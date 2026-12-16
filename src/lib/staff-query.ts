@@ -40,6 +40,8 @@ export const staffQueryClient = new QueryClient({
       gcTime: STAFF_GC_MS,
       placeholderData: keepPreviousData,
       refetchOnWindowFocus: false,
+      // Pause any `refetchInterval` polling while the tab/app is hidden (mobile app switch).
+      refetchIntervalInBackground: false,
       retry: 1,
     },
   },

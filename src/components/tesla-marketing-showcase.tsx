@@ -374,7 +374,7 @@ export function TeslaMarketingShowcase({ showComboPromo = false }: { showComboPr
                               {it.name} ×{it.qty}
                             </span>
                           </div>
-                          <span className="font-mono font-bold text-amber-800">฿{it.price * it.qty}</span>
+                          <span className="font-sans tabular-nums font-bold text-amber-800">฿{it.price * it.qty}</span>
                         </li>
                       ))}
                     </ul>
@@ -382,7 +382,7 @@ export function TeslaMarketingShowcase({ showComboPromo = false }: { showComboPr
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-emerald-600/15 pt-2.5">
                       <div>
                         <p className="text-[11px] font-medium text-slate-500">ยอดรับที่หน้าร้าน</p>
-                        <p className="font-mono text-lg font-black text-[#008744]">
+                        <p className="font-sans tabular-nums text-lg font-black text-[#008744]">
                           สุทธิ ฿{aiRec.subtotal}{" "}
                           <span className="text-xs font-bold text-amber-800">· รับที่หน้าร้าน 24 ชม.</span>
                         </p>

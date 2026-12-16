@@ -9,7 +9,7 @@
 @theme {
   --font-sans: "Prompt", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Kanit", "Prompt", ui-sans-serif, sans-serif;
-  --font-mono: "JetBrains Mono", "Prompt", ui-monospace, SFMono-Regular, monospace;
+  --font-mono: "JetBrains Mono", "Prompt", "Kanit", ui-monospace, SFMono-Regular, monospace;
 
   --color-bg: #050816;
   --color-surface: #0d1f10;
@@ -5586,4 +5586,11 @@ p, .lede, .p-note {
   background: linear-gradient(180deg, #ffe066 0%, #ffc400 100%);
   color: #050816;
   font-weight: 800;
+}
+
+/* Bill rows in the transaction history: let the browser skip layout/paint for
+   off-screen rows (long day lists on mobile). 72px ≈ collapsed row height. */
+.jg-bill-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 72px;
 }

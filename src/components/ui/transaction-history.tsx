@@ -28,7 +28,7 @@ import {
 } from "@/lib/bill-format";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import { ThaiCashBreakdownStrip } from "@/components/ui/thai-cash";
-import { JaguarDataTable } from "@/components/ui/jaguar-data-table";
+import { JaguarDataTable } from "@/components/ui/lazy-staff-modules";
 import { BadgeIcon } from "@/components/ui/badge-icon";
 
 export type TxFilter = "all" | "cash" | "qr" | "income" | "expense" | "slip";
@@ -413,7 +413,7 @@ export function TransactionHistoryList({
             <span className="inline-flex items-center rounded-lg border border-[#FFC400]/40 bg-[#FFC400]/14 px-2 py-0.5 font-mono text-xs font-black text-[#FFC400]">
               #{row.original.seqNo}
             </span>
-            <span className="mt-0.5 block font-mono text-[10.5px] text-[var(--fy-fg-m)]">
+            <span className="mt-0.5 block font-sans tabular-nums text-[10.5px] text-[var(--fy-fg-m)]">
               {fmtClockShort(row.original.item.at)} น.
             </span>
           </div>
@@ -502,7 +502,7 @@ export function TransactionHistoryList({
           const isInc = row.original.item.kind === "income";
           const th = getPaymentTheme(row.original.bill.paymentGroup);
           return (
-            <span className={`inline-flex rounded-xl border px-2.5 py-1 font-mono text-sm font-black tabular-nums ${th.amountWellCls} ${th.amountTextCls}`}>
+            <span className={`inline-flex rounded-xl border px-2.5 py-1 font-sans text-sm font-black tabular-nums ${th.amountWellCls} ${th.amountTextCls}`}>
               {isInc ? "+" : "−"}฿{Math.round(row.original.item.amount).toLocaleString("th-TH")}
             </span>
           );
@@ -731,12 +731,12 @@ export function TransactionHistoryList({
                       <span className="font-display text-xs font-extrabold text-[var(--fy-fg)] sm:text-sm">
                         {group.dayLabel}
                       </span>
-                      <span className="rounded-full border border-[var(--fy-border)] bg-[var(--fy-card)] px-2 py-0.5 font-mono text-[10.5px] font-bold text-[var(--fy-fg-m)]">
+                      <span className="rounded-full border border-[var(--fy-border)] bg-[var(--fy-card)] px-2 py-0.5 font-sans tabular-nums text-[10.5px] font-bold text-[var(--fy-fg-m)]">
                         {group.rows.length} รายการ
                       </span>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] font-extrabold tabular-nums">
+                    <div className="flex flex-wrap items-center gap-1.5 font-sans text-[11px] font-extrabold tabular-nums">
                       {group.cashSum > 0 && (
                         <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/35 bg-emerald-500/12 px-2 py-0.5 text-emerald-600 dark:text-[#00E676]">
                           <MoneyBagMiniIcon size={12} />
@@ -768,7 +768,7 @@ export function TransactionHistoryList({
                       return (
                         <li
                           key={item.key}
-                          className={`jg-3d-tile relative overflow-hidden rounded-2xl border bg-[var(--fy-card)] p-2.5 pl-3.5 transition sm:p-3 sm:pl-4 ${th.cardBorderCls}`}
+                          className={`jg-bill-row jg-3d-tile relative overflow-hidden rounded-2xl border bg-[var(--fy-card)] p-2.5 pl-3.5 transition sm:p-3 sm:pl-4 ${th.cardBorderCls}`}
                         >
                           {/* Full-height Color-Coded Payment Accent Stripe */}
                           <span
@@ -787,7 +787,7 @@ export function TransactionHistoryList({
                                   {bill.billCode}
                                 </span>
                               )}
-                              <span className="inline-flex items-center gap-1 font-mono text-[10.5px] font-semibold tabular-nums text-[var(--fy-fg-m)]">
+                              <span className="inline-flex items-center gap-1 font-sans text-[10.5px] font-semibold tabular-nums text-[var(--fy-fg-m)]">
                                 <Clock size={10} />
                                 {fmtClockShort(item.at)} น.
                               </span>
@@ -864,7 +864,7 @@ export function TransactionHistoryList({
                                 จำนวนเงิน
                               </span>
                               <span
-                                className={`block font-mono text-base font-black leading-tight tracking-tight tabular-nums sm:text-xl ${th.amountTextCls}`}
+                                className={`block font-sans text-base font-black leading-tight tracking-tight tabular-nums sm:text-xl ${th.amountTextCls}`}
                               >
                                 {isIncome ? "+" : "−"}฿{Math.round(item.amount).toLocaleString("th-TH")}
                               </span>
@@ -910,7 +910,7 @@ export function TransactionHistoryList({
                                     </div>
                                     <div className="flex shrink-0 items-center gap-1.5">
                                       {typeof ln.price === "number" && ln.price > 0 && (
-                                        <span className="font-mono text-[11px] font-semibold tabular-nums text-[var(--fy-fg-m)]">
+                                        <span className="font-sans text-[11px] font-semibold tabular-nums text-[var(--fy-fg-m)]">
                                           ฿{(ln.price * ln.qty).toLocaleString("th-TH")}
                                         </span>
                                       )}

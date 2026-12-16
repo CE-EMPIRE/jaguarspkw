@@ -9,7 +9,7 @@ import {
 } from "@/lib/batch-constants";
 import type { OwnerView } from "@/lib/staff-views";
 import { BadgeIcon } from "@/components/ui/badge-icon";
-import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/finance-control-modal";
+import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/lazy-staff-modules";
 import { playNavSfx, playSfx, unlockSfx } from "@/lib/sfx";
 
 const baht = (n: number) => `฿${Math.round(n).toLocaleString("th-TH")}`;
@@ -199,7 +199,7 @@ export function QuickWorkingCapitalDrawer({
                       <span className="inline-flex items-center gap-1.5 text-xs font-black text-amber-900">
                         <BadgeIcon name="fin-safe-edit" size="xs" /> ยอดเงินในตู้เซฟเจ้าของ
                       </span>
-                      <p className="mt-0.5 font-mono text-2xl font-black tabular-nums text-amber-900">
+                      <p className="mt-0.5 font-sans text-2xl font-black tabular-nums text-amber-900">
                         {baht(pockets.safe?.available ?? 0)}
                       </p>
                       <p className="text-[11px] font-semibold text-amber-800/80">
@@ -224,7 +224,7 @@ export function QuickWorkingCapitalDrawer({
                           <BadgeIcon name="fin-reserve" size="xs" /> สำรองทุน / เงินโอนคงเหลือจริง
                         </span>
                         <p
-                          className="mt-1 font-mono text-3xl font-black tabular-nums text-[#00A651]"
+                          className="mt-1 font-sans text-3xl font-black tabular-nums text-[#00A651]"
                           id="quick-wc-available"
                         >
                           {baht(pockets.workingCapital.available)}
@@ -232,7 +232,7 @@ export function QuickWorkingCapitalDrawer({
                       </div>
                       <div className="rounded-xl border border-sky-300 bg-sky-50 px-3 py-1.5 text-right">
                         <span className="block text-[10px] font-bold text-sky-800">ลูกค้าโอนวันนี้</span>
-                        <b className="font-mono text-sm font-black text-sky-700">
+                        <b className="font-sans tabular-nums text-sm font-black text-sky-700">
                           +{baht(pockets.workingCapital.transferInToday)}
                         </b>
                       </div>
@@ -240,18 +240,18 @@ export function QuickWorkingCapitalDrawer({
                     <div className="mt-3 grid grid-cols-3 gap-2 border-t border-emerald-600/15 pt-2.5 text-[11px]">
                       <div className="rounded-xl bg-white px-2.5 py-1.5 border border-slate-200">
                         <span className="block font-semibold text-slate-500">ยอดโอนสะสม</span>
-                        <b className="font-mono text-sky-700">+{baht(pockets.workingCapital.transferInTotal)}</b>
+                        <b className="font-sans tabular-nums text-sky-700">+{baht(pockets.workingCapital.transferInTotal)}</b>
                       </div>
                       <div className="rounded-xl bg-white px-2.5 py-1.5 border border-slate-200">
                         <span className="block font-semibold text-slate-500">เติม/ปรับยอด</span>
-                        <b className="font-mono text-[#0A1F14]">
+                        <b className="font-sans tabular-nums text-[#0A1F14]">
                           {pockets.workingCapital.manualFunded + pockets.workingCapital.sweepIn >= 0 ? "+" : ""}
                           {baht(pockets.workingCapital.manualFunded + pockets.workingCapital.sweepIn)}
                         </b>
                       </div>
                       <div className="rounded-xl bg-white px-2.5 py-1.5 border border-slate-200">
                         <span className="block font-semibold text-slate-500">จ่ายออกแล้ว</span>
-                        <b className="font-mono text-rose-600">−{baht(pockets.workingCapital.totalSpent)}</b>
+                        <b className="font-sans tabular-nums text-rose-600">−{baht(pockets.workingCapital.totalSpent)}</b>
                       </div>
                     </div>
                     {pockets.workingCapital.transferSince && (
@@ -276,7 +276,7 @@ export function QuickWorkingCapitalDrawer({
                           แก้ยอด
                         </button>
                       </div>
-                      <p className="mt-1 font-mono text-2xl font-black text-sky-900">
+                      <p className="mt-1 font-sans tabular-nums text-2xl font-black text-sky-900">
                         {baht(pockets.counterCash.available)}
                       </p>
                       <p className="mt-1 text-[11px] font-semibold text-slate-600">
@@ -289,7 +289,7 @@ export function QuickWorkingCapitalDrawer({
                         <span className="inline-flex items-center gap-1.5">
                           <BadgeIcon name="ui-verify" size="xs" /> สำรองจ่าย (รอคืน)
                         </span>
-                        <span className="font-mono text-sm font-black text-purple-900">
+                        <span className="font-sans tabular-nums text-sm font-black text-purple-900">
                           {baht(pockets.advance.pendingReimburse)}
                         </span>
                       </div>
@@ -299,7 +299,7 @@ export function QuickWorkingCapitalDrawer({
                           return (
                             <div key={p.payer} className={`rounded-xl border px-2.5 py-1.5 ${st.cardCls}`}>
                               <span className={`block text-[10px] font-bold ${st.accentText}`}>โดย {p.payer}</span>
-                              <b className="font-mono text-sm font-black text-[#0A1F14]">{baht(p.pending)}</b>
+                              <b className="font-sans tabular-nums text-sm font-black text-[#0A1F14]">{baht(p.pending)}</b>
                             </div>
                           );
                         })}
@@ -330,7 +330,7 @@ export function QuickWorkingCapitalDrawer({
                                 {it.sub} · {fmtTime(it.at)}
                               </p>
                             </div>
-                            <div className="shrink-0 text-right font-mono">
+                            <div className="shrink-0 text-right font-sans tabular-nums">
                               <span
                                 className={`inline-flex items-center gap-0.5 text-xs font-extrabold ${
                                   it.direction === "in" ? "text-[#00A651]" : "text-rose-600"

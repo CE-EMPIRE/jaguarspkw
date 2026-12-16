@@ -821,7 +821,7 @@ export function StaffMemberConsole({
                   <span>{opt.label}</span>
                   {typeof badgeCount === "number" && (
                     <span
-                      className={`font-mono text-[10px] tabular-nums ${
+                      className={`font-sans text-[10px] tabular-nums ${
                         active ? "font-extrabold text-[#050816]" : "opacity-75"
                       }`}
                     >
@@ -1045,7 +1045,7 @@ export function StaffMemberConsole({
                             </span>
                           )}
                         </div>
-                        <p className="mt-0.5 truncate font-mono text-[11px] tabular-nums text-[#94A3B8]">
+                        <p className="mt-0.5 truncate font-sans text-[11px] tabular-nums text-[#94A3B8]">
                           {row.phone ? formatThaiPhone(row.phone) : row.memberCode}
                           {row.totalStamps > 0
                             ? ` · สะสม ${row.totalStamps.toLocaleString("th-TH")} แต้ม`
@@ -1353,7 +1353,7 @@ export function StaffMemberConsole({
                             <span className="text-[#94A3B8]"> · {h.staffLabel}</span>
                           ) : null}
                         </span>
-                        <span className="shrink-0 font-mono text-[11px] tabular-nums text-[#94A3B8]">
+                        <span className="shrink-0 font-sans text-[11px] tabular-nums text-[#94A3B8]">
                           {formatBangkokTime(h.createdAt)}
                         </span>
                       </li>
@@ -1968,10 +1968,10 @@ function EditMemberModal({
                 maxLength={20}
                 placeholder="0812345678"
                 onChange={(e) => setPhone(e.target.value)}
-                className="min-h-[44px] w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 font-mono text-base text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-[var(--fintech-cobalt)] focus:outline-none sm:text-sm"
+                className="min-h-[44px] w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 font-sans tabular-nums text-base text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-[var(--fintech-cobalt)] focus:outline-none sm:text-sm"
               />
             ) : (
-              <div className="flex min-h-[44px] items-center justify-between rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)]/60 px-3 font-mono text-sm text-[var(--fy-fg-m)]">
+              <div className="flex min-h-[44px] items-center justify-between rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)]/60 px-3 font-sans tabular-nums text-sm text-[var(--fy-fg-m)]">
                 <span>{target.phone ? formatThaiPhone(target.phone) : "ยังไม่ระบุเบอร์"}</span>
                 <Lock size={14} aria-hidden="true" />
               </div>
@@ -2093,7 +2093,7 @@ function PointStepper({
             }
             onChange(Math.min(STAMP_GOAL, Math.max(0, parsed)));
           }}
-          className="min-h-[44px] w-full min-w-0 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2 text-center font-mono text-base font-extrabold text-[var(--fy-fg)] focus:border-[var(--fintech-cobalt)] focus:outline-none sm:text-sm"
+          className="min-h-[44px] w-full min-w-0 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2 text-center font-sans tabular-nums text-base font-extrabold text-[var(--fy-fg)] focus:border-[var(--fintech-cobalt)] focus:outline-none sm:text-sm"
         />
         <button
           type="button"

@@ -292,7 +292,7 @@ export function StaffBuyPanel({
                 <BadgeIcon name="fin-cashier" size="2xs" />
                 <span>เงินสดเข้าเก๊ะ</span>
               </span>
-              <p className="font-mono text-base font-black tabular-nums text-[#00A651]">
+              <p className="font-sans text-base font-black tabular-nums text-[#00A651]">
                 ฿{Math.round(cashTotal).toLocaleString("th-TH")}
               </p>
             </div>
@@ -302,14 +302,14 @@ export function StaffBuyPanel({
                 <BadgeIcon name="fin-reserve" size="2xs" />
                 <span>เงินโอนเข้าพักทุน</span>
               </span>
-              <p className="font-mono text-base font-black tabular-nums text-sky-700">
+              <p className="font-sans text-base font-black tabular-nums text-sky-700">
                 ฿{Math.round(qrTotal).toLocaleString("th-TH")}
               </p>
             </div>
             <div className="h-7 w-px bg-emerald-600/15" />
             <div className="text-right">
               <span className="text-[11px] font-bold text-slate-600">ยอดรวมทั้งหมด</span>
-              <p className="font-mono text-lg font-black tabular-nums text-amber-700">
+              <p className="font-sans text-lg font-black tabular-nums text-amber-700">
                 ฿{Math.round(totalBuy).toLocaleString("th-TH")}
               </p>
             </div>
@@ -598,7 +598,7 @@ export function StaffBuyPanel({
                         <p className="flex items-center gap-1.5 truncate text-xs font-black text-[#0A1F14]">
                           <span>{r.itemName} ×{r.qty}</span>
                           {r.cat === "promo_gy" && <GreenYellowChips size="xs" />}
-                          <span className="rounded-full bg-white px-2 py-0.5 font-mono text-[10px] font-bold text-slate-600 border border-slate-200">
+                          <span className="rounded-full bg-white px-2 py-0.5 font-sans tabular-nums text-[10px] font-bold text-slate-600 border border-slate-200">
                             ฿{Math.round(r.unitCost * 100) / 100}/หน่วย
                           </span>
                         </p>
@@ -611,7 +611,7 @@ export function StaffBuyPanel({
                     <div className="flex shrink-0 items-center gap-2">
                       {r.payMethod === "cash" && <BadgeIcon name="fin-cashier" size="xs" />}
                       {r.payMethod === "qr" && <BadgeIcon name="fin-reserve" size="xs" />}
-                      <span className="font-mono text-sm font-black tabular-nums text-[#00A651]">
+                      <span className="font-sans text-sm font-black tabular-nums text-[#00A651]">
                         ฿{Math.round(r.totalCost).toLocaleString("th-TH")}
                       </span>
                       {canEdit && (
@@ -653,7 +653,7 @@ export function StaffBuyPanel({
                       value={editTotal}
                       onChange={(e) => setEditTotal(e.target.value)}
                       aria-label="แก้ไขยอดเงินรวม"
-                      className="min-h-[40px] rounded-xl border-2 border-amber-500 bg-amber-50 px-2.5 font-mono text-base sm:text-xs font-black text-[#0A1F14]"
+                      className="min-h-[40px] rounded-xl border-2 border-amber-500 bg-amber-50 px-2.5 font-sans tabular-nums text-base sm:text-xs font-black text-[#0A1F14]"
                     />
                     <input
                       type="text"

@@ -52,7 +52,6 @@ import { VipSlipModal } from "@/components/ui/vip-slip-modal";
 import { fetchStaffStock, getCachedStaffStock, invalidateStaffGroups } from "@/lib/staff-query";
 import { BrandStatusBadge } from "@/components/ui/brand-locked-assets";
 import { BadgeIcon, GreenYellowChips, badgeIconSrc, productBadgeIconName } from "@/components/ui/badge-icon";
-import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/finance-control-modal";
 import { BRAND_ASSETS, getPosMiniIcon } from "@/lib/brand-assets";
 import { cleanDigitsPhone, cleanMemberNickname, computePosEarnedStamps } from "@/lib/member-helpers";
 import { staffRecordPosQuotaCart } from "@/lib/perks-api";
@@ -237,6 +236,7 @@ export interface JaguarPosCounterProps {
   onGoStamp: (memberCode: string) => void;
   recentOrders?: OrderView[];
   workingCapitalBalance?: number;
+  /** @deprecated ปิดกะด่วน moved to the ปิดกะ/เงิน tab; kept for call-site compatibility. */
   onOpenShift?: () => void;
   onOpenQuickWorkingCapital?: () => void;
   onOpenLedger?: () => void;
@@ -253,7 +253,6 @@ export function JaguarPosCounter({
   onGoStamp,
   recentOrders,
   workingCapitalBalance,
-  onOpenShift,
   onOpenQuickWorkingCapital,
   onOpenLedger,
   onManageMenu,
@@ -281,7 +280,6 @@ export function JaguarPosCounter({
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(() => new Set());
   const [vipSlipData, setVipSlipData] = useState<VipSlipCardData | null>(null);
   const [flashId, setFlashId] = useState<string | null>(null);
-  const [financeTab, setFinanceTab] = useState<FinanceControlTab | null>(null);
 
   // Staff Quota ("ใช้โควต้าพนักงาน · เลือกได้ว่าจะจ่ายเท่าไหร่") state
   const [quotaMode, setQuotaMode] = useState(false);
@@ -831,18 +829,6 @@ export function JaguarPosCounter({
         }
         actions={
           <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              id="pos-shortcut-finance"
-              onClick={() => {
-                playSfx("drawerOpen");
-                setFinanceTab("cashier");
-              }}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#00A651] bg-[#A6FF00] px-3 text-xs font-black text-[#0A1F14] transition hover:brightness-105 active:scale-95"
-            >
-              <BadgeIcon name="fin-cashier" size="2xs" />
-              <span>จัดการเก๊ะ / เซฟ</span>
-            </button>
             {onOpenQuickWorkingCapital && (
               <button
                 type="button"
@@ -888,20 +874,6 @@ export function JaguarPosCounter({
               >
                 <BadgeIcon name="ui-edit" size="2xs" />
                 <span>แก้ไข/ลบเมนู</span>
-              </button>
-            )}
-            {onOpenShift && (
-              <button
-                type="button"
-                id="pos-shortcut-shift"
-                onClick={() => {
-                  playSfx("tap");
-                  onOpenShift();
-                }}
-                className="jg-action-spring inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#FFC400]/65 bg-[#FFC400]/16 px-3 text-xs font-extrabold text-[#FFC400] hover:border-[#FFC400] hover:bg-[#FFC400]/26"
-              >
-                <BadgeIcon name="staff-cashbox" size="2xs" />
-                <span>ปิดกะด่วน</span>
               </button>
             )}
           </div>
@@ -1068,7 +1040,7 @@ export function JaguarPosCounter({
                           <p className="truncate text-[11px] font-extrabold leading-tight text-[var(--fy-fg)]">
                             {item.name}
                           </p>
-                          <span className="mt-0.5 inline-block font-mono text-xs font-black tabular-nums text-[var(--jg-gold)]">
+                          <span className="mt-0.5 inline-block font-sans text-xs font-black tabular-nums text-[var(--jg-gold)]">
                             ฿{item.price}
                           </span>
                         </div>
@@ -1179,7 +1151,7 @@ export function JaguarPosCounter({
                       </h2>
                     </div>
                     <div className="flex shrink-0 items-center gap-1.5">
-                      <span className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums ${gc.badgeCls}`}>
+                      <span className={`rounded-full border px-2 py-0.5 font-sans text-[10px] font-bold tabular-nums ${gc.badgeCls}`}>
                         {group.items.length} รายการ
                       </span>
                       <span className="inline-flex items-center gap-0.5 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--fy-fg-m)]">
@@ -1256,11 +1228,11 @@ export function JaguarPosCounter({
                                 {cueText}
                               </p>
                               <div className="mt-0.5 flex items-center justify-between gap-1">
-                                <span className="font-mono text-xs font-black tabular-nums text-[var(--jg-gold)] sm:text-sm">
+                                <span className="font-sans text-xs font-black tabular-nums text-[var(--jg-gold)] sm:text-sm">
                                   ฿{item.price}
                                 </span>
                                 {isLowStock ? (
-                                  <span className="rounded-full border border-amber-400/45 bg-amber-500/15 px-1.5 py-0.5 font-mono text-[9px] font-extrabold text-amber-400">
+                                  <span className="rounded-full border border-amber-400/45 bg-amber-500/15 px-1.5 py-0.5 font-sans tabular-nums text-[9px] font-extrabold text-amber-400">
                                     เหลือ {item.stockQty}
                                   </span>
                                 ) : (
@@ -1347,7 +1319,7 @@ export function JaguarPosCounter({
                         ? `✨ สร้างบัตรใหม่อัตโนมัติให้ “${receipt.memberSnapshot.nickname || receipt.memberSnapshot.displayName}”`
                         : `จำแต้มต่อเนื่อง · คุณ${receipt.memberSnapshot.nickname || receipt.memberSnapshot.displayName}`}
                     </span>
-                    <span className="font-mono text-[#FFC400]">
+                    <span className="font-sans tabular-nums text-[#FFC400]">
                       น้ำ {receipt.memberSnapshot.kratomPoints}/10 · ดอก {receipt.memberSnapshot.cannabisPoints}/10
                     </span>
                   </div>
@@ -1410,7 +1382,7 @@ export function JaguarPosCounter({
                 <span className="font-extrabold text-[#E9D5FF]">
                   ✓ บันทึกโควต้าพนักงาน ({quotaReceipt.employeeName})
                 </span>
-                <span className="font-mono text-[11px] font-bold text-[#FFC400]">
+                <span className="font-sans tabular-nums text-[11px] font-bold text-[#FFC400]">
                   {quotaReceipt.itemCount} ชิ้น
                 </span>
               </div>
@@ -1461,7 +1433,7 @@ export function JaguarPosCounter({
                     <p className="truncate text-xs font-bold text-[var(--fy-fg)]">
                       {item.name}
                     </p>
-                    <p className="font-mono text-xs font-bold tabular-nums text-[var(--jg-gold)]">
+                    <p className="font-sans text-xs font-bold tabular-nums text-[var(--jg-gold)]">
                       ฿{item.price * qty}
                     </p>
                   </div>
@@ -1551,7 +1523,7 @@ export function JaguarPosCounter({
                   </p>
                 </div>
                 {ticketEntries.length > 0 && (
-                  <span className="shrink-0 rounded-lg border border-[#FFC400]/35 bg-[#060B08] px-2 py-0.5 font-mono text-[10.5px] font-bold text-[#FFC400]">
+                  <span className="shrink-0 rounded-lg border border-[#FFC400]/35 bg-[#060B08] px-2 py-0.5 font-sans tabular-nums text-[10.5px] font-bold text-[#FFC400]">
                     ทุน ฿{quotaBaseCost}
                   </span>
                 )}
@@ -1878,7 +1850,7 @@ export function JaguarPosCounter({
                     {quotaMode ? "เงินทอนพนักงาน" : "เงินทอนลูกค้า"}
                   </span>
                   <span
-                    className={`font-mono text-base font-extrabold tabular-nums ${
+                    className={`font-sans text-base font-extrabold tabular-nums ${
                       cashNum < effectivePayable
                         ? "text-[#EF4444]"
                         : "text-[#00A651]"
@@ -2004,7 +1976,7 @@ export function JaguarPosCounter({
                         จำแต้มเดิม
                       </span>
                     </div>
-                    <span className="shrink-0 font-mono font-bold tabular-nums text-[#FFC400]">
+                    <span className="shrink-0 font-sans font-bold tabular-nums text-[#FFC400]">
                       น้ำ {resolvedMember.kratomPoints}/10 · ดอก {resolvedMember.cannabisPoints}/10
                     </span>
                   </div>
@@ -2104,7 +2076,7 @@ export function JaguarPosCounter({
                               <p className="text-[10px] text-emerald-300/80">บัตรสะสมด้วยชื่อ</p>
                             )}
                           </div>
-                          <span className="shrink-0 rounded-full border border-white/10 bg-[#060B08] px-2 py-0.5 font-mono text-[10px] tabular-nums text-[#FFC400]">
+                          <span className="shrink-0 rounded-full border border-white/10 bg-[#060B08] px-2 py-0.5 font-sans text-[10px] tabular-nums text-[#FFC400]">
                             น้ำ {m.kratomPoints}/10 · ดอก {m.cannabisPoints}/10
                           </span>
                         </button>
@@ -2184,7 +2156,7 @@ export function JaguarPosCounter({
                 {quotaMode ? "ยอดที่พนักงานเลือกจ่าย" : "ยอดสุทธิ"}
               </span>
               <span
-                className="font-mono text-xl font-extrabold tabular-nums text-[#FFC400] sm:text-2xl"
+                className="font-sans text-xl font-extrabold tabular-nums text-[#FFC400] sm:text-2xl"
                 id="pos-total"
               >
                 ฿{effectivePayable.toLocaleString("th-TH")}
@@ -2342,7 +2314,7 @@ export function JaguarPosCounter({
 
                             <div className="flex shrink-0 items-center gap-1.5">
                               <span
-                                className={`rounded-lg border px-2 py-0.5 font-mono text-xs font-black tabular-nums ${
+                                className={`rounded-lg border px-2 py-0.5 font-sans text-xs font-black tabular-nums ${
                                   isTransfer
                                     ? "border-sky-400/40 bg-[#050C12] text-sky-300"
                                     : "border-emerald-400/40 bg-[#05100B] text-[#A6FF00]"
@@ -2373,20 +2345,6 @@ export function JaguarPosCounter({
         onClose={() => setVipSlipData(null)}
         setToast={setToast}
       />
-
-      {financeTab && (
-        <FinanceControlModal
-          open={Boolean(financeTab)}
-          initialTab={financeTab}
-          onClose={() => setFinanceTab(null)}
-          token={token}
-          staffName={staffName || "พนักงานหน้าร้าน"}
-          setToast={setToast}
-          onUpdated={() => {
-            onSaleRecorded();
-          }}
-        />
-      )}
     </div>
   );
 }

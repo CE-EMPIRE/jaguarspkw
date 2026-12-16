@@ -82,7 +82,7 @@ export function FintechAmountKeypad({
           <span className="block text-[11px] font-semibold text-[var(--fy-fg-m)]">
             {label}
           </span>
-          <span className="block font-mono text-2xl font-extrabold tracking-tight tabular-nums text-[var(--fy-fg)] sm:text-3xl">
+          <span className="block font-sans text-2xl font-extrabold tracking-tight tabular-nums text-[var(--fy-fg)] sm:text-3xl">
             ฿{numeric.toLocaleString("th-TH")}
           </span>
         </div>
@@ -107,7 +107,7 @@ export function FintechAmountKeypad({
             type="button"
             id={id ? `${id}-add-${delta}` : undefined}
             onClick={() => tapAddPreset(delta)}
-            className="min-h-[36px] flex-1 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2.5 font-mono text-xs font-bold tabular-nums text-[var(--fy-fg)] transition hover:border-[var(--fintech-cobalt)]/45 hover:bg-[var(--fintech-cobalt)]/10 hover:text-[var(--fintech-cobalt)] active:scale-95"
+            className="min-h-[36px] flex-1 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2.5 font-sans text-xs font-bold tabular-nums text-[var(--fy-fg)] transition hover:border-[var(--fintech-cobalt)]/45 hover:bg-[var(--fintech-cobalt)]/10 hover:text-[var(--fintech-cobalt)] active:scale-95"
           >
             +฿{delta.toLocaleString("th-TH")}
           </button>

@@ -34,10 +34,10 @@ import {
 import { fetchStaffStock, getCachedStaffStock, invalidateStaffGroups } from "@/lib/staff-query";
 import type { MoveKind, StockRow } from "@/lib/stock.server";
 import { ThaiCashBreakdownStrip } from "@/components/ui/thai-cash";
-import { JaguarDataTable } from "@/components/ui/jaguar-data-table";
+import { JaguarDataTable } from "@/components/ui/lazy-staff-modules";
 import { BadgeIcon, GreenYellowChips, productBadgeIconName, type BadgeIconName } from "@/components/ui/badge-icon";
 import { BrandStatusBadge } from "@/components/ui/brand-locked-assets";
-import { OpenUnifiedHistoryButton } from "@/components/ui/unified-history-hub";
+import { OpenUnifiedHistoryButton } from "@/components/ui/open-unified-history-button";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import { announceVoice } from "@/lib/voice";
 import { BRAND_ASSETS, getModernProductIcon } from "@/lib/brand-assets";
@@ -585,7 +585,7 @@ export function StaffStockPanel({
             <span className="text-xs font-bold text-sky-200">สินค้าที่ผูกสต๊อกแล้ว</span>
             <BadgeIcon name="ui-verify" size="xs" />
           </div>
-          <p className="mt-1.5 font-mono text-2xl font-black tabular-nums text-[var(--fy-fg)] sm:text-3xl">
+          <p className="mt-1.5 font-sans text-2xl font-black tabular-nums text-[var(--fy-fg)] sm:text-3xl">
             {tracked.length}
             <span className="font-sans text-xs font-semibold text-[#94A3B8]">/{items.length} รายการ</span>
           </p>
@@ -622,7 +622,7 @@ export function StaffStockPanel({
             />
           </div>
           <p
-            className={`mt-1.5 font-mono text-2xl font-black tabular-nums sm:text-3xl ${
+            className={`mt-1.5 font-sans text-2xl font-black tabular-nums sm:text-3xl ${
               alertItems.length > 0 ? "text-rose-300" : "text-[#00A651]"
             }`}
           >
@@ -640,7 +640,7 @@ export function StaffStockPanel({
             <span className="text-xs font-bold text-orange-200">มูลค่าต้นทุนรวมในร้าน</span>
             <BadgeIcon name="ui-ledger" size="xs" />
           </div>
-          <p className="mt-1.5 font-mono text-2xl font-black tabular-nums text-orange-300 sm:text-3xl">
+          <p className="mt-1.5 font-sans text-2xl font-black tabular-nums text-orange-300 sm:text-3xl">
             ฿{costValue.toLocaleString("th-TH")}
           </p>
           {costValue > 0 ? (
@@ -656,7 +656,7 @@ export function StaffStockPanel({
             <span className="text-xs font-bold text-amber-200">มูลค่าขาย &amp; กำไรขั้นต้น</span>
             <BadgeIcon name="ui-crown" size="xs" />
           </div>
-          <p className="mt-1.5 font-mono text-2xl font-black tabular-nums text-[#FFC400] sm:text-3xl">
+          <p className="mt-1.5 font-sans text-2xl font-black tabular-nums text-[#FFC400] sm:text-3xl">
             ฿{retailValue.toLocaleString("th-TH")}
           </p>
           {estProfit > 0 ? (
@@ -1080,7 +1080,7 @@ export function StaffStockPanel({
                 size: 95,
                 meta: { align: "right" },
                 cell: ({ row }) => (
-                  <span className="font-mono text-xs text-[#94A3B8]">
+                  <span className="font-sans tabular-nums text-xs text-[#94A3B8]">
                     {row.original.cost > 0 ? `฿${row.original.cost}/${row.original.unit}` : "—"}
                   </span>
                 ),
@@ -1092,7 +1092,7 @@ export function StaffStockPanel({
                 size: 130,
                 meta: { align: "right" },
                 cell: ({ row }) => (
-                  <div className="text-right font-mono">
+                  <div className="text-right font-sans tabular-nums">
                     <span className="font-bold text-[#FFC400]">฿{row.original.price}</span>
                     {row.original.packCost > 0 && (
                       <span className="ml-1.5 text-[10px] font-bold text-[#00A651]">
@@ -1246,7 +1246,7 @@ export function StaffStockPanel({
                     <p className="mt-1 line-clamp-2 font-display text-sm font-extrabold leading-snug text-[var(--fy-fg)]">
                       {it.name}
                     </p>
-                    <p className="font-mono text-[11px] text-[#94A3B8]">
+                    <p className="font-sans tabular-nums text-[11px] text-[#94A3B8]">
                       ขาย ฿{it.price}
                       {it.cost > 0 ? ` · ทุน ฿${it.cost}/${it.unit}` : ""}
                       {it.packGrams > 1 && it.packCost > 0 ? ` (ทุนแพ็ก ฿${it.packCost})` : ""}
@@ -1305,7 +1305,7 @@ export function StaffStockPanel({
                   {it.tracked && it.qty > 0 && (
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-1 text-[10px] text-[#94A3B8]">
                       <span>
-                        มูลค่าขาย <b className="font-mono text-white">฿{itemRetailTotal.toLocaleString("th-TH")}</b>
+                        มูลค่าขาย <b className="font-sans tabular-nums text-white">฿{itemRetailTotal.toLocaleString("th-TH")}</b>
                         {itemCostTotal > 0 && !isSharedAlias ? ` · ทุนรวม ฿${itemCostTotal.toLocaleString("th-TH")}` : ""}
                       </span>
                       <ThaiCashBreakdownStrip amount={itemRetailTotal} maxChips={2} size="xs" />
@@ -1556,7 +1556,7 @@ export function StaffStockPanel({
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-bold text-[var(--fy-fg)]">{MODE_META[open.mode].hint}</span>
                       {open.mode === "receive" && Number(amount) > 0 && Number(cost || it.cost) > 0 && (
-                        <span className="font-mono text-[11px] font-bold tabular-nums text-[var(--fintech-cobalt)]">
+                        <span className="font-sans text-[11px] font-bold tabular-nums text-[var(--fintech-cobalt)]">
                           รวมทุน ฿{(Number(amount) * Number(cost || it.cost)).toLocaleString("th-TH")}
                         </span>
                       )}
@@ -1796,7 +1796,7 @@ export function StaffStockPanel({
               <div key={group.dayKey} className="grid gap-2">
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3.5 py-2 text-xs">
                   <span className="font-display font-bold text-[var(--fy-fg)]">{group.dayLabel}</span>
-                  <div className="flex items-center gap-3 font-mono text-[11px] font-bold tabular-nums">
+                  <div className="flex items-center gap-3 font-sans text-[11px] font-bold tabular-nums">
                     {group.plusQty > 0 && <span className="text-emerald-600 dark:text-emerald-400">+{group.plusQty} ชิ้น</span>}
                     {group.minusQty > 0 && <span className="text-rose-600 dark:text-rose-400">−{group.minusQty} ชิ้น</span>}
                     <span className="text-[var(--fy-fg-m)]">{group.rows.length} รายการ</span>
@@ -1862,7 +1862,7 @@ export function StaffStockPanel({
                                 {m.staff ? ` · โดย ${m.staff}` : ""}
                               </p>
 
-                              <p className="mt-1 inline-flex items-center gap-1 font-mono text-[10px] tabular-nums text-[var(--fy-fg-m)]">
+                              <p className="mt-1 inline-flex items-center gap-1 font-sans text-[10px] tabular-nums text-[var(--fy-fg-m)]">
                                 <Clock size={10} /> {fmtClock(m.at)} น.
                                 {estBaht > 0 ? ` · มูลค่าราว ฿${estBaht.toLocaleString("th-TH")}` : ""}
                               </p>

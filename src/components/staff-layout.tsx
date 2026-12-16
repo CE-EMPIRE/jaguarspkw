@@ -3,8 +3,6 @@ import { createPortal } from "react-dom";
 import { Link } from "@tanstack/react-router";
 import {
   ArrowUp,
-  ChevronDown,
-  ChevronUp,
   Compass,
   History,
   LayoutGrid,
@@ -156,8 +154,6 @@ export function StaffLayout({
 }: StaffLayoutProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [compactHeader, setCompactHeader] = useState(false);
-  const [showScrollTop, setShowScrollTop] = useState(false);
-  const [smartNavOpen, setSmartNavOpen] = useState(false);
   const [landmarks, setLandmarks] = useState<SmartLandmark[]>([]);
   const { speakingText, voiceMuted, toggleVoice } = useVoiceAnnouncer();
   const activeBottomTab = drawerOpen ? "menu" : resolveActiveBottomTab(activeView);
@@ -178,7 +174,6 @@ export function StaffLayout({
         raf = 0;
         const y = window.scrollY || 0;
         setCompactHeader((prev) => (y > 52 ? true : y < 20 ? false : prev));
-        setShowScrollTop((prev) => (y > 220 ? true : y < 120 ? false : prev));
       });
     };
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -209,7 +204,18 @@ export function StaffLayout({
     if (typeof window === "undefined") return;
     const t = window.setTimeout(refreshLandmarks, 90);
     return () => window.clearTimeout(t);
-  }, [activeView, refreshLandmarks]);
+  }, [activeView, drawerOpen, refreshLandmarks]);
+
+  /** Smart-jump (moved from the old floating dock into the เมนู drawer). */
+  const jumpTo = (target: HTMLElement | "top") => {
+    unlockSfx();
+    playSfx("tap");
+    setDrawerOpen(false);
+    window.setTimeout(() => {
+      if (target === "top") window.scrollTo({ top: 0, behavior: "smooth" });
+      else target.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 60);
+  };
 
   const showSearch =
     activeView === "pos" ||
@@ -423,7 +429,7 @@ export function StaffLayout({
                 className="size-3.5 shrink-0 object-contain sm:size-4"
               />
               <span className="hidden sm:inline">เงินสด</span>
-              <span className="font-mono font-black tabular-nums">
+              <span className="font-sans font-black tabular-nums">
                 ฿{cashDisplay.toLocaleString("th-TH")}
               </span>
               <CyberSparkleGif size={12} className="hidden sm:block" />
@@ -583,95 +589,6 @@ export function StaffLayout({
       <main className="mx-auto w-full max-w-[1440px] px-3 pt-3 pb-32 sm:px-5 sm:pt-4 lg:px-6 lg:pb-24">
         {children}
       </main>
-
-      {/* ── Floating Smart Quick-Jump & Scroll-to-Top Navigator ("เลื่อนอัจฉริยะ") ── */}
-      <div
-        className="pointer-events-none fixed right-2.5 bottom-[68px] z-30 flex max-w-[calc(100vw-20px)] flex-col items-end gap-1.5 md:right-3.5 md:bottom-3"
-        id="staff-smart-scroll-dock"
-        aria-label="แถบเลื่อนอัจฉริยะข้ามหมวด"
-      >
-        {smartNavOpen && landmarks.length > 0 && (
-          <div
-            className={`pointer-events-auto flex max-w-[calc(100vw-24px)] flex-wrap items-center justify-end gap-1.5 rounded-2xl border p-2 shadow-xl backdrop-blur-md ${
-              isDark
-                ? "border-[#00D4FF]/40 bg-[#0B1114]/94 text-[#F1F6F4]"
-                : "border-[#059669]/35 bg-white/95 text-[#0B1114]"
-            }`}
-            id="staff-smart-scroll-menu"
-          >
-            {landmarks.map((lm) => (
-              <button
-                key={lm.label}
-                type="button"
-                onClick={() => {
-                  unlockSfx();
-                  playSfx("tap");
-                  lm.el.scrollIntoView({ behavior: "smooth", block: "start" });
-                  setSmartNavOpen(false);
-                }}
-                className={`jg-action-spring inline-flex min-h-7.5 items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold ${
-                  isDark
-                    ? "border-white/15 bg-[#131C20] text-[#E2ECE8] hover:border-[#00E676]/60 hover:text-[#A6FF00]"
-                    : "border-[#0B1114]/12 bg-[#F6FAF7] text-[#0B1114] hover:border-[#059669]"
-                }`}
-              >
-                <span>{lm.label}</span>
-              </button>
-            ))}
-          </div>
-        )}
-
-        <div className="pointer-events-auto flex items-center gap-1.5">
-          <button
-            type="button"
-            id="staff-smart-scroll-btn"
-            aria-expanded={smartNavOpen}
-            aria-label="เลื่อนอัจฉริยะข้ามหมวด"
-            onClick={() => {
-              unlockSfx();
-              playSfx("tap");
-              refreshLandmarks();
-              setSmartNavOpen((o) => !o);
-            }}
-            className={`jg-action-spring inline-flex min-h-8 items-center gap-1 rounded-full border px-2.5 py-1 text-[10.5px] font-extrabold shadow-md backdrop-blur-md transition-opacity ${
-              smartNavOpen
-                ? "border-[#A6FF00] bg-[#A6FF00] text-[#050816]"
-                : showScrollTop
-                  ? isDark
-                    ? "border-[#00D4FF]/50 bg-[#0B1114]/92 text-[#00D4FF]"
-                    : "border-[#059669]/45 bg-white/94 text-[#059669]"
-                  : isDark
-                    ? "border-white/15 bg-[#0B1114]/82 text-[#9EE9FF] opacity-85 hover:opacity-100"
-                    : "border-[#0B1114]/15 bg-white/86 text-[#059669] opacity-85 hover:opacity-100"
-            }`}
-          >
-            <Compass size={12} />
-            <span>เลื่อนอัจฉริยะ</span>
-            {smartNavOpen ? <ChevronDown size={11} /> : <ChevronUp size={11} />}
-          </button>
-
-          {showScrollTop && (
-            <button
-              type="button"
-              id="staff-scroll-top-btn"
-              aria-label="เลื่อนกลับขึ้นบนสุด"
-              onClick={() => {
-                unlockSfx();
-                playSfx("tap");
-                window.scrollTo({ top: 0, behavior: "smooth" });
-              }}
-              className={`jg-action-spring inline-flex min-h-8.5 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-extrabold shadow-lg backdrop-blur-md ${
-                isDark
-                  ? "border-[#FFC400]/50 bg-[#0B1114]/90 text-[#FFC400]"
-                  : "border-amber-600/45 bg-white/92 text-amber-700"
-              }`}
-            >
-              <ArrowUp size={13} />
-              <span>บนสุด</span>
-            </button>
-          )}
-        </div>
-      </div>
 
       {/* ── Fixed 5-Tab Sticky Bottom Bar (h-16 thumb-friendly) ── */}
       <nav
@@ -880,6 +797,35 @@ export function StaffLayout({
                     </button>
                   );
                 })}
+              </div>
+
+              {/* Smart Jump ("เลื่อนอัจฉริยะ") — formerly a floating dock that covered content */}
+              <div
+                id="staff-smart-scroll-menu"
+                className="mt-3 flex flex-wrap items-center gap-1.5 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-2"
+                aria-label="เลื่อนอัจฉริยะข้ามหมวด"
+              >
+                <span className="inline-flex items-center gap-1 px-1 text-[11px] font-black text-[var(--fy-fg-m)]">
+                  <Compass size={12} /> เลื่อนอัจฉริยะ
+                </span>
+                <button
+                  type="button"
+                  id="staff-scroll-top-btn"
+                  onClick={() => jumpTo("top")}
+                  className="jg-action-spring inline-flex min-h-7.5 items-center gap-1 rounded-full border border-amber-500/45 bg-amber-500/12 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-700 dark:text-[#FFC400]"
+                >
+                  <ArrowUp size={12} /> บนสุด
+                </button>
+                {landmarks.map((lm) => (
+                  <button
+                    key={lm.label}
+                    type="button"
+                    onClick={() => jumpTo(lm.el)}
+                    className="jg-action-spring inline-flex min-h-7.5 items-center gap-1 rounded-full border border-[var(--fy-border)] bg-[var(--fy-surface-2,transparent)] px-2.5 py-0.5 text-[11px] font-extrabold text-[var(--fy-fg)] hover:border-[#00E676]/60"
+                  >
+                    {lm.label}
+                  </button>
+                ))}
               </div>
 
               {/* Direct 1-Tap Unified History Hub Banner (All 9 History Categories in 1 Menu) */}

@@ -417,7 +417,7 @@ export function FinanceControlModal({
                 <BadgeIcon name="fin-safe-edit" size="2xs" />
                 <span>เงินในเซฟ</span>
               </span>
-              <b className="mt-0.5 block font-mono text-sm font-black text-amber-900 sm:text-base" data-testid="modal-safe-balance">
+              <b className="mt-0.5 block font-sans tabular-nums text-sm font-black text-amber-900 sm:text-base" data-testid="modal-safe-balance">
                 {baht(pockets.safe?.available ?? 0)}
               </b>
             </button>
@@ -435,7 +435,7 @@ export function FinanceControlModal({
                 <BadgeIcon name="fin-reserve" size="2xs" />
                 <span>สำรองทุน / โอน</span>
               </span>
-              <b className="mt-0.5 block font-mono text-sm font-black text-[#00A651] sm:text-base" data-testid="modal-reserve-balance">
+              <b className="mt-0.5 block font-sans tabular-nums text-sm font-black text-[#00A651] sm:text-base" data-testid="modal-reserve-balance">
                 {baht(pockets.workingCapital.available)}
               </b>
             </button>
@@ -453,7 +453,7 @@ export function FinanceControlModal({
                 <BadgeIcon name="fin-cashier" size="2xs" />
                 <span>แคชเชียร์หน้าเก๊ะ</span>
               </span>
-              <b className="mt-0.5 block font-mono text-sm font-black text-sky-900 sm:text-base" data-testid="modal-cashier-balance">
+              <b className="mt-0.5 block font-sans tabular-nums text-sm font-black text-sky-900 sm:text-base" data-testid="modal-cashier-balance">
                 {baht(pockets.counterCash.available)}
               </b>
             </button>
@@ -506,7 +506,7 @@ export function FinanceControlModal({
                       </h3>
                       <p className="text-xs font-semibold text-slate-600">
                         ยอดคงเหลือในระบบตอนนี้:{" "}
-                        <b className="font-mono text-[#00A651]">{baht(currentAvail)}</b>
+                        <b className="font-sans tabular-nums text-[#00A651]">{baht(currentAvail)}</b>
                       </p>
                     </div>
                   </div>
@@ -601,7 +601,7 @@ export function FinanceControlModal({
                       key={v}
                       type="button"
                       onClick={() => setAmountStr(String(v))}
-                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-mono text-xs font-bold text-slate-700 hover:border-emerald-500"
+                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-sans tabular-nums text-xs font-bold text-slate-700 hover:border-emerald-500"
                     >
                       ฿{v.toLocaleString("th-TH")}
                     </button>
@@ -644,7 +644,7 @@ export function FinanceControlModal({
                             setDefaultFloatStr(String(f));
                             void submitSaveRule({ defaultOpeningFloat: f });
                           }}
-                          className={`min-h-[34px] rounded-lg border px-2.5 font-mono text-xs font-black ${
+                          className={`min-h-[34px] rounded-lg border px-2.5 font-sans tabular-nums text-xs font-black ${
                             Number(defaultFloatStr) === f
                               ? "border-sky-600 bg-sky-600 text-white"
                               : "border-slate-300 bg-white text-slate-700"
@@ -661,7 +661,7 @@ export function FinanceControlModal({
                       min={0}
                       value={defaultFloatStr}
                       onChange={(e) => setDefaultFloatStr(e.target.value)}
-                      className="min-h-[40px] flex-1 rounded-xl border border-slate-300 bg-white px-3 font-mono text-base sm:text-xs font-black text-[#0A1F14]"
+                      className="min-h-[40px] flex-1 rounded-xl border border-slate-300 bg-white px-3 font-sans tabular-nums text-base sm:text-xs font-black text-[#0A1F14]"
                     />
                     <button
                       type="button"
@@ -688,7 +688,7 @@ export function FinanceControlModal({
                         value={reserveTargetStr}
                         onChange={(e) => setReserveTargetStr(e.target.value)}
                         placeholder="เป้าหมายสำรองทุน (฿)"
-                        className="min-h-[40px] flex-1 rounded-xl border border-slate-300 bg-white px-3 font-mono text-base sm:text-xs font-black text-[#0A1F14]"
+                        className="min-h-[40px] flex-1 rounded-xl border border-slate-300 bg-white px-3 font-sans tabular-nums text-base sm:text-xs font-black text-[#0A1F14]"
                       />
                       <button
                         type="button"
@@ -796,7 +796,7 @@ export function FinanceControlModal({
                   value={transferAmtStr}
                   onChange={(e) => setTransferAmtStr(e.target.value)}
                   placeholder="จำนวนเงินที่โยก (฿)"
-                  className="min-h-[46px] rounded-xl border-2 border-emerald-600/40 bg-white px-3.5 font-mono text-base font-black text-[#0A1F14]"
+                  className="min-h-[46px] rounded-xl border-2 border-emerald-600/40 bg-white px-3.5 font-sans tabular-nums text-base font-black text-[#0A1F14]"
                 />
                 <input
                   type="text"
@@ -957,7 +957,7 @@ export function FinanceControlModal({
                         </div>
                       </div>
                       <span
-                        className={`shrink-0 font-mono text-xs font-black ${
+                        className={`shrink-0 font-sans tabular-nums text-xs font-black ${
                           a.delta >= 0 ? "text-[#00A651]" : "text-rose-600"
                         }`}
                       >

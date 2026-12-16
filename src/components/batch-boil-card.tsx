@@ -22,7 +22,7 @@ import {
 import { fetchStaffBatch, getCachedStaffBatch, invalidateStaffGroups } from "@/lib/staff-query";
 import { EMPTY_POCKETS, ExpensePocketPicker } from "@/components/expense-pocket-picker";
 import { BadgeIcon, type BadgeIconName } from "@/components/ui/badge-icon";
-import { OpenUnifiedHistoryButton } from "@/components/ui/unified-history-hub";
+import { OpenUnifiedHistoryButton } from "@/components/ui/open-unified-history-button";
 import { playSfx } from "@/lib/sfx";
 import { announceVoice } from "@/lib/voice";
 
@@ -348,7 +348,7 @@ export function BatchBoilCard({
               <BadgeIcon name="raw-syrup" size="xs" />
               <span>น้ำตาลสด (25฿)</span>
             </span>
-            <span className="font-mono text-[#00A651]">{baht(calc.palmCost)}</span>
+            <span className="font-sans tabular-nums text-[#00A651]">{baht(calc.palmCost)}</span>
           </div>
           <div className="mt-2.5 flex items-center gap-1.5">
             <button
@@ -365,7 +365,7 @@ export function BatchBoilCard({
               aria-label="จำนวนขวดน้ำตาลสด"
               value={palmQty}
               onChange={(e) => setPalmQty(Math.max(0, Number(e.target.value) || 0))}
-              className="min-h-[40px] w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2 text-center font-mono text-base font-extrabold"
+              className="min-h-[40px] w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2 text-center font-sans tabular-nums text-base font-extrabold"
             />
             <button
               type="button"
@@ -384,7 +384,7 @@ export function BatchBoilCard({
               <BadgeIcon name="raw-syrup" size="xs" />
               <span>ติ่งฟง (85฿)</span>
             </span>
-            <span className="font-mono text-[#00A651]">{baht(calc.dingCost)}</span>
+            <span className="font-sans tabular-nums text-[#00A651]">{baht(calc.dingCost)}</span>
           </div>
           <div className="mt-2.5 flex items-center gap-1.5">
             <button
@@ -401,7 +401,7 @@ export function BatchBoilCard({
               aria-label="จำนวนขวดติ่งฟง"
               value={dingQty}
               onChange={(e) => setDingQty(Math.max(0, Number(e.target.value) || 0))}
-              className="min-h-[40px] w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2 text-center font-mono text-base font-extrabold"
+              className="min-h-[40px] w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2 text-center font-sans tabular-nums text-base font-extrabold"
             />
             <button
               type="button"
@@ -420,7 +420,7 @@ export function BatchBoilCard({
               <BadgeIcon name="raw-syrup" size="xs" />
               <span>{meta.syrupLabel}</span>
             </span>
-            <span className="font-mono text-[#00A651]">{baht(calc.syrupCost)}</span>
+            <span className="font-sans tabular-nums text-[#00A651]">{baht(calc.syrupCost)}</span>
           </div>
           <div className="mt-2.5 flex items-center gap-1.5">
             <button
@@ -437,7 +437,7 @@ export function BatchBoilCard({
               aria-label="จำนวนขวดไซรัป"
               value={syrupQty}
               onChange={(e) => setSyrupQty(Math.max(0, Number(e.target.value) || 0))}
-              className="min-h-[40px] w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-1.5 text-center font-mono text-base font-extrabold"
+              className="min-h-[40px] w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-1.5 text-center font-sans tabular-nums text-base font-extrabold"
               title="จำนวนขวดไซรัป"
             />
             <button
@@ -467,7 +467,7 @@ export function BatchBoilCard({
               <BadgeIcon name="raw-ice" size="xs" />
               <span>น้ำแข็ง (50฿/กระสอบ)</span>
             </span>
-            <span className="font-mono text-[#00A651]">{baht(calc.iceCost)}</span>
+            <span className="font-sans tabular-nums text-[#00A651]">{baht(calc.iceCost)}</span>
           </div>
           <div className="mt-2.5 flex items-center gap-1.5">
             <button
@@ -484,7 +484,7 @@ export function BatchBoilCard({
               aria-label="จำนวนกระสอบน้ำแข็ง"
               value={iceSackQty}
               onChange={(e) => setIceSackQty(Math.max(0, Number(e.target.value) || 0))}
-              className="min-h-[40px] w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2 text-center font-mono text-base font-extrabold"
+              className="min-h-[40px] w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2 text-center font-sans tabular-nums text-base font-extrabold"
             />
             <button
               type="button"
@@ -519,7 +519,7 @@ export function BatchBoilCard({
                 key={n}
                 type="button"
                 onClick={() => setBottlesYield(n)}
-                className={`min-h-[34px] rounded-full px-3 font-mono text-[11px] font-extrabold transition ${
+                className={`min-h-[34px] rounded-full px-3 font-sans tabular-nums text-[11px] font-extrabold transition ${
                   bottlesYield === n
                     ? "bg-[#A6FF00] text-[#050816]"
                     : "border border-[var(--fy-border)] bg-[#111D16] text-[#94A3B8] hover:text-white"
@@ -550,7 +550,7 @@ export function BatchBoilCard({
                 key={n}
                 type="button"
                 onClick={() => setBoilMinutes(n)}
-                className={`min-h-[34px] rounded-full px-3 font-mono text-[11px] font-extrabold transition ${
+                className={`min-h-[34px] rounded-full px-3 font-sans tabular-nums text-[11px] font-extrabold transition ${
                   boilMinutes === n
                     ? "bg-[#FFC400] text-[#050816]"
                     : "border border-[var(--fy-border)] bg-[#111D16] text-[#94A3B8] hover:text-white"
@@ -581,7 +581,7 @@ export function BatchBoilCard({
                 key={n}
                 type="button"
                 onClick={() => setLeafOtherCost(n)}
-                className={`min-h-[34px] rounded-full px-3 font-mono text-[11px] font-extrabold transition ${
+                className={`min-h-[34px] rounded-full px-3 font-sans tabular-nums text-[11px] font-extrabold transition ${
                   leafOtherCost === n
                     ? "bg-[#A6FF00] text-[#050816]"
                     : "border border-[var(--fy-border)] bg-[#111D16] text-[#94A3B8] hover:text-white"
@@ -598,19 +598,19 @@ export function BatchBoilCard({
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-2xl border border-[#FFC400]/25 bg-[#111D16] p-3.5">
           <p className="text-[11px] font-bold text-[#94A3B8]">ต้นทุนหม้อนี้รวม</p>
-          <p className="mt-1 font-mono text-xl font-black text-white">{baht(calc.totalCost)}</p>
+          <p className="mt-1 font-sans tabular-nums text-xl font-black text-white">{baht(calc.totalCost)}</p>
         </div>
         <div className="rounded-2xl border border-[#00A651]/35 bg-[#111D16] p-3.5">
           <p className="text-[11px] font-bold text-[#94A3B8]">ต้นทุนจริงต่อขวด</p>
-          <p className="mt-1 font-mono text-xl font-black text-[#00A651]">฿{calc.costPerBottle}</p>
+          <p className="mt-1 font-sans tabular-nums text-xl font-black text-[#00A651]">฿{calc.costPerBottle}</p>
         </div>
         <div className="rounded-2xl border border-[#38BDF8]/30 bg-[#111D16] p-3.5">
           <p className="text-[11px] font-bold text-[#94A3B8]">กำไร/ขวด (ขาย 50฿)</p>
-          <p className="mt-1 font-mono text-xl font-black text-[#38BDF8]">+฿{calc.profitPerBottle} ({grossMarginPct}%)</p>
+          <p className="mt-1 font-sans tabular-nums text-xl font-black text-[#38BDF8]">+฿{calc.profitPerBottle} ({grossMarginPct}%)</p>
         </div>
         <div className="rounded-2xl border border-[#FFC400]/35 bg-[#111D16] p-3.5">
           <p className="text-[11px] font-bold text-[#94A3B8]">กำไรคาดการณ์หม้อนี้</p>
-          <p className="mt-1 font-mono text-xl font-black text-[#FFC400]">+{baht(calc.totalProfitPot)}</p>
+          <p className="mt-1 font-sans tabular-nums text-xl font-black text-[#FFC400]">+{baht(calc.totalProfitPot)}</p>
         </div>
       </div>
 
@@ -730,8 +730,8 @@ export function BatchBoilCard({
                   </div>
                   <div className="flex items-center gap-3">
                     <div className="text-right">
-                      <span className="font-mono font-extrabold text-[#FFC400]">ทุนหม้อ {baht(b.totalCost)}</span>
-                      <span className="ml-2 font-mono text-[11px] font-bold text-[#00A651]">
+                      <span className="font-sans tabular-nums font-extrabold text-[#FFC400]">ทุนหม้อ {baht(b.totalCost)}</span>
+                      <span className="ml-2 font-sans tabular-nums text-[11px] font-bold text-[#00A651]">
                         (฿{b.costPerBottle}/ขวด)
                       </span>
                     </div>

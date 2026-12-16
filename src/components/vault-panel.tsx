@@ -21,7 +21,7 @@ import {
   Wallet,
   X,
 } from "lucide-react";
-import { OpenUnifiedHistoryButton } from "@/components/ui/unified-history-hub";
+import { OpenUnifiedHistoryButton } from "@/components/ui/open-unified-history-button";
 import {
   SWEEP_DESTINATIONS,
   staffAddProfitSweep,
@@ -48,7 +48,7 @@ import {
   brandCardStyle,
 } from "@/components/ui/brand-locked-assets";
 import { BadgeIcon } from "@/components/ui/badge-icon";
-import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/finance-control-modal";
+import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/lazy-staff-modules";
 import { EcosystemFilterBar } from "@/components/ui/ecosystem-filter-bar";
 import { useEcosystemFilter } from "@/lib/ecosystem-filter";
 import { playSfx, unlockSfx } from "@/lib/sfx";
@@ -508,14 +508,14 @@ export function StaffVaultPanel({
             </button>
           </div>
           <div className="mt-2.5">
-            <p className="font-mono text-xl font-extrabold tracking-tight tabular-nums text-white sm:text-3xl" id="vault-total-saved">
+            <p className="font-sans text-xl font-extrabold tracking-tight tabular-nums text-white sm:text-3xl" id="vault-total-saved">
               {baht(sweptTotal)}
             </p>
             {sweptTotal > 0 && <ThaiCashBreakdownStrip amount={sweptTotal} maxChips={3} size="xs" className="mt-1.5" />}
           </div>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-1 border-t border-white/15 pt-2 text-[10px] text-white/80 sm:text-[11px]">
             <span className="tabular-nums">เก็บแล้ว {savedPct}%</span>
-            <span className="font-mono font-bold tabular-nums text-[#FFC400]">
+            <span className="font-sans font-bold tabular-nums text-[#FFC400]">
               {data?.allTime.byDestination.reduce((s, d) => s + d.count, 0) ?? 0} ครั้ง
             </span>
           </div>
@@ -531,7 +531,7 @@ export function StaffVaultPanel({
           </div>
           <div className="mt-2.5">
             <p
-              className={`font-mono text-xl font-extrabold tracking-tight tabular-nums sm:text-3xl ${
+              className={`font-sans text-xl font-extrabold tracking-tight tabular-nums sm:text-3xl ${
                 (data?.allTime.unsweptAvailable ?? 0) >= 0
                   ? "text-[#10B981]"
                   : "text-amber-600 dark:text-amber-400"
@@ -575,7 +575,7 @@ export function StaffVaultPanel({
           </div>
           <div className="mt-2.5">
             <p
-              className={`font-mono text-xl font-extrabold tracking-tight tabular-nums sm:text-3xl ${
+              className={`font-sans text-xl font-extrabold tracking-tight tabular-nums sm:text-3xl ${
                 (data?.period.netProfit ?? 0) >= 0
                   ? "text-[var(--fy-fg)]"
                   : "text-[#EF4444] dark:text-[#F43F5E]"
@@ -602,13 +602,13 @@ export function StaffVaultPanel({
             <span className="truncate text-[11px] font-bold text-[var(--fy-fg-m)] sm:text-xs">กำไรสะสมรวม</span>
           </div>
           <div className="mt-2.5">
-            <p className="font-mono text-xl font-extrabold tracking-tight tabular-nums text-[var(--fy-fg)] sm:text-3xl" id="vault-alltime-profit">
+            <p className="font-sans text-xl font-extrabold tracking-tight tabular-nums text-[var(--fy-fg)] sm:text-3xl" id="vault-alltime-profit">
               {baht(allNetProfit)}
             </p>
           </div>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-1 border-t border-[var(--fy-border)] pt-2 text-[10px] tabular-nums text-[var(--fy-fg-m)] sm:text-[11px]">
             <span className="truncate">ขาย {baht(data?.allTime.revenue ?? 0)}</span>
-            <span className="rounded-md bg-[#10B981]/15 px-1.5 py-0.5 font-mono font-bold text-[#10B981]">
+            <span className="rounded-md bg-[#10B981]/15 px-1.5 py-0.5 font-sans tabular-nums font-bold text-[#10B981]">
               เก็บ {baht(sweptTotal)}
             </span>
           </div>
@@ -639,14 +639,14 @@ export function StaffVaultPanel({
           </div>
           <div>
             <p className="text-xs text-white/80">สัดส่วนกำไรที่โอนเก็บเข้าเซฟแล้ว (Vault Allocation)</p>
-            <p className="font-mono text-base font-extrabold tabular-nums text-white sm:text-lg">
+            <p className="font-sans text-base font-extrabold tabular-nums text-white sm:text-lg">
               {baht(sweptTotal)} จากกำไรสะสม {baht(Math.max(sweptTotal, allNetProfit))}
             </p>
           </div>
         </div>
         <div className="rounded-xl bg-white/14 px-3.5 py-2 text-right backdrop-blur-xs">
           <span className="block text-[10px] text-white/75">กำไรคงเหลือรอโอนเก็บ</span>
-          <b className="font-mono text-sm font-extrabold tabular-nums text-white">{baht(availableToSweep)}</b>
+          <b className="font-sans text-sm font-extrabold tabular-nums text-white">{baht(availableToSweep)}</b>
         </div>
       </section>
 
@@ -667,29 +667,29 @@ export function StaffVaultPanel({
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
           <div className="rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-2.5">
             <span className="text-[11px] font-semibold text-[var(--fy-fg-m)]">1. ยอดขายรับจริง</span>
-            <p className="mt-0.5 font-mono text-base font-extrabold tabular-nums text-[var(--fy-fg)]">{baht(data?.period.revenue ?? 0)}</p>
+            <p className="mt-0.5 font-sans text-base font-extrabold tabular-nums text-[var(--fy-fg)]">{baht(data?.period.revenue ?? 0)}</p>
           </div>
           <div className="rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-2.5">
             <span className="text-[11px] font-semibold text-[var(--fy-fg-m)]">2. หักต้นทุนสินค้า</span>
-            <p className="mt-0.5 font-mono text-base font-extrabold tabular-nums text-[#EF4444] dark:text-[#F43F5E]">
+            <p className="mt-0.5 font-sans text-base font-extrabold tabular-nums text-[#EF4444] dark:text-[#F43F5E]">
               −{baht(data?.period.cogs ?? 0)}
             </p>
           </div>
           <div className="rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] p-2.5">
             <span className="text-[11px] font-semibold text-[var(--fy-fg-m)]">3. หักรายจ่ายร้าน</span>
-            <p className="mt-0.5 font-mono text-base font-extrabold tabular-nums text-[#EF4444] dark:text-[#F43F5E]">
+            <p className="mt-0.5 font-sans text-base font-extrabold tabular-nums text-[#EF4444] dark:text-[#F43F5E]">
               −{baht(data?.period.expenses ?? 0)}
             </p>
           </div>
           <div className="rounded-xl border border-[#10B981]/35 bg-[#10B981]/10 p-2.5">
             <span className="text-[11px] font-bold text-[#10B981]">4. กำไรสุทธิที่ได้</span>
-            <p className="mt-0.5 font-mono text-base font-extrabold tabular-nums text-[#10B981]">
+            <p className="mt-0.5 font-sans text-base font-extrabold tabular-nums text-[#10B981]">
               {baht(data?.period.netProfit ?? 0)}
             </p>
           </div>
           <div className="col-span-2 rounded-xl border border-[var(--fintech-cobalt)]/35 bg-[var(--fintech-cobalt)]/10 p-2.5 sm:col-span-1">
             <span className="text-[11px] font-bold text-[var(--fintech-cobalt)]">5. ตัดโอนเก็บช่วงนี้</span>
-            <p className="mt-0.5 font-mono text-base font-extrabold tabular-nums text-[var(--fintech-cobalt)]">
+            <p className="mt-0.5 font-sans text-base font-extrabold tabular-nums text-[var(--fintech-cobalt)]">
               {baht(data?.period.sweptInPeriod ?? 0)}
             </p>
           </div>
@@ -896,7 +896,7 @@ export function StaffVaultPanel({
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="font-mono text-xl font-black text-[var(--fintech-cobalt)]">฿</span>
+                <span className="font-sans tabular-nums text-xl font-black text-[var(--fintech-cobalt)]">฿</span>
                 <input
                   id="vault-amount-input"
                   type="number"
@@ -907,7 +907,7 @@ export function StaffVaultPanel({
                   onChange={(e) => setAmount(e.target.value)}
                   placeholder={availableToSweep > 0 ? String(availableToSweep) : "ระบุยอดโอนเก็บ เช่น 500"}
                   required
-                  className="min-h-12 flex-1 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 font-mono text-xl font-extrabold tabular-nums text-[var(--fy-fg)] focus:border-[var(--fintech-cobalt)] focus:outline-none"
+                  className="min-h-12 flex-1 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 font-sans text-xl font-extrabold tabular-nums text-[var(--fy-fg)] focus:border-[var(--fintech-cobalt)] focus:outline-none"
                 />
                 {amount !== "" && (
                   <button
@@ -1042,7 +1042,7 @@ export function StaffVaultPanel({
                         <span className="font-bold text-[var(--fy-fg)]">{b.destination}</span>
                         <span className="ml-1.5 text-[11px] text-[var(--fy-fg-m)]">({b.count} ครั้ง)</span>
                       </div>
-                      <span className="font-mono font-black text-emerald-600 dark:text-emerald-400">
+                      <span className="font-sans tabular-nums font-black text-emerald-600 dark:text-emerald-400">
                         {baht(b.amount)}
                       </span>
                     </li>
@@ -1147,7 +1147,7 @@ export function StaffVaultPanel({
                           )}
                         </div>
                         {item.note && <p className="mt-0.5 text-xs text-[var(--fy-fg-m)]">หมายเหตุ: {item.note}</p>}
-                        <p className="mt-1 inline-flex items-center gap-1.5 font-mono text-[11px] text-[var(--fy-fg-m)]">
+                        <p className="mt-1 inline-flex items-center gap-1.5 font-sans tabular-nums text-[11px] text-[var(--fy-fg-m)]">
                           <Clock size={11} /> {fmtDateTime(item.at)}
                           {item.staffLabel ? ` · โดย ${item.staffLabel}` : ""}
                         </p>
@@ -1156,7 +1156,7 @@ export function StaffVaultPanel({
                     </div>
 
                     <div className="flex shrink-0 flex-col items-end gap-1.5 text-right">
-                      <span className="font-mono text-lg font-black text-emerald-600 dark:text-emerald-400">
+                      <span className="font-sans tabular-nums text-lg font-black text-emerald-600 dark:text-emerald-400">
                         +{baht(item.amount)}
                       </span>
                       {canEdit ? (

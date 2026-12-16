@@ -19,10 +19,10 @@ import { BRAND_ASSETS, getModernProductIcon } from "@/lib/brand-assets";
 import { readStaffSession } from "@/components/staff-gate";
 import { StaffCyberDivider } from "@/components/staff-layout";
 import { CyberLiveRadarGif } from "@/components/ui/cyber-motion-badges";
-import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/finance-control-modal";
+import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/lazy-staff-modules";
 import { JaguarDonutChart } from "@/components/ui/jaguar-donut-chart";
 import { TransactionHistoryList, type TxEditPayload } from "@/components/ui/transaction-history";
-import { OpenUnifiedHistoryButton } from "@/components/ui/unified-history-hub";
+import { OpenUnifiedHistoryButton } from "@/components/ui/open-unified-history-button";
 import { requestOpenUnifiedHistory } from "@/lib/history-hub";
 import { staffSalesAnalysis } from "@/lib/analysis-api";
 import { staffQuickPocketsSnapshot } from "@/lib/batch-api";
@@ -721,11 +721,11 @@ export function JaguarOwnerExecutive({
                       </span>
                       <span>รายรับรวมช่วงนี้</span>
                     </span>
-                    <span className={`font-mono text-[11px] font-bold ${emeraldText}`}>
+                    <span className={`font-sans tabular-nums text-[11px] font-bold ${emeraldText}`}>
                       {analysis?.orderCount ?? ledger?.orderCount ?? 0} บิล
                     </span>
                   </div>
-                  <p className={`mt-1 font-mono text-xl font-black tabular-nums sm:text-2xl ${emeraldText}`}>
+                  <p className={`mt-1 font-sans text-xl font-black tabular-nums sm:text-2xl ${emeraldText}`}>
                     {baht(periodIncome)}
                   </p>
                   <p className={`mt-0.5 text-[11px] font-semibold ${mutedText}`}>
@@ -762,7 +762,7 @@ export function JaguarOwnerExecutive({
                       ดูรายการ
                     </button>
                   </div>
-                  <p className={`mt-1 font-mono text-lg font-black tabular-nums sm:text-xl ${crimsonText}`}>
+                  <p className={`mt-1 font-sans text-lg font-black tabular-nums sm:text-xl ${crimsonText}`}>
                     {baht(periodExpense)}
                   </p>
                   <p className={`mt-0.5 text-[11px] font-semibold ${mutedText}`}>
@@ -837,7 +837,7 @@ export function JaguarOwnerExecutive({
                 <div className="mt-2 grid grid-cols-2 gap-2">
                   <div className={`rounded-xl p-2 ${subSurface}`}>
                     <p className={`text-[10.5px] font-bold ${mutedText}`}>กำไรสุทธิ (หักทุน+จ่าย)</p>
-                    <p className={`mt-0.5 font-mono text-lg font-black tabular-nums sm:text-xl ${goldText}`}>
+                    <p className={`mt-0.5 font-sans text-lg font-black tabular-nums sm:text-xl ${goldText}`}>
                       {baht(periodNet)}
                     </p>
                   </div>
@@ -859,7 +859,7 @@ export function JaguarOwnerExecutive({
                       />
                       <span>เงินพักทุนสีทอง</span>
                     </p>
-                    <p className={`mt-0.5 font-mono text-lg font-black tabular-nums sm:text-xl ${goldText}`}>
+                    <p className={`mt-0.5 font-sans text-lg font-black tabular-nums sm:text-xl ${goldText}`}>
                       {baht(workingCapital)}
                     </p>
                   </button>
@@ -886,7 +886,7 @@ export function JaguarOwnerExecutive({
                     />
                     <span>{pocketMeta("counter_cash").short}</span>
                   </span>
-                  <span className={`font-mono ${goldText}`}>{baht(counterCash)}</span>
+                  <span className={`font-sans tabular-nums ${goldText}`}>{baht(counterCash)}</span>
                 </button>
                 <button
                   type="button"
@@ -907,139 +907,10 @@ export function JaguarOwnerExecutive({
                     />
                     <span>ตู้เซฟ</span>
                   </span>
-                  <span className={`font-mono ${emeraldText}`}>{baht(safeBalance)}</span>
+                  <span className={`font-sans tabular-nums ${emeraldText}`}>{baht(safeBalance)}</span>
                 </button>
               </div>
             </div>
-          </div>
-        )}
-      </section>
-
-      <StaffCyberDivider />
-
-      {/* 4. 4x2 Quick Grid (operations_grid_8 all 8 icons with vibrant 3D domain accents + Collapsible) */}
-      <section
-        aria-label="เมนูด่วน 8 รายการหลัก"
-        data-smart-section="เมนูด่วน 8 ปุ่ม"
-        className={`jg-3d-banner p-3 sm:p-4 ${cardSurface}`}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Layers size={15} className={emeraldText} />
-            <h2 className="text-xs font-extrabold tracking-wide sm:text-sm">เมนูด่วนปฏิบัติการ (8 ปุ่มไว)</h2>
-            <CyberLiveRadarGif label="0ms" accent="#00D4FF" className="hidden sm:inline-flex" />
-          </div>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              id="overview-manage-menu-btn"
-              onClick={() => {
-                unlockSfx();
-                playSfx("tap");
-                onViewChange("menu");
-              }}
-              onPointerEnter={() => effectiveToken && prefetchStaffTab("menu", effectiveToken)}
-              className="jg-action-spring inline-flex min-h-7.5 items-center gap-1 rounded-full border border-[#A6FF00]/50 bg-[#A6FF00]/14 px-2.5 py-0.5 text-[11px] font-extrabold text-[#A6FF00]"
-            >
-              <Pencil size={11} />
-              <span>แก้ไข/โชว์เว็บ</span>
-            </button>
-            <button
-              type="button"
-              id="overview-toggle-quickgrid"
-              aria-expanded={!collapsedSections.quickGrid}
-              onClick={() => toggleSection("quickGrid")}
-              className={`inline-flex min-h-7 items-center gap-0.5 rounded-lg px-2 text-[10.5px] font-bold ${subSurface}`}
-            >
-              {collapsedSections.quickGrid ? <ChevronDown size={12} /> : <ChevronUp size={12} />}
-              <span>{collapsedSections.quickGrid ? "กาง" : "ย่อ"}</span>
-            </button>
-          </div>
-        </div>
-
-        {!collapsedSections.quickGrid && (
-          <div className="mt-2.5 grid grid-cols-4 gap-2 sm:gap-2.5" id="overview-operations-grid-8">
-            {BRAND_ASSETS.operations_grid_8.map((op) => {
-              const opAccent =
-                op.id === "pos"
-                  ? "#00E676"
-                  : op.id === "orders"
-                    ? "#00D4FF"
-                    : op.id === "shift"
-                      ? "#FFC400"
-                      : op.id === "expense"
-                        ? "#FF3B5C"
-                        : op.id === "boil"
-                          ? "#FF9F1C"
-                          : op.id === "stock"
-                            ? "#38BDF8"
-                            : op.id === "vip"
-                              ? "#B266FF"
-                              : "#A6FF00";
-              return (
-                <button
-                  key={op.id}
-                  type="button"
-                  id={`op-grid-${op.id}`}
-                  onClick={() => {
-                    unlockSfx();
-                    playSfx("tap");
-                    onViewChange(op.targetView);
-                    if (typeof window !== "undefined") {
-                      if (op.id === "scan_qr") {
-                        window.setTimeout(() => window.dispatchEvent(new CustomEvent("jg-open-slip-ocr")), 60);
-                      } else if (op.id === "expense") {
-                        window.setTimeout(() => window.dispatchEvent(new CustomEvent("jg-focus-expense")), 60);
-                      }
-                    }
-                  }}
-                  onPointerEnter={() => effectiveToken && prefetchStaffTab(op.targetView, effectiveToken)}
-                  onTouchStart={() => effectiveToken && prefetchStaffTab(op.targetView, effectiveToken)}
-                  className={`jg-3d-tile jg-action-spring group relative flex min-w-0 flex-col items-center justify-center gap-1 overflow-hidden rounded-2xl p-2 text-center sm:p-2.5 ${subSurface} ${
-                    op.id === "pos" && pendingOrdersCount === 0 ? "jg-step-active-glow" : ""
-                  }`}
-                  style={
-                    {
-                      borderColor: `${opAccent}4d`,
-                      background: isDark
-                        ? `linear-gradient(155deg, ${opAccent}18 0%, rgba(16,26,32,0.88) 72%)`
-                        : `linear-gradient(155deg, ${opAccent}14 0%, rgba(255,255,255,0.95) 75%)`,
-                    } as CSSProperties
-                  }
-                >
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px]"
-                    style={{ backgroundColor: opAccent }}
-                  />
-                  <span
-                    className="jg-mini-icon-pod grid size-9.5 shrink-0 place-items-center rounded-xl border sm:size-11"
-                    style={
-                      {
-                        borderColor: `${opAccent}45`,
-                        backgroundColor: `${opAccent}16`,
-                      } as CSSProperties
-                    }
-                  >
-                    <img
-                      src={op.icon}
-                      alt={op.label}
-                      width={36}
-                      height={36}
-                      loading="lazy"
-                      decoding="async"
-                      className="jg-mini-icon-img size-7.5 shrink-0 object-contain transition-transform group-hover:scale-110 sm:size-8.5"
-                    />
-                  </span>
-                  <span className="w-full truncate text-[11px] font-extrabold leading-tight sm:text-xs">
-                    {op.label}
-                  </span>
-                  <span className={`hidden w-full truncate text-[10px] font-medium sm:block ${mutedText}`}>
-                    {op.hint}
-                  </span>
-                </button>
-              );
-            })}
           </div>
         )}
       </section>
@@ -1145,10 +1016,10 @@ export function JaguarOwnerExecutive({
                         </div>
                         <div className="flex shrink-0 items-center gap-2.5 text-right">
                           <div>
-                            <p className="font-mono text-xs font-black tabular-nums sm:text-sm">
+                            <p className="font-sans text-xs font-black tabular-nums sm:text-sm">
                               {grp.qty.toLocaleString("th-TH")} {grp.label}
                             </p>
-                            <p className={`font-mono text-[11px] font-bold ${emeraldText}`}>
+                            <p className={`font-sans tabular-nums text-[11px] font-bold ${emeraldText}`}>
                               {baht(grp.revenue)}
                             </p>
                           </div>
@@ -1164,7 +1035,7 @@ export function JaguarOwnerExecutive({
                                 <span className={emeraldText}>เงินสดหน้าร้าน</span>
                                 <span className="font-mono">{grp.channels.cash.pct}%</span>
                               </div>
-                              <p className={`mt-0.5 font-mono text-[11px] ${mutedText}`}>
+                              <p className={`mt-0.5 font-sans tabular-nums text-[11px] ${mutedText}`}>
                                 {grp.channels.cash.units.toLocaleString("th-TH")} {grp.label} · {baht(grp.channels.cash.revenue)}
                               </p>
                               <div className={`mt-1.5 h-1.5 w-full overflow-hidden rounded-full ${isDark ? "bg-white/10" : "bg-black/10"}`}>
@@ -1176,7 +1047,7 @@ export function JaguarOwnerExecutive({
                                 <span className="text-[#0284C7] dark:text-sky-400">โอน / QR</span>
                                 <span className="font-mono">{grp.channels.qr.pct}%</span>
                               </div>
-                              <p className={`mt-0.5 font-mono text-[11px] ${mutedText}`}>
+                              <p className={`mt-0.5 font-sans tabular-nums text-[11px] ${mutedText}`}>
                                 {grp.channels.qr.units.toLocaleString("th-TH")} {grp.label} · {baht(grp.channels.qr.revenue)}
                               </p>
                               <div className={`mt-1.5 h-1.5 w-full overflow-hidden rounded-full ${isDark ? "bg-white/10" : "bg-black/10"}`}>
@@ -1188,7 +1059,7 @@ export function JaguarOwnerExecutive({
                                 <span className={goldText}>เดลิเวอรี่ / อื่นๆ</span>
                                 <span className="font-mono">{grp.channels.delivery.pct}%</span>
                               </div>
-                              <p className={`mt-0.5 font-mono text-[11px] ${mutedText}`}>
+                              <p className={`mt-0.5 font-sans tabular-nums text-[11px] ${mutedText}`}>
                                 {grp.channels.delivery.units.toLocaleString("th-TH")} {grp.label} · {baht(grp.channels.delivery.revenue)}
                               </p>
                               <div className={`mt-1.5 h-1.5 w-full overflow-hidden rounded-full ${isDark ? "bg-white/10" : "bg-black/10"}`}>
@@ -1246,10 +1117,10 @@ export function JaguarOwnerExecutive({
                                 <span className="truncate">{row.name}</span>
                               </div>
                             </td>
-                            <td className="px-2 py-1.5 text-right font-mono font-bold tabular-nums">
+                            <td className="px-2 py-1.5 text-right font-sans font-bold tabular-nums">
                               {row.displayQty.toLocaleString("th-TH")} {row.unitLabel}
                             </td>
-                            <td className="px-3 py-1.5 text-right font-mono font-extrabold tabular-nums text-emerald-400">
+                            <td className="px-3 py-1.5 text-right font-sans font-extrabold tabular-nums text-emerald-400">
                               {baht(row.revenue)}
                             </td>
                           </tr>

@@ -14,7 +14,7 @@ import {
   TrendingUp,
   X,
 } from "lucide-react";
-import { OpenUnifiedHistoryButton } from "@/components/ui/unified-history-hub";
+import { OpenUnifiedHistoryButton } from "@/components/ui/open-unified-history-button";
 import {
   EXPENSE_CAT_ITEMS,
   staffAddEntry,
@@ -58,7 +58,7 @@ import { ThaiCashBreakdownStrip } from "@/components/ui/thai-cash";
 import { JaguarDonutChart } from "@/components/ui/jaguar-donut-chart";
 import { BrandPngButton, BrandStatusBadge } from "@/components/ui/brand-locked-assets";
 import { BadgeIcon, type BadgeIconName } from "@/components/ui/badge-icon";
-import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/finance-control-modal";
+import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/lazy-staff-modules";
 import { DOMAIN_STYLES, LEDGER_TAB_COLORS } from "@/lib/domain-colors";
 import { BRAND_ASSETS } from "@/lib/brand-assets";
 import {
@@ -1004,7 +1004,7 @@ export function StaffLedgerPanel({
                 </button>
               )}
             </div>
-            <p className="mt-1 font-mono text-2xl font-black tabular-nums text-[#00A651]">
+            <p className="mt-1 font-sans text-2xl font-black tabular-nums text-[#00A651]">
               {baht(pockets.counterCash.available)}
             </p>
             <p className="mt-0.5 text-[11px] tabular-nums text-[#94A3B8]">
@@ -1033,7 +1033,7 @@ export function StaffLedgerPanel({
                 </button>
               )}
             </div>
-            <p className="mt-1 font-mono text-2xl font-black tabular-nums text-[#FFC400]" id="wc-live-balance">
+            <p className="mt-1 font-sans text-2xl font-black tabular-nums text-[#FFC400]" id="wc-live-balance">
               {baht(pockets.workingCapital.available)}
             </p>
             <p className="mt-0.5 text-[11px] tabular-nums text-[#94A3B8]">
@@ -1060,14 +1060,14 @@ export function StaffLedgerPanel({
                 จัดการ นอต/หนอน →
               </button>
             </div>
-            <p className="mt-1 font-mono text-2xl font-black tabular-nums text-[#38BDF8]">
+            <p className="mt-1 font-sans text-2xl font-black tabular-nums text-[#38BDF8]">
               {baht(pockets.advance.pendingReimburse)}
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
               {(pockets.advance.byPayer ?? []).slice(0, 2).map((p) => {
                 const st = advancePayerStyle(p.payer);
                 return (
-                  <span key={p.payer} className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-extrabold ${st.badgeCls}`}>
+                  <span key={p.payer} className={`rounded-full border px-2 py-0.5 font-sans tabular-nums text-[10px] font-extrabold ${st.badgeCls}`}>
                     {p.payer}: {baht(p.pending)}
                   </span>
                 );
@@ -1102,7 +1102,7 @@ export function StaffLedgerPanel({
                 key={v}
                 type="button"
                 onClick={() => setTopupAmt(String(v))}
-                className={`rounded-lg border px-2.5 py-1.5 font-mono text-[11px] font-bold transition ${
+                className={`rounded-lg border px-2.5 py-1.5 font-sans tabular-nums text-[11px] font-bold transition ${
                   topupAmt === String(v)
                     ? "border-[#FFC400] bg-[#FFC400] text-[#050816]"
                     : "border-[var(--fy-border)] bg-[#14231A] text-white"
@@ -1181,31 +1181,31 @@ export function StaffLedgerPanel({
                 <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
                   <div className="rounded-xl border border-white/10 bg-[#07100B] p-2.5">
                     <span className="text-[10px] font-bold text-[#94A3B8]">ยกมาก่อนช่วง</span>
-                    <p className="mt-0.5 font-mono text-sm font-black text-white">
+                    <p className="mt-0.5 font-sans tabular-nums text-sm font-black text-white">
                       {baht(s.workingCapitalAudit.openingBeforeRange)}
                     </p>
                   </div>
                   <div className="rounded-xl border border-[#38BDF8]/35 bg-[#081722] p-2.5">
                     <span className="text-[10px] font-bold text-[#7DD3FC]">+ ลูกค้าโอนช่วงนี้</span>
-                    <p className="mt-0.5 font-mono text-sm font-black text-[#38BDF8]">
+                    <p className="mt-0.5 font-sans tabular-nums text-sm font-black text-[#38BDF8]">
                       +{baht(s.workingCapitalAudit.periodTransferIn)}
                     </p>
                   </div>
                   <div className="rounded-xl border border-white/10 bg-[#07100B] p-2.5">
                     <span className="text-[10px] font-bold text-[#94A3B8]">+ เติม/โอนเข้า</span>
-                    <p className="mt-0.5 font-mono text-sm font-black text-[#A6FF00]">
+                    <p className="mt-0.5 font-sans tabular-nums text-sm font-black text-[#A6FF00]">
                       +{baht(s.workingCapitalAudit.periodManualIn)}
                     </p>
                   </div>
                   <div className="rounded-xl border border-rose-500/30 bg-[#1B0E10] p-2.5">
                     <span className="text-[10px] font-bold text-rose-300">− จ่ายออกจากพักทุน</span>
-                    <p className="mt-0.5 font-mono text-sm font-black text-rose-400">
+                    <p className="mt-0.5 font-sans tabular-nums text-sm font-black text-rose-400">
                       −{baht(s.workingCapitalAudit.periodSpentOut)}
                     </p>
                   </div>
                   <div className="col-span-2 rounded-xl border border-[#FFC400]/45 bg-[#17190D] p-2.5 sm:col-span-1">
                     <span className="text-[10px] font-bold text-[#FFC400]">= คงเหลือปลายช่วง</span>
-                    <p className="mt-0.5 font-mono text-base font-black text-[#FFC400]">
+                    <p className="mt-0.5 font-sans tabular-nums text-base font-black text-[#FFC400]">
                       {baht(s.workingCapitalAudit.closingBalance)}
                     </p>
                   </div>
@@ -1240,7 +1240,7 @@ export function StaffLedgerPanel({
                             </p>
                           </div>
                         </div>
-                        <div className="shrink-0 text-right font-mono">
+                        <div className="shrink-0 text-right font-sans tabular-nums">
                           <span
                             className={`inline-flex items-center gap-0.5 text-sm font-black ${
                               it.direction === "in" ? "text-[#38BDF8]" : "text-rose-400"
@@ -1439,7 +1439,7 @@ export function StaffLedgerPanel({
                               type="button"
                               disabled={!canEdit || busy}
                               onClick={() => void quickMixer(mp.key, q)}
-                              className="min-h-[36px] rounded-lg border border-[#00A651]/50 bg-[#00A651]/20 px-3 py-1 font-mono text-[11px] font-extrabold text-[#A6FF00] transition hover:bg-[#A6FF00] hover:text-[#050816] disabled:opacity-45"
+                              className="min-h-[36px] rounded-lg border border-[#00A651]/50 bg-[#00A651]/20 px-3 py-1 font-sans tabular-nums text-[11px] font-extrabold text-[#A6FF00] transition hover:bg-[#A6FF00] hover:text-[#050816] disabled:opacity-45"
                             >
                               ×{q}
                               {mp.unit} ({baht(q * mp.unitPrice)})
@@ -1619,7 +1619,7 @@ export function StaffLedgerPanel({
                           key={v}
                           type="button"
                           onClick={() => setDrawAmt(String(v))}
-                          className={`min-h-[38px] rounded-xl border px-3 py-1.5 font-mono text-xs font-extrabold transition ${
+                          className={`min-h-[38px] rounded-xl border px-3 py-1.5 font-sans tabular-nums text-xs font-extrabold transition ${
                             drawAmt === String(v)
                               ? "border-[#FFC400] bg-[#FFC400] text-[#050816]"
                               : "border-white/15 bg-[#14231A] text-[#FFC400]"
@@ -1691,7 +1691,7 @@ export function StaffLedgerPanel({
                               <span className="font-extrabold text-white">{emp.employeeName}</span>
                               <span className="ml-1.5 text-[11px] text-[#94A3B8]">({emp.count} ครั้ง)</span>
                             </div>
-                            <div className="text-right font-mono">
+                            <div className="text-right font-sans tabular-nums">
                               <span className="text-[11px] text-[#94A3B8]">วันนี้ {baht(emp.todayTotal)} · </span>
                               <b className="text-[#FFC400]">เดือนนี้ {baht(emp.monthTotal)}</b>
                             </div>
@@ -1711,7 +1711,7 @@ export function StaffLedgerPanel({
                                 <span className="text-[#94A3B8]">({tm(w.at)})</span>
                               </span>
                               <div className="flex shrink-0 items-center gap-1.5">
-                                <span className="font-mono font-bold text-[#EF4444]">-{baht(w.amount)}</span>
+                                <span className="font-sans tabular-nums font-bold text-[#EF4444]">-{baht(w.amount)}</span>
                                 {canEdit && (
                                   <button
                                     type="button"
@@ -1792,7 +1792,7 @@ export function StaffLedgerPanel({
                         <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-black ${st.badgeCls}`}>
                           สำรองจ่ายโดย {p.payer}
                         </span>
-                        <p className={`mt-2 font-mono text-3xl font-black tabular-nums ${st.accentText}`}>
+                        <p className={`mt-2 font-sans text-3xl font-black tabular-nums ${st.accentText}`}>
                           {baht(p.pending)}
                         </p>
                         <p className="text-[11px] text-[#94A3B8]">
@@ -1962,7 +1962,7 @@ export function StaffLedgerPanel({
                 >
                   <div className="flex items-center justify-between gap-2 border-b border-amber-400/25 pb-2">
                     <div>
-                      <p className="font-mono text-xs font-bold text-amber-300">ออเดอร์ {completedReceipt.orderCode}</p>
+                      <p className="font-sans tabular-nums text-xs font-bold text-amber-300">ออเดอร์ {completedReceipt.orderCode}</p>
                       <p className="text-lg font-black text-emerald-400">รายรับ +{baht(completedReceipt.incomeAmount)}</p>
                     </div>
                     <div className="flex items-center gap-1.5">
@@ -2104,7 +2104,7 @@ export function StaffLedgerPanel({
                                   />
                                 )}
                                 <span className="min-w-0 flex-1 truncate">{pm.shortLabel}</span>
-                                <span className="shrink-0 font-mono text-[11px]">{baht(pm.total)}</span>
+                                <span className="shrink-0 font-sans tabular-nums text-[11px]">{baht(pm.total)}</span>
                               </button>
                             );
                           })}

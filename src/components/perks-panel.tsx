@@ -188,7 +188,7 @@ export function StaffPerksPanel({
                 <span>{t.label}</span>
               </span>
               {kindStat && (
-                <span className={`font-mono text-[10px] font-bold ${active ? tc.subActiveCls : tc.subIdleCls}`}>
+                <span className={`font-sans tabular-nums text-[10px] font-bold ${active ? tc.subActiveCls : tc.subIdleCls}`}>
                   {kindStat.count} รายการ · ทุน ฿{Math.round(kindStat.cost).toLocaleString("th-TH")}
                 </span>
               )}
@@ -207,14 +207,14 @@ export function StaffPerksPanel({
             {tab === "quota" && (
               <div>
                 <span className="text-[11px] text-[#94A3B8]">พนง.จ่ายรวม</span>
-                <p className="font-mono text-lg font-black tabular-nums text-[#A6FF00]">
+                <p className="font-sans text-lg font-black tabular-nums text-[#A6FF00]">
                   ฿{Math.round(data?.totalsByKind.quota?.paid ?? 0).toLocaleString("th-TH")}
                 </p>
               </div>
             )}
             <div>
               <span className="text-[11px] text-[#94A3B8]">ต้นทุนรวมช่วงนี้</span>
-              <p className="font-mono text-lg font-black tabular-nums text-[#FFC400]">
+              <p className="font-sans text-lg font-black tabular-nums text-[#FFC400]">
                 ฿{Math.round(data?.totalsByKind[tab]?.cost ?? 0).toLocaleString("th-TH")}
               </p>
             </div>
@@ -470,7 +470,7 @@ export function StaffPerksPanel({
                 <div className="text-right">
                   {r.kind === "quota" && (
                     <p
-                      className={`font-mono text-xs font-black tabular-nums ${
+                      className={`font-sans text-xs font-black tabular-nums ${
                         r.paidAmount > 0 ? "text-[#A6FF00]" : "text-[#C4B5FD]"
                       }`}
                     >
@@ -481,7 +481,7 @@ export function StaffPerksPanel({
                         : "โควต้าฟรี ฿0"}
                     </p>
                   )}
-                  <span className="font-mono text-[11px] font-bold tabular-nums text-[#FFC400]">
+                  <span className="font-sans text-[11px] font-bold tabular-nums text-[#FFC400]">
                     ทุน ฿{Math.round(r.totalCost).toLocaleString("th-TH")}
                   </span>
                 </div>

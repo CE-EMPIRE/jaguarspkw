@@ -241,7 +241,7 @@ function TrackPage() {
           onChange={(e) => setInput(e.target.value.toUpperCase())}
           placeholder="SPK-XXXX"
           aria-label="รหัสออเดอร์"
-          className="field min-w-0 flex-1 font-mono text-base tracking-wider uppercase"
+          className="field min-w-0 flex-1 font-sans tabular-nums text-base tracking-wider uppercase"
           id="track-input"
         />
         <button type="submit" className="jg-cyber-cta-primary !min-h-12 shrink-0 !px-5 !text-sm" disabled={busy} id="track-submit">

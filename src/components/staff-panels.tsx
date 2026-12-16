@@ -588,7 +588,7 @@ export function StaffMenuPanel({
                 <p className="text-xs font-extrabold text-[var(--fy-fg)] sm:text-sm">
                   ควบคุมการแสดงผลหน้าเว็บ (เลือกสิ่งที่จะโชว์หน้าบ้าน)
                 </p>
-                <span className="rounded-full border border-[#00E676]/45 bg-[#00E676]/14 px-2 py-0.5 font-mono text-[10px] font-black text-[#00E676]">
+                <span className="rounded-full border border-[#00E676]/45 bg-[#00E676]/14 px-2 py-0.5 font-sans tabular-nums text-[10px] font-black text-[#00E676]">
                   โชว์ {visibleWebItemsCount}/{shop.menu.length} เมนู · {activeWebSectionsCount}/6 โซน
                 </span>
               </div>
@@ -831,7 +831,7 @@ export function StaffMenuPanel({
                 <p className="text-sm font-extrabold text-[var(--fy-fg)] sm:text-base">
                   {creating ? "✨ เพิ่มเมนูสินค้าใหม่" : `✏️ แก้ไขเมนู: ${editing?.name}`}
                 </p>
-                <p className="font-mono text-[11px] text-[var(--fy-fg-m)]">รหัส SKU: {id}</p>
+                <p className="font-sans tabular-nums text-[11px] text-[var(--fy-fg-m)]">รหัส SKU: {id}</p>
               </div>
             </div>
           </div>
@@ -864,7 +864,7 @@ export function StaffMenuPanel({
             <label className="grid gap-1 text-xs font-bold text-[var(--fy-fg-m)]">
               ต้นทุน/หน่วย (฿ · ไม่บังคับ)
               <input
-                className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 font-mono text-sm font-bold tabular-nums text-[#FFC400] [appearance:textfield] focus:border-[#FFC400] focus:outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 font-sans text-sm font-bold tabular-nums text-[#FFC400] [appearance:textfield] focus:border-[#FFC400] focus:outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                 type="number"
                 min={0}
                 max={9999}
@@ -930,7 +930,7 @@ export function StaffMenuPanel({
             <label className="grid gap-1 text-xs font-bold text-[var(--fy-fg-m)]">
               สต็อกคงเหลือ (ไม่บังคับ)
               <input
-                className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 font-mono text-sm font-bold tabular-nums text-[var(--fy-fg)] [appearance:textfield] focus:border-[#00D4FF] focus:outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 font-sans text-sm font-bold tabular-nums text-[var(--fy-fg)] [appearance:textfield] focus:border-[#00D4FF] focus:outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                 type="number"
                 min={0}
                 max={99999}
@@ -1161,7 +1161,7 @@ export function StaffMenuPanel({
                       <p className="truncate text-xs font-bold text-[var(--fy-fg)] line-through opacity-80 sm:text-sm">
                         {item.name}
                       </p>
-                      <p className="font-mono text-[11px] text-[var(--fy-fg-m)]">
+                      <p className="font-sans tabular-nums text-[11px] text-[var(--fy-fg-m)]">
                         ฿{item.price} · {item.tag}
                       </p>
                     </div>
@@ -1373,7 +1373,7 @@ function MenuZoneSection({
                 </span>
               )}
             </h2>
-            <p className="font-mono text-[10.5px] tabular-nums text-[var(--fy-fg-m)]">
+            <p className="font-sans text-[10.5px] tabular-nums text-[var(--fy-fg-m)]">
               {items.length} รายการ · {subcats.length} หมวดย่อย
             </p>
           </div>
@@ -1798,12 +1798,12 @@ function MenuItemRow({
               )}
             </div>
             <p className="truncate text-[11px] text-[var(--fy-fg-m)]">
-              <span className="font-mono font-extrabold tabular-nums text-[#FFC400] sm:hidden">
+              <span className="font-sans font-extrabold tabular-nums text-[#FFC400] sm:hidden">
                 ฿{item.price} ·{" "}
               </span>
               {item.tag}
               {item.stockQty !== undefined && (
-                <span className="ml-1.5 font-mono text-[10.5px] opacity-80">
+                <span className="ml-1.5 font-sans tabular-nums text-[10.5px] opacity-80">
                   (เหลือ {item.stockQty})
                 </span>
               )}
@@ -1811,7 +1811,7 @@ function MenuItemRow({
           </div>
         </div>
 
-        <span className="hidden text-right font-mono text-xs font-black tabular-nums text-[#FFC400] sm:block sm:text-sm">
+        <span className="hidden text-right font-sans text-xs font-black tabular-nums text-[#FFC400] sm:block sm:text-sm">
           ฿{item.price}
         </span>
 

@@ -99,7 +99,7 @@ import { MedallionSectionHeader } from "@/components/ui/medallion-section-header
 import { BrandPngButton, BrandStatusBadge } from "@/components/ui/brand-locked-assets";
 import { BadgeIcon, badgeIconSrc, productBadgeIconName, type BadgeIconName } from "@/components/ui/badge-icon";
 import { QuickWorkingCapitalDrawer } from "@/components/ui/quick-working-capital-drawer";
-import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/finance-control-modal";
+import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/lazy-staff-modules";
 import type { PocketBalances } from "@/lib/batch-constants";
 import { MENU } from "@/lib/catalog";
 import { ORDER_FILTER_COLORS } from "@/lib/domain-colors";
@@ -115,7 +115,7 @@ import {
   staffQueryClient,
 } from "@/lib/staff-query";
 import { JaguarOwnerExecutive } from "@/components/ui/jaguar-owner-executive";
-import { OpenUnifiedHistoryButton } from "@/components/ui/unified-history-hub";
+import { OpenUnifiedHistoryButton } from "@/components/ui/open-unified-history-button";
 import { BRAND_ASSETS, getModernProductIcon } from "@/lib/brand-assets";
 import { STAFF_NAVIGATE_VIEW_EVENT } from "@/lib/history-hub";
 
@@ -137,7 +137,6 @@ const preloadBackofficeChunks = () =>
     import("@/components/perks-panel"),
     import("@/components/staff-buy-panel"),
     import("@/routes/bot-settings"),
-    import("@/components/ui/unified-history-hub"),
   ]);
 
 function PanelLoader() {
@@ -1315,7 +1314,7 @@ function JaguarOwnerDashboardInner({
                               <p className="whitespace-nowrap text-xs font-bold text-[var(--fy-fg-m)]">รับเงินสด</p>
                               <BadgeIcon name="ui-cash" size="sm" />
                             </div>
-                            <p className="mt-1.5 truncate font-mono text-xl font-extrabold tabular-nums text-[var(--jg-emerald)] sm:text-2xl">
+                            <p className="mt-1.5 truncate font-sans text-xl font-extrabold tabular-nums text-[var(--jg-emerald)] sm:text-2xl">
                               ฿{cashSum.toLocaleString("th-TH")}
                             </p>
                           </div>
@@ -1325,7 +1324,7 @@ function JaguarOwnerDashboardInner({
                               <p className="whitespace-nowrap text-xs font-bold text-[var(--fy-fg-m)]">โอน / QR</p>
                               <BadgeIcon name="ui-qr-scan" size="sm" />
                             </div>
-                            <p className="mt-1.5 truncate font-mono text-xl font-extrabold tabular-nums text-[#0284C7] dark:text-[#38BDF8] sm:text-2xl">
+                            <p className="mt-1.5 truncate font-sans text-xl font-extrabold tabular-nums text-[#0284C7] dark:text-[#38BDF8] sm:text-2xl">
                               ฿{qrSum.toLocaleString("th-TH")}
                             </p>
                           </div>
@@ -1335,7 +1334,7 @@ function JaguarOwnerDashboardInner({
                               <p className="whitespace-nowrap text-xs font-bold text-[var(--fy-fg-m)]">คิวรอจัดส่ง</p>
                               <BadgeIcon name="ui-verify" size="sm" />
                             </div>
-                            <p className="mt-1.5 truncate font-mono text-xl font-extrabold tabular-nums text-orange-500 dark:text-orange-300 sm:text-2xl">
+                            <p className="mt-1.5 truncate font-sans text-xl font-extrabold tabular-nums text-orange-500 dark:text-orange-300 sm:text-2xl">
                               {activeOrders.length} บิล
                             </p>
                           </div>
@@ -1347,7 +1346,7 @@ function JaguarOwnerDashboardInner({
                               </p>
                               <BadgeIcon name="ui-crown" size="sm" />
                             </div>
-                            <p className="mt-1.5 truncate font-mono text-xl font-extrabold tabular-nums text-[var(--jg-gold)] sm:text-2xl">
+                            <p className="mt-1.5 truncate font-sans text-xl font-extrabold tabular-nums text-[var(--jg-gold)] sm:text-2xl">
                               ฿{totalSum.toLocaleString("th-TH")}
                             </p>
                           </div>
@@ -1675,7 +1674,7 @@ function JaguarOwnerDashboardInner({
                                           จำนวนเงิน
                                         </p>
                                         <p
-                                          className={`font-mono text-base leading-tight font-black tabular-nums sm:text-lg ${
+                                          className={`font-sans text-base leading-tight font-black tabular-nums sm:text-lg ${
                                             o.status === "cancelled"
                                               ? "text-rose-400 line-through"
                                               : isTransfer
@@ -1695,7 +1694,7 @@ function JaguarOwnerDashboardInner({
                                           <ShoppingCart size={11} className="text-[var(--jg-emerald)]" />
                                           <span>รายการสินค้า</span>
                                         </span>
-                                        <span className="font-mono tabular-nums">รวม {totalQty} ชิ้น</span>
+                                        <span className="font-sans tabular-nums">รวม {totalQty} ชิ้น</span>
                                       </div>
                                       <div className="divide-y divide-[var(--fy-border)]/60">
                                         {o.items.map((it, itemIdx) => {
@@ -1727,7 +1726,7 @@ function JaguarOwnerDashboardInner({
                                                 <span className="rounded-md border border-[var(--fy-border)] bg-[var(--fy-card)] px-1.5 py-0.5 font-mono text-[11px] font-extrabold tabular-nums text-[var(--fy-fg)]">
                                                   ×{it.qty}
                                                 </span>
-                                                <span className="min-w-[40px] text-right font-mono text-xs font-extrabold tabular-nums text-[var(--jg-gold)]">
+                                                <span className="min-w-[40px] text-right font-sans text-xs font-extrabold tabular-nums text-[var(--jg-gold)]">
                                                   ฿{(it.price * it.qty).toLocaleString("th-TH")}
                                                 </span>
                                               </div>
@@ -2282,7 +2281,7 @@ function JaguarOwnerDashboardInner({
                                 <span className="text-[11px] font-bold text-[var(--fy-fg)]">เงินในเซฟเจ้าของ</span>
                                 <BadgeIcon name="fin-safe-edit" size="xs" />
                               </div>
-                              <p className="mt-1 font-mono text-lg font-black tabular-nums text-[var(--jg-gold)]">
+                              <p className="mt-1 font-sans text-lg font-black tabular-nums text-[var(--jg-gold)]">
                                 ฿{Math.round(quickPockets?.safe?.available ?? 0).toLocaleString("th-TH")}
                               </p>
                             </div>
@@ -2291,7 +2290,7 @@ function JaguarOwnerDashboardInner({
                                 <span className="text-[11px] font-bold text-[var(--fy-fg)]">สำรองทุน / พักทุนโอน</span>
                                 <BadgeIcon name="fin-reserve" size="xs" />
                               </div>
-                              <p className="mt-1 font-mono text-lg font-black tabular-nums text-[#0284C7] dark:text-[#38BDF8]">
+                              <p className="mt-1 font-sans text-lg font-black tabular-nums text-[#0284C7] dark:text-[#38BDF8]">
                                 ฿{Math.round(quickPockets?.workingCapital?.available ?? 0).toLocaleString("th-TH")}
                               </p>
                             </div>
@@ -2300,7 +2299,7 @@ function JaguarOwnerDashboardInner({
                                 <span className="text-[11px] font-bold text-[var(--fy-fg)]">เงินสดแคชเชียร์ (เก๊ะ)</span>
                                 <BadgeIcon name="fin-cashier" size="xs" />
                               </div>
-                              <p className="mt-1 font-mono text-lg font-black tabular-nums text-[var(--jg-emerald)]">
+                              <p className="mt-1 font-sans text-lg font-black tabular-nums text-[var(--jg-emerald)]">
                                 ฿{Math.round(quickPockets?.counterCash?.available ?? 0).toLocaleString("th-TH")}
                               </p>
                             </div>

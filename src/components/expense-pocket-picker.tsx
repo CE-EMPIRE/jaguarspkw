@@ -200,7 +200,7 @@ export function ExpensePocketPicker({
                   }`}
                 >
                   <span className="text-xs font-black">สำรองโดย {payer}</span>
-                  <span className={`font-mono text-[10px] tabular-nums ${active ? "font-extrabold text-[#050816]" : "opacity-80"}`}>
+                  <span className={`font-sans text-[10px] tabular-nums ${active ? "font-extrabold text-[#050816]" : "opacity-80"}`}>
                     ค้าง {baht(stats?.pending ?? 0)}
                   </span>
                 </button>
@@ -271,7 +271,7 @@ export function ExpensePocketPicker({
 
             <div className="grid gap-1 text-[11px] font-bold text-[#94A3B8]">
               <span>
-                ส่วนที่ 2 (ยอดส่วนต่างอัตโนมัติ): <b className="font-mono text-[#FFC400]">{baht(split.pocket2Amount)}</b>
+                ส่วนที่ 2 (ยอดส่วนต่างอัตโนมัติ): <b className="font-sans tabular-nums text-[#FFC400]">{baht(split.pocket2Amount)}</b>
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {EXPENSE_POCKETS.filter((p) => p.key !== pocket1).map((p) => {

@@ -639,7 +639,7 @@ function Home() {
                   />
                   ต้มสด · แช่เย็นเจี๊ยบ
                 </span>
-                <p className="rounded-full border border-[#FFC400]/35 bg-[#FFC400]/12 px-2.5 py-0.5 font-mono text-xs font-extrabold text-[#FFC400]">
+                <p className="rounded-full border border-[#FFC400]/35 bg-[#FFC400]/12 px-2.5 py-0.5 font-sans tabular-nums text-xs font-extrabold text-[#FFC400]">
                   {displayCount} รายการ
                 </p>
               </div>

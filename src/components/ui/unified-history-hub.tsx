@@ -461,7 +461,7 @@ export function UnifiedHistoryWorkspace({
                     />
                   </span>
                   <span
-                    className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-black tabular-nums ${
+                    className={`rounded-full px-1.5 py-0.5 font-sans text-[10px] font-black tabular-nums ${
                       isActive
                         ? ""
                         : count > 0
@@ -582,7 +582,7 @@ export function UnifiedHistoryWorkspace({
             <span className="text-xs font-extrabold text-[var(--fy-fg)]">
               ไทม์ไลน์รายการ · {activeMeta.shortLabel}
             </span>
-            <span className="rounded-full border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2 py-0.5 font-mono text-[11px] font-extrabold tabular-nums text-[var(--fy-fg)]">
+            <span className="rounded-full border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2 py-0.5 font-sans text-[11px] font-extrabold tabular-nums text-[var(--fy-fg)]">
               {filteredItems.length.toLocaleString("th-TH")} รายการ
             </span>
           </div>
@@ -702,7 +702,7 @@ function UnifiedHistoryRow({
       {/* Space-Action Top Hierarchy Bar: #Seq + Time + Category + Actor + Channel Pill */}
       <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1.5">
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center rounded-md border border-[var(--fy-border)] bg-[var(--fy-muted)] px-1.5 py-0.5 font-mono text-[10px] font-black text-[var(--fy-fg)]">
+          <span className="inline-flex items-center rounded-md border border-[var(--fy-border)] bg-[var(--fy-muted)] px-1.5 py-0.5 font-sans tabular-nums text-[10px] font-black text-[var(--fy-fg)]">
             รายการที่ #{seqNumber}
           </span>
           <span className="font-mono text-[11px] font-bold text-[var(--fy-fg-m)]">
@@ -848,54 +848,4 @@ function UnifiedHistoryRow({
   );
 }
 
-/**
- * Reusable 1-tap pill button placed on individual modules (Overview, Stock, Boil, Vault, Shift, Ledger, Orders)
- * so staff can jump straight into the Unified History Hub pre-filtered to that exact category in 0ms.
- */
-export function OpenUnifiedHistoryButton({
-  category,
-  label = "ดูในเมนูประวัติรวม",
-  onClickOpen,
-  onViewChange,
-  id,
-  className = "",
-}: {
-  category: HistoryCategoryId;
-  label?: string;
-  onClickOpen?: () => void;
-  onViewChange?: (v: LegacyOwnerView) => void;
-  id?: string;
-  className?: string;
-}) {
-  const meta = getHistoryCategoryMeta(category);
-  return (
-    <button
-      id={id}
-      type="button"
-      onClick={() => {
-        unlockSfx();
-        playSfx("tap");
-        if (onClickOpen) {
-          onClickOpen();
-        } else {
-          requestOpenUnifiedHistory(category, onViewChange);
-        }
-      }}
-      className={`inline-flex h-7.5 items-center gap-1 rounded-lg border px-2.5 text-[11px] font-extrabold text-[var(--fy-fg)] transition hover:brightness-110 active:scale-95 ${className}`}
-      style={{
-        borderColor: `${meta.accentHex}66`,
-        background: `${meta.accentHex}1A`,
-      }}
-    >
-      <img
-        src={meta.iconSrc}
-        alt=""
-        loading="lazy"
-        decoding="async"
-        className="h-3.5 w-3.5 object-contain"
-      />
-      <span>{label}</span>
-      <ArrowUpRight className="h-3 w-3" style={{ color: meta.accentHex }} />
-    </button>
-  );
-}
+export { OpenUnifiedHistoryButton } from "@/components/ui/open-unified-history-button";

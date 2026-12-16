@@ -160,6 +160,21 @@ export default defineConfig(({ command, isPreview }) => ({
   // Server-only PNG renderer (native .node binding) & embedded PGLite WASM/data assets must stay unbundled on SSR.
   optimizeDeps: { exclude: ["@resvg/resvg-js", "satori", "@electric-sql/pglite"] },
   ssr: { external: ["@resvg/resvg-js", "@electric-sql/pglite"] },
+  environments: {
+    client: {
+      build: {
+        rolldownOptions: {
+          output: {
+            // One cached `ui-icons` chunk for every lucide-react icon instead of
+            // 25+ tiny per-route icon chunks (fewer mobile round-trips on /staff).
+            codeSplitting: {
+              groups: [{ name: "ui-icons", test: /node_modules[\\/]lucide-react[\\/]/ }],
+            },
+          },
+        },
+      },
+    },
+  },
   plugins: [
     pgliteBootstrapPlugin(),
     // Before tanstackStart so /auth/popup never falls through to the SPA.

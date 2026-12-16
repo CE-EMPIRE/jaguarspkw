@@ -289,7 +289,7 @@ export function FastCashCounter({
           <span className="text-xs font-extrabold text-emerald-700 dark:text-emerald-300">{title}</span>
           {total > 0 && (
             <span
-              className="rounded-full bg-emerald-500/15 px-2 py-0.5 font-mono text-xs font-black text-emerald-700 dark:text-emerald-300"
+              className="rounded-full bg-emerald-500/15 px-2 py-0.5 font-sans tabular-nums text-xs font-black text-emerald-700 dark:text-emerald-300"
               id="fast-cash-sum"
             >
               รวม ฿{total.toLocaleString("th-TH")}
@@ -346,7 +346,7 @@ export function FastCashCounter({
                   <p className="whitespace-nowrap text-[11px] font-extrabold text-[var(--fy-fg)]">
                     แบงค์ {n.value.toLocaleString("th-TH")}
                   </p>
-                  <p className="whitespace-nowrap font-mono text-[10px] font-bold text-emerald-700 dark:text-amber-300">
+                  <p className="whitespace-nowrap font-sans tabular-nums text-[10px] font-bold text-emerald-700 dark:text-amber-300">
                     {qty > 0 ? `= ฿${subTotal.toLocaleString("th-TH")}` : `฿${n.value}/ใบ`}
                   </p>
                 </div>
@@ -369,7 +369,7 @@ export function FastCashCounter({
                   value={qty === 0 ? "" : String(qty)}
                   placeholder="0"
                   onChange={(e) => setExactQty(n.value, e.target.value)}
-                  className="min-h-[44px] w-12 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] text-center font-mono text-base font-extrabold text-[var(--fy-fg)] sm:text-xs"
+                  className="min-h-[44px] w-12 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] text-center font-sans tabular-nums text-base font-extrabold text-[var(--fy-fg)] sm:text-xs"
                   id={`cash-qty-${n.value}`}
                 />
                 <button
@@ -384,7 +384,7 @@ export function FastCashCounter({
                   <button
                     type="button"
                     onClick={() => bump(n.value, 5)}
-                    className="min-h-[44px] min-w-[44px] rounded-xl border border-amber-500/35 bg-amber-500/12 px-2 font-mono text-xs font-extrabold text-amber-800 active:scale-95 dark:text-amber-200"
+                    className="min-h-[44px] min-w-[44px] rounded-xl border border-amber-500/35 bg-amber-500/12 px-2 font-sans tabular-nums text-xs font-extrabold text-amber-800 active:scale-95 dark:text-amber-200"
                     title="บวกทีละ 5 ใบ"
                   >
                     +5
@@ -421,7 +421,7 @@ export function FastCashCounter({
                 <ThaiMoneyIcon denom={c.value} size="sm" />
                 <div className="min-w-0">
                   <p className="truncate text-[11px] font-extrabold text-[var(--fy-fg)]">{c.short}</p>
-                  <p className="font-mono text-[10px] font-bold text-emerald-700 dark:text-amber-300">
+                  <p className="font-sans tabular-nums text-[10px] font-bold text-emerald-700 dark:text-amber-300">
                     {qty > 0 ? `฿${qty * c.value}` : "แตะ +1"}
                   </p>
                 </div>
@@ -443,7 +443,7 @@ export function FastCashCounter({
                   value={qty === 0 ? "" : String(qty)}
                   placeholder="0"
                   onChange={(e) => setExactQty(c.value, e.target.value)}
-                  className="min-h-[44px] w-12 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] text-center font-mono text-base font-extrabold text-[var(--fy-fg)] sm:text-xs"
+                  className="min-h-[44px] w-12 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] text-center font-sans tabular-nums text-base font-extrabold text-[var(--fy-fg)] sm:text-xs"
                   id={`cash-qty-${c.value}`}
                 />
                 <button

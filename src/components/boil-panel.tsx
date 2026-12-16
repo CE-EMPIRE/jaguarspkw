@@ -312,7 +312,7 @@ export function StaffBoilPanel({
                 />
                 <span>หม้อต้ม &amp; เวลาต้ม</span>
               </div>
-              <p className="mt-1.5 font-mono text-xl font-black text-sky-300 sm:text-2xl">{filteredBatches.length} หม้อ</p>
+              <p className="mt-1.5 font-sans tabular-nums text-xl font-black text-sky-300 sm:text-2xl">{filteredBatches.length} หม้อ</p>
               <p className="text-[11px] text-[#94A3B8]">เฉลี่ย {avgBoilMins} นาที/หม้อ</p>
             </div>
 
@@ -331,7 +331,7 @@ export function StaffBoilPanel({
                 />
                 <span>ผลผลิตขวดรวม</span>
               </div>
-              <p className="mt-1.5 font-mono text-xl font-black text-[#A6FF00] sm:text-2xl">
+              <p className="mt-1.5 font-sans tabular-nums text-xl font-black text-[#A6FF00] sm:text-2xl">
                 {totalBottles.toLocaleString("th-TH")} ขวด
               </p>
               <p className="text-[11px] text-[#94A3B8]">เฉลี่ย ฿{avgPerBottle.toLocaleString("th-TH")} / ขวด</p>
@@ -352,7 +352,7 @@ export function StaffBoilPanel({
                 />
                 <span>ต้นทุนหม้อต้มรวม</span>
               </div>
-              <p className="mt-1.5 font-mono text-xl font-black text-[#FFC400] sm:text-2xl">{baht(totalCost)}</p>
+              <p className="mt-1.5 font-sans tabular-nums text-xl font-black text-[#FFC400] sm:text-2xl">{baht(totalCost)}</p>
               <p className="text-[11px] text-[#94A3B8]">นำเข้าสต็อก &amp; ลงบัญชีอัตโนมัติ</p>
             </div>
           </div>
@@ -399,17 +399,17 @@ export function StaffBoilPanel({
                       <div className="mt-2.5 grid grid-cols-3 gap-1.5 text-[11px]">
                         <div className="rounded-lg bg-[#0C1510] px-2 py-1.5">
                           <span className="block text-[#94A3B8]">ขายช่วงนี้</span>
-                          <b className="font-mono text-white">{row.soldInRange} ขวด</b>
+                          <b className="font-sans tabular-nums text-white">{row.soldInRange} ขวด</b>
                         </div>
                         <div className="rounded-lg bg-[#0C1510] px-2 py-1.5">
                           <span className="block text-[#94A3B8]">คงเหลือ</span>
-                          <b className={`font-mono ${low ? "text-amber-300" : "text-[#00A651]"}`}>
+                          <b className={`font-sans tabular-nums ${low ? "text-amber-300" : "text-[#00A651]"}`}>
                             {row.currentStock} ขวด
                           </b>
                         </div>
                         <div className="rounded-lg bg-[#0C1510] px-2 py-1.5">
                           <span className="block text-[#94A3B8]">ทุนเฉลี่ย</span>
-                          <b className="font-mono text-[#FFC400]">฿{row.avgCostPerBottle}</b>
+                          <b className="font-sans tabular-nums text-[#FFC400]">฿{row.avgCostPerBottle}</b>
                         </div>
                       </div>
                     </div>
@@ -447,8 +447,8 @@ export function StaffBoilPanel({
             </div>
             <div className="text-right">
               <span className="block text-[10px] text-[#94A3B8]">ต้นทุนรวมทั้งหมด</span>
-              <span className="font-mono text-2xl font-black text-[#FFC400]">{baht(sheetSummary.total)}</span>
-              <span className="block font-mono text-[11px] text-[#A6FF00]">
+              <span className="font-sans tabular-nums text-2xl font-black text-[#FFC400]">{baht(sheetSummary.total)}</span>
+              <span className="block font-sans tabular-nums text-[11px] text-[#A6FF00]">
                 เฉลี่ย ฿{sheetSummary.perUnit.toLocaleString("th-TH")} / หน่วย ({yieldUnits} หน่วย)
               </span>
             </div>
@@ -497,7 +497,7 @@ export function StaffBoilPanel({
                 value={newQty}
                 onChange={(e) => setNewQty(e.target.value)}
                 placeholder="จำนวน"
-                className="min-h-[42px] rounded-xl border border-white/15 bg-[#0C1510] px-3 font-mono text-xs font-bold text-white"
+                className="min-h-[42px] rounded-xl border border-white/15 bg-[#0C1510] px-3 font-sans tabular-nums text-xs font-bold text-white"
               />
               <input
                 type="number"
@@ -505,7 +505,7 @@ export function StaffBoilPanel({
                 value={newUnitCost}
                 onChange={(e) => setNewUnitCost(e.target.value)}
                 placeholder="ราคา/หน่วย ฿"
-                className="min-h-[42px] rounded-xl border border-white/15 bg-[#0C1510] px-3 font-mono text-xs font-bold text-[#FFC400]"
+                className="min-h-[42px] rounded-xl border border-white/15 bg-[#0C1510] px-3 font-sans tabular-nums text-xs font-bold text-[#FFC400]"
               />
               <button
                 type="button"
@@ -538,7 +538,7 @@ export function StaffBoilPanel({
                       </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
-                      <span className="font-mono text-sm font-black text-[#FFC400]">{baht(sub)}</span>
+                      <span className="font-sans tabular-nums text-sm font-black text-[#FFC400]">{baht(sub)}</span>
                       <button
                         type="button"
                         onClick={() => setLines((prev) => prev.filter((x) => x.id !== l.id))}
@@ -577,7 +577,7 @@ export function StaffBoilPanel({
                       <BadgeIcon name={b.cat.icon} size="xs" />
                       {b.cat.label}
                     </span>
-                    <b className="font-mono text-[#FFC400]">{baht(b.amount)}</b>
+                    <b className="font-sans tabular-nums text-[#FFC400]">{baht(b.amount)}</b>
                   </div>
                 ))}
               </div>

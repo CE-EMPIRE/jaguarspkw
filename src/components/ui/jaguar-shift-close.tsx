@@ -17,10 +17,10 @@ import {
 import { FintechAmountKeypad } from "@/components/ui/fintech-keypad";
 import { MedallionSectionHeader } from "@/components/ui/medallion-section-header";
 import { BadgeIcon, productBadgeIconName } from "@/components/ui/badge-icon";
-import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/finance-control-modal";
+import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/lazy-staff-modules";
 import { staffTelegramTest } from "@/lib/admin-api";
 import { BRAND_ASSETS, getModernProductIcon } from "@/lib/brand-assets";
-import { OpenUnifiedHistoryButton } from "@/components/ui/unified-history-hub";
+import { OpenUnifiedHistoryButton } from "@/components/ui/open-unified-history-button";
 import { fetchStaffShift, getCachedStaffShift, invalidateStaffGroups } from "@/lib/staff-query";
 
 function fmtDateTime(iso: string) {
@@ -486,7 +486,21 @@ export function JaguarShiftClose({
               className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#00A651] bg-[#A6FF00] px-3 text-xs font-black text-[#0B1114] transition hover:brightness-105 active:scale-95"
             >
               <BadgeIcon name="fin-cashier" size="2xs" />
-              <span>ตั้งค่าเก๊ะ / เซฟ</span>
+              <span>จัดการเก๊ะ / เซฟ</span>
+            </button>
+            <button
+              type="button"
+              id="shift-quick-close"
+              onClick={() => {
+                unlockSfx();
+                playSfx("tap");
+                document.getElementById("shift-close-form")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                window.setTimeout(() => document.getElementById("shift-cash-input")?.focus({ preventScroll: true }), 380);
+              }}
+              className="jg-action-spring inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#FFC400]/65 bg-[#FFC400]/16 px-3 text-xs font-extrabold text-amber-700 hover:border-[#FFC400] hover:bg-[#FFC400]/26 dark:text-[#FFC400]"
+            >
+              <BadgeIcon name="staff-cashbox" size="2xs" />
+              <span>ปิดกะด่วน</span>
             </button>
             <button
               type="button"
@@ -545,7 +559,7 @@ export function JaguarShiftClose({
             <span className="text-[11px] font-bold">ตามระบบควรมีในเก๊ะ</span>
             <BadgeIcon name="staff-cashbox" size="xs" />
           </div>
-          <p className="mt-1 font-mono text-xl font-black tabular-nums text-[var(--jg-gold)] sm:text-2xl" id="shift-cash-expected">
+          <p className="mt-1 font-sans text-xl font-black tabular-nums text-[var(--jg-gold)] sm:text-2xl" id="shift-cash-expected">
             ฿{activeExpected.toLocaleString("th-TH")}
           </p>
           <p className="mt-0.5 text-[10px] text-[var(--fy-fg-m)]">
@@ -559,7 +573,7 @@ export function JaguarShiftClose({
             <span className="text-[11px] font-bold">รับเงินสดหน้าร้านกะนี้</span>
             <BadgeIcon name="fin-cashier" size="xs" />
           </div>
-          <p className="mt-1 font-mono text-xl font-black tabular-nums text-[var(--jg-emerald)] sm:text-2xl">
+          <p className="mt-1 font-sans text-xl font-black tabular-nums text-[var(--jg-emerald)] sm:text-2xl">
             ฿{activeCashIn.toLocaleString("th-TH")}
           </p>
           <p className="mt-0.5 text-[10px] text-[var(--fy-fg-m)]">
@@ -573,7 +587,7 @@ export function JaguarShiftClose({
             <span className="text-[11px] font-bold">เงินโอน / QR (เข้าสำรองทุน)</span>
             <BadgeIcon name="fin-reserve" size="xs" />
           </div>
-          <p className="mt-1 font-mono text-xl font-black tabular-nums text-[#0284C7] dark:text-[#38BDF8] sm:text-2xl" id="shift-qr-total">
+          <p className="mt-1 font-sans text-xl font-black tabular-nums text-[#0284C7] dark:text-[#38BDF8] sm:text-2xl" id="shift-qr-total">
             ฿{(lastClosed?.qrTotal ?? summary?.qrTotal ?? 0).toLocaleString("th-TH")}
           </p>
           <p className="mt-0.5 text-[10px] text-[var(--fy-fg-m)]">
@@ -587,7 +601,7 @@ export function JaguarShiftClose({
             <span className="text-[11px] font-bold">ยอดขายรวมสุทธิกะนี้</span>
             <BadgeIcon name="ui-crown" size="xs" />
           </div>
-          <p className="mt-1 font-mono text-xl font-black tabular-nums text-[var(--fy-fg)] sm:text-2xl" id="shift-grand-total">
+          <p className="mt-1 font-sans text-xl font-black tabular-nums text-[var(--fy-fg)] sm:text-2xl" id="shift-grand-total">
             ฿{(lastClosed?.grandTotal ?? summary?.grandTotal ?? 0).toLocaleString("th-TH")}
           </p>
           <p className="mt-0.5 truncate text-[10px] text-[var(--fy-fg-m)]">
@@ -880,19 +894,19 @@ export function JaguarShiftClose({
             <div className="grid grid-cols-3 items-center gap-2 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-2 text-center lg:col-span-7">
               <div>
                 <span className="block text-[10px] font-semibold text-[var(--fy-fg-m)]">นับได้จริง</span>
-                <span className="font-mono text-sm font-black tabular-nums text-[var(--fy-fg)] sm:text-base">
+                <span className="font-sans text-sm font-black tabular-nums text-[var(--fy-fg)] sm:text-base">
                   ฿{countedNum.toLocaleString("th-TH")}
                 </span>
               </div>
               <div className="border-x border-[var(--fy-border)]">
                 <span className="block text-[10px] font-semibold text-[var(--jg-gold)]">− ส่งเข้าเซฟ</span>
-                <span className="font-mono text-sm font-black tabular-nums text-[var(--jg-gold)] sm:text-base" id="shift-safe-preview">
+                <span className="font-sans text-sm font-black tabular-nums text-[var(--jg-gold)] sm:text-base" id="shift-safe-preview">
                   ฿{safeNum.toLocaleString("th-TH")}
                 </span>
               </div>
               <div>
                 <span className="block text-[10px] font-bold text-[var(--jg-emerald)]">= ตั้งต้นกะหน้า</span>
-                <span className="font-mono text-sm font-black tabular-nums text-[var(--jg-emerald)] sm:text-base" id="shift-next-float-preview">
+                <span className="font-sans text-sm font-black tabular-nums text-[var(--jg-emerald)] sm:text-base" id="shift-next-float-preview">
                   ฿{nextFloatNum.toLocaleString("th-TH")}
                 </span>
               </div>
@@ -1060,31 +1074,31 @@ export function JaguarShiftClose({
               <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-5">
                 <div className="rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] p-2">
                   <span className="text-[10px] font-semibold text-[var(--fy-fg-m)]">เปิดเก๊ะ</span>
-                  <p className="mt-0.5 font-mono text-sm font-extrabold text-[var(--fy-fg)]">
+                  <p className="mt-0.5 font-sans tabular-nums text-sm font-extrabold text-[var(--fy-fg)]">
                     ฿{activeOpening.toLocaleString("th-TH")}
                   </p>
                 </div>
                 <div className="rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] p-2">
                   <span className="text-[10px] font-semibold text-[var(--fy-fg-m)]">+ รับสด POS</span>
-                  <p className="mt-0.5 font-mono text-sm font-extrabold text-[var(--jg-emerald)]">
+                  <p className="mt-0.5 font-sans tabular-nums text-sm font-extrabold text-[var(--jg-emerald)]">
                     +฿{activeCashIn.toLocaleString("th-TH")}
                   </p>
                 </div>
                 <div className="rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] p-2">
                   <span className="text-[10px] font-semibold text-[var(--fy-fg-m)]">− รายจ่ายสด</span>
-                  <p className="mt-0.5 font-mono text-sm font-extrabold text-[var(--jg-crimson)]">
+                  <p className="mt-0.5 font-sans tabular-nums text-sm font-extrabold text-[var(--jg-crimson)]">
                     −฿{activeCashExpenses.toLocaleString("th-TH")}
                   </p>
                 </div>
                 <div className="rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] p-2">
                   <span className="text-[10px] font-semibold text-[var(--fy-fg-m)]">− เบิกสด</span>
-                  <p className="mt-0.5 font-mono text-sm font-extrabold text-[var(--jg-crimson)]">
+                  <p className="mt-0.5 font-sans tabular-nums text-sm font-extrabold text-[var(--jg-crimson)]">
                     −฿{activeWithdrawals.toLocaleString("th-TH")}
                   </p>
                 </div>
                 <div className="col-span-2 rounded-xl border border-[#FFC400]/35 bg-[var(--fy-surface-2)] p-2 sm:col-span-1">
                   <span className="text-[10px] font-bold text-[var(--jg-gold)]">= ควรมีในเก๊ะ</span>
-                  <p className="mt-0.5 font-mono text-sm font-black text-[var(--jg-gold)]">
+                  <p className="mt-0.5 font-sans tabular-nums text-sm font-black text-[var(--jg-gold)]">
                     ฿{activeExpected.toLocaleString("th-TH")}
                   </p>
                 </div>
@@ -1094,15 +1108,15 @@ export function JaguarShiftClose({
               <div className="mt-2 grid grid-cols-3 gap-2 text-center" id="shift-reconcile-compare">
                 <div className="rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2 py-1.5">
                   <span className="block text-[10px] text-[var(--fy-fg-m)]">ควรมี</span>
-                  <span className="font-mono text-sm font-black text-[var(--fy-fg)]">฿{activeExpected.toLocaleString("th-TH")}</span>
+                  <span className="font-sans tabular-nums text-sm font-black text-[var(--fy-fg)]">฿{activeExpected.toLocaleString("th-TH")}</span>
                 </div>
                 <div className="rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2 py-1.5">
                   <span className="block text-[10px] text-[var(--fy-fg-m)]">นับได้จริง</span>
-                  <span className="font-mono text-sm font-black text-[var(--jg-emerald)]">฿{activeCounted.toLocaleString("th-TH")}</span>
+                  <span className="font-sans tabular-nums text-sm font-black text-[var(--jg-emerald)]">฿{activeCounted.toLocaleString("th-TH")}</span>
                 </div>
                 <div className="rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2 py-1.5">
                   <span className="block text-[10px] text-[var(--fy-fg-m)]">ส่งเซฟ / กะหน้า</span>
-                  <span className="font-mono text-xs font-black text-[var(--jg-gold)]">
+                  <span className="font-sans tabular-nums text-xs font-black text-[var(--jg-gold)]">
                     ฿{activeSafe.toLocaleString("th-TH")} / ฿{activeNextFloat.toLocaleString("th-TH")}
                   </span>
                 </div>
@@ -1133,7 +1147,7 @@ export function JaguarShiftClose({
                             </div>
                           </div>
                           <span
-                            className={`shrink-0 font-mono text-xs font-extrabold tabular-nums ${
+                            className={`shrink-0 font-sans text-xs font-extrabold tabular-nums ${
                               m.amount >= 0 ? "text-[var(--jg-emerald)]" : "text-[var(--jg-crimson)]"
                             }`}
                           >
@@ -1202,13 +1216,13 @@ export function JaguarShiftClose({
                             <p className="truncate text-xs font-bold text-[var(--fy-fg)]">{it.name}</p>
                             <p className="text-[11px] font-semibold text-[var(--fy-fg-m)]">
                               ขายออก{" "}
-                              <b className="font-mono text-[var(--jg-emerald)]">
+                              <b className="font-sans tabular-nums text-[var(--jg-emerald)]">
                                 {displayQty.toLocaleString("th-TH")} {unitLabel}
                               </b>
                             </p>
                           </div>
                         </div>
-                        <span className="price shrink-0 font-mono text-xs font-extrabold tabular-nums text-[var(--jg-gold)] sm:text-sm">
+                        <span className="price shrink-0 font-sans text-xs font-extrabold tabular-nums text-[var(--jg-gold)] sm:text-sm">
                           ฿{it.revenue.toLocaleString("th-TH")}
                         </span>
                       </li>
@@ -1265,7 +1279,7 @@ export function JaguarShiftClose({
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="rounded-md bg-[#10B981]/14 px-2 py-0.5 font-mono text-[11px] font-black text-[var(--jg-emerald)]">
+                      <span className="rounded-md bg-[#10B981]/14 px-2 py-0.5 font-sans tabular-nums text-[11px] font-black text-[var(--jg-emerald)]">
                         กะ #{c.id}
                       </span>
                       <span className="font-bold text-[var(--fy-fg)]">{fmtDateTime(c.createdAt)}</span>
@@ -1277,11 +1291,11 @@ export function JaguarShiftClose({
                       {c.qrTotal.toLocaleString("th-TH")} · ส่งดึก ฿{c.deliveryTotal.toLocaleString("th-TH")} · {c.orderCount} บิล
                     </p>
                     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                      <span className="inline-flex items-center gap-1 rounded-md border border-[#FFC400]/30 bg-[#FFC400]/12 px-2 py-0.5 font-mono text-[11px] font-bold text-[var(--jg-gold)]">
+                      <span className="inline-flex items-center gap-1 rounded-md border border-[#FFC400]/30 bg-[#FFC400]/12 px-2 py-0.5 font-sans tabular-nums text-[11px] font-bold text-[var(--jg-gold)]">
                         <BadgeIcon name="exp-safe" size="2xs" />
                         ส่งเซฟ ฿{c.safeTransferAmount.toLocaleString("th-TH")}
                       </span>
-                      <span className="inline-flex items-center gap-1 rounded-md border border-[#10B981]/30 bg-[#10B981]/12 px-2 py-0.5 font-mono text-[11px] font-bold text-[var(--jg-emerald)]">
+                      <span className="inline-flex items-center gap-1 rounded-md border border-[#10B981]/30 bg-[#10B981]/12 px-2 py-0.5 font-sans tabular-nums text-[11px] font-bold text-[var(--jg-emerald)]">
                         <BadgeIcon name="ui-cash" size="2xs" />
                         ตั้งต้นกะถัดไป ฿{c.nextOpeningFloat.toLocaleString("th-TH")}
                       </span>

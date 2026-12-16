@@ -767,7 +767,7 @@ export function BotSettingsWorkspace({
               </p>
             </div>
           </div>
-          <p className={`mt-1 truncate font-mono text-[10.5px] ${mutedText}`}>
+          <p className={`mt-1 truncate font-sans tabular-nums text-[10.5px] ${mutedText}`}>
             {status?.bot?.username
               ? `@${status.bot.username}`
               : status?.tokenPreview
@@ -790,7 +790,7 @@ export function BotSettingsWorkspace({
             </span>
             <div className="min-w-0">
               <p className={`truncate text-[10.5px] font-bold ${mutedText}`}>แชททีมงานที่ผูก</p>
-              <p className="truncate font-mono text-sm font-black text-[#00D4FF]">
+              <p className="truncate font-sans tabular-nums text-sm font-black text-[#00D4FF]">
                 {formatNumber(status?.chats.notifyOn ?? 0)} / {formatNumber(status?.chats.total ?? 0)} แชท
               </p>
             </div>
@@ -831,7 +831,7 @@ export function BotSettingsWorkspace({
             </span>
             <div className="min-w-0">
               <p className={`truncate text-[10.5px] font-bold ${mutedText}`}>บอร์ด LIVE &amp; สลิป</p>
-              <p className="truncate font-mono text-sm font-black text-[#FFC400]">
+              <p className="truncate font-sans tabular-nums text-sm font-black text-[#FFC400]">
                 {formatNumber(status?.liveBoards.count ?? 0)} บอร์ดสด
               </p>
             </div>
@@ -1107,7 +1107,7 @@ export function BotSettingsWorkspace({
                   </p>
                   <p className={`text-[11px] leading-snug ${mutedText}`}>
                     1) สแกน QR หรือกดปุ่มเปิดแชทบอท · 2) ส่งคำสั่ง{" "}
-                    <code className="rounded bg-black/20 px-1.5 py-0.5 font-mono text-[#A6FF00]">
+                    <code className="rounded bg-black/20 px-1.5 py-0.5 font-sans tabular-nums text-[#A6FF00]">
                       /login รหัสPINร้าน
                     </code>{" "}
                     (เพิ่มบอทเข้ากลุ่มร้านแล้วพิมพ์ในกลุ่มได้เช่นกัน)
@@ -1331,7 +1331,7 @@ export function BotSettingsWorkspace({
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
                             <span
-                              className={`shrink-0 rounded px-1.5 py-0.5 font-mono text-[9.5px] font-black ${
+                              className={`shrink-0 rounded px-1.5 py-0.5 font-sans tabular-nums text-[9.5px] font-black ${
                                 fromTg
                                   ? "bg-[#00D4FF]/20 text-[#00D4FF]"
                                   : "bg-[#00E676]/20 text-[#00E676]"
@@ -1347,7 +1347,7 @@ export function BotSettingsWorkspace({
                         </div>
                         {act.amount !== null && (
                           <span
-                            className={`shrink-0 font-mono text-xs font-black tabular-nums ${
+                            className={`shrink-0 font-sans text-xs font-black tabular-nums ${
                               act.amount < 0 ? "text-[#FF3B5C]" : "text-[#00E676]"
                             }`}
                           >
