@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { createPortal } from "react-dom";
+import { lazy, Suspense, useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   ArrowUp,
@@ -14,16 +13,20 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
-import { CyberLiveRadarGif, CyberSparkleGif } from "@/components/ui/cyber-motion-badges";
+import { CyberSparkleGif } from "@/components/ui/cyber-motion-badges";
 import { BRAND_ASSETS } from "@/lib/brand-assets";
 import { requestOpenUnifiedHistory } from "@/lib/history-hub";
 import { channelForView } from "@/lib/staff-channels";
-import { StaffChannelGrid } from "@/components/ui/staff-channel-grid";
+import { StatusPill } from "@/components/ui/status-pill";
 import { prefetchStaffTab } from "@/lib/staff-query";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import { announceVoice, preloadHotVoices, useVoiceAnnouncer } from "@/lib/voice";
 import type { LegacyOwnerView, OwnerView } from "@/lib/staff-views";
 import "@/styles/backoffice-cyber.css";
+
+// Sheet + channel grid carry the motion runtime — load only when the menu first opens.
+const JaguarBottomActionSheet = lazy(() => import("@/components/ui/jaguar-bottom-action-sheet"));
+const StaffChannelGrid = lazy(() => import("@/components/ui/staff-channel-grid"));
 
 export type BottomBarTabId = "dash" | "pos" | "orders" | "shift" | "menu";
 
@@ -155,6 +158,10 @@ export function StaffLayout({
   children,
 }: StaffLayoutProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [sheetMounted, setSheetMounted] = useState(false);
+  useEffect(() => {
+    if (drawerOpen) setSheetMounted(true);
+  }, [drawerOpen]);
   const [compactHeader, setCompactHeader] = useState(false);
   const [landmarks, setLandmarks] = useState<SmartLandmark[]>([]);
   const { speakingText, voiceMuted, toggleVoice } = useVoiceAnnouncer();
@@ -362,10 +369,11 @@ export function StaffLayout({
               className="h-4.5 w-auto shrink-0 select-none object-contain sm:h-5.5"
             />
 
-            <CyberLiveRadarGif
-              label="ซิงก์สด"
-              accent={isWriteOn ? "#00E676" : "#FFC400"}
-              className="hidden xl:inline-flex"
+            <StatusPill
+              status={isWriteOn ? "live" : "pin"}
+              label={isWriteOn ? undefined : "READ ONLY"}
+              id="staff-live-pill"
+              className="hidden sm:inline-flex"
             />
           </div>
 
@@ -667,27 +675,16 @@ export function StaffLayout({
       </nav>
 
       {/* ── Tab 5 "เมนู" — 4×2 Quick Grid Sheet (All 8 Remaining Backoffice Modules) ── */}
-      {drawerOpen &&
-        typeof document !== "undefined" &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-xs sm:items-center sm:p-4"
-            role="dialog"
-            aria-modal="true"
-            aria-label="เมนูด่วนหลังบ้าน 4x2"
+      {(drawerOpen || sheetMounted) && (
+        <Suspense fallback={null}>
+          <JaguarBottomActionSheet
+            open={drawerOpen}
+            onClose={() => setDrawerOpen(false)}
             id="staff-menu-drawer"
-            onClick={(e) => {
-              if (e.target === e.currentTarget) setDrawerOpen(false);
-            }}
+            ariaLabel="เมนูด่วนหลังบ้าน 4x2"
+            light={!isDark}
           >
-            <div
-              className={`flex max-h-[88dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl border p-4 shadow-2xl sm:rounded-3xl sm:p-5 ${
-                isDark
-                  ? "border-white/12 bg-[#0B1114] text-[#F1F6F4]"
-                  : "border-[#0B1114]/12 bg-[#F6FAF7] text-[#0B1114]"
-              }`}
-            >
-              {/* Header */}
+              {/* Header (frosted bar under the crown) */}
               <div className="flex items-center justify-between border-b border-[var(--fy-border)] pb-3">
                 <div className="flex items-center gap-2.5">
                   <img
@@ -736,7 +733,7 @@ export function StaffLayout({
               />
 
               {/* 4×2 Quick Grid (8 Modules with Vibrant Domain Accents) */}
-              <div className="mt-4 grid grid-cols-2 gap-3 overflow-y-auto pr-0.5 sm:grid-cols-4" id="staff-4x2-quick-grid">
+              <div className="mt-4 grid shrink-0 grid-cols-2 gap-3 sm:grid-cols-4" id="staff-4x2-quick-grid">
                 {BRAND_ASSETS.menu_quick_grid_8.map((item) => {
                   const isCurrent = activeView === item.targetView;
                   const accent = item.accent ?? "#00D4FF";
@@ -814,9 +811,7 @@ export function StaffLayout({
                           />
                         )}
                         {item.id === "stock" && lowStockCount > 0 && (
-                          <span className="jg-alert-pulse rounded-full bg-[#FF3B5C] px-1.5 py-0.5 text-[10px] font-black text-white">
-                            ใกล้หมด {lowStockCount}
-                          </span>
+                          <StatusPill status="lowstock" count={lowStockCount} id="staff-lowstock-pill" />
                         )}
                       </div>
 
@@ -1009,10 +1004,9 @@ export function StaffLayout({
                   <span>ล็อกกะ</span>
                 </button>
               </div>
-            </div>
-          </div>,
-          document.body,
-        )}
+          </JaguarBottomActionSheet>
+        </Suspense>
+      )}
     </div>
   );
 }

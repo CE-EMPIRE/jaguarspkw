@@ -5,6 +5,7 @@ import { BadgeIcon, CleanWordmark } from "@/components/ui/badge-icon";
 import { safeSessionStorageSet } from "@/lib/ops-validators";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import { announceVoice } from "@/lib/voice";
+import { StatusPill } from "@/components/ui/status-pill";
 
 // Staff backoffice pages are PIN-locked; every customer page is public.
 export const BACKOFFICE_PATHS = [
@@ -225,6 +226,7 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
         decoding="async"
         className="mx-auto mb-2.5 size-20 select-none object-contain drop-shadow-[0_10px_22px_rgba(0,212,255,0.3)]"
       />
+      <StatusPill status="pin" id="staff-pin-locked-pill" className="mb-2" />
       <p className="font-display text-lg font-bold tracking-tight text-white">ใส่รหัส PIN ร้าน / เจ้าของ</p>
       <p className="mt-1 text-xs font-medium text-[#9AB0A8]">
         ปลดล็อกด้วยรหัสพนักงาน หรือรหัสเจ้าของร้าน <span className="whitespace-nowrap">(12 ชม.)</span>

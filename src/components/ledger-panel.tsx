@@ -62,6 +62,7 @@ import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/laz
 import { DOMAIN_STYLES, LEDGER_TAB_COLORS } from "@/lib/domain-colors";
 import { BRAND_ASSETS } from "@/lib/brand-assets";
 import { fireActionFx } from "@/lib/action-fx";
+import { StatusPill } from "@/components/ui/status-pill";
 import {
   fetchStaffBatch,
   fetchStaffLedger,
@@ -1897,15 +1898,10 @@ export function StaffLedgerPanel({
                 </h3>
                 <div className="flex flex-wrap items-center gap-1.5">
                   {slip && (
-                    <img
-                      src={BRAND_ASSETS.screens_staff.badge_ocr_verified}
-                      alt="AI OCR Verified"
-                      width={116}
-                      height={26}
-                      loading="lazy"
-                      decoding="async"
+                    <StatusPill
+                      status="ocr"
                       id="ledger-ocr-verified-badge"
-                      className="h-6 w-auto select-none object-contain"
+                      label={slip.amount ? undefined : "OCR MANUAL"}
                     />
                   )}
                   <BrandPngButton

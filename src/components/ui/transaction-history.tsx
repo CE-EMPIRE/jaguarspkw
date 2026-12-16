@@ -10,8 +10,10 @@ import {
   Landmark,
   Loader2,
   Lock,
+  MoreHorizontal,
   Pencil,
   ReceiptText,
+  Rows3,
   Save,
   ShoppingCart,
   Trash2,
@@ -187,6 +189,16 @@ type EnrichedRow = {
  *  - Tier 3: Airy Product Mini-Table with Cart mini-icon, 1-to-1 product mini-icons & shortened names
  *  - Tier 4: Clean Space-Action footer (time, optional banknotes, edit/delete actions)
  */
+/** Faint gold crown watermark (bottom-right of every bill card). */
+function BillCrownWatermark() {
+  return (
+    <svg className="jg-bc-watermark" viewBox="0 0 48 32" aria-hidden="true">
+      <path d="M5 26 L3 8 L14 16 L24 3 L34 16 L45 8 L43 26 Z" fill="#FFC400" />
+      <rect x="5" y="27" width="38" height="4" rx="1.5" fill="#FFC400" />
+    </svg>
+  );
+}
+
 export function TransactionHistoryList({
   items,
   canEdit = false,
@@ -207,6 +219,10 @@ export function TransactionHistoryList({
   const [q, setQ] = useState("");
   const [showNotesOnAll, setShowNotesOnAll] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  // Density toggle: "compact" hides secondary badges/remarks for a faster scan
+  const [density, setDensity] = useState<"comfy" | "compact">("comfy");
+  // Only one bill shows its hidden action row at a time
+  const [actionsKey, setActionsKey] = useState<string | null>(null);
 
   // Inline Editor State
   const [editingKey, setEditingKey] = useState<string | null>(null);
@@ -384,7 +400,7 @@ export function TransactionHistoryList({
     },
     {
       id: "qr",
-      label: "เงินโอน",
+      label: "โอน QR",
       count: counts.qr,
       activeCls: "border-[#00D4FF] bg-[#00D4FF] text-[#041019]",
       idleCls: "border-sky-500/30 bg-sky-500/10 text-sky-600 dark:text-sky-300",
@@ -612,6 +628,26 @@ export function TransactionHistoryList({
 
               <button
                 type="button"
+                id="tx-density-toggle"
+                aria-pressed={density === "compact"}
+                title="สลับความหนาแน่นของบิลการ์ด"
+                onClick={() => {
+                  unlockSfx();
+                  playSfx("tap");
+                  setDensity((d) => (d === "compact" ? "comfy" : "compact"));
+                }}
+                className={`jg-press inline-flex min-h-8 items-center gap-1.5 rounded-xl border px-2 text-[11px] font-bold ${
+                  density === "compact"
+                    ? "border-[#00E5FF]/55 bg-[#0088FF]/15 text-[#00E5FF]"
+                    : "border-[var(--fy-border)] bg-[var(--fy-surface-2)] text-[var(--fy-fg-m)]"
+                }`}
+              >
+                <Rows3 size={13} className="shrink-0" />
+                <span className="hidden sm:inline">{density === "compact" ? "กระชับ" : "ละเอียด"}</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={() => {
                   unlockSfx();
                   playSfx("tap");
@@ -768,132 +804,122 @@ export function TransactionHistoryList({
                       return (
                         <li
                           key={item.key}
-                          className={`jg-bill-row jg-3d-tile relative overflow-hidden rounded-2xl border bg-[var(--fy-card)] p-2.5 pl-3.5 transition sm:p-3 sm:pl-4 ${th.cardBorderCls}`}
+                          data-group={th.group}
+                          data-density={density}
+                          className="jg-bill-row jg-bc p-2.5 pl-3.5"
                         >
-                          {/* Full-height Color-Coded Payment Accent Stripe */}
-                          <span
-                            aria-hidden="true"
-                            className={`pointer-events-none absolute inset-y-0 left-0 w-1.5 ${th.leftBarCls}`}
-                          />
+                          <BillCrownWatermark />
 
-                          {/* ── TIER 1: "รายการที่ #" Header + Short Code + Dedicated "ผู้ทำรายการ" Slot ── */}
-                          <div className="flex flex-wrap items-center justify-between gap-1.5">
-                            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                              <span className="inline-flex items-center gap-1 rounded-lg border border-[#FFC400]/50 bg-[#FFC400]/16 px-2 py-0.5 font-display text-[11px] font-black tracking-tight text-amber-800 dark:text-[#FFC400]">
+                          {/* ── Row 1: gold "รายการที่ #" pill + English bill code + time ── */}
+                          <div className="relative flex items-center justify-between gap-1.5">
+                            <div className="flex min-w-0 items-center gap-1.5">
+                              <span className="inline-flex shrink-0 items-center rounded-full border border-[#FFC400]/55 bg-[#FFC400]/14 px-2 py-px font-display text-[11px] font-bold tabular-nums text-[#FFC400]">
                                 รายการที่ #{seqNo}
                               </span>
                               {bill.billCode && (
-                                <span className="rounded-lg border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-1.5 py-0.5 font-mono text-[10.5px] font-bold tracking-wide text-[var(--fy-fg-m)]">
+                                <span className="jg-code truncate text-[10.5px] font-bold text-[#a3b4ae]">
                                   {bill.billCode}
                                 </span>
                               )}
-                              <span className="inline-flex items-center gap-1 font-sans text-[10.5px] font-semibold tabular-nums text-[var(--fy-fg-m)]">
-                                <Clock size={10} />
-                                {fmtClockShort(item.at)} น.
-                              </span>
                             </div>
-
-                            {/* Separated "ผู้ทำรายการ" Trust Slot (+ Member Pill if attached) */}
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              {bill.memberName && (
-                                <span className="inline-flex items-center gap-1 rounded-lg border border-violet-400/45 bg-violet-500/14 px-2 py-0.5 text-[10.5px] font-extrabold text-violet-700 dark:text-violet-200">
-                                  <Crown size={10} className="text-[#FFC400]" />
-                                  <span className="max-w-[88px] truncate">{bill.memberName}</span>
-                                </span>
-                              )}
-                              <div className="inline-flex items-center gap-1 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2 py-0.5 text-[10.5px]">
-                                <UserCheck size={11} className="shrink-0 text-[#00E676]" />
-                                <span className="text-[var(--fy-fg-m)]">ผู้ทำรายการ</span>
-                                <span className="max-w-[100px] truncate font-extrabold text-[var(--fy-fg)]">
-                                  {bill.actorName}
-                                </span>
-                              </div>
-                            </div>
+                            <span className="inline-flex shrink-0 items-center gap-1 font-sans text-[10.5px] font-semibold tabular-nums text-[#a3b4ae]">
+                              <Clock size={10} />
+                              {fmtClockShort(item.at)} น.
+                            </span>
                           </div>
 
-                          {/* ── TIER 2: Distinct Payment Group Band ("เงินสด" vs "เงินโอน") + Compact High-Contrast "จำนวนเงิน" ── */}
-                          <div
-                            className={`mt-2 flex items-center justify-between gap-2 rounded-xl border p-2 sm:px-3 sm:py-2 ${th.bandCls}`}
-                          >
+                          {/* ── Row 2: 3D crown/channel icon · customer · ผู้ทำรายการ | amount + method ── */}
+                          <div className="relative mt-1.5 flex items-center justify-between gap-2">
                             <div className="flex min-w-0 items-center gap-2">
-                              <div
-                                className={`jg-mini-icon-pod grid size-8.5 shrink-0 place-items-center rounded-xl border shadow-2xs ${th.iconBoxCls}`}
+                              <span
+                                className="grid size-9 shrink-0 place-items-center rounded-xl border"
+                                style={{
+                                  borderColor: `color-mix(in srgb, var(--jg-bc-tone) 45%, transparent)`,
+                                  background: `radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--jg-bc-tone) 30%, transparent), rgb(5 8 22 / 0.6))`,
+                                  color: "var(--jg-bc-tone)",
+                                }}
+                                aria-hidden="true"
                               >
-                                {th.group === "cash" ? (
+                                {bill.memberName ? (
+                                  <Crown size={17} className="text-[#FFC400] drop-shadow-[0_0_6px_rgba(255,196,0,0.6)]" />
+                                ) : th.group === "cash" ? (
                                   <MoneyBagMiniIcon size={17} />
                                 ) : th.group === "transfer" ? (
                                   <Landmark size={16} />
                                 ) : (
                                   <Wallet size={16} />
                                 )}
-                              </div>
+                              </span>
                               <div className="min-w-0">
-                                <div className="flex flex-wrap items-center gap-1.5">
-                                  <span
-                                    className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-black ${th.pillCls}`}
-                                  >
-                                    {bill.paymentLabel}
-                                  </span>
-                                  {item.kind === "expense" &&
-                                    (item.pocket === "advance" || item.pocket2 === "advance") && (
-                                      <span
-                                        className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${advancePayerStyle(item.advancedBy).badgeCls}`}
-                                      >
-                                        สำรอง {item.advancedBy || ""} {item.advanceCleared ? "· คืนแล้ว" : "· รอคืน"}
-                                      </span>
-                                    )}
-                                  {!item.counted && (
-                                    <span className="inline-flex items-center gap-0.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-[#A6FF00]">
-                                      <CheckCircle2 size={10} /> ผูกบิล
-                                    </span>
-                                  )}
-                                </div>
-                                {bill.paymentSubLabel && (
-                                  <p className="mt-0.5 truncate text-[10.5px] font-medium text-[var(--fy-fg-m)]">
-                                    {bill.paymentSubLabel}
-                                  </p>
-                                )}
+                                <p className="truncate text-[13px] font-bold leading-tight text-[#f1f6f4]">
+                                  {bill.memberName ?? (bill.billCode ? "ลูกค้าหน้าร้าน" : bill.shortHeaderTitle)}
+                                </p>
+                                <p className="mt-0.5 flex min-w-0 items-center gap-1 text-[10.5px] text-[#a3b4ae]">
+                                  <UserCheck size={11} className="shrink-0 text-[#00E676]" />
+                                  <span className="shrink-0">ผู้ทำรายการ</span>
+                                  <b className="truncate font-bold text-[#f1f6f4]">{bill.actorName}</b>
+                                </p>
                               </div>
                             </div>
-
-                            {/* High-Contrast Compact "จำนวนเงิน" Box */}
-                            <div
-                              className={`shrink-0 rounded-xl border px-2.5 py-1 text-right shadow-inner sm:px-3 ${th.amountWellCls}`}
-                            >
-                              <span className="block text-[9px] font-bold tracking-wider text-white/65 uppercase">
-                                จำนวนเงิน
-                              </span>
-                              <span
-                                className={`block font-sans text-base font-black leading-tight tracking-tight tabular-nums sm:text-xl ${th.amountTextCls}`}
-                              >
+                            <div className="shrink-0 text-right">
+                              <span className="jg-num jg-bc-amount block text-[19px] font-extrabold leading-none tracking-tight">
                                 {isIncome ? "+" : "−"}฿{Math.round(item.amount).toLocaleString("th-TH")}
                               </span>
-                              {bill.priceOverrideNote && (
-                                <span className="mt-0.5 block font-mono text-[9.5px] font-bold text-[#FFC400]">
-                                  {bill.priceOverrideNote}
-                                </span>
-                              )}
+                              <span
+                                className="mt-1 inline-flex items-center rounded-full border px-1.5 py-px text-[10px] font-bold"
+                                style={{
+                                  borderColor: `color-mix(in srgb, var(--jg-bc-tone) 50%, transparent)`,
+                                  backgroundColor: `color-mix(in srgb, var(--jg-bc-tone) 14%, transparent)`,
+                                  color: "var(--jg-bc-tone)",
+                                }}
+                              >
+                                {bill.paymentLabel}
+                              </span>
                             </div>
                           </div>
 
-                          {/* ── TIER 3: Airy Product Items Table with Framed Crystal-Clear Mini-Icons ── */}
-                          {bill.lines.length > 0 ? (
-                            <div className="mt-2 overflow-hidden rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)]">
-                              <div className="flex items-center justify-between border-b border-[var(--fy-border)] px-2.5 py-1 text-[10px] font-bold text-[var(--fy-fg-m)]">
-                                <span className="inline-flex items-center gap-1.5">
-                                  <ShoppingCart size={11} className="text-[#00E676]" />
-                                  <span>รายการสินค้า ({bill.lines.length})</span>
+                          {/* Secondary badges (hidden in compact density) */}
+                          {(bill.paymentSubLabel ||
+                            bill.priceOverrideNote ||
+                            !item.counted ||
+                            (item.kind === "expense" && (item.pocket === "advance" || item.pocket2 === "advance"))) && (
+                            <div className="jg-bc-detail relative mt-1.5 flex flex-wrap items-center gap-1">
+                              {item.kind === "expense" &&
+                                (item.pocket === "advance" || item.pocket2 === "advance") && (
+                                  <span
+                                    className={`rounded-full border px-2 py-px text-[10px] font-extrabold ${advancePayerStyle(item.advancedBy).badgeCls}`}
+                                  >
+                                    สำรอง {item.advancedBy || ""} {item.advanceCleared ? "· คืนแล้ว" : "· รอคืน"}
+                                  </span>
+                                )}
+                              {!item.counted && (
+                                <span className="inline-flex items-center gap-0.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2 py-px text-[10px] font-bold text-[#A6FF00]">
+                                  <CheckCircle2 size={10} /> ผูกบิล
                                 </span>
-                                <span>จำนวน</span>
-                              </div>
-                              <div className="divide-y divide-[var(--fy-border)]">
+                              )}
+                              {bill.priceOverrideNote && (
+                                <span className="rounded-full border border-[#FFC400]/40 bg-[#FFC400]/10 px-2 py-px font-sans text-[10px] font-bold tabular-nums text-[#FFC400]">
+                                  {bill.priceOverrideNote}
+                                </span>
+                              )}
+                              {bill.paymentSubLabel && (
+                                <span className="min-w-0 truncate text-[10.5px] text-[#a3b4ae]">{bill.paymentSubLabel}</span>
+                              )}
+                            </div>
+                          )}
+
+                          {/* ── Ticket perforation + item lines with 28px icons ── */}
+                          {bill.lines.length > 0 ? (
+                            <>
+                              <div className="jg-bc-perf -ml-3.5 -mr-2.5 my-1" aria-hidden="true" />
+                              <ul className="relative grid gap-1" aria-label={`รายการสินค้า (${bill.lines.length})`}>
                                 {bill.lines.map((ln, idx) => (
-                                  <div
+                                  <li
                                     key={`${ln.shortName}-${idx}`}
-                                    className="flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs"
+                                    className="flex items-center justify-between gap-2 text-xs"
                                   >
                                     <div className="flex min-w-0 items-center gap-2">
-                                      <span className="jg-mini-icon-pod grid size-7 shrink-0 place-items-center rounded-lg border border-white/15 p-0.5">
+                                      <span className="grid size-7 shrink-0 place-items-center rounded-lg border border-white/12 bg-white/5">
                                         <img
                                           src={ln.iconSrc}
                                           alt=""
@@ -904,45 +930,39 @@ export function TransactionHistoryList({
                                           className="jg-mini-icon-img size-5.5 shrink-0 object-contain"
                                         />
                                       </span>
-                                      <span className="truncate font-bold text-[var(--fy-fg)]">
-                                        {ln.shortName}
-                                      </span>
+                                      <span className="truncate font-semibold text-[#f1f6f4]">{ln.shortName}</span>
                                     </div>
-                                    <div className="flex shrink-0 items-center gap-1.5">
+                                    <div className="flex shrink-0 items-center gap-1.5 font-sans tabular-nums">
                                       {typeof ln.price === "number" && ln.price > 0 && (
-                                        <span className="font-sans text-[11px] font-semibold tabular-nums text-[var(--fy-fg-m)]">
+                                        <span className="text-[11px] font-semibold text-[#a3b4ae]">
                                           ฿{(ln.price * ln.qty).toLocaleString("th-TH")}
                                         </span>
                                       )}
-                                      <span className="inline-flex min-w-7 items-center justify-center rounded-md border border-[var(--fy-border)] bg-[var(--fy-card)] px-1.5 py-0.5 font-mono text-[11px] font-black tabular-nums text-[var(--fy-fg)]">
+                                      <span className="jg-num inline-flex min-w-7 items-center justify-center rounded-md border border-white/12 bg-white/5 px-1.5 py-px text-[11px] font-bold text-[#f1f6f4]">
                                         ×{ln.qty}
                                       </span>
                                     </div>
-                                  </div>
+                                  </li>
                                 ))}
-                              </div>
-                            </div>
+                              </ul>
+                            </>
                           ) : (
-                            !bill.billCode && (
-                              <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2.5 py-1.5 text-xs">
-                                <span className="font-bold text-[var(--fy-fg)]">{bill.shortHeaderTitle}</span>
-                                {bill.cleanRemark && (
-                                  <span className="truncate text-[11px] text-[var(--fy-fg-m)]">
-                                    {bill.cleanRemark}
-                                  </span>
-                                )}
-                              </div>
+                            !bill.billCode &&
+                            bill.cleanRemark && (
+                              <p className="jg-bc-detail relative mt-1.5 truncate text-[11px] text-[#a3b4ae]">
+                                {bill.cleanRemark}
+                              </p>
                             )
                           )}
 
-                          {/* ── TIER 4: Clean Remark Chip + Banknote Breakdown + Space-Action Buttons ── */}
+                          {/* ── Bottom row: remark · banknotes · hidden actions (smooth reveal) ── */}
                           {(bill.cleanRemark && (bill.lines.length > 0 || bill.billCode)) ||
                           (showNotesOnAll && th.group === "cash" && item.amount >= 1) ||
                           (editable && canEdit) ? (
-                            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                            <div className="relative mt-1.5 flex flex-wrap items-center justify-between gap-1.5">
                               <div className="min-w-0 flex-1">
                                 {bill.cleanRemark && (bill.lines.length > 0 || bill.billCode) && (
-                                  <span className="inline-flex max-w-full items-center gap-1 rounded-lg border border-amber-400/35 bg-amber-500/10 px-2 py-0.5 text-[10.5px] font-semibold text-amber-800 dark:text-amber-200">
+                                  <span className="jg-bc-detail inline-flex max-w-full items-center gap-1 rounded-lg border border-amber-400/35 bg-amber-500/10 px-2 py-px text-[10.5px] font-semibold text-amber-200">
                                     <FileText size={10} className="shrink-0" />
                                     <span className="truncate">{bill.cleanRemark}</span>
                                   </span>
@@ -952,43 +972,61 @@ export function TransactionHistoryList({
                                     amount={item.amount}
                                     maxChips={5}
                                     size="xs"
-                                    className="mt-1.5"
+                                    className="mt-1"
                                   />
                                 )}
                               </div>
 
                               {editable && canEdit && (
                                 <div className="flex shrink-0 items-center gap-1.5">
+                                  {(actionsKey === item.key || isEditing) && (
+                                    <div className="jg-bc-reveal flex items-center gap-1.5">
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          unlockSfx();
+                                          playSfx("tap");
+                                          if (isEditing) setEditingKey(null);
+                                          else openEditor(item);
+                                        }}
+                                        id={`tx-edit-${item.key}`}
+                                        aria-label={`แก้ไข รายการที่ #${seqNo}`}
+                                        className="jg-press inline-flex min-h-8 items-center gap-1 rounded-xl border border-[#FFC400]/40 bg-[#FFC400]/10 px-2.5 py-0.5 text-[11px] font-extrabold text-[#FFC400]"
+                                      >
+                                        <Pencil size={11} />
+                                        <span>{isEditing ? "ปิด" : "แก้ไข"}</span>
+                                      </button>
+                                      {item.id != null && onDelete && (
+                                        <button
+                                          type="button"
+                                          aria-label="ลบรายการธุรกรรม"
+                                          title="ลบรายการธุรกรรม"
+                                          onClick={() => {
+                                            unlockSfx();
+                                            playSfx("tap");
+                                            onDelete(item.id as number);
+                                          }}
+                                          className="jg-press inline-flex size-8 items-center justify-center rounded-xl border border-rose-500/40 bg-rose-500/12 text-rose-400"
+                                        >
+                                          <Trash2 size={12} />
+                                        </button>
+                                      )}
+                                    </div>
+                                  )}
                                   <button
                                     type="button"
+                                    id={`tx-actions-${item.key}`}
+                                    aria-expanded={actionsKey === item.key || isEditing}
+                                    aria-label={`จัดการ รายการที่ #${seqNo}`}
                                     onClick={() => {
                                       unlockSfx();
                                       playSfx("tap");
-                                      if (isEditing) setEditingKey(null);
-                                      else openEditor(item);
+                                      setActionsKey((k) => (k === item.key ? null : item.key));
                                     }}
-                                    id={`tx-edit-${item.key}`}
-                                    aria-label={`แก้ไข รายการที่ #${seqNo}`}
-                                    className="jg-action-spring inline-flex min-h-8 items-center gap-1 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2.5 py-0.5 text-[11px] font-extrabold text-[var(--fy-fg)] hover:border-[#FFC400]/55"
+                                    className="jg-press inline-flex size-8 items-center justify-center rounded-xl border border-white/12 bg-white/5 text-[#a3b4ae]"
                                   >
-                                    <Pencil size={11} className="text-[#FFC400]" />
-                                    <span>{isEditing ? "ปิด" : "แก้ไข"}</span>
+                                    <MoreHorizontal size={15} />
                                   </button>
-                                  {item.id != null && onDelete && (
-                                    <button
-                                      type="button"
-                                      aria-label="ลบรายการธุรกรรม"
-                                      title="ลบรายการธุรกรรม"
-                                      onClick={() => {
-                                        unlockSfx();
-                                        playSfx("tap");
-                                        onDelete(item.id as number);
-                                      }}
-                                      className="jg-action-spring inline-flex size-8 items-center justify-center rounded-xl border border-rose-500/35 bg-rose-500/10 text-rose-500 hover:bg-rose-500/20"
-                                    >
-                                      <Trash2 size={12} />
-                                    </button>
-                                  )}
                                 </div>
                               )}
                             </div>

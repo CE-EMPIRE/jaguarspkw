@@ -1,6 +1,8 @@
-import { useState } from "react";
+import type { CSSProperties } from "react";
+import { motion } from "motion/react";
 import { STAFF_CHANNELS, type StaffChannel } from "@/lib/staff-channels";
 import type { LegacyOwnerView } from "@/lib/staff-views";
+import { sheetGridVariants, sheetItemVariants } from "@/components/ui/jaguar-bottom-action-sheet";
 
 interface StaffChannelGridProps {
   activeView: LegacyOwnerView;
@@ -10,34 +12,39 @@ interface StaffChannelGridProps {
 }
 
 /**
- * 3×2 color-coded channel tiles (POS · OCR · ตู้เซฟ · รายจ่าย · ต้ม · ประวัติ).
- * The active channel glows in its signature color; a pressed tile springs.
+ * 2×3 (mobile 3×2) color-coded channel tiles (POS · OCR · ตู้เซฟ · รายจ่าย · ต้ม · ประวัติ).
+ * Liquid-glass tiles cascade in at 35ms and spring to scale .96 on tap.
  */
 export function StaffChannelGrid({ activeChannelId, onPick, onPrefetch }: StaffChannelGridProps) {
-  const [pressed, setPressed] = useState<string | null>(null);
-
   return (
-    <div id="staff-channel-grid" className="mt-3 grid shrink-0 grid-cols-3 gap-2" role="list" aria-label="6 ช่องทางหลัก">
+    <motion.div
+      id="staff-channel-grid"
+      className="mt-1 grid shrink-0 grid-cols-3 gap-2"
+      role="list"
+      aria-label="6 ช่องทางหลัก"
+      variants={sheetGridVariants}
+      initial="hidden"
+      animate="show"
+    >
       {STAFF_CHANNELS.map((c) => {
         const active = activeChannelId === c.id;
         return (
-          <button
+          <motion.button
             key={c.id}
             type="button"
             role="listitem"
             data-channel={c.id}
             aria-current={active ? "true" : undefined}
+            variants={sheetItemVariants}
+            whileTap={{ scale: 0.96 }}
             onPointerEnter={() => onPrefetch?.(c.targetView)}
-            onPointerDown={() => setPressed(c.id)}
-            onPointerUp={() => setPressed(null)}
-            onPointerLeave={() => setPressed(null)}
             onClick={() => onPick(c)}
-            style={{ ["--jg-ch" as string]: c.color }}
-            className={`jg-channel-tile relative flex min-h-[76px] flex-col items-center justify-center gap-1 overflow-hidden rounded-2xl border px-1.5 py-2 text-center transition-transform duration-150 ${
-              pressed === c.id ? "scale-95" : ""
-            } ${active ? "jg-channel-active" : ""}`}
+            style={{ ["--jg-ch" as string]: c.color } as CSSProperties}
+            className={`jg-channel-tile jg-glass-tile relative flex min-h-[78px] flex-col items-center justify-center gap-1 overflow-hidden px-1.5 py-2 text-center ${
+              active ? "jg-channel-active" : ""
+            }`}
           >
-            <span className="jg-channel-bar absolute inset-x-0 top-0 h-1" aria-hidden="true" />
+            <span className="jg-channel-bar absolute inset-y-2.5 left-0 w-[3px] rounded-r-full" aria-hidden="true" />
             <img
               src={c.icon}
               alt=""
@@ -50,9 +57,11 @@ export function StaffChannelGrid({ activeChannelId, onPick, onPrefetch }: StaffC
             />
             <span className="text-[12px] font-black leading-tight">{c.label}</span>
             <span className="text-[10px] leading-tight opacity-70">{c.hint}</span>
-          </button>
+          </motion.button>
         );
       })}
-    </div>
+    </motion.div>
   );
 }
+
+export default StaffChannelGrid;

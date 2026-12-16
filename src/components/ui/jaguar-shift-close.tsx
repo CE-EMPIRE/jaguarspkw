@@ -23,6 +23,7 @@ import { BRAND_ASSETS, getModernProductIcon } from "@/lib/brand-assets";
 import { OpenUnifiedHistoryButton } from "@/components/ui/open-unified-history-button";
 import { fetchStaffShift, getCachedStaffShift, invalidateStaffGroups } from "@/lib/staff-query";
 import { fireActionFx } from "@/lib/action-fx";
+import { StatusPill } from "@/components/ui/status-pill";
 
 function fmtDateTime(iso: string) {
   try {
@@ -64,6 +65,7 @@ export function JaguarShiftClose({
   const [countMode, setCountMode] = useState<"keypad" | "notes">("notes");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [tgSent, setTgSent] = useState(false);
   const [lastClosed, setLastClosed] = useState<ShiftCloseRecord | null>(null);
   const [financeTab, setFinanceTab] = useState<FinanceControlTab | null>(null);
 
@@ -780,6 +782,9 @@ export function JaguarShiftClose({
             {diff !== 0 && (
               <ThaiCashBreakdownStrip amount={Math.abs(diff)} maxChips={3} size="xs" className="mt-1" />
             )}
+            {diff === 0 && (
+              <StatusPill status="drawer" id="shift-drawer-balanced-pill" className="mt-1.5 self-start" />
+            )}
           </div>
         </div>
 
@@ -967,7 +972,10 @@ export function JaguarShiftClose({
                 void staffTelegramTest({ data: { token } })
                   .then((r) => {
                     playSfx("save");
-                    if (r.sent > 0) fireActionFx("telegram");
+                    if (r.sent > 0) {
+                      fireActionFx("telegram");
+                      setTgSent(true);
+                    }
                     setToast({
                       msg:
                         r.sent > 0
@@ -993,6 +1001,7 @@ export function JaguarShiftClose({
               />
               <span>ส่ง Telegram</span>
             </button>
+            {tgSent && <StatusPill status="telegram" id="shift-telegram-sent-pill" className="self-center" />}
           </div>
         </div>
 
