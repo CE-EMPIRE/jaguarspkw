@@ -1,3 +1,4 @@
+@import "./styles/jaguar-spk-motion-fx-v2.4.css";
 @import "tailwindcss";
 @import "tw-animate-css";
 @custom-variant dark (&:where(.fy-dark, .fy-dark *));

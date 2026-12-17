@@ -1,65 +1,48 @@
+"use client";
+
 import React, { useState } from "react";
 import {
   resolveJaguarIcon,
   JAGUAR_TONE_STYLES,
   type JaguarIconName,
-  type JaguarAssetLayoutMode,
   type JaguarSemanticTone,
   type JaguarMotionFxClass,
-  type JaguarIconEntry,
+  type JaguarFallbackGlyph,
 } from "../../lib/asset-map";
 
 export type JaguarIconSizePreset = "xs" | "sm" | "md" | "lg" | "xl" | "fab";
 
 const ICON_SIZE_PX: Record<JaguarIconSizePreset, number> = {
-  xs: 22,  // Compact status pills & header badges
-  sm: 28,  // 28x28px bill card micro-wells & mobile nav tabs
-  md: 36,  // Standard category pills & list actions
-  lg: 44,  // 3-Group Bottom Action Sheet 9 primary tiles
-  xl: 56,  // Hero feature cards
-  fab: 62, // Elevated Notched Center FAB Orb
+  xs: 22,
+  sm: 28,
+  md: 36,
+  lg: 44,
+  xl: 56,
+  fab: 62,
 };
 
-export type JaguarIconVariant =
-  | "frameless"   // Pure floating 32-bit transparent 3D object (zero bounding box)
-  | "glass-well"  // Dark glassmorphic micro-well tinted by the icon's 6-color semantic tone
-  | "fab-orb";    // Elevated glowing Center FAB dock button
+export type JaguarIconVariant = "frameless" | "glass-well" | "fab-orb";
 
 export interface JaguarIcon3DProps
   extends Omit<React.HTMLAttributes<HTMLSpanElement>, "children"> {
-  /** Any of the 51 canonical icon IDs or shorthand aliases (e.g. "pos", "qr", "safe", "return-10") */
   name: JaguarIconName;
-  /** Preset ("xs" | "sm" | "md" | "lg" | "xl" | "fab") or exact pixel number */
   size?: JaguarIconSizePreset | number;
-  /** Visual container mode; defaults to "frameless" */
   variant?: JaguarIconVariant;
-  /** Optional override for the 6-color semantic tint */
   toneOverride?: JaguarSemanticTone;
-  /** Highlight active state with luminous semantic rim & drop glow */
   active?: boolean;
-  /** Enable subtle ambient semantic drop-shadow glow on the 3D object */
   glow?: boolean;
-  /** Trigger 60fps GPU motion class from jaguar-spk-motion-fx-v2.4.css */
   motionFx?: JaguarMotionFxClass | boolean;
-  /** Base folder where the 51-icon pack is extracted (default: "/ui") */
   basePath?: string;
-  /** Directory structure mode ("pack" for unzipped Master ZIP, "canonical-flat" for /assets/ui/*) */
-  layoutMode?: JaguarAssetLayoutMode;
-  /** Accessible alt text override (defaults to Thai label from asset-map; pass "" if decorative next to visible text) */
   alt?: string;
-  /** Eager load for above-the-fold Header & Center FAB icons */
   priority?: boolean;
 }
 
-/**
- * Built-in crisp vector fallback SVG so a missing/offline file NEVER renders an empty black box
- */
 function SemanticFallbackSvg({
   glyph,
   color,
   px,
 }: {
-  glyph: JaguarIconEntry["fallbackGlyph"];
+  glyph: JaguarFallbackGlyph;
   color: string;
   px: number;
 }) {
@@ -108,6 +91,14 @@ function SemanticFallbackSvg({
           <rect x="3" y="4" width="18" height="16" rx="3" />
           <circle cx="12" cy="12" r="3.5" />
           <path d="M12 8.5V7M15.5 12H17M12 15.5V17M8.5 12H7" />
+        </svg>
+      );
+    case "coins":
+      return (
+        <svg {...common}>
+          <ellipse cx="12" cy="7" rx="7" ry="3" />
+          <path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7" />
+          <path d="M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5" />
         </svg>
       );
     case "telegram":
@@ -183,6 +174,40 @@ function SemanticFallbackSvg({
           <path d="M8 13h8" />
         </svg>
       );
+    case "crate":
+      return (
+        <svg {...common}>
+          <rect x="3" y="8" width="18" height="12" rx="2" />
+          <path d="M7 8V5a1 1 0 0 1 1-1h2v4M14 8V4h2a1 1 0 0 1 1 1v3M3 13h18" />
+        </svg>
+      );
+    case "leaf":
+      return (
+        <svg {...common}>
+          <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.4 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10Z" />
+          <path d="M2 21c0-3 1.9-5.4 5.1-6C9.5 14.5 12 13 13 12" />
+        </svg>
+      );
+    case "bag":
+      return (
+        <svg {...common}>
+          <path d="M6 7h12l1 13H5L6 7Z" />
+          <path d="M9 7V5a3 3 0 0 1 6 0v2" />
+        </svg>
+      );
+    case "moon":
+      return (
+        <svg {...common}>
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+        </svg>
+      );
+    case "voucher":
+      return (
+        <svg {...common}>
+          <path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4V8Z" />
+          <path d="M12 6v12" />
+        </svg>
+      );
     case "shield20":
       return (
         <svg {...common}>
@@ -190,6 +215,7 @@ function SemanticFallbackSvg({
           <path d="M8 10.5a2 2 0 0 1 3.6-1.2c.6.8.2 1.8-.8 2.6L8 14h4M15.5 10v4M13.5 12h4" />
         </svg>
       );
+    case "cube":
     default:
       return (
         <svg {...common}>
@@ -200,13 +226,6 @@ function SemanticFallbackSvg({
   }
 }
 
-/**
- * JAGUAR SPK · Frameless 3D Icon Component (<JaguarIcon3D />)
- *
- * - Prefers compressed `.webp` with automatic `.png` fallback via `<picture>`
- * - Zero black-box guarantee: falls back cleanly to a semantic vector glyph if offline/unmounted
- * - Strictly isolated to UI icons & badges; never touches real product photos
- */
 export function JaguarIcon3D({
   name,
   size = "md",
@@ -215,16 +234,16 @@ export function JaguarIcon3D({
   active = false,
   glow = true,
   motionFx = false,
-  basePath = "/ui",
-  layoutMode = "pack",
+  basePath = "/assets/ui",
   alt,
   priority = false,
   className = "",
   style,
   ...rest
 }: JaguarIcon3DProps) {
-  const resolved = resolveJaguarIcon(name, { basePath, layoutMode });
-  const [imgFailed, setImgFailed] = useState(false);
+  const resolved = resolveJaguarIcon(name, basePath);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const imgFailed = failedSrc === resolved.webpSrc;
 
   const px = typeof size === "number" ? size : ICON_SIZE_PX[size];
   const tone = toneOverride ? JAGUAR_TONE_STYLES[toneOverride] : resolved.toneStyle;
@@ -237,8 +256,6 @@ export function JaguarIcon3D({
         : "";
 
   const accessibleAlt = alt !== undefined ? alt : resolved.labelTh;
-
-  // Compute outer container dimensions & glassmorphism classes by variant
   const wellPadding = variant === "glass-well" ? Math.round(px * 0.28) : variant === "fab-orb" ? 12 : 0;
   const outerPx = px + wellPadding * 2;
 
@@ -289,7 +306,7 @@ export function JaguarIcon3D({
           loading={priority || variant === "fab-orb" ? "eager" : "lazy"}
           decoding="async"
           draggable={false}
-          onError={() => setImgFailed(true)}
+          onError={() => setFailedSrc(resolved.webpSrc)}
           className="pointer-events-none object-contain"
           style={{
             width: px,
@@ -304,16 +321,12 @@ export function JaguarIcon3D({
   );
 }
 
-/**
- * Companion 6-Color Dark-Glass Status Pill (e.g. "LIVE 24 ชม.", "Telegram OK", "เฉพาะ 20+")
- */
 export interface JaguarStatusPillProps extends React.HTMLAttributes<HTMLSpanElement> {
   icon: JaguarIconName;
   label: string;
   tone?: JaguarSemanticTone;
   pulseDot?: boolean;
   basePath?: string;
-  layoutMode?: JaguarAssetLayoutMode;
 }
 
 export function JaguarStatusPill({
@@ -321,12 +334,11 @@ export function JaguarStatusPill({
   label,
   tone,
   pulseDot = false,
-  basePath = "/ui",
-  layoutMode = "pack",
+  basePath = "/assets/ui",
   className = "",
   ...rest
 }: JaguarStatusPillProps) {
-  const resolved = resolveJaguarIcon(icon, { basePath, layoutMode });
+  const resolved = resolveJaguarIcon(icon, basePath);
   const activeTone = JAGUAR_TONE_STYLES[tone ?? resolved.tone];
 
   return (
@@ -347,7 +359,6 @@ export function JaguarStatusPill({
         alt=""
         glow={false}
         basePath={basePath}
-        layoutMode={layoutMode}
       />
       <span>{label}</span>
     </span>
