@@ -1,0 +1,119 @@
+/* ==========================================================================
+   JAGUAR SPK — WEB APP MOTION, TRANSITION & MICRO-ANIMATION ENGINE v3.0
+   GPU-Accelerated (60fps: transform & opacity only) · Easing: cubic-bezier(0.25, 1, 0.5, 1)
+   ========================================================================== */
+
+:root {
+  --jg-ease-standard: cubic-bezier(0.25, 1, 0.5, 1);
+  --jg-ease-spring: cubic-bezier(0.22, 1.18, 0.36, 1);
+}
+
+/* 01. Spring Bottom Sheet (280ms) */
+@keyframes jgSheetSlideUp {
+  0%   { transform: translate3d(0, 100%, 0); opacity: 0.6; }
+  100% { transform: translate3d(0, 0, 0); opacity: 1; }
+}
+.jg-anim-sheet-enter {
+  animation: jgSheetSlideUp 280ms var(--jg-ease-spring) forwards;
+  will-change: transform, opacity;
+}
+
+/* 02. Notched Center FAB Shockwave (220ms) */
+@keyframes jgFabBounce {
+  0%   { transform: scale(1); }
+  35%  { transform: scale(0.93); }
+  75%  { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+@keyframes jgShockwaveRing {
+  0%   { transform: scale(0.85); opacity: 0.85; }
+  100% { transform: scale(1.75); opacity: 0; }
+}
+.jg-anim-fab-press:active {
+  animation: jgFabBounce 220ms var(--jg-ease-spring);
+}
+.jg-anim-shockwave {
+  animation: jgShockwaveRing 520ms var(--jg-ease-standard) forwards;
+}
+
+/* 03. Tab Cross-Slide & Bento Card Stagger (200ms + 40ms stagger) */
+@keyframes jgBentoCascadeIn {
+  0%   { opacity: 0; transform: translate3d(0, 10px, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.jg-anim-stagger-item {
+  opacity: 0;
+  animation: jgBentoCascadeIn 200ms var(--jg-ease-standard) forwards;
+}
+.jg-anim-stagger-item:nth-child(1) { animation-delay: 0ms; }
+.jg-anim-stagger-item:nth-child(2) { animation-delay: 40ms; }
+.jg-anim-stagger-item:nth-child(3) { animation-delay: 80ms; }
+.jg-anim-stagger-item:nth-child(4) { animation-delay: 120ms; }
+.jg-anim-stagger-item:nth-child(5) { animation-delay: 160ms; }
+.jg-anim-stagger-item:nth-child(6) { animation-delay: 200ms; }
+
+/* 04. Glass Toast Slide & Auto-Dismiss (220ms) */
+@keyframes jgToastDropIn {
+  0%   { opacity: 0; transform: translate3d(0, -28px, 0) scale(0.96); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+.jg-anim-toast-in {
+  animation: jgToastDropIn 220ms var(--jg-ease-spring) forwards;
+}
+
+/* 05. 3-Tier Fintech Concentric Spinner (900ms / 1200ms / 600ms) */
+@keyframes jgSpinCw  { to { transform: rotate(360deg); } }
+@keyframes jgSpinCcw { to { transform: rotate(-360deg); } }
+.jg-spinner-outer { animation: jgSpinCw 900ms linear infinite; transform-origin: 50% 50%; }
+.jg-spinner-mid   { animation: jgSpinCcw 1200ms linear infinite; transform-origin: 50% 50%; }
+.jg-spinner-inner { animation: jgSpinCw 600ms linear infinite; transform-origin: 50% 50%; }
+
+/* 06. Glass Skeleton Shimmer (1.2s loop) */
+@keyframes jgSkeletonSweep {
+  0%   { transform: translate3d(-100%, 0, 0); }
+  100% { transform: translate3d(100%, 0, 0); }
+}
+.jg-skeleton {
+  position: relative;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 16px;
+}
+.jg-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 20%, rgba(224, 244, 255, 0.14) 50%, transparent 80%);
+  animation: jgSkeletonSweep 1200ms linear infinite;
+}
+
+/* 07. AI OCR Laser Sweep (400ms) */
+@keyframes jgOcrBeam {
+  0%   { transform: translate3d(0, 4%, 0); opacity: 0.25; }
+  50%  { opacity: 1; }
+  100% { transform: translate3d(0, 96%, 0); opacity: 0.25; }
+}
+.jg-anim-ocr-beam {
+  animation: jgOcrBeam 400ms var(--jg-ease-standard) infinite alternate;
+}
+
+/* 08. Live Rider GPS Pulse & 24K Gold Vault Seal (480ms) */
+@keyframes jgGpsBeacon {
+  0%   { transform: scale(0.9); opacity: 0.9; }
+  100% { transform: scale(2.1); opacity: 0; }
+}
+@keyframes jgVaultLock90 {
+  0%   { transform: rotate(-90deg) scale(0.92); opacity: 0.6; }
+  75%  { transform: rotate(6deg) scale(1.03); opacity: 1; }
+  100% { transform: rotate(0deg) scale(1); opacity: 1; }
+}
+.jg-anim-gps-pulse  { animation: jgGpsBeacon 1400ms ease-out infinite; }
+.jg-anim-vault-lock { animation: jgVaultLock90 480ms var(--jg-ease-spring) forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
