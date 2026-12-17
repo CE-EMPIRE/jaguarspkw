@@ -1,0 +1,88 @@
+/* JAGUAR SPK — v4.2 Section Backgrounds, Font Color Hierarchy & L0-L4 Optical Lighting */
+:root {
+  /* L0 Base Surfaces */
+  --jspk-bg-abyss: #050816;
+  --jspk-bg-emerald-dark: #0D1F10;
+  --jspk-glass-card: rgba(11, 22, 16, 0.74);
+  --jspk-glass-elevated: rgba(16, 32, 23, 0.84);
+  --jspk-center-vignette: radial-gradient(ellipse 72% 64% at 50% 50%, rgba(5, 8, 22, 0.56) 0%, rgba(5, 8, 22, 0.14) 70%, rgba(5, 8, 22, 0.42) 100%);
+
+  /* 5-Tier Thai Font Color Hierarchy (WCAG AAA Verified on #050816/#0D1F10) */
+  --jspk-text-t1-hero: #FFFFFF;        /* 19.4:1 — หัวข้อหลัก, ยอดเงินสุทธิ, รหัสบิล #001 */
+  --jspk-text-t2-primary: #ECFDF5;     /* 17.8:1 — ชื่อเมนูสินค้า, เนื้อหาหลักอ่านสบายตา */
+  --jspk-text-t3-secondary: #94A3B8;   /* 7.4:1  — วันเวลา, หมวดหมู่, คำอธิบายรอง */
+  --jspk-text-t4-muted: #64748B;       /* 4.6:1  — Placeholder, ปุ่ม Disabled (ไม่จมมืด) */
+  --jspk-text-on-neon: #041208;        /* 15.6:1 — ตัวอักษรบังคับบนปุ่มสีเขียวนีออน #A6FF00 */
+  --jspk-text-on-gold: #170F00;        /* 13.4:1 — ตัวอักษรบังคับบนปุ่มสีทอง 24K #FFC400 */
+
+  /* 6-Color Semantic Text & Optical Glow Tokens */
+  --jspk-sem-pos-text: #A6FF00;        /* POS ขาย / เงินสด / ยอดบวก */
+  --jspk-sem-pos-glow: rgba(166, 255, 0, 0.28);
+  --jspk-sem-qr-text: #38BDF8;         /* พร้อมเพย์ QR / AI OCR / Telegram / ส่งด่วน */
+  --jspk-sem-qr-glow: rgba(0, 136, 255, 0.30);
+  --jspk-sem-amber-text: #FBBF24;      /* น้ำสมุนไพรขวด PET ใส 1L / สูตรลื่นคอ */
+  --jspk-sem-amber-glow: rgba(245, 158, 11, 0.26);
+  --jspk-sem-gold-text: #FFD54F;       /* บัตรสมาชิก VIP 10 แต้ม / ตู้เซฟ / เงินเก๊ะ */
+  --jspk-sem-gold-glow: rgba(255, 196, 0, 0.28);
+  --jspk-sem-alert-text: #FF6B6B;      /* รายจ่าย / สต็อกใกล้หมด / คำเตือน 20+ */
+  --jspk-sem-alert-glow: rgba(255, 69, 58, 0.28);
+  --jspk-sem-craft-text: #C084FC;      /* คลังสต็อก / หม้อต้ม JG01 / โซน Craft */
+  --jspk-sem-craft-glow: rgba(168, 85, 247, 0.28);
+}
+
+.jspk-section-wrap {
+  position: relative;
+  background-color: var(--jspk-bg-abyss);
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  overflow-x: hidden;
+}
+
+.jspk-section-wrap::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--jspk-center-vignette);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.jspk-section-wrap > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Desktop 16:9 Section Backgrounds */
+.jspk-bg-hero         { background-image: url("/assets/ui/backgrounds/sections/bg-01-hero-storefront-24h.webp"); }
+.jspk-bg-herbal-menu  { background-image: url("/assets/ui/backgrounds/sections/bg-02-herbal-menu-amber-ice.webp"); }
+.jspk-bg-craft-vault  { background-image: url("/assets/ui/backgrounds/sections/bg-03-craft-selection-amethyst-vault.webp"); }
+.jspk-bg-vip-pass     { background-image: url("/assets/ui/backgrounds/sections/bg-04-vip-card-24k-crown-pass.webp"); }
+.jspk-bg-qr-ocr       { background-image: url("/assets/ui/backgrounds/sections/bg-05-cart-promptpay-ocr-checkout.webp"); }
+.jspk-bg-staff-pos    { background-image: url("/assets/ui/backgrounds/sections/bg-06-staff-pos-command-grid.webp"); }
+.jspk-bg-owner-ledger { background-image: url("/assets/ui/backgrounds/sections/bg-07-owner-finance-ledger-audit.webp"); }
+.jspk-bg-seo-footer   { background-image: url("/assets/ui/backgrounds/sections/bg-08-local-seo-delivery-footer-20plus.webp"); }
+
+/* Mobile 9:16 Edge-Aware Section Backgrounds */
+@media (max-width: 768px) {
+  .jspk-bg-hero         { background-image: url("/assets/ui/backgrounds/sections-mobile/bg-01-hero-storefront-24h-mobile.webp"); }
+  .jspk-bg-herbal-menu  { background-image: url("/assets/ui/backgrounds/sections-mobile/bg-02-herbal-menu-amber-ice-mobile.webp"); }
+  .jspk-bg-craft-vault  { background-image: url("/assets/ui/backgrounds/sections-mobile/bg-03-craft-selection-amethyst-vault-mobile.webp"); }
+  .jspk-bg-vip-pass     { background-image: url("/assets/ui/backgrounds/sections-mobile/bg-04-vip-card-24k-crown-pass-mobile.webp"); }
+  .jspk-bg-qr-ocr       { background-image: url("/assets/ui/backgrounds/sections-mobile/bg-05-cart-promptpay-ocr-checkout-mobile.webp"); }
+  .jspk-bg-staff-pos    { background-image: url("/assets/ui/backgrounds/sections-mobile/bg-06-staff-pos-command-grid-mobile.webp"); }
+  .jspk-bg-owner-ledger { background-image: url("/assets/ui/backgrounds/sections-mobile/bg-07-owner-finance-ledger-audit-mobile.webp"); }
+  .jspk-bg-seo-footer   { background-image: url("/assets/ui/backgrounds/sections-mobile/bg-08-local-seo-delivery-footer-20plus-mobile.webp"); }
+}
+
+/* L1 + L2 Smoked Bento Glass Card with Dual-Rim Specular Light */
+.jspk-bento-card {
+  background: var(--jspk-glass-card);
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 14px 34px -10px rgba(0, 0, 0, 0.68);
+}

@@ -1,4 +1,4 @@
-import { JaguarAmbientBackground } from "./ui/JaguarWebAppAssets";
+import { JaguarSectionBackdrop } from "./ui/JaguarSectionBackdrop";
 import { lazy, Suspense, useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
@@ -293,7 +293,7 @@ export function StaffLayout({
       data-staff-theme={theme}
       data-backoffice="true"
     >
-      <JaguarAmbientBackground preset={activeView === "pos" ? "emeraldIceBokeh" : "bentoSmokedGrid"} />
+      <JaguarSectionBackdrop section={activeView === "dash" || activeView === "shift" || activeView === "vault" || activeView === "ledger" ? "owner-ledger" : "staff-pos"}>{null}</JaguarSectionBackdrop>
       {/* ── Top Header Bar (Auto-Compacting on Scroll + Logo + Write Status Badge + 5 Desktop Tabs + Gold Cash Capsule + เมนู 4×2) ── */}
       <header
         className={`sticky top-0 z-30 border-b backdrop-blur-md transition-all duration-150 ${
