@@ -103,6 +103,7 @@ import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/laz
 import type { PocketBalances } from "@/lib/batch-constants";
 import { MENU } from "@/lib/catalog";
 import { ORDER_FILTER_COLORS } from "@/lib/domain-colors";
+import { classifyOrderPayment, summarizeOrderTotals } from "@/lib/sales-totals";
 import {
   fetchStaffDashboard,
   fetchStaffOrders,
@@ -718,6 +719,8 @@ function JaguarOwnerDashboardInner({
   const [orderFilter, setOrderFilter] = useState<
     "all" | "received" | "delivering" | "delivered" | "cancelled" | "cash" | "qr"
   >("all");
+  /** Payment row filter — combined (AND) with the status row above. */
+  const [payFilter, setPayFilter] = useState<"all" | "cash" | "qr">("all");
   const [search, setSearch] = useState("");
   const deferredSearch = useDeferredValue(search);
   const [dash, setDash] = useState<StaffDashboardData | null>(
@@ -1095,16 +1098,6 @@ function JaguarOwnerDashboardInner({
                   id="pos-workspace-header"
                   className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-2.5"
                 >
-                  <SubTabBar<PosSubTab>
-                    ariaLabel="หมวดย่อยขาย POS"
-                    value={route.posSub}
-                    onHover={(sub) => prefetchStaffTab(sub === "orders" ? "orders" : "pos", token)}
-                    onChange={(sub) => onViewChange(sub === "orders" ? "orders" : "pos")}
-                    options={[
-                      { id: "sale", label: "ขาย POS", icon: "ui-store" },
-                      { id: "orders", label: "รายการบิล", icon: "ui-list", badge: activeOrders.length },
-                    ]}
-                  />
 
                   {route.posSub === "orders" && (
                     <OpenUnifiedHistoryButton
@@ -1245,7 +1238,7 @@ function JaguarOwnerDashboardInner({
                   <div className={route.posSub === "orders" ? "grid min-w-0 grid-cols-1 gap-4" : "hidden"} id="staff-orders-panel">
                     <KeepAliveFreeze
                       active={!route.drawerView && route.primaryTab === "pos" && route.posSub === "orders"}
-                      deps={[filteredOrders, activeOrders.length, orderFilter, sfxMuted, loading, busyCode, editingOrder, isOwner, theme]}
+                      deps={[filteredOrders, activeOrders.length, orderFilter, payFilter, sfxMuted, loading, busyCode, editingOrder, isOwner, theme]}
                     >
                     <MedallionSectionHeader
                       domain="ops"
@@ -1295,17 +1288,12 @@ function JaguarOwnerDashboardInner({
 
                     {/* Symmetric Semantic-Colored KPI Summary Strip */}
                     {(() => {
-                      const nonCancelled = filteredOrders.filter((o) => o.status !== "cancelled");
-                      let cashSum = 0;
-                      let qrSum = 0;
-                      let otherSum = 0;
-                      for (const o of nonCancelled) {
-                        const a = o.area || "";
-                        if (/qr|โอน/i.test(a)) qrSum += o.total;
-                        else if (/เงินสด|cash/i.test(a)) cashSum += o.total;
-                        else otherSum += o.total;
-                      }
-                      const totalSum = cashSum + qrSum + otherSum;
+                      const tot = summarizeOrderTotals(filteredOrders);
+                      const cashSum = tot.cash;
+                      const qrSum = tot.transfer;
+                      const otherSum = tot.other;
+                      const totalSum = tot.net;
+                      const nonCancelled = { length: tot.count };
                       return (
                         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3" id="orders-live-cash-strip">
                           <div className="fy-card relative overflow-hidden !border-emerald-500/30 p-3.5 sm:p-4">
@@ -1349,22 +1337,33 @@ function JaguarOwnerDashboardInner({
                             <p className="mt-1.5 truncate font-sans text-xl font-extrabold tabular-nums text-[var(--jg-gold)] sm:text-2xl">
                               ฿{totalSum.toLocaleString("th-TH")}
                             </p>
+                            <p
+                              className="mt-0.5 text-[10px] font-semibold leading-tight tabular-nums text-[var(--fy-fg-m)]"
+                              id="orders-net-breakdown"
+                            >
+                              สด ฿{cashSum.toLocaleString("th-TH")} + โอน ฿{qrSum.toLocaleString("th-TH")}
+                              {otherSum > 0 ? ` + อื่นๆ/โควต้า ฿${otherSum.toLocaleString("th-TH")}` : ""}
+                              {tot.cancelledCount > 0 ? ` · ยกเลิก ${tot.cancelledCount} บิล (ไม่นับ)` : ""}
+                            </p>
                           </div>
                         </div>
                       );
                     })()}
 
-                    {/* Semantic Color-Coded Status & Channel Filter Bar */}
+                    {/* Row 1 — fulfilment status filter */}
                     <div className="flex min-w-0 items-center justify-between gap-2">
-                      <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-1 sm:w-fit sm:flex-initial [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                      <div
+                        id="orders-status-filter"
+                        role="tablist"
+                        aria-label="กรองตามสถานะ"
+                        className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-1 sm:w-fit sm:flex-initial [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                      >
                         {(
                           [
                             { id: "all", label: "ทั้งหมด", icon: "ui-list" },
                             { id: "received", label: "รอยืนยัน", icon: "ui-hourglass" },
                             { id: "delivering", label: "กำลังเตรียม", icon: "pot-boil" },
                             { id: "delivered", label: "สำเร็จ", icon: "ui-delivery" },
-                            { id: "cash", label: "เงินสด", icon: "ui-cash" },
-                            { id: "qr", label: "เงินโอน", icon: "ui-qr-scan" },
                             { id: "cancelled", label: "ยกเลิก", icon: "ui-cancel" },
                           ] as const
                         ).map((f) => {
@@ -1374,6 +1373,9 @@ function JaguarOwnerDashboardInner({
                             <button
                               key={f.id}
                               type="button"
+                              role="tab"
+                              aria-selected={on}
+                              id={`orders-status-${f.id}`}
                               onClick={() => {
                                 unlockSfx();
                                 playSfx("filter");
@@ -1417,6 +1419,45 @@ function JaguarOwnerDashboardInner({
                       </div>
                     </div>
 
+                    {/* Row 2 — payment channel filter (AND with status) */}
+                    <div
+                      id="orders-pay-filter"
+                      role="tablist"
+                      aria-label="กรองตามช่องทางชำระ"
+                      className="-mt-1 flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                    >
+                      {(
+                        [
+                          { id: "all", label: "ทุกช่องทาง", icon: "ui-list", color: "all" },
+                          { id: "cash", label: "เงินสด", icon: "ui-cash", color: "cash" },
+                          { id: "qr", label: "โอน / QR", icon: "ui-qr-scan", color: "qr" },
+                        ] as const
+                      ).map((f) => {
+                        const on = payFilter === f.id;
+                        const fc = ORDER_FILTER_COLORS[f.color] ?? ORDER_FILTER_COLORS.all;
+                        return (
+                          <button
+                            key={f.id}
+                            type="button"
+                            role="tab"
+                            aria-selected={on}
+                            id={`orders-pay-${f.id}`}
+                            onClick={() => {
+                              unlockSfx();
+                              playSfx("filter");
+                              setPayFilter(f.id);
+                            }}
+                            className={`inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition active:scale-95 ${
+                              on ? fc.activeCls : fc.idleCls
+                            }`}
+                          >
+                            <BadgeIcon name={f.icon} size="xs" />
+                            {f.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+
                     {/* Order Cards Grid */}
                     {loading && orders.length === 0 ? (
                       <div className="flex justify-center py-10 text-[var(--fy-fg-m)]">
@@ -1448,15 +1489,17 @@ function JaguarOwnerDashboardInner({
                         }
 
                         const visibleList = filteredOrders.filter((o) => {
+                          const ch = classifyOrderPayment(o.area);
+                          if (payFilter === "cash" && ch !== "cash") return false;
+                          if (payFilter === "qr" && ch !== "transfer") return false;
                           if (orderFilter === "cancelled") return o.status === "cancelled";
                           if (o.status === "cancelled") return false;
                           if (orderFilter === "all") return true;
                           if (orderFilter === "received") return o.status === "received";
                           if (orderFilter === "delivering") return o.status === "delivering";
                           if (orderFilter === "delivered") return o.status === "delivered";
-                          const a = o.area || "";
-                          if (orderFilter === "cash") return /เงินสด|cash/i.test(a);
-                          if (orderFilter === "qr") return /qr|โอน/i.test(a);
+                          if (orderFilter === "cash") return ch === "cash";
+                          if (orderFilter === "qr") return ch === "transfer";
                           return true;
                         });
 
@@ -1481,7 +1524,7 @@ function JaguarOwnerDashboardInner({
                               const isBusy = busyCode === o.orderCode;
                               const isEditingThis = editingOrder?.code === o.orderCode;
                               const areaStr = o.area || "เดลิเวอรี่";
-                              const isTransfer = /qr|โอน|สลิป/i.test(areaStr);
+                              const isTransfer = classifyOrderPayment(o.area) === "transfer";
                               const isPosOrPaid =
                                 isTransfer || /หน้าร้าน|pos|เงินสด|cash/i.test(areaStr) || o.status === "delivered";
                               const payShortLabel = isTransfer ? "เงินโอน" : "เงินสด";

@@ -133,7 +133,7 @@ export function JaguarDonutChart({
   const activePct = active ? Math.round((active.value / total) * 100) : 100;
 
   return (
-    <div id={id} className="grid items-center gap-3 sm:grid-cols-[176px_1fr]">
+    <div id={id} className="grid min-w-0 items-center gap-3">
       {/* Donut Ring + Exact Center Label */}
       <div className="relative mx-auto size-44 shrink-0">
         <svg viewBox="0 0 176 176" className="size-full overflow-visible" role="img" aria-label={centerTitle}>
@@ -180,7 +180,7 @@ export function JaguarDonutChart({
       </div>
 
       {/* Matching Color-Ordered Legend */}
-      <ul className="grid gap-1.5" aria-label="คำอธิบายสัดส่วนกราฟ">
+      <ul className="grid min-w-0 grid-cols-1 gap-1.5 min-[360px]:grid-cols-2" aria-label="คำอธิบายสัดส่วนกราฟ">
         {normalized.map((s, idx) => {
           const pct = Math.round((s.value / total) * 100);
           const isHovered = activeIndex === idx;
@@ -191,7 +191,7 @@ export function JaguarDonutChart({
                 onMouseEnter={() => setActiveIndex(idx)}
                 onMouseLeave={() => setActiveIndex(null)}
                 onClick={() => setActiveIndex((cur) => (cur === idx ? null : idx))}
-                className={`flex w-full items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 text-left text-xs transition ${
+                className={`flex w-full min-w-0 flex-col items-start gap-0.5 rounded-xl border px-2.5 py-1.5 text-left text-xs transition ${
                   isHovered
                     ? "border-emerald-500/60 bg-emerald-500/10 text-[var(--fy-fg)]"
                     : "border-[var(--fy-border)] bg-[var(--fy-muted)] text-[var(--fy-fg)] hover:bg-[var(--fy-card)]"
@@ -203,9 +203,9 @@ export function JaguarDonutChart({
                     className="size-2.5 shrink-0 rounded-full"
                     style={{ backgroundColor: s.color }}
                   />
-                  <span className="truncate font-bold">{s.label}</span>
+                  <span className="font-bold leading-tight">{s.label}</span>
                 </span>
-                <span className="shrink-0 font-sans tabular-nums text-[11px] font-extrabold">
+                <span className="pl-4 font-sans tabular-nums text-[11px] font-extrabold">
                   <span className="text-[var(--fy-fg)]">
                     {unitPrefix}
                     {Math.round(s.value).toLocaleString("th-TH")}

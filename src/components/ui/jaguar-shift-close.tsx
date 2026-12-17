@@ -24,6 +24,7 @@ import { OpenUnifiedHistoryButton } from "@/components/ui/open-unified-history-b
 import { fetchStaffShift, getCachedStaffShift, invalidateStaffGroups } from "@/lib/staff-query";
 import { fireActionFx } from "@/lib/action-fx";
 import { StatusPill } from "@/components/ui/status-pill";
+import { shiftSalesBreakdown } from "@/lib/sales-totals";
 
 function fmtDateTime(iso: string) {
   try {
@@ -68,6 +69,7 @@ export function JaguarShiftClose({
   const [tgSent, setTgSent] = useState(false);
   const [lastClosed, setLastClosed] = useState<ShiftCloseRecord | null>(null);
   const [financeTab, setFinanceTab] = useState<FinanceControlTab | null>(null);
+  const [toolsOpen, setToolsOpen] = useState(false);
 
   const load = useCallback(
     async (force = false) => {
@@ -461,6 +463,13 @@ export function JaguarShiftClose({
   const activeSafe = lastClosed ? lastClosed.safeTransferAmount : safeNum;
   const activeNextFloat = lastClosed ? lastClosed.nextOpeningFloat : nextFloatNum;
   const cashMovements = summary?.cashMovements ?? [];
+  // Single source of truth — cash + transfer (+ other) always equals net sales.
+  const sales = shiftSalesBreakdown({
+    cashSalesIn: activeCashIn,
+    qrTotal: lastClosed?.qrTotal ?? summary?.qrTotal ?? 0,
+    deliveryTotal: lastClosed?.deliveryTotal ?? summary?.deliveryTotal ?? 0,
+    grandTotal: lastClosed?.grandTotal ?? summary?.grandTotal ?? 0,
+  });
 
   const applyKeepFloat = (keepBaht: number) => {
     unlockSfx();
@@ -505,46 +514,95 @@ export function JaguarShiftClose({
               <BadgeIcon name="staff-cashbox" size="2xs" />
               <span>ปิดกะด่วน</span>
             </button>
-            <button
-              type="button"
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[var(--fy-border-strong)] bg-[var(--fy-surface-2)] px-3 text-xs font-bold text-[var(--fy-fg)] transition hover:border-[#00A651]/55 active:scale-95"
-              onClick={() => void exportVipCardPng(lastClosed)}
-              id="shift-export-vip-png"
-            >
-              <BadgeIcon name="ui-export" size="xs" />
-              <span className="hidden sm:inline">ภาพสรุปกะ</span>
-            </button>
-            <button
-              type="button"
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[var(--fy-border-strong)] bg-[var(--fy-surface-2)] px-3 text-xs font-bold text-[var(--fy-fg)] transition hover:border-[#00A651]/55 active:scale-95"
-              onClick={() => void copySummary(lastClosed)}
-              id="shift-copy-summary"
-            >
-              <ClipboardCopy size={13} />
-              <span>คัดลอก LINE</span>
-            </button>
-            <button
-              type="button"
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[var(--fy-border-strong)] bg-[var(--fy-surface-2)] px-3 text-xs font-bold text-[var(--fy-fg)] transition hover:border-[#00A651]/55 active:scale-95"
-              onClick={() => printReport(lastClosed)}
-              id="shift-print-report"
-            >
-              <Printer size={13} />
-              <span className="hidden sm:inline">พิมพ์ 80 มม.</span>
-            </button>
-            <button
-              type="button"
-              className="grid size-[38px] place-items-center rounded-xl border border-[var(--fy-border-strong)] bg-[var(--fy-surface-2)] transition hover:border-[#00A651]/55 active:scale-95"
-              onClick={() => {
-                unlockSfx();
-                playSfx("tap");
-                void load(true);
-              }}
-              disabled={loading}
-              aria-label="อัปเดตยอด"
-            >
-              <BadgeIcon name="ui-refresh" size="xs" className={loading ? "animate-spin" : ""} />
-            </button>
+            {/* ส่งออก / เครื่องมือ ▾ — secondary actions grouped to keep the banner to 3 controls */}
+            <div className="relative" id="shift-tools-menu">
+              <button
+                type="button"
+                id="shift-tools-toggle"
+                aria-haspopup="menu"
+                aria-expanded={toolsOpen}
+                onClick={() => {
+                  unlockSfx();
+                  playSfx("tap");
+                  setToolsOpen((v) => !v);
+                }}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[var(--fy-border-strong)] bg-[var(--fy-surface-2)] px-3 text-xs font-bold text-[var(--fy-fg)] transition hover:border-[#00A651]/55 active:scale-95"
+              >
+                <BadgeIcon name="ui-export" size="xs" />
+                <span>ส่งออก / เครื่องมือ</span>
+                <ChevronDown size={13} className={`transition-transform ${toolsOpen ? "rotate-180" : ""}`} />
+              </button>
+              {toolsOpen && (
+                <>
+                  <button
+                    type="button"
+                    aria-label="ปิดเมนูเครื่องมือ"
+                    className="fixed inset-0 z-40 cursor-default bg-transparent"
+                    onClick={() => setToolsOpen(false)}
+                  />
+                  <div
+                    role="menu"
+                    className="jg-pop-in absolute right-0 top-[calc(100%+6px)] z-50 grid w-56 gap-1 rounded-2xl border border-[var(--fy-border-strong)] bg-[var(--fy-card)] p-1.5 shadow-[0_18px_40px_-12px_rgba(0,0,0,0.55)] backdrop-blur-xl"
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="flex min-h-[40px] items-center gap-2 rounded-xl px-3 text-left text-xs font-bold text-[var(--fy-fg)] hover:bg-[var(--fy-surface-2)]"
+                      onClick={() => {
+                        setToolsOpen(false);
+                        void exportVipCardPng(lastClosed);
+                      }}
+                      id="shift-export-vip-png"
+                    >
+                      <BadgeIcon name="ui-export" size="xs" />
+                      <span>ภาพสรุปกะ (PNG)</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="flex min-h-[40px] items-center gap-2 rounded-xl px-3 text-left text-xs font-bold text-[var(--fy-fg)] hover:bg-[var(--fy-surface-2)]"
+                      onClick={() => {
+                        setToolsOpen(false);
+                        void copySummary(lastClosed);
+                      }}
+                      id="shift-copy-summary"
+                    >
+                      <ClipboardCopy size={14} />
+                      <span>คัดลอกสรุปส่ง LINE</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="flex min-h-[40px] items-center gap-2 rounded-xl px-3 text-left text-xs font-bold text-[var(--fy-fg)] hover:bg-[var(--fy-surface-2)]"
+                      onClick={() => {
+                        setToolsOpen(false);
+                        printReport(lastClosed);
+                      }}
+                      id="shift-print-report"
+                    >
+                      <Printer size={14} />
+                      <span>พิมพ์ใบสรุป 80 มม.</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="flex min-h-[40px] items-center gap-2 rounded-xl px-3 text-left text-xs font-bold text-[var(--fy-fg)] hover:bg-[var(--fy-surface-2)] disabled:opacity-50"
+                      onClick={() => {
+                        setToolsOpen(false);
+                        unlockSfx();
+                        playSfx("tap");
+                        void load(true);
+                      }}
+                      disabled={loading}
+                      id="shift-refresh"
+                    >
+                      <BadgeIcon name="ui-refresh" size="xs" className={loading ? "animate-spin" : ""} />
+                      <span>อัปเดตยอดล่าสุด</span>
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
           </>
         }
       />
@@ -573,14 +631,22 @@ export function JaguarShiftClose({
         <div className="relative overflow-hidden rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-3">
           <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[2px] bg-[#10B981]" />
           <div className="flex items-center justify-between gap-2 text-[var(--fy-fg-m)]">
-            <span className="text-[11px] font-bold">รับเงินสดหน้าร้านกะนี้</span>
+            <span className="text-[11px] font-bold">ขายเงินสดกะนี้</span>
             <BadgeIcon name="fin-cashier" size="xs" />
           </div>
-          <p className="mt-1 font-sans text-xl font-black tabular-nums text-[var(--jg-emerald)] sm:text-2xl">
-            ฿{activeCashIn.toLocaleString("th-TH")}
+          <p className="mt-1 font-sans text-xl font-black tabular-nums text-[var(--jg-emerald)] sm:text-2xl" id="shift-cash-sales">
+            ฿{sales.posCash.toLocaleString("th-TH")}
           </p>
           <p className="mt-0.5 text-[10px] text-[var(--fy-fg-m)]">
-            พนักงาน: <b className="text-[var(--fy-fg)]">{lastClosed?.staffLabel || staffName || "หน้าร้าน"}</b>
+            {sales.otherCashIn > 0 ? (
+              <>
+                + รายรับสดอื่น ฿{sales.otherCashIn.toLocaleString("th-TH")} เข้าเก๊ะ (ไม่ใช่ยอดขาย)
+              </>
+            ) : (
+              <>
+                พนักงาน: <b className="text-[var(--fy-fg)]">{lastClosed?.staffLabel || staffName || "หน้าร้าน"}</b>
+              </>
+            )}
           </p>
         </div>
 
@@ -591,7 +657,7 @@ export function JaguarShiftClose({
             <BadgeIcon name="fin-reserve" size="xs" />
           </div>
           <p className="mt-1 font-sans text-xl font-black tabular-nums text-[#0284C7] dark:text-[#38BDF8] sm:text-2xl" id="shift-qr-total">
-            ฿{(lastClosed?.qrTotal ?? summary?.qrTotal ?? 0).toLocaleString("th-TH")}
+            ฿{sales.transfer.toLocaleString("th-TH")}
           </p>
           <p className="mt-0.5 text-[10px] text-[var(--fy-fg-m)]">
             ซิงก์เข้าสำรองทุนหน้าร้านอัตโนมัติ
@@ -605,9 +671,13 @@ export function JaguarShiftClose({
             <BadgeIcon name="ui-crown" size="xs" />
           </div>
           <p className="mt-1 font-sans text-xl font-black tabular-nums text-[var(--fy-fg)] sm:text-2xl" id="shift-grand-total">
-            ฿{(lastClosed?.grandTotal ?? summary?.grandTotal ?? 0).toLocaleString("th-TH")}
+            ฿{sales.net.toLocaleString("th-TH")}
           </p>
-          <p className="mt-0.5 truncate text-[10px] text-[var(--fy-fg-m)]">
+          <p className="mt-0.5 text-[10px] font-semibold leading-tight tabular-nums text-[var(--fy-fg-m)]" id="shift-net-breakdown">
+            สด ฿{sales.posCash.toLocaleString("th-TH")} + โอน ฿{sales.transfer.toLocaleString("th-TH")}
+            {sales.other > 0 ? ` + เดลิเวอรี่ ฿${sales.other.toLocaleString("th-TH")}` : ""}
+          </p>
+          <p className="truncate text-[10px] text-[var(--fy-fg-m)]">
             {summary?.unitSummary
               ? `${summary.unitSummary.bottles} ขวด · ${summary.unitSummary.grams} กรัม · ${summary.unitSummary.packs} ซอง`
               : `${lastClosed?.orderCount ?? summary?.orderCount ?? 0} บิล · แต้ม +${lastClosed?.stampCount ?? summary?.stampCount ?? 0}`}
@@ -842,19 +912,31 @@ export function JaguarShiftClose({
           </div>
 
           <div className="flex flex-wrap gap-1.5" aria-label="ปุ่มลัดเหลือเงินทอนตั้งต้น">
-            {[
-              { id: "shift-safe-keep-200", label: "เหลือทอน ฿200", val: Math.max(0, countedNum - 200) },
-              { id: "shift-safe-keep-500", label: "เหลือทอน ฿500", val: Math.max(0, countedNum - 500) },
-              { id: "shift-safe-keep-1000", label: "เหลือทอน ฿1,000", val: Math.max(0, countedNum - 1000) },
-              { id: "shift-safe-all", label: "เข้าเซฟทั้งหมด", val: countedNum },
-              { id: "shift-safe-zero", label: "ไม่ตัดเข้าเซฟ (฿0)", val: 0 },
-            ].map((preset) => {
-              const active = safeNum === preset.val;
+            {(() => {
+              const presets = [
+                { id: "shift-safe-keep-200", label: "เหลือทอน ฿200", keep: 200, val: Math.max(0, countedNum - 200) },
+                { id: "shift-safe-keep-500", label: "เหลือทอน ฿500", keep: 500, val: Math.max(0, countedNum - 500) },
+                { id: "shift-safe-keep-1000", label: "เหลือทอน ฿1,000", keep: 1000, val: Math.max(0, countedNum - 1000) },
+                { id: "shift-safe-all", label: "เข้าเซฟทั้งหมด", keep: 0, val: countedNum },
+                { id: "shift-safe-zero", label: "ไม่ตัดเข้าเซฟ (฿0)", keep: 0, val: 0 },
+              ].map((p) => ({
+                ...p,
+                // Can't keep ฿X change in the drawer when it holds less than ฿X.
+                disabled:
+                  p.id === "shift-safe-all" ? countedNum <= 0 : p.keep > 0 ? countedNum < p.keep : false,
+              }));
+              return presets;
+            })().map((preset, _i, all) => {
+              const activeId = all.find((p) => !p.disabled && safeNum === p.val)?.id ?? null;
+              const active = !preset.disabled && activeId === preset.id;
               return (
                 <button
                   key={preset.id}
                   id={preset.id}
                   type="button"
+                  disabled={preset.disabled}
+                  aria-pressed={active}
+                  title={preset.disabled ? `เงินในเก๊ะ ฿${countedNum.toLocaleString("th-TH")} ไม่ถึงยอดนี้` : undefined}
                   onClick={() => {
                     setCashTouched(true);
                     setSafeTouched(true);
@@ -867,7 +949,7 @@ export function JaguarShiftClose({
                       setSafeTransfer(String(preset.val));
                     }
                   }}
-                  className={`min-h-[36px] rounded-xl border px-2.5 text-xs font-bold transition active:scale-95 ${
+                  className={`min-h-[36px] rounded-xl border px-2.5 text-xs font-bold transition active:scale-95 disabled:cursor-not-allowed disabled:border-dashed disabled:opacity-40 disabled:active:scale-100 ${
                     active
                       ? "border-[#FFC400] bg-[#FFC400] text-[#0B1114]"
                       : "border-[var(--fy-border-strong)] bg-[var(--fy-card)] text-[var(--fy-fg)] hover:border-[#FFC400]/50"

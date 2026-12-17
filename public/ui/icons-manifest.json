@@ -1,0 +1,313 @@
+{
+  "brand": "JAGUAR SPK",
+  "version": "2026.2.6-lite-51",
+  "total_icons": 51,
+  "icons": [
+    {
+      "id": "pos-terminal",
+      "label_th": "POS ขาย / เครื่องคิดเงิน",
+      "src": "/ui/icons/pos-terminal.webp",
+      "size_px": 256
+    },
+    {
+      "id": "vip-crown-card",
+      "label_th": "บัตรสมาชิก VIP ชิปมงกุฎทอง",
+      "src": "/ui/icons/vip-crown-card.webp",
+      "size_px": 256
+    },
+    {
+      "id": "qr-slip-scanner",
+      "label_th": "สแกนสลิป QR / บาร์โค้ด",
+      "src": "/ui/icons/qr-slip-scanner.webp",
+      "size_px": 256
+    },
+    {
+      "id": "herbal-bottle-1l",
+      "label_th": "ขวดสมุนไพร 1 ลิตร",
+      "src": "/ui/icons/herbal-bottle-1l.webp",
+      "size_px": 256
+    },
+    {
+      "id": "vault-safe-dial",
+      "label_th": "ตู้เซฟ / ปิดกะ",
+      "src": "/ui/icons/vault-safe-dial.webp",
+      "size_px": 256
+    },
+    {
+      "id": "telegram-dispatch",
+      "label_th": "ส่งแจ้งเตือน Telegram",
+      "src": "/ui/icons/telegram-dispatch.webp",
+      "size_px": 256
+    },
+    {
+      "id": "stock-glass-cube",
+      "label_th": "คลังสต็อก / นับของ",
+      "src": "/ui/icons/stock-glass-cube.webp",
+      "size_px": 256
+    },
+    {
+      "id": "gold-coins-revenue",
+      "label_th": "ยอดเงินสด / รายได้",
+      "src": "/ui/icons/gold-coins-revenue.webp",
+      "size_px": 256
+    },
+    {
+      "id": "shift-padlock",
+      "label_th": "ล็อกกะ / ความปลอดภัย",
+      "src": "/ui/icons/shift-padlock.webp",
+      "size_px": 256
+    },
+    {
+      "id": "sound-alert-toggle",
+      "label_th": "ปุ่มเสียงแจ้งเตือน",
+      "src": "/ui/icons/sound-alert-toggle.webp",
+      "size_px": 256
+    },
+    {
+      "id": "data-refresh-sync",
+      "label_th": "ปุ่มรีเฟรชข้อมูล",
+      "src": "/ui/icons/data-refresh-sync.webp",
+      "size_px": 256
+    },
+    {
+      "id": "export-csv-sheet",
+      "label_th": "ปุ่มส่งออก CSV",
+      "src": "/ui/icons/export-csv-sheet.webp",
+      "size_px": 256
+    },
+    {
+      "id": "return-10-bottles-crate",
+      "label_th": "ปุ่มคืนขวด 10 ขวด",
+      "src": "/ui/icons/return-10-bottles-crate.webp",
+      "size_px": 256
+    },
+    {
+      "id": "chilled-green-bottle",
+      "label_th": "ขวดแช่เย็นสดชื่น",
+      "src": "/ui/icons/chilled-green-bottle.webp",
+      "size_px": 256
+    },
+    {
+      "id": "cannabis-gold-leaf",
+      "label_th": "หมวดสมุนไพรคัดเกรด",
+      "src": "/ui/icons/cannabis-gold-leaf.webp",
+      "size_px": 256
+    },
+    {
+      "id": "combo-3bottles-ribbon",
+      "label_th": "ชุดคอมโบ 3 ขวด ส่งฟรี",
+      "src": "/ui/icons/combo-3bottles-ribbon.webp",
+      "size_px": 256
+    },
+    {
+      "id": "fast-delivery-scooter",
+      "label_th": "ไรเดอร์ส่งด่วน 24 ชม.",
+      "src": "/ui/icons/fast-delivery-scooter.webp",
+      "size_px": 256
+    },
+    {
+      "id": "vip-emerald-crown",
+      "label_th": "มงกุฎสมาชิก VIP",
+      "src": "/ui/icons/vip-emerald-crown.webp",
+      "size_px": 256
+    },
+    {
+      "id": "qr-verified-check",
+      "label_th": "ตรวจสลิป QR ผ่านอัตโนมัติ",
+      "src": "/ui/icons/qr-verified-check.webp",
+      "size_px": 256
+    },
+    {
+      "id": "mint-ice-cube",
+      "label_th": "แช่เย็นจัดทุกหยด",
+      "src": "/ui/icons/mint-ice-cube.webp",
+      "size_px": 256
+    },
+    {
+      "id": "age-20plus-badge",
+      "label_th": "เหรียญตราเฉพาะ 20+",
+      "src": "/ui/icons/age-20plus-badge.webp",
+      "size_px": 256
+    },
+    {
+      "id": "emerald-glass-bag",
+      "label_th": "ตะกร้า / ถุงสั่งซื้อ",
+      "src": "/ui/icons/emerald-glass-bag.webp",
+      "size_px": 256
+    },
+    {
+      "id": "late-night-promo",
+      "label_th": "หมวดโปรโมชันรอบดึก",
+      "src": "/ui/icons/late-night-promo.webp",
+      "size_px": 256
+    },
+    {
+      "id": "chilled-fresh-palm-sugar",
+      "label_th": "น้ำตาลสดแท้แช่เย็น",
+      "src": "/ui/icons/chilled-fresh-palm-sugar.webp",
+      "size_px": 256
+    },
+    {
+      "id": "free-1bottle-gift-voucher",
+      "label_th": "บัตรของขวัญแลกฟรี 1 ขวด",
+      "src": "/ui/icons/free-1bottle-gift-voucher.webp",
+      "size_px": 256
+    },
+    {
+      "id": "formula-red-bottle",
+      "label_th": "ไอคอนหมวดสูตรแดง",
+      "src": "/ui/icons/formula-red-bottle.webp",
+      "size_px": 256
+    },
+    {
+      "id": "formula-gold-bottle",
+      "label_th": "ไอคอนหมวดสูตรทอง/ออริจินัล",
+      "src": "/ui/icons/formula-gold-bottle.webp",
+      "size_px": 256
+    },
+    {
+      "id": "fresh-herbal-leaf",
+      "label_th": "ใบสมุนไพรสดคัดพิเศษ",
+      "src": "/ui/icons/fresh-herbal-leaf.webp",
+      "size_px": 256
+    },
+    {
+      "id": "jg01-brewing-pot",
+      "label_th": "หม้อต้มสูตร JG01",
+      "src": "/ui/icons/jg01-brewing-pot.webp",
+      "size_px": 256
+    },
+    {
+      "id": "craft-flower-bud",
+      "label_th": "ไอคอนหมวดดอกคัดเกรด",
+      "src": "/ui/icons/craft-flower-bud.webp",
+      "size_px": 256
+    },
+    {
+      "id": "jar-3g-gold-lid",
+      "label_th": "โหลแก้วโปร 3G",
+      "src": "/ui/icons/jar-3g-gold-lid.webp",
+      "size_px": 256
+    },
+    {
+      "id": "digital-gram-scale",
+      "label_th": "ตาชั่งดิจิทัลมาตรฐาน",
+      "src": "/ui/icons/digital-gram-scale.webp",
+      "size_px": 256
+    },
+    {
+      "id": "red-gold-pack-box",
+      "label_th": "ไอคอนหมวดซองแดงลายทอง",
+      "src": "/ui/icons/red-gold-pack-box.webp",
+      "size_px": 256
+    },
+    {
+      "id": "crystal-ice-cube",
+      "label_th": "น้ำแข็งคริสตัลใส",
+      "src": "/ui/icons/crystal-ice-cube.webp",
+      "size_px": 256
+    },
+    {
+      "id": "emerald-gold-scooter",
+      "label_th": "รถสกู๊ตเตอร์เดลิเวอรี่",
+      "src": "/ui/icons/emerald-gold-scooter.webp",
+      "size_px": 256
+    },
+    {
+      "id": "royal-crown-emblem",
+      "label_th": "มงกุฎทองประดับมรกต",
+      "src": "/ui/icons/royal-crown-emblem.webp",
+      "size_px": 256
+    },
+    {
+      "id": "mobile-qr-scan",
+      "label_th": "สแกนจ่ายพร้อมเพย์บนมือถือ",
+      "src": "/ui/icons/mobile-qr-scan.webp",
+      "size_px": 256
+    },
+    {
+      "id": "fab-staff-pos-orb",
+      "label_th": "ปุ่มกลาง Center FAB: POS ขาย (พนักงาน)",
+      "src": "/ui/icons/fab-staff-pos-orb.webp",
+      "size_px": 320
+    },
+    {
+      "id": "fab-member-cart-orb",
+      "label_th": "ปุ่มกลาง Center FAB: ตะกร้าสินค้า (ลูกค้า)",
+      "src": "/ui/icons/fab-member-cart-orb.webp",
+      "size_px": 320
+    },
+    {
+      "id": "menu-sales-overview",
+      "label_th": "ภาพรวมยอดขาย",
+      "src": "/ui/icons/menu-sales-overview.webp",
+      "size_px": 256
+    },
+    {
+      "id": "menu-delivery-orders",
+      "label_th": "ออเดอร์จัดส่ง",
+      "src": "/ui/icons/menu-delivery-orders.webp",
+      "size_px": 256
+    },
+    {
+      "id": "menu-qr-ocr-check",
+      "label_th": "ตรวจสลิป QR OCR",
+      "src": "/ui/icons/menu-qr-ocr-check.webp",
+      "size_px": 256
+    },
+    {
+      "id": "menu-history-9cats",
+      "label_th": "ศูนย์รวมประวัติ 9 หมวด",
+      "src": "/ui/icons/menu-history-9cats.webp",
+      "size_px": 256
+    },
+    {
+      "id": "menu-safe-vault",
+      "label_th": "ตู้เซฟเก็บเงิน",
+      "src": "/ui/icons/menu-safe-vault.webp",
+      "size_px": 256
+    },
+    {
+      "id": "menu-cash-drawer",
+      "label_th": "เก๊ะเงินสด / เงินทอน",
+      "src": "/ui/icons/menu-cash-drawer.webp",
+      "size_px": 256
+    },
+    {
+      "id": "menu-expense-log",
+      "label_th": "ลงรายจ่าย",
+      "src": "/ui/icons/menu-expense-log.webp",
+      "size_px": 256
+    },
+    {
+      "id": "menu-vip-stamp",
+      "label_th": "ปั๊มแต้มสมาชิก VIP",
+      "src": "/ui/icons/menu-vip-stamp.webp",
+      "size_px": 256
+    },
+    {
+      "id": "menu-stock-crate",
+      "label_th": "สต็อก / นับของ",
+      "src": "/ui/icons/menu-stock-crate.webp",
+      "size_px": 256
+    },
+    {
+      "id": "menu-jg01-cauldron",
+      "label_th": "สูตรต้ม JG01",
+      "src": "/ui/icons/menu-jg01-cauldron.webp",
+      "size_px": 256
+    },
+    {
+      "id": "menu-telegram-alert",
+      "label_th": "แจ้งเตือน Telegram",
+      "src": "/ui/icons/menu-telegram-alert.webp",
+      "size_px": 256
+    },
+    {
+      "id": "menu-system-shift-lock",
+      "label_th": "ตั้งค่าระบบ / ล็อกกะ",
+      "src": "/ui/icons/menu-system-shift-lock.webp",
+      "size_px": 256
+    }
+  ]
+}

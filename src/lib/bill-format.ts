@@ -1,6 +1,7 @@
 import { MENU } from "./catalog";
 import { BRAND_ASSETS, getModernProductIcon } from "./brand-assets";
 import type { FeedItem } from "./ledger-api";
+import { normalizeJaguarProductName } from "./asset-map";
 
 /**
  * JAGUAR SPK — Space-Action Hierarchical Bill Formatter
@@ -80,7 +81,7 @@ export function shortenBillItemName(rawName: string, id?: string): string {
   if (id && SHORT_NAME_BY_ID[id]) {
     return SHORT_NAME_BY_ID[id];
   }
-  let s = String(rawName || "").trim();
+  let s = normalizeJaguarProductName(String(rawName || "").trim());
   if (!s) return "สินค้า";
 
   const exactCatalog = MENU.find((m) => m.name === s || (id && m.id === id));

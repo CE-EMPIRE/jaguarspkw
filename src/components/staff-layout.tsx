@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { CyberSparkleGif } from "@/components/ui/cyber-motion-badges";
+import { JaguarIcon3D } from "@/components/ui/jaguar-icon-3d";
 import { BRAND_ASSETS } from "@/lib/brand-assets";
 import { requestOpenUnifiedHistory } from "@/lib/history-hub";
 import { channelForView } from "@/lib/staff-channels";
@@ -25,8 +26,10 @@ import type { LegacyOwnerView, OwnerView } from "@/lib/staff-views";
 import "@/styles/backoffice-cyber.css";
 
 // Sheet + channel grid carry the motion runtime — load only when the menu first opens.
-const JaguarBottomActionSheet = lazy(() => import("@/components/ui/jaguar-bottom-action-sheet"));
-const StaffChannelGrid = lazy(() => import("@/components/ui/staff-channel-grid"));
+const JaguarStaffMenuSheet = lazy(() => import("@/components/ui/jaguar-staff-menu-sheet"));
+const JaguarCenterFabNavbar = lazy(() =>
+  import("@/components/ui/jaguar-center-fab-navbar").then((m) => ({ default: m.JaguarCenterFabNavbar })),
+);
 
 export type BottomBarTabId = "dash" | "pos" | "orders" | "shift" | "menu";
 
@@ -47,18 +50,18 @@ export const PRIMARY_5_NAV: readonly StaffBottomTabMeta[] = [
     targetView: "dash",
   },
   {
-    id: "pos",
-    label: "POS ขาย",
-    short: "POS ขาย",
-    icon: BRAND_ASSETS.ops_modern.pos_tablet,
-    targetView: "pos",
-  },
-  {
     id: "orders",
     label: "ออเดอร์",
     short: "ออเดอร์",
     icon: BRAND_ASSETS.ops_modern.orders_list,
     targetView: "orders",
+  },
+  {
+    id: "pos",
+    label: "POS ขาย",
+    short: "POS ขาย",
+    icon: BRAND_ASSETS.ops_modern.pos_tablet,
+    targetView: "pos",
   },
   {
     id: "shift",
@@ -355,19 +358,22 @@ export function StaffLayout({
               </div>
             </button>
 
-            <img
-              src={
-                isWriteOn
-                  ? BRAND_ASSETS.screens_staff.badge_write_on
-                  : BRAND_ASSETS.screens_staff.badge_write_off
-              }
-              alt={isWriteOn ? "โหมดบันทึกข้อมูลเปิดอยู่ (WRITE ON)" : "โหมดอ่านอย่างเดียว (READ ONLY)"}
-              width={110}
-              height={26}
-              decoding="async"
+            <span
               id="staff-header-write-badge"
-              className="h-4.5 w-auto shrink-0 select-none object-contain sm:h-5.5"
-            />
+              role="status"
+              aria-label={isWriteOn ? "โหมดบันทึกข้อมูลเปิดอยู่ (WRITE ON)" : "โหมดอ่านอย่างเดียว (READ ONLY)"}
+              className={`inline-flex shrink-0 select-none items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-black tracking-tight sm:px-2 sm:text-[11px] ${
+                isWriteOn
+                  ? "border-[#A6FF00]/45 bg-[#A6FF00]/12 text-[#A6FF00]"
+                  : "border-[#FF5A5F]/45 bg-[#FF5A5F]/12 text-[#FF5A5F]"
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className={`size-1.5 rounded-full ${isWriteOn ? "bg-[#A6FF00] shadow-[0_0_8px_#A6FF00]" : "bg-[#FF5A5F]"}`}
+              />
+              {isWriteOn ? "WRITE ON" : "READ ONLY"}
+            </span>
 
             <StatusPill
               status={isWriteOn ? "live" : "pin"}
@@ -458,30 +464,6 @@ export function StaffLayout({
 
             <button
               type="button"
-              id="staff-history-hub-btn"
-              onPointerEnter={() => handlePrefetch("logs")}
-              onTouchStart={() => handlePrefetch("logs")}
-              onClick={() => {
-                unlockSfx();
-                playSfx("filter");
-                requestOpenUnifiedHistory("all", onViewChange);
-                setDrawerOpen(false);
-              }}
-              title="ศูนย์รวมประวัติทั้งหมด (ดูแยกทุกประเภทใน 1 เมนู)"
-              aria-label="ศูนย์รวมประวัติทั้งหมด"
-              aria-current={activeView === "logs" ? "page" : undefined}
-              className={`jg-action-spring inline-flex min-h-8 items-center gap-1 rounded-xl border px-2 py-1 text-[11px] font-extrabold sm:min-h-8.5 sm:px-2.5 ${
-                activeView === "logs"
-                  ? "border-[#00D4FF]/70 bg-[#00D4FF]/20 text-[#00D4FF] shadow-xs"
-                  : "border-[#00D4FF]/35 bg-[var(--fy-card)] text-[#00D4FF] hover:border-[#00D4FF]/65"
-              }`}
-            >
-              <History size={14} className="shrink-0" />
-              <span className="hidden xl:inline">ประวัติรวม</span>
-            </button>
-
-            <button
-              type="button"
               id="staff-voice-toggle-btn"
               onClick={toggleVoice}
               title={
@@ -498,7 +480,7 @@ export function StaffLayout({
                     : "border-[#00E676]/45 bg-[#00E676]/12 text-[#00E676]"
               }`}
             >
-              {voiceMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+              <JaguarIcon3D name="sound-alert-toggle" size="xs" alt="เสียง" className={voiceMuted ? "opacity-45 grayscale" : ""} />
               <span className="hidden 2xl:inline">{voiceMuted ? "ปิดเสียงพูด" : "เสียงพูด AI"}</span>
             </button>
 
@@ -513,27 +495,10 @@ export function StaffLayout({
                 aria-label="รีเฟรชข้อมูลหลังบ้าน"
                 className="jg-action-spring inline-flex size-8 items-center justify-center rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] sm:size-8.5"
               >
-                <RefreshCw
-                  size={14}
-                  className={loading ? "animate-spin text-[#00E676]" : "text-[#00E676]"}
-                />
+                <JaguarIcon3D name="data-refresh-sync" size="xs" alt="รีเฟรช" className={loading ? "animate-spin" : ""} />
               </button>
             )}
 
-            <button
-              type="button"
-              id="staff-menu-drawer-btn"
-              onClick={() => {
-                unlockSfx();
-                playSfx("tap");
-                setDrawerOpen((o) => !o);
-              }}
-              aria-label="เปิดเมนูด่วน 4x2 และตั้งค่า"
-              aria-expanded={drawerOpen}
-              className="jg-action-spring inline-flex size-8 items-center justify-center rounded-xl border border-[#00D4FF]/35 bg-[var(--fy-card)] sm:size-8.5"
-            >
-              <LayoutGrid size={15} className="text-[#00D4FF]" />
-            </button>
           </div>
         </div>
 
@@ -611,316 +576,80 @@ export function StaffLayout({
         {children}
       </main>
 
-      {/* ── Fixed 5-Tab Sticky Bottom Bar (h-16 thumb-friendly) ── */}
-      <nav
-        aria-label="เมนูนำทางหลัก 5 แท็บ"
-        id="staff-bottom-tabbar"
-        className={`fixed inset-x-0 bottom-0 z-30 grid h-16 grid-cols-5 border-t backdrop-blur-md md:hidden ${
-          isDark
-            ? "border-white/12 bg-[#0B1114]/96 text-[#9AB0A8]"
-            : "border-[#0B1114]/12 bg-[#F6FAF7]/96 text-[#40544B]"
-        }`}
-        style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
-      >
-        {PRIMARY_5_NAV.map((tab) => {
-          const active = activeBottomTab === tab.id;
-          const badge = badgeForTab(tab.id);
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              id={`staff-bottom-tab-${tab.id}`}
-              onClick={() => handleTabTap(tab)}
-              onPointerEnter={() => handlePrefetch(tab.targetView)}
-              onTouchStart={() => handlePrefetch(tab.targetView)}
-              aria-current={active ? "page" : undefined}
-              className={`relative flex h-full flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-extrabold transition active:scale-95 ${
-                active
-                  ? isDark
-                    ? "text-[#00D4FF]"
-                    : "text-[#059669]"
-                  : "opacity-85"
-              }`}
-            >
-              {active && (
-                <span
-                  aria-hidden="true"
-                  className="absolute top-0 h-0.5 w-9 rounded-b-full bg-[#00D4FF]"
-                />
-              )}
-              <div className="relative">
-                <img
-                  src={tab.icon}
-                  alt=""
-                  aria-hidden="true"
-                  width={24}
-                  height={24}
-                  decoding="async"
-                  className={`size-6 object-contain transition ${
-                    active ? "scale-110" : "opacity-90"
-                  }`}
-                />
-                {badge > 0 && (
-                  <span className="absolute -top-1.5 -right-2.5 inline-flex min-w-4 items-center justify-center rounded-full bg-[#FF3B5C] px-1 text-[9px] font-black text-white">
-                    {badge}
-                  </span>
-                )}
-              </div>
-              <span className="max-w-full truncate leading-tight">
-                {tab.short}
-              </span>
-            </button>
-          );
-        })}
-      </nav>
+      {/* ── Mobile bottom dock: 5 slots with notched neon-green POS FAB in the center ── */}
+      <div className="md:hidden">
+        <Suspense fallback={null}>
+          <JaguarCenterFabNavbar
+            mode="staff"
+            activeKey={activeBottomTab === "dash" ? "overview" : activeBottomTab}
+            orderBadgeCount={activeOrders}
+            onOpenActionSheet={() => {
+              unlockSfx();
+              playSfx("tap");
+              setDrawerOpen((o) => !o);
+            }}
+            onSelectTab={(slot) => {
+              const view: LegacyOwnerView | null =
+                slot.key === "overview" ? "dash" : slot.key === "orders" ? "orders" : slot.key === "pos" ? "pos" : slot.key === "shift" ? "shift" : null;
+              if (view) handleSelect(view);
+            }}
+          />
+        </Suspense>
+      </div>
 
-      {/* ── Tab 5 "เมนู" — 4×2 Quick Grid Sheet (All 8 Remaining Backoffice Modules) ── */}
+      {/* ── เมนู: 3 groups × 3 actions (no repeated buttons) ── */}
       {(drawerOpen || sheetMounted) && (
         <Suspense fallback={null}>
-          <JaguarBottomActionSheet
+          <JaguarStaffMenuSheet
             open={drawerOpen}
             onClose={() => setDrawerOpen(false)}
-            id="staff-menu-drawer"
-            ariaLabel="เมนูด่วนหลังบ้าน 4x2"
-            light={!isDark}
-          >
-              {/* Header (frosted bar under the crown) */}
-              <div className="flex items-center justify-between border-b border-[var(--fy-border)] pb-3">
-                <div className="flex items-center gap-2.5">
-                  <img
-                    src={BRAND_ASSETS.extra_ops.settings}
-                    alt=""
-                    aria-hidden="true"
-                    width={28}
-                    height={28}
-                    loading="lazy"
-                    decoding="async"
-                    className="size-7 object-contain"
-                  />
-                  <div>
-                    <p className="text-sm font-black">เมนูด่วนปฏิบัติการ (4×2 Quick Grid)</p>
-                    <p className="text-[11px] opacity-70">
-                      {isOwner ? "เจ้าของร้าน" : "พนักงานกะ"} · {staffName}
-                      {safeBalance !== undefined && ` · เซฟ ฿${Math.round(safeBalance).toLocaleString("th-TH")}`}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setDrawerOpen(false)}
-                  aria-label="ปิดเมนูด่วน"
-                  className="inline-flex size-9 items-center justify-center rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)]"
-                >
-                  <X size={16} />
-                </button>
-              </div>
-
-              {/* 6-Channel Instant Visual Access (signature color per task) */}
-              <StaffChannelGrid
-                activeView={activeView}
-                activeChannelId={activeChannel?.id ?? null}
-                onPrefetch={handlePrefetch}
-                onPick={(c) => {
-                  if (c.action === "history") {
-                    unlockSfx();
-                    playSfx("filter");
-                    setDrawerOpen(false);
-                    requestOpenUnifiedHistory("all", onViewChange);
-                    return;
-                  }
-                  if (c.targetView) handleSelect(c.targetView, c.postEvent);
-                }}
-              />
-
-              {/* 4×2 Quick Grid (8 Modules with Vibrant Domain Accents) */}
-              <div className="mt-4 grid shrink-0 grid-cols-2 gap-3 sm:grid-cols-4" id="staff-4x2-quick-grid">
-                {BRAND_ASSETS.menu_quick_grid_8.map((item) => {
-                  const isCurrent = activeView === item.targetView;
-                  const accent = item.accent ?? "#00D4FF";
-                  const postEvent =
-                    "action" in item && item.action === "ocr_slip"
-                      ? "jg-open-slip-ocr"
-                      : "action" in item && item.action === "export_csv"
-                        ? "jg-export-ledger-csv"
-                        : item.id === "expense"
-                          ? "jg-focus-expense"
-                          : undefined;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      id={`quick-grid-${item.id}`}
-                      onPointerEnter={() => handlePrefetch(item.targetView)}
-                      onTouchStart={() => handlePrefetch(item.targetView)}
-                      onClick={() => handleSelect(item.targetView, postEvent)}
-                      className="jg-action-spring group relative flex min-h-[108px] flex-col items-start justify-between overflow-hidden rounded-2xl border bg-[var(--fy-card)] p-3.5 text-left"
-                      style={
-                        {
-                          borderColor: isCurrent ? accent : `${accent}42`,
-                          boxShadow: isCurrent ? `0 0 0 1px ${accent}55` : undefined,
-                        } as CSSProperties
-                      }
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-x-0 top-0 h-[2.5px]"
-                        style={{ backgroundColor: accent }}
-                      />
-                      <div className="flex w-full items-start justify-between gap-1">
-                        <span
-                          className="grid size-10 shrink-0 place-items-center rounded-xl border"
-                          style={
-                            {
-                              borderColor: `${accent}45`,
-                              backgroundColor: `${accent}16`,
-                            } as CSSProperties
-                          }
-                        >
-                          <img
-                            src={item.icon}
-                            alt=""
-                            aria-hidden="true"
-                            width={34}
-                            height={34}
-                            loading="lazy"
-                            decoding="async"
-                            className="size-8 shrink-0 object-contain transition-transform group-hover:scale-110"
-                          />
-                        </span>
-                        {"subIcon" in item && item.subIcon && (
-                          <img
-                            src={item.subIcon}
-                            alt=""
-                            aria-hidden="true"
-                            width={18}
-                            height={18}
-                            loading="lazy"
-                            decoding="async"
-                            className="size-4.5 object-contain opacity-80"
-                          />
-                        )}
-                        {"badgeIcon" in item && item.badgeIcon && (
-                          <img
-                            src={item.badgeIcon}
-                            alt="แจ้งเตือน Telegram สด"
-                            width={68}
-                            height={18}
-                            loading="lazy"
-                            decoding="async"
-                            className="h-4 w-auto object-contain"
-                          />
-                        )}
-                        {item.id === "stock" && lowStockCount > 0 && (
-                          <StatusPill status="lowstock" count={lowStockCount} id="staff-lowstock-pill" />
-                        )}
-                      </div>
-
-                      <div className="mt-2.5 min-w-0">
-                        <p className="truncate text-xs font-extrabold sm:text-[13px]">{item.label}</p>
-                        <p className="mt-0.5 line-clamp-1 text-[10px] opacity-75">{item.hint}</p>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Smart Jump ("เลื่อนอัจฉริยะ") — formerly a floating dock that covered content */}
-              <div
-                id="staff-smart-scroll-menu"
-                className="mt-3 flex flex-wrap items-center gap-1.5 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-2"
-                aria-label="เลื่อนอัจฉริยะข้ามหมวด"
-              >
-                <span className="inline-flex items-center gap-1 px-1 text-[11px] font-black text-[var(--fy-fg-m)]">
-                  <Compass size={12} /> เลื่อนอัจฉริยะ
-                </span>
-                <button
-                  type="button"
-                  id="staff-scroll-top-btn"
-                  onClick={() => jumpTo("top")}
-                  className="jg-action-spring inline-flex min-h-7.5 items-center gap-1 rounded-full border border-amber-500/45 bg-amber-500/12 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-700 dark:text-[#FFC400]"
-                >
-                  <ArrowUp size={12} /> บนสุด
-                </button>
-                {landmarks.map((lm) => (
-                  <button
-                    key={lm.label}
-                    type="button"
-                    onClick={() => jumpTo(lm.el)}
-                    className="jg-action-spring inline-flex min-h-7.5 items-center gap-1 rounded-full border border-[var(--fy-border)] bg-[var(--fy-surface-2,transparent)] px-2.5 py-0.5 text-[11px] font-extrabold text-[var(--fy-fg)] hover:border-[#00E676]/60"
-                  >
-                    {lm.label}
-                  </button>
-                ))}
-              </div>
-
-              {/* Direct 1-Tap Unified History Hub Banner (All 9 History Categories in 1 Menu) */}
-              <button
-                type="button"
-                id="drawer-btn-unified-history"
-                onPointerEnter={() => handlePrefetch("logs")}
-                onTouchStart={() => handlePrefetch("logs")}
-                onClick={() => {
-                  unlockSfx();
-                  playSfx("filter");
-                  requestOpenUnifiedHistory("all", onViewChange);
+            headerNote={`${isOwner ? "เจ้าของร้าน" : "พนักงานกะ"} · ${staffName}${safeBalance !== undefined ? ` · เซฟ ฿${Math.round(safeBalance).toLocaleString("th-TH")}` : ""}`}
+            onSelectAction={(key) => {
+              unlockSfx();
+              playSfx("tap");
+              switch (key) {
+                case "qr-scan":
+                  return handleSelect("ledger", "jg-open-slip-ocr");
+                case "history-9":
                   setDrawerOpen(false);
-                }}
-                className="jg-action-spring mt-3 flex min-h-11 w-full items-center justify-between gap-2 rounded-2xl border border-[#00D4FF]/55 bg-gradient-to-r from-[#00D4FF]/20 via-[#00E676]/12 to-[#B266FF]/16 px-3.5 py-2.5 text-left"
-              >
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <span className="grid size-8 shrink-0 place-items-center rounded-xl border border-[#00D4FF]/45 bg-[#00D4FF]/18 text-[#00D4FF]">
-                    <History size={17} />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-black text-[#00D4FF]">
-                      ศูนย์รวมประวัติทั้งหมด (ดูแยก 9 หมวดใน 1 เมนู)
-                    </p>
-                    <p className="truncate text-[10.5px] opacity-80">
-                      บิลขาย · รายรับ-จ่าย · เบิก/โควต้า · สต๊อก · หม้อต้ม · แต้ม VIP · ปิดกะ/เซฟ · Telegram
-                    </p>
-                  </div>
-                </div>
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-[#00D4FF] px-2.5 py-1 text-[11px] font-black text-[#050816]">
-                  <History size={11} /> เปิดดู 9 หมวด
-                </span>
-              </button>
-
-              {/* Direct 1-Tap Menu & Product Editor Banner inside Quick Menu */}
-              <button
-                type="button"
-                id="drawer-btn-manage-menu"
-                onPointerEnter={() => handlePrefetch("menu")}
-                onTouchStart={() => handlePrefetch("menu")}
-                onClick={() => handleSelect("menu")}
-                className="jg-action-spring mt-2 flex min-h-11 w-full items-center justify-between gap-2 rounded-2xl border border-[#A6FF00]/45 bg-gradient-to-r from-[#00E676]/18 via-[#A6FF00]/12 to-[#00D4FF]/16 px-3.5 py-2.5 text-left"
-              >
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <img
-                    src={BRAND_ASSETS.products_modern.pro_green_yellow}
-                    alt=""
-                    width={28}
-                    height={28}
-                    loading="lazy"
-                    decoding="async"
-                    className="size-7 shrink-0 object-contain"
-                  />
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-black text-[#A6FF00]">
-                      จัดการเมนู &amp; เพิ่ม / แก้ไข / ลบสินค้า
-                    </p>
-                    <p className="truncate text-[10.5px] opacity-80">
-                      ปรับราคา เปลี่ยนไอคอน พักของหมด หรือลบเมนูที่เลิกขายแล้วได้ทันที
-                    </p>
-                  </div>
-                </div>
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-[#A6FF00] px-2.5 py-1 text-[11px] font-black text-[#050816]">
-                  <Pencil size={11} /> แก้ไขเมนู
-                </span>
-              </button>
-
-              {/* Utility Strip: Vault, Logs, Daylight Paper / Matte Dark Toggle, Sound & Lock Shift */}
-              <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--fy-border)] pt-3">
+                  return requestOpenUnifiedHistory("all", onViewChange);
+                case "vip-stamp":
+                  return handleSelect("stamp");
+                case "expense":
+                  return handleSelect("ledger", "jg-focus-expense");
+                case "safe-drawer":
+                  return handleSelect("vault");
+                case "export-summary":
+                  return handleSelect("bot");
+                case "stock-count":
+                  return handleSelect("stock");
+                case "jg01-recipe":
+                  return handleSelect("boil");
+                case "shift-lock":
+                  setDrawerOpen(false);
+                  return onLogout();
+              }
+            }}
+            footer={
+              <div className="mt-3 grid gap-2 border-t border-white/10 pt-3 text-white">
                 <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    id="drawer-btn-export-csv"
+                    onClick={() => handleSelect("ledger", "jg-export-ledger-csv")}
+                    className="inline-flex min-h-9 items-center rounded-xl border border-[#FFC400]/40 bg-[#FFC400]/10 px-2.5 text-xs font-extrabold text-[#FFC400]"
+                  >
+                    ส่งออก CSV
+                  </button>
+                  <button
+                    type="button"
+                    id="drawer-btn-manage-menu"
+                    onPointerEnter={() => handlePrefetch("menu")}
+                    onClick={() => handleSelect("menu")}
+                    className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-[#A6FF00]/40 bg-[#A6FF00]/10 px-2.5 text-xs font-extrabold text-[#A6FF00]"
+                  >
+                    <Pencil size={12} /> แก้ไข/ลบเมนูสินค้า
+                  </button>
                   {onToggleTheme && (
                     <button
                       type="button"
@@ -930,81 +659,71 @@ export function StaffLayout({
                         playSfx("tap");
                         onToggleTheme();
                       }}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 text-xs font-bold"
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-2.5 text-xs font-bold"
                     >
-                      {isDark ? <Sun size={14} className="text-[#FFC400]" /> : <Moon size={14} className="text-[#059669]" />}
-                      <span>{isDark ? "Daylight Paper" : "Matte Dark"}</span>
+                      {isDark ? <Sun size={13} className="text-[#FFC400]" /> : <Moon size={13} className="text-[#059669]" />}
+                      <span>{isDark ? "โหมดสว่าง" : "โหมดมืด"}</span>
                     </button>
                   )}
-
                   {onToggleSound && (
                     <button
                       type="button"
                       id="admin-sfx-toggle"
                       onClick={onToggleSound}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 text-xs font-bold"
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-2.5 text-xs font-bold"
                     >
-                      {soundOn ? <Volume2 size={14} className="text-[#00E676]" /> : <VolumeX size={14} className="opacity-60" />}
+                      {soundOn ? <Volume2 size={13} className="text-[#00E676]" /> : <VolumeX size={13} className="opacity-60" />}
                       <span>{soundOn ? "เสียงเปิด" : "เสียงปิด"}</span>
                     </button>
                   )}
-
-                  <button
-                    type="button"
-                    id="drawer-btn-vault"
-                    onClick={() => handleSelect("vault")}
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#FFC400]/35 bg-[#FFC400]/10 px-2.5 text-xs font-extrabold text-[#FFC400]"
-                  >
-                    <img src={BRAND_ASSETS.extra_ops.wallet} alt="" width={16} height={16} loading="lazy" decoding="async" className="size-4 object-contain" />
-                    <span>ตู้เซฟ</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    id="drawer-btn-logs"
-                    onClick={() => {
-                      unlockSfx();
-                      playSfx("filter");
-                      requestOpenUnifiedHistory("all", onViewChange);
-                      setDrawerOpen(false);
-                    }}
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#00D4FF]/40 bg-[#00D4FF]/12 px-2.5 text-xs font-extrabold text-[#00D4FF]"
-                  >
-                    <History size={13} />
-                    <span>ประวัติรวม</span>
-                  </button>
-
                   <Link
                     to="/"
-                    className="inline-flex min-h-9 items-center rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 text-xs font-bold opacity-80 hover:opacity-100"
+                    className="inline-flex min-h-9 items-center rounded-xl border border-white/15 bg-white/[0.06] px-2.5 text-xs font-bold opacity-90"
                   >
                     หน้าร้าน (/)
                   </Link>
+                  <button
+                    type="button"
+                    id="staff-logout-btn"
+                    onClick={() => {
+                      setDrawerOpen(false);
+                      onLogout();
+                    }}
+                    className="inline-flex min-h-9 items-center rounded-xl border border-[#FF5A5F]/45 bg-[#FF5A5F]/15 px-2.5 text-xs font-extrabold text-[#FF5A5F]"
+                  >
+                    ล็อกกะ
+                  </button>
                 </div>
-
-                <button
-                  type="button"
-                  id="staff-logout-btn"
-                  onClick={() => {
-                    setDrawerOpen(false);
-                    onLogout();
-                  }}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#FF3B5C]/45 bg-[#FF3B5C]/15 px-3 text-xs font-extrabold text-[#FF3B5C] transition hover:bg-[#FF3B5C]/25 active:scale-95"
+                <div
+                  id="staff-smart-scroll-menu"
+                  className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-white/10 bg-white/[0.04] p-2"
+                  aria-label="เลื่อนอัจฉริยะข้ามหมวด"
                 >
-                  <img
-                    src={BRAND_ASSETS.extra_ops.logout_lock}
-                    alt=""
-                    aria-hidden="true"
-                    width={16}
-                    height={16}
-                    loading="lazy"
-                    decoding="async"
-                    className="size-4 object-contain"
-                  />
-                  <span>ล็อกกะ</span>
-                </button>
+                  <span className="inline-flex items-center gap-1 px-1 text-[11px] font-black text-white/60">
+                    <Compass size={12} /> เลื่อนอัจฉริยะ
+                  </span>
+                  <button
+                    type="button"
+                    id="staff-scroll-top-btn"
+                    onClick={() => jumpTo("top")}
+                    className="inline-flex min-h-7.5 items-center gap-1 rounded-full border border-[#FFC400]/45 bg-[#FFC400]/12 px-2.5 py-0.5 text-[11px] font-extrabold text-[#FFC400]"
+                  >
+                    <ArrowUp size={12} /> บนสุด
+                  </button>
+                  {landmarks.map((lm) => (
+                    <button
+                      key={lm.label}
+                      type="button"
+                      onClick={() => jumpTo(lm.el)}
+                      className="inline-flex min-h-7.5 items-center rounded-full border border-white/15 px-2.5 py-0.5 text-[11px] font-extrabold hover:border-[#00E676]/60"
+                    >
+                      {lm.label}
+                    </button>
+                  ))}
+                </div>
               </div>
-          </JaguarBottomActionSheet>
+            }
+          />
         </Suspense>
       )}
     </div>

@@ -57,6 +57,9 @@ import { cleanDigitsPhone, cleanMemberNickname, computePosEarnedStamps } from "@
 import { staffRecordPosQuotaCart } from "@/lib/perks-api";
 import type { StockRow } from "@/lib/stock.server";
 import { DOMAIN_STYLES, PRODUCT_CAT_COLORS } from "@/lib/domain-colors";
+import { createPortal } from "react-dom";
+import { normalizeJaguarProductName } from "@/lib/asset-map";
+import { JaguarIcon3D } from "@/components/ui/jaguar-icon-3d";
 
 type PosCat = "all" | "bottle" | "promo_gy" | "flower" | "smoke" | "addon" | "combo";
 
@@ -514,7 +517,7 @@ export function JaguarPosCounter({
     for (const { item, qty } of ticketEntries) {
       const parts = item.expand
         ? item.expand.map((ex) => ({ ...ex, qty: ex.qty * qty }))
-        : [{ id: item.id, name: item.name, qty, price: item.price }];
+        : [{ id: item.id, name: normalizeJaguarProductName(item.name), qty, price: item.price }];
       for (const line of parts) {
         const prev = merged.get(line.id);
         if (prev) prev.qty += line.qty;
@@ -618,7 +621,7 @@ export function JaguarPosCounter({
     setActiveMemberIdx(-1);
   };
 
-  const checkout = async () => {
+  const checkout = async (opts?: { method: "cash" | "qr" }) => {
     if (ticketEntries.length === 0 || checkoutLockRef.current) return;
 
     // ── Path 1: Staff Quota Checkout ("ใช้โควต้าพนักงาน · เลือกได้ว่าจะจ่ายเท่าไหร่") ──
@@ -677,9 +680,12 @@ export function JaguarPosCounter({
     }
 
     // ── Path 2: Normal Customer POS Checkout (+ Auto-Card by Customer Name) ──
-    if (payMethod === "cash" && cashNum < total) {
+    const pm: "cash" | "qr" = opts?.method ?? payMethod;
+    // One-tap quick pay from the sticky bar = exact cash received.
+    const cashN = opts?.method === "cash" ? total : cashNum;
+    if (pm === "cash" && cashN < total) {
       playSfx("error");
-      setToast({ msg: `รับเงินมาไม่พอ (ขาดอีก ฿${total - cashNum})`, error: true });
+      setToast({ msg: `รับเงินมาไม่พอ (ขาดอีก ฿${total - cashN})`, error: true });
       return;
     }
     checkoutLockRef.current = true;
@@ -690,9 +696,9 @@ export function JaguarPosCounter({
         data: {
           token,
           items: expandedTicketItems,
-          paymentMethod: payMethod,
+          paymentMethod: pm,
           actualTotal: actualInput.trim() === "" ? undefined : total,
-          cashReceived: payMethod === "cash" ? cashNum : total,
+          cashReceived: pm === "cash" ? cashN : total,
           memberCode: submittedMember,
           staffLabel: staffName,
         },
@@ -817,6 +823,7 @@ export function JaguarPosCounter({
 
   return (
     <div className="grid min-w-0 grid-cols-1 gap-4" id="staff-pos-panel">
+      <div className="hidden md:block">
       <MedallionSectionHeader
         domain="sales"
         icon={BRAND_ASSETS.ops_modern.pos_tablet}
@@ -877,12 +884,59 @@ export function JaguarPosCounter({
               </button>
             )}
           </div>
+
         }
       />
+      </div>
+
+      {/* ── Sticky checkout bar (mobile): floats above the center FAB once the ticket has items ── */}
+      {typeof document !== "undefined" &&
+        ticketEntries.length > 0 &&
+        !quotaMode &&
+        createPortal(
+          <div
+            id="pos-sticky-checkout"
+            className="pointer-events-none fixed inset-x-0 bottom-[calc(5.9rem+env(safe-area-inset-bottom,0px))] z-[35] mx-auto max-w-[430px] px-3 md:hidden"
+          >
+            <div className="pointer-events-auto flex items-center gap-2 rounded-2xl border border-white/[0.16] bg-[#071118]/92 p-2 shadow-[0_10px_30px_rgba(0,0,0,0.6)] backdrop-blur-2xl">
+              <button
+                type="button"
+                onClick={() => document.getElementById("pos-register")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                className="min-w-0 flex-1 pl-1.5 text-left"
+                aria-label="ดูตะกร้า"
+              >
+                <span className="block text-[10.5px] font-bold text-white/65">{totalCount} ชิ้น · แตะดูบิล</span>
+                <span className="block font-sans text-lg font-black leading-tight tabular-nums text-[#FFC400]">
+                  ฿{total.toLocaleString("th-TH")}
+                </span>
+              </button>
+              <button
+                type="button"
+                id="pos-sticky-cash"
+                disabled={busy}
+                onClick={() => void checkout({ method: "cash" })}
+                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#00B14F] px-3.5 text-sm font-black text-white shadow-[0_0_16px_rgba(0,177,79,0.45)] active:scale-95 disabled:opacity-50"
+              >
+                รับเงินสด
+              </button>
+              <button
+                type="button"
+                id="pos-sticky-qr"
+                disabled={busy}
+                onClick={() => void checkout({ method: "qr" })}
+                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#0088FF] px-3.5 text-sm font-black text-white shadow-[0_0_16px_rgba(0,136,255,0.45)] active:scale-95 disabled:opacity-50"
+              >
+                โอน QR
+              </button>
+            </div>
+          </div>,
+          document.body,
+        )}
+
 
       {/* ── 3-Step Guided Live Progress Strip + Master Category Collapse & Mobile Checkout Jump ── */}
       <div
-        className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 py-2 text-[11px]"
+        className="hidden flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 py-2 text-[11px] md:flex"
         id="pos-step-guide"
         aria-label="ลำดับขั้นตอนการขายหน้าร้าน"
       >
@@ -1028,7 +1082,7 @@ export function JaguarPosCounter({
                         <span className="jg-mini-icon-pod grid size-9 shrink-0 place-items-center rounded-xl border border-white/15 p-1 sm:size-10">
                           <img
                             src={item.image}
-                            alt={item.name}
+                            alt={normalizeJaguarProductName(item.name)}
                             width={40}
                             height={40}
                             loading="eager"
@@ -1038,7 +1092,7 @@ export function JaguarPosCounter({
                         </span>
                         <div className="w-full min-w-0 flex-1">
                           <p className="truncate text-[11px] font-extrabold leading-tight text-[var(--fy-fg)]">
-                            {item.name}
+                            {normalizeJaguarProductName(item.name)}
                           </p>
                           <span className="mt-0.5 inline-block font-sans text-xs font-black tabular-nums text-[var(--jg-gold)]">
                             ฿{item.price}
@@ -1063,7 +1117,9 @@ export function JaguarPosCounter({
             role="tablist"
             aria-label="หมวดสินค้าเคาน์เตอร์"
           >
-            {CAT_TABS.map((t) => {
+            {CAT_TABS.filter(
+              (t) => t.id === "all" || cat === t.id || catalog.some((p) => p.cat === t.id),
+            ).map((t) => {
               const on = cat === t.id;
               const pc = PRODUCT_CAT_COLORS[t.id] ?? PRODUCT_CAT_COLORS.all;
               const count =
@@ -1080,7 +1136,9 @@ export function JaguarPosCounter({
                   }}
                   id={`pos-cat-${t.id}`}
                   className={`inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold whitespace-nowrap transition active:scale-95 ${
-                    on ? pc.activeCls : pc.idleCls
+                    on
+                      ? `${pc.activeCls} shadow-[0_0_14px_rgba(166,255,0,0.28)]`
+                      : "!border-white/[0.12] !bg-white/[0.06] !text-white/90 backdrop-blur-md"
                   }`}
                 >
                   <span className="jg-mini-icon-pod grid size-5.5 shrink-0 place-items-center rounded-md border border-white/15 p-0.5">
@@ -1207,7 +1265,7 @@ export function JaguarPosCounter({
                             <span className="jg-mini-icon-pod grid size-10 shrink-0 place-items-center rounded-xl border border-white/15 p-1 sm:size-11">
                               <img
                                 src={item.image}
-                                alt={item.name}
+                                alt={normalizeJaguarProductName(item.name)}
                                 width={44}
                                 height={44}
                                 className="jg-mini-icon-img size-8 shrink-0 object-contain transition-transform duration-150 group-hover:scale-108 sm:size-9"
@@ -1222,7 +1280,7 @@ export function JaguarPosCounter({
                                   qty > 0 || !item.inStock ? "pr-6" : ""
                                 }`}
                               >
-                                {item.name}
+                                {normalizeJaguarProductName(item.name)}
                               </p>
                               <p className="mt-0.5 truncate text-[10px] font-semibold text-[var(--fy-fg-m)]">
                                 {cueText}
@@ -1431,7 +1489,7 @@ export function JaguarPosCounter({
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-xs font-bold text-[var(--fy-fg)]">
-                      {item.name}
+                      {normalizeJaguarProductName(item.name)}
                     </p>
                     <p className="font-sans text-xs font-bold tabular-nums text-[var(--jg-gold)]">
                       ฿{item.price * qty}
@@ -1441,7 +1499,7 @@ export function JaguarPosCounter({
                     <button
                       type="button"
                       onClick={() => decItem(item.id)}
-                      aria-label={`ลด ${item.name}`}
+                      aria-label={`ลด ${normalizeJaguarProductName(item.name)}`}
                       className="grid size-8 place-items-center rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg)] transition active:scale-95"
                     >
                       <Minus size={13} />
@@ -1450,7 +1508,7 @@ export function JaguarPosCounter({
                     <button
                       type="button"
                       onClick={() => addItem(item)}
-                      aria-label={`เพิ่ม ${item.name}`}
+                      aria-label={`เพิ่ม ${normalizeJaguarProductName(item.name)}`}
                       className="grid size-8 place-items-center rounded-xl bg-[#A6FF00] text-[#050816] transition active:scale-95"
                     >
                       <Plus size={13} />
@@ -1460,52 +1518,6 @@ export function JaguarPosCounter({
               ))}
             </ul>
           )}
-
-          {/* Mode Switcher right inside Checkout: ลูกค้าทั่วไป vs ใช้โควต้าพนักงาน */}
-          <div
-            className="grid grid-cols-2 gap-1 rounded-2xl border border-[var(--fy-border)] bg-[#060B08] p-1"
-            role="tablist"
-            aria-label="เลือกประเภทบิลขายหรือใช้โควต้าพนักงาน"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={!quotaMode}
-              id="pos-bill-mode-customer"
-              onClick={() => {
-                playSfx("tap");
-                setQuotaMode(false);
-                setCashInput("");
-              }}
-              className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl text-xs font-extrabold transition ${
-                !quotaMode
-                  ? "bg-[#A6FF00] text-[#050816]"
-                  : "text-[#94A3B8] hover:text-white"
-              }`}
-            >
-              <Crown size={13} />
-              <span>ขายลูกค้า</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={quotaMode}
-              id="pos-quota-toggle"
-              onClick={() => {
-                playSfx("tap");
-                setQuotaMode(true);
-                setCashInput("");
-              }}
-              className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl text-xs font-extrabold transition ${
-                quotaMode
-                  ? "bg-[#B266FF] text-white shadow-xs"
-                  : "text-[#C4B5FD] hover:text-white"
-              }`}
-            >
-              <BadgeIcon name="ui-shift" size="2xs" />
-              <span>ใช้โควต้าพนักงาน</span>
-            </button>
-          </div>
 
           {/* ── Staff Quota Custom-Pay Box ("ใช้โควต้าพนักงาน · เลือกได้จะจ่ายเท่าไหร่") ── */}
           {quotaMode ? (
