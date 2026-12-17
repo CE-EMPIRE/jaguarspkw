@@ -697,7 +697,7 @@ function JaguarOwnerDashboardInner({
 
   const [theme, setTheme] = useState<Theme>(() => {
     try {
-      return window.localStorage.getItem("jg-staff-theme") === "light" ? "light" : "dark";
+      return window.localStorage.getItem("jg-staff-theme:v1") === "light" ? "light" : "dark";
     } catch {
       return "dark";
     }
@@ -706,7 +706,7 @@ function JaguarOwnerDashboardInner({
     const next: Theme = theme === "dark" ? "light" : "dark";
     setTheme(next);
     try {
-      window.localStorage.setItem("jg-staff-theme", next);
+      window.localStorage.setItem("jg-staff-theme:v1", next);
     } catch {
       /* ignore storage errors */
     }
