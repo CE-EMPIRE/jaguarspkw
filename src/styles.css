@@ -1,3 +1,8 @@
+@import "@fontsource/line-seed-sans-th/400.css";
+@import "@fontsource/line-seed-sans-th/700.css";
+@import "@fontsource/line-seed-sans-th/800.css";
+@import "@fontsource/line-seed-sans-th/900.css";
+@import "./styles/jaguar-action-effects-v24.css";
 @import "./styles/jaguar-spk-motion-fx-v2.4.css";
 @import "./styles/jaguar-motion-engine-v3.css";
 @import "tailwindcss";
@@ -6073,3 +6078,10 @@ p, .lede, .p-note {
 .p-card[data-cat="flower"]::before { background: var(--jg-purple); color: var(--jg-purple); }
 .p-card[data-cat="smoke"]::before { background: var(--jg-blue); color: var(--jg-blue); }
 .p-card:active { transform: scale(0.98); }
+
+:root {
+  --jg-font-display: "LINE Seed Sans TH", "Anuphan", sans-serif;
+  --jg-font-ui: "LINE Seed Sans TH", "Anuphan", sans-serif;
+  --jg-font-num: "JetBrains Mono", monospace;
+}
+.jg-num { font-family: var(--jg-font-num); font-variant-numeric: tabular-nums; }

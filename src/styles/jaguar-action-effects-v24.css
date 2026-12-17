@@ -1,0 +1,35 @@
+/* JAGUAR SPK · Member & Staff Action Effects v2.4 (60fps GPU-Only) */
+:root {
+  --jg-canvas: #050816;
+  --jg-card-base: #0D1F10;
+  --jg-lime: #A6FF00;
+  --jg-emerald: #00A651;
+  --jg-gold: #FFC400;
+  --jg-coral: #FF5A5F;
+  --jg-ease: cubic-bezier(0.25, 1, 0.5, 1);
+}
+@keyframes jgCartPop { 0% { transform: scale(1); } 45% { transform: scale(1.04); } 100% { transform: scale(1); } }
+@keyframes jgLimeWave { 0% { transform: scale(0.95); opacity: 0.9; } 100% { transform: scale(1.38); opacity: 0; } }
+@keyframes jgGoldRipple { 0% { transform: scale(0.6); opacity: 0.95; } 100% { transform: scale(2.2); opacity: 0; } }
+@keyframes jgOcrSweep { 0% { transform: translate3d(0, 0%, 0); opacity: 0.2; } 15%,85% { opacity: 1; } 100% { transform: translate3d(0, 620%, 0); opacity: 0.1; } }
+@keyframes jgRewardBurst { 0% { transform: scale(0.45) rotate(0deg); opacity: 1; } 100% { transform: scale(1.9) rotate(28deg); opacity: 0; } }
+@keyframes jgVaultSpin { 0% { transform: rotate(0deg) scale(1); } 65% { transform: rotate(195deg) scale(1.06); } 100% { transform: rotate(180deg) scale(1); } }
+@keyframes jgLowStockRadar { 0% { transform: scale(0.75); opacity: 0.78; } 100% { transform: scale(1.95); opacity: 0; } }
+@keyframes jgPlaneLaunch { 0% { transform: translate3d(0,0,0) scale(1); opacity: 1; } 30% { transform: translate3d(-8px,6px,0) scale(0.92); opacity: 1; } 100% { transform: translate3d(72px,-46px,0) scale(1.15); opacity: 0; } }
+
+.jg-fx-cart-pop { animation: jgCartPop 250ms var(--jg-ease); will-change: transform; }
+.jg-fx-lime-wave { animation: jgLimeWave 480ms var(--jg-ease) forwards; will-change: transform, opacity; }
+.jg-fx-gold-ripple { animation: jgGoldRipple 560ms var(--jg-ease) forwards; will-change: transform, opacity; }
+.jg-fx-ocr-sweep { animation: jgOcrSweep 400ms var(--jg-ease) 2 alternate; will-change: transform, opacity; }
+.jg-fx-reward-burst { animation: jgRewardBurst 350ms var(--jg-ease) forwards; will-change: transform, opacity; }
+.jg-fx-vault-spin { animation: jgVaultSpin 520ms var(--jg-ease) forwards; will-change: transform; }
+.jg-fx-low-stock-radar { animation: jgLowStockRadar 1.5s var(--jg-ease) infinite; will-change: transform, opacity; }
+.jg-fx-plane-launch { animation: jgPlaneLaunch 520ms var(--jg-ease) forwards; will-change: transform, opacity; }
+
+@media (prefers-reduced-motion: reduce) {
+  .jg-fx-cart-pop, .jg-fx-lime-wave, .jg-fx-gold-ripple, .jg-fx-ocr-sweep,
+  .jg-fx-reward-burst, .jg-fx-vault-spin, .jg-fx-low-stock-radar, .jg-fx-plane-launch {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
