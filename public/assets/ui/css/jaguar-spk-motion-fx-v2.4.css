@@ -1,7 +1,4 @@
-/* ==========================================================================
-   JAGUAR SPK · Dual-Rim 3D Stadium Bevel Button, 8pt UX Space & 60fps FX Engine
-   File: public/assets/ui/css/jaguar-spk-motion-fx-v2.4.css (v4.5 Complete)
-   ========================================================================== */
+/* JAGUAR SPK · Dark Fintech Motion FX v2.40 (60fps GPU-Only Framework) */
 :root {
   --jspk-canvas: #050816;
   --jspk-card-base: #0D1F10;
@@ -9,309 +6,69 @@
   --jspk-emerald: #00A651;
   --jspk-cash-green: #00B14F;
   --jspk-qr-blue: #0088FF;
-  --jspk-amber-tea: #F59E0B;
   --jspk-royal-gold: #FFC400;
-  --jspk-alert-coral: #FF453A;
+  --jspk-alert-coral: #FF5A5F;
   --jspk-brew-purple: #A855F7;
-  --jspk-lock-silver: #94A3B8;
-
-  /* 8pt / 4px Ergonomic Mobile Touch Grid */
-  --jspk-space-1: 4px;
-  --jspk-space-2: 8px;    /* Minimum safe gap between sibling buttons */
-  --jspk-space-3: 12px;   /* Required anti-misclick gap next to Danger/Cancel */
-  --jspk-space-4: 16px;   /* Screen horizontal gutter */
-  --jspk-space-5: 20px;
-  --jspk-space-6: 24px;
-
-  /* Mobile Ergonomic Hit-Target Heights */
-  --jspk-btn-h-xs: 32px;
-  --jspk-btn-h-sm: 38px;
-  --jspk-btn-h-md: 44px;
-  --jspk-btn-h-lg: 52px;
-  --jspk-btn-h-xl: 58px;
-  --jspk-fab-size: 62px;
-
-  /* Sticky Bottom Stack Clearances (Zero Occlusion) */
-  --jspk-navbar-h: 76px;
-  --jspk-pos-sticky-bottom: 104px;
-  --jspk-scroll-safe-pb: 196px;
-
   --jspk-ease-out: cubic-bezier(0.25, 1, 0.5, 1);
-  --jspk-ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
 }
 
-/* True Dual-Rim 3D Stadium Bevel Button Architecture */
-.jspk-btn {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--jspk-space-2);
-  min-height: var(--jspk-btn-h-md);
-  padding: 0 18px;
-  border-radius: 9999px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-  overflow: hidden;
-  isolation: isolate;
-  transition:
-    transform 130ms var(--jspk-ease-out),
-    box-shadow 180ms var(--jspk-ease-out),
-    filter 160ms ease,
-    opacity 160ms ease;
-}
-
-.jspk-btn-tile {
-  border-radius: 18px !important;
-}
-
-/* Curved Convex Glass Specular Top Highlight */
-.jspk-btn::before {
-  content: "";
-  position: absolute;
-  inset: 3px 6px auto 6px;
-  height: 44%;
-  border-radius: 9999px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.44) 0%, rgba(255, 255, 255, 0.03) 100%);
-  pointer-events: none;
-  z-index: 1;
-}
-
-/* Diagonal Metallic Shimmer Sweep on Hover */
-.jspk-btn::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: -130%;
-  width: 65%;
-  transform: skewX(-24deg);
-  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.28) 50%, transparent 100%);
-  transition: left 520ms var(--jspk-ease-out);
-  pointer-events: none;
-  z-index: 1;
-}
-.jspk-btn:not(:disabled):hover::after {
-  left: 145%;
-}
-
-/* Mechanical 3D Press Physics (Collapses 3px 3D Base Lip) */
-.jspk-btn:not(:disabled):active {
-  transform: translateY(2px) scale(0.978);
-}
-
-.jspk-btn:focus-visible {
-  outline: 2px solid var(--jspk-neon-lime);
-  outline-offset: 2px;
-}
-
-.jspk-btn:disabled,
-.jspk-btn[aria-disabled="true"] {
-  opacity: 0.36;
-  filter: saturate(0.3);
-  cursor: not-allowed;
-  box-shadow: none !important;
-}
-
-/* Size Scale */
-.jspk-btn-sm { min-height: var(--jspk-btn-h-sm); padding: 0 13px; font-size: 12px; gap: 6px; }
-.jspk-btn-md { min-height: var(--jspk-btn-h-md); padding: 0 17px; font-size: 13.5px; gap: 8px; }
-.jspk-btn-lg { min-height: var(--jspk-btn-h-lg); padding: 0 22px; font-size: 15px; gap: 10px; }
-.jspk-btn-xl { min-height: var(--jspk-btn-h-xl); padding: 0 26px; font-size: 16px; gap: 12px; }
-
-/* Variant 01: Lime-Emerald Dual-Bevel Stadium Bar */
-.jspk-btn-lime {
-  background: linear-gradient(180deg, #C4FF4D 0%, #86EE00 46%, #00A651 100%);
-  color: #041009;
-  border: 2px solid #D8FF7A;
-  box-shadow:
-    inset 0 0 0 2px rgba(0, 72, 34, 0.55),
-    inset 0 2px 3px rgba(255, 255, 255, 0.8),
-    0 3px 0 #005C2B,
-    0 8px 22px rgba(0, 195, 85, 0.44);
-}
-.jspk-btn-lime:not(:disabled):active {
-  box-shadow:
-    inset 0 0 0 2px rgba(0, 72, 34, 0.65),
-    0 1px 0 #005C2B,
-    0 4px 12px rgba(0, 195, 85, 0.35);
-}
-
-/* Variant 02: Royal 24K Gold Dual-Bevel Stadium Bar */
-.jspk-btn-gold {
-  background: linear-gradient(180deg, #FFF099 0%, #FFC914 46%, #C88800 100%);
-  color: #090600;
-  border: 2px solid #FFF2B2;
-  box-shadow:
-    inset 0 0 0 2px rgba(108, 66, 0, 0.52),
-    inset 0 2px 3px rgba(255, 255, 255, 0.85),
-    0 3px 0 #7C5000,
-    0 8px 24px rgba(255, 196, 0, 0.38);
-}
-.jspk-btn-gold:not(:disabled):active {
-  box-shadow:
-    inset 0 0 0 2px rgba(108, 66, 0, 0.65),
-    0 1px 0 #7C5000,
-    0 4px 12px rgba(255, 196, 0, 0.3);
-}
-
-/* Variant 03: Dark Smoked Obsidian-Emerald Dual-Bevel Glass */
-.jspk-btn-obsidian {
-  background: linear-gradient(180deg, #173324 0%, #091612 52%, #050B12 100%);
-  color: #F8FAFC;
-  border: 1.5px solid rgba(212, 175, 55, 0.42);
-  box-shadow:
-    inset 0 0 0 2px rgba(0, 0, 0, 0.65),
-    inset 0 1px 2px rgba(166, 255, 0, 0.25),
-    0 3px 0 #020509,
-    0 8px 20px rgba(0, 0, 0, 0.62);
-  backdrop-filter: blur(16px);
-}
-.jspk-btn-obsidian::before {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0) 100%);
-}
-.jspk-btn-obsidian:not(:disabled):hover {
-  border-color: rgba(166, 255, 0, 0.62);
-}
-
-/* Variant 04: Electric Cyan QR / AI OCR Dual-Bevel */
-.jspk-btn-cyan {
-  background: linear-gradient(180deg, #67E8F9 0%, #0095FF 48%, #0058B8 100%);
-  color: #FFFFFF;
-  text-shadow: 0 1px 2px rgba(0, 20, 50, 0.55);
-  border: 2px solid #A5F3FC;
-  box-shadow:
-    inset 0 0 0 2px rgba(0, 48, 108, 0.55),
-    inset 0 2px 3px rgba(255, 255, 255, 0.65),
-    0 3px 0 #00397A,
-    0 8px 22px rgba(0, 136, 255, 0.42);
-}
-
-/* Variant 05: Coral-Red Alert / Expense / Cancel Dual-Bevel */
-.jspk-btn-coral {
-  background: linear-gradient(180deg, #FF948E 0%, #FF453A 48%, #B91C1C 100%);
-  color: #FFFFFF;
-  text-shadow: 0 1px 2px rgba(60, 0, 0, 0.55);
-  border: 2px solid #FECACA;
-  box-shadow:
-    inset 0 0 0 2px rgba(95, 10, 10, 0.52),
-    inset 0 2px 3px rgba(255, 255, 255, 0.55),
-    0 3px 0 #7F1D1D,
-    0 8px 22px rgba(255, 69, 58, 0.4);
-}
-
-/* Variant 06: Amethyst Craft & 24K Gold Trim Dual-Bevel */
-.jspk-btn-purple {
-  background: linear-gradient(180deg, #D8B4FE 0%, #9333EA 48%, #581C87 100%);
-  color: #FFFFFF;
-  text-shadow: 0 1px 2px rgba(35, 0, 65, 0.55);
-  border: 2px solid #FDE047;
-  box-shadow:
-    inset 0 0 0 2px rgba(59, 7, 100, 0.58),
-    inset 0 2px 3px rgba(255, 255, 255, 0.55),
-    0 3px 0 #3B0764,
-    0 8px 22px rgba(168, 85, 247, 0.42);
-}
-
-/* Variant 07: Ghost Glass Filter Chip */
-.jspk-btn-ghost {
-  background: rgba(255, 255, 255, 0.05);
-  color: rgba(255, 255, 255, 0.8);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  backdrop-filter: blur(12px);
-}
-.jspk-btn-ghost::before { display: none; }
-.jspk-btn-ghost[data-active="true"] {
-  background: linear-gradient(180deg, rgba(166, 255, 0, 0.28) 0%, rgba(0, 166, 81, 0.26) 100%);
-  color: #A6FF00;
-  border-color: rgba(166, 255, 0, 0.78);
-  box-shadow: 0 0 16px rgba(166, 255, 0, 0.26), inset 0 1px 1px rgba(255, 255, 255, 0.28);
-}
-
-/* Pointer-Origin Radial Touch Ripple */
-@keyframes jspkTouchRipple {
-  0% { transform: translate(-50%, -50%) scale(0); opacity: 0.6; }
-  100% { transform: translate(-50%, -50%) scale(3.5); opacity: 0; }
-}
-.jspk-ripple-wave {
-  position: absolute;
-  width: 96px;
-  height: 96px;
-  border-radius: 9999px;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.8) 0%, rgba(255, 255, 255, 0) 70%);
-  pointer-events: none;
-  z-index: 2;
-  animation: jspkTouchRipple 460ms var(--jspk-ease-out) forwards;
-}
-
-@keyframes jspkFloatPlusOne {
-  0% { transform: translate(-50%, 0) scale(0.75); opacity: 0; }
-  25% { transform: translate(-50%, -10px) scale(1.1); opacity: 1; }
-  100% { transform: translate(-50%, -28px) scale(0.96); opacity: 0; }
-}
-.fx-float-plus-one { animation: jspkFloatPlusOne 520ms var(--jspk-ease-out) forwards; }
-
-/* 8 Core 60fps Action Effects */
+/* 01. Member: Add to Cart (250ms Neon-Lime Pulse Bar) */
 @keyframes jspkAddCartPulse {
-  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(166, 255, 0, 0.65); }
-  60% { transform: scale(1.045); box-shadow: 0 0 26px 8px rgba(166, 255, 0, 0.34); }
-  100% { transform: scale(1); box-shadow: 0 0 12px 0 rgba(166, 255, 0, 0.2); }
+  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(166, 255, 0, 0.55); }
+  60% { transform: scale(1.04); box-shadow: 0 0 22px 6px rgba(166, 255, 0, 0.28); }
+  100% { transform: scale(1); box-shadow: 0 0 12px 0 rgba(166, 255, 0, 0.18); }
 }
 .fx-add-to-cart { animation: jspkAddCartPulse 250ms var(--jspk-ease-out); }
 
+/* 02. Member: VIP Stamp (Circular Gold Crown Ripple) */
 @keyframes jspkVipCrownRipple {
-  0% { transform: scale(0.86); box-shadow: 0 0 0 0 rgba(255, 196, 0, 0.75); }
-  70% { transform: scale(1.09); box-shadow: 0 0 0 18px rgba(255, 196, 0, 0); }
-  100% { transform: scale(1); box-shadow: 0 0 14px 2px rgba(255, 196, 0, 0.32); }
+  0% { transform: scale(0.88); box-shadow: 0 0 0 0 rgba(255, 196, 0, 0.65); }
+  70% { transform: scale(1.08); box-shadow: 0 0 0 16px rgba(255, 196, 0, 0); }
+  100% { transform: scale(1); box-shadow: 0 0 14px 2px rgba(255, 196, 0, 0.3); }
 }
-.fx-vip-stamp { animation: jspkVipCrownRipple 420ms var(--jspk-ease-spring); }
+.fx-vip-stamp { animation: jspkVipCrownRipple 420ms var(--jspk-ease-out); }
 
+/* 03. Member: Slip OCR (400ms Emerald Laser Scan Beam) */
 @keyframes jspkOcrLaserSweep {
-  0% { transform: translateY(-110%); opacity: 0.25; }
+  0% { transform: translateY(-100%); opacity: 0.2; }
   50% { opacity: 1; }
-  100% { transform: translateY(110%); opacity: 0.25; }
+  100% { transform: translateY(100%); opacity: 0.2; }
 }
 .fx-slip-ocr-beam { animation: jspkOcrLaserSweep 400ms var(--jspk-ease-out) infinite alternate; }
 
+/* 04. Member: Free Reward (350ms Gold Shimmer Burst) */
 @keyframes jspkGoldRewardBurst {
   0% { transform: scale(0.94); filter: brightness(1); }
-  55% { transform: scale(1.065); filter: brightness(1.34); box-shadow: 0 0 32px rgba(255, 196, 0, 0.65); }
-  100% { transform: scale(1); filter: brightness(1.06); }
+  55% { transform: scale(1.06); filter: brightness(1.3); box-shadow: 0 0 28px rgba(255, 196, 0, 0.55); }
+  100% { transform: scale(1); filter: brightness(1.08); }
 }
-.fx-free-reward { animation: jspkGoldRewardBurst 350ms var(--jspk-ease-spring); }
+.fx-free-reward { animation: jspkGoldRewardBurst 350ms var(--jspk-ease-out); }
 
+/* 05. Staff: POS Checkout (450ms Neon-to-Emerald Hold & Confirm) */
 .fx-pos-checkout-fill {
-  background: linear-gradient(90deg, #A6FF00 0%, #00C853 60%, #00A651 100%);
-  transition: transform 450ms linear, opacity 180ms ease;
+  background: linear-gradient(90deg, #A6FF00 0%, #00A651 100%);
+  transition: transform 450ms var(--jspk-ease-out), opacity 200ms ease;
   transform-origin: left center;
 }
 
+/* 06. Staff: Shift Close (Metallic Royal Gold Vault Seal) */
 @keyframes jspkVaultSealLock {
-  0% { transform: rotate(-18deg) scale(0.92); opacity: 0.72; }
-  70% { transform: rotate(4deg) scale(1.05); opacity: 1; }
+  0% { transform: rotate(-18deg) scale(0.95); opacity: 0.7; }
   100% { transform: rotate(0deg) scale(1); opacity: 1; }
 }
-.fx-shift-close { animation: jspkVaultSealLock 380ms var(--jspk-ease-spring); }
+.fx-shift-close { animation: jspkVaultSealLock 380ms var(--jspk-ease-out); }
 
+/* 07. Staff: Low Stock (1.5s Coral-Red Alert Pulse) */
 @keyframes jspkLowStockPulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 69, 58, 0.48); border-color: rgba(255, 69, 58, 0.65); }
-  50% { box-shadow: 0 0 20px 6px rgba(255, 69, 58, 0.22); border-color: rgba(255, 110, 100, 1); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 90, 95, 0.45); border-color: rgba(255, 90, 95, 0.65); }
+  50% { box-shadow: 0 0 18px 6px rgba(255, 90, 95, 0.18); border-color: rgba(255, 90, 95, 1); }
 }
 .fx-low-stock { animation: jspkLowStockPulse 1.5s ease-in-out infinite; }
 
+/* 08. Staff: Telegram Dispatch (Glowing Lime Launch Badge) */
 @keyframes jspkTelegramLaunch {
-  0% { transform: translate(-5px, 5px) scale(0.9); opacity: 0.6; }
-  65% { transform: translate(4px, -4px) scale(1.07); opacity: 1; }
+  0% { transform: translate(-4px, 4px) scale(0.92); opacity: 0.6; }
+  65% { transform: translate(3px, -3px) scale(1.05); opacity: 1; }
   100% { transform: translate(0, 0) scale(1); opacity: 1; }
 }
-.fx-telegram-dispatch { animation: jspkTelegramLaunch 360ms var(--jspk-ease-spring); }
-
-@media (prefers-reduced-motion: reduce) {
-  .fx-add-to-cart, .fx-vip-stamp, .fx-slip-ocr-beam, .fx-free-reward,
-  .fx-shift-close, .fx-low-stock, .fx-telegram-dispatch, .jspk-ripple-wave {
-    animation-duration: 1ms !important;
-    animation-iteration-count: 1 !important;
-  }
-}
+.fx-telegram-dispatch { animation: jspkTelegramLaunch 360ms var(--jspk-ease-out); }
