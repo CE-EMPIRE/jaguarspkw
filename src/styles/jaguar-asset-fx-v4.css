@@ -1,0 +1,95 @@
+/* JAGUAR SPK v4.1 Applied — Clean De-Matted 60fps GPU Optical Asset Effects
+   Guardrails:
+   1. NEVER pair isolation:isolate on .jspk-fx-slot with mix-blend-mode:screen on .jspk-fx-aura.
+   2. Continuous idle motion runs ONLY on .jspk-fx-focal (single primary focal CTA/Hero per view).
+   3. Secondary icons trigger crisp optical feedback on :hover / :focus-visible / :active.
+   4. NEVER modify or filter the 19 protected real product photos (/brand/menu-v2/*). */
+
+@property --jspk-fx-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+:root {
+  --jspk-fx-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --jspk-fx-lime: #A6FF00;
+  --jspk-fx-emerald: #00A651;
+  --jspk-fx-cyan: #0088FF;
+  --jspk-fx-amber: #F59E0B;
+  --jspk-fx-gold: #FFC400;
+  --jspk-fx-violet: #A855F7;
+  --jspk-fx-coral: #FF453A;
+}
+
+.jspk-fx-slot {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-width: 0;
+}
+
+.jspk-fx-aura {
+  position: absolute;
+  inset: -24%;
+  width: 148%;
+  height: 148%;
+  max-width: none;
+  object-fit: contain;
+  pointer-events: none;
+  z-index: 0;
+  mix-blend-mode: screen;
+  opacity: 0;
+  transform: scale(0.9);
+  transition: opacity 240ms var(--jspk-fx-ease), transform 280ms var(--jspk-fx-ease);
+  will-change: transform, opacity;
+}
+
+.jspk-fx-slot:hover .jspk-fx-aura,
+.jspk-fx-slot:focus-within .jspk-fx-aura,
+.jspk-fx-slot:active .jspk-fx-aura {
+  opacity: 0.9;
+  transform: scale(1.05);
+}
+
+.jspk-fx-focal .jspk-fx-aura {
+  opacity: 0.86;
+}
+
+.jspk-fx-icon {
+  position: relative;
+  z-index: 2;
+  display: inline-grid;
+  place-items: center;
+  transition: transform 260ms var(--jspk-fx-ease);
+}
+
+@keyframes jspkFocalOrbitV41 {
+  0% { transform: rotate(0deg) scale(0.95); opacity: 0.76; }
+  50% { transform: rotate(180deg) scale(1.06); opacity: 0.96; }
+  100% { transform: rotate(360deg) scale(0.95); opacity: 0.76; }
+}
+
+@keyframes jspkFocalCausticV41 {
+  0%, 100% { transform: scale(0.95) translateY(1px); opacity: 0.72; }
+  50% { transform: scale(1.05) translateY(-2px); opacity: 0.95; }
+}
+
+.jspk-fx-focal.fx-plasma-orbit .jspk-fx-aura,
+.jspk-fx-focal.fx-crown-foil .jspk-fx-aura,
+.jspk-fx-focal.fx-violet-swirl .jspk-fx-aura {
+  animation: jspkFocalOrbitV41 7.2s linear infinite;
+}
+
+.jspk-fx-focal.fx-amber-caustic .jspk-fx-aura,
+.jspk-fx-focal.fx-laser-prism .jspk-fx-aura,
+.jspk-fx-focal.fx-coral-radar .jspk-fx-aura {
+  animation: jspkFocalCausticV41 3.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jspk-fx-aura {
+    animation: none !important;
+    transition: none !important;
+  }
+}
