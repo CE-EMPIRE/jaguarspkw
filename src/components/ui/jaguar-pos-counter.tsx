@@ -896,7 +896,7 @@ export function JaguarPosCounter({
         createPortal(
           <div
             id="pos-sticky-checkout"
-            className="pointer-events-none fixed inset-x-0 bottom-[calc(5.9rem+env(safe-area-inset-bottom,0px))] z-[35] mx-auto max-w-[430px] px-3 md:hidden"
+            className="pointer-events-none fixed inset-x-0 bottom-[calc(6.75rem+env(safe-area-inset-bottom,0px))] z-[35] mx-auto max-w-[430px] px-3 md:hidden"
           >
             <div className="pointer-events-auto flex items-center gap-2 rounded-2xl border border-white/[0.16] bg-[#071118]/92 p-2 shadow-[0_10px_30px_rgba(0,0,0,0.6)] backdrop-blur-2xl">
               <button

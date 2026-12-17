@@ -216,7 +216,21 @@ export function JaguarShiftClose({
   const copySummary = async (rec?: ShiftCloseRecord | null) => {
     unlockSfx();
     try {
-      await navigator.clipboard.writeText(buildReportText(rec));
+      const text = buildReportText(rec);
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        // In-app WebView (LINE/Telegram) fallback
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (!ok) throw new Error("copy failed");
+      }
       playSfx("save");
       setToast({ msg: "คัดลอกสรุปปิดกะแล้ว วางส่ง LINE เจ้าของร้านได้เลย" });
     } catch {

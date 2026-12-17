@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, useRouterState } from "@tanstack/react-router";
+import { useRouterState } from "@tanstack/react-router";
 import { Delete, Loader2 } from "lucide-react";
 import { BadgeIcon, CleanWordmark } from "@/components/ui/badge-icon";
 import { safeSessionStorageSet } from "@/lib/ops-validators";
@@ -336,14 +336,14 @@ export function StaffGate({
       className="relative flex min-h-screen w-full flex-col items-center justify-center bg-[#080F14] bg-[url('/assets/backgrounds/bg-staff-mobile-dark.webp')] bg-cover bg-center px-4 pt-16 pb-10 text-[#F1F6F4] md:bg-[url('/assets/backgrounds/bg-staff-desktop-dark.webp')]"
       id="staff-gate"
     >
-      <Link
-        to="/"
+      <a
+        href="https://jaguarspk.vercel.app/"
         id="staff-back-home"
         className="fixed top-3 left-3 z-40 inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#00D4FF]/30 bg-[#131C20]/90 px-2.5 py-0.5 text-[11px] font-bold text-[#F1F6F4] no-underline shadow-md transition hover:border-[#A6FF00] active:scale-95 md:top-6 md:left-6 md:min-h-11 md:px-3.5 md:py-1 md:text-xs"
       >
         <BadgeIcon name="ui-back" size="sm" />
         <span>กลับหน้าหลัก</span>
-      </Link>
+      </a>
       <div className="hidden md:block">
         <CleanWordmark showAvatar showCrown />
       </div>
