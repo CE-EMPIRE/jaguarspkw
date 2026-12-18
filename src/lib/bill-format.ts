@@ -2,6 +2,7 @@ import { MENU } from "./catalog";
 import { BRAND_ASSETS, getModernProductIcon } from "./brand-assets";
 import type { FeedItem } from "./ledger-api";
 import { normalizeJaguarProductName } from "./asset-map";
+import { resolveProductIcon } from "./iconMap";
 
 /**
  * JAGUAR SPK — Space-Action Hierarchical Bill Formatter
@@ -112,6 +113,8 @@ export function resolveMiniIconForName(rawName: string, id?: string): string {
   if (clean.includes("ฝาเงิน") || clean.includes("สูตรเงิน")) return BRAND_ASSETS.pos_mini.kratom_silver_1l;
   if (clean.includes("ฝาไก่") || clean.includes("สูตรไก่") || clean.includes("ฝาทอง"))
     return BRAND_ASSETS.pos_mini.kratom_kai_1l;
+  if (clean.includes("vess") || clean.includes("กรองทิพย์") || clean.includes("บุหรี่") || clean.includes("texas") || clean.includes("ซอง"))
+    return resolveProductIcon(rawName);
   if (clean.includes("โมชิ") || clean.includes("moshi") || clean.includes("mochi"))
     return BRAND_ASSETS.pos_mini.flower_mochi_1g;
   if (clean.includes("ซุปเปอร์บูฟ") || clean.includes("superboof"))
