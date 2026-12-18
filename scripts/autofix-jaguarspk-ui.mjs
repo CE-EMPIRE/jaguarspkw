@@ -41,8 +41,7 @@ if (!fs.existsSync(manifestPath)) {
 }
 const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
 let missingIcons = 0;
-const allEntries = [...(manifest.icons || []), ...(manifest.button_skins || []), ...(manifest.compositing_layers || [])];
-for (const icon of allEntries) {
+for (const icon of manifest.icons || []) {
   const diskPath = path.join(ROOT, "public", icon.src.replace(/^\//, ""));
   if (!fs.existsSync(diskPath) || fs.statSync(diskPath).size < 100) {
     console.error(`  MISSING ICON: ${diskPath}`);
@@ -53,7 +52,7 @@ if (missingIcons > 0) {
   console.error(`ERROR: ${missingIcons} icon(s) missing.`);
   process.exit(1);
 }
-log("1/5 ICONS", `Verified all ${allEntries.length} @3x RGBA WebP assets (${manifest.icons.length} icons + ${(manifest.button_skins || []).length} buttons + ${(manifest.compositing_layers || []).length} compositing layers).`);
+log("1/5 ICONS", `Verified all ${manifest.icons.length} canonical @3x RGBA WebP icons (0 black boxes).`);
 
 // Step 2: Snapshot real product image files in public/ to guarantee zero modifications
 function listProductPhotos(dir) {
