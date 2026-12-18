@@ -14,18 +14,18 @@ export type PosIconKey =
   | 'wallet-safe';
 
 export const POS_ICON_PATHS: Record<PosIconKey, string> = {
-  'bottle-gold': '/icons/bottle-gold.png',
-  'bottle-red': '/icons/bottle-red.png',
-  'cigarette-pack': '/icons/cigarette-pack.png',
-  'herb-gram': '/icons/herb-gram.png',
-  'combo-set': '/icons/combo-set.png',
-  'tx-cash': '/icons/tx-cash.png',
-  'tx-qr': '/icons/tx-qr.png',
-  'tx-expense': '/icons/tx-expense.png',
-  'tx-staff-quota': '/icons/tx-staff-quota.png',
-  'wallet-counter': '/icons/wallet-counter.png',
-  'wallet-gold-reserve': '/icons/wallet-gold-reserve.png',
-  'wallet-safe': '/icons/wallet-safe.png',
+  'bottle-gold': '/icons/motion_apng_256/bottle-gold.png',
+  'bottle-red': '/icons/motion_apng_256/bottle-red.png',
+  'cigarette-pack': '/icons/motion_apng_256/cigarette-pack.png',
+  'herb-gram': '/icons/motion_apng_256/herb-gram.png',
+  'combo-set': '/icons/motion_apng_256/combo-set.png',
+  'tx-cash': '/icons/motion_apng_256/tx-cash.png',
+  'tx-qr': '/icons/motion_apng_256/tx-qr.png',
+  'tx-expense': '/icons/motion_apng_256/tx-expense.png',
+  'tx-staff-quota': '/icons/motion_apng_256/tx-staff-quota.png',
+  'wallet-counter': '/icons/motion_apng_256/wallet-counter.png',
+  'wallet-gold-reserve': '/icons/motion_apng_256/wallet-gold-reserve.png',
+  'wallet-safe': '/icons/motion_apng_256/wallet-safe.png',
 };
 
 /**
