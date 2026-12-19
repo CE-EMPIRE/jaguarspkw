@@ -226,3 +226,32 @@ body .fy-root.jg-app {
   background-color: var(--jg-canvas, #090D12);
   color: var(--jg-text-primary, #F1F5F9);
 }
+
+/* PHASE 1: global viewport paint + Tailwind v4 token registration */
+@layer base {
+  html,
+  body {
+    background-color: var(--jg-canvas) !important;
+    color: var(--jg-text-primary);
+    min-height: 100dvh;
+    color-scheme: dark;
+  }
+  html[data-theme="daylight"],
+  html[data-theme="daylight"] body {
+    color-scheme: light;
+  }
+}
+
+@theme inline {
+  --color-jg-canvas: var(--jg-canvas);
+  --color-jg-shell: var(--jg-shell);
+  --color-jg-card: var(--jg-card);
+  --color-jg-card-elevated: var(--jg-card-elevated);
+  --color-jg-border: var(--jg-border);
+  --color-jg-emerald: var(--jg-pos-emerald);
+  --color-jg-blue: var(--jg-qr-blue);
+  --color-jg-gold: var(--jg-safe-gold);
+  --color-jg-amber: var(--jg-amber-tea);
+  --color-jg-purple: var(--jg-stock-purple);
+  --color-jg-coral: var(--jg-danger-coral);
+}
