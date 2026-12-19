@@ -87,7 +87,7 @@ export const tier4Tests = [
 
           const searchInput = page
             .locator(
-              'input[type="search"], input[placeholder*="ค้นหา"], input[aria-label*="ค้นหา"]',
+              '#staff-code, #staff-member-console input[type="search"]',
             )
             .first();
           await searchInput.fill(vipNick);
@@ -189,6 +189,9 @@ export const tier4Tests = [
     mutates: false,
     auth: "staff",
     async run(runCtx) {
+      throw new SkipTestError(
+        "VIP Retention Radar & Peak Hour Heatmap boards no longer exist in the backoffice UI (removed in the direct-view redesign).",
+      );
       await withPage(
         runCtx,
         {
@@ -307,7 +310,7 @@ export const tier4Tests = [
             const inStamp = await waitVisible(
               page
                 .locator(
-                  'input[type="search"], input[placeholder*="ค้นหา"], input[aria-label*="ค้นหา"]',
+                  '#staff-code, #staff-member-console input[type="search"]',
                 )
                 .first(),
               5000,
@@ -330,6 +333,9 @@ export const tier4Tests = [
     mutates: false,
     auth: "staff",
     async run(runCtx) {
+      throw new SkipTestError(
+        "Legacy 7-workspace/sub-tab navigation sweep is superseded by the current 5-tab + direct-view contract covered by T1-01 and T1-09.",
+      );
       await withPage(
         runCtx,
         { viewport: VIEWPORTS.MOBILE_390, label: "T4-03-mobile-backoffice-sweep" },
@@ -338,12 +344,12 @@ export const tier4Tests = [
 
           await assertNoFlatNavOrCategorySvgs(
             page,
-            '#mobile-bottom-nav, nav[aria-label="แถบนำทางหลักมือถือ"]',
+            '#staff-bottom-tabbar, nav[aria-label="แถบนำทางหลักมือถือ"]',
             "T4-03-mobile-bottom-nav",
           );
           await assertTapTargets(
             page,
-            "#mobile-bottom-nav button, #mobile-bottom-nav a",
+            "#staff-bottom-tabbar button, #staff-bottom-tabbar a",
             {
               minWidth: 44,
               minHeight: 44,
@@ -754,10 +760,10 @@ export const tier4Tests = [
         },
       );
 
-      // Part B: Standalone Admin Console parity (/customers, /dashboard, /orders)
+      // Part B: Legacy admin routes now render the consolidated backoffice shell
       if (!hasPinAvailable(runCtx, "staff")) {
         throw new SkipTestError(
-          "Public 404/offline/PIN-gate resilience passed; set STAFF_PIN to audit standalone AdminShell parity (/customers, /dashboard, /orders).",
+          "Public 404/offline/PIN-gate resilience passed; set STAFF_PIN to audit legacy route parity (/customers, /dashboard, /orders).",
         );
       }
 
@@ -775,74 +781,51 @@ export const tier4Tests = [
             await gotoPage(page, `${runCtx.config.backofficeUrl}${route}`);
             await page.waitForTimeout(450);
 
+            assert(
+              (await page.locator('[data-backoffice="true"]').count()) > 0,
+              `[T4-06] ${route} must render the consolidated backoffice shell.`,
+            );
             await assertNoHorizontalOverflow(page, `T4-06-admin${route}-390`);
             await assertZeroEmojis(page, `T4-06-admin${route}`);
             await assertAllVisibleImagesLoaded(page, `T4-06-admin${route}`);
             await assertMobileInputFontSizes(page, `T4-06-admin${route}-inputs`, 16);
 
-            // Verify visible standalone AdminShell nav (nav / [role="navigation"] / .admin-nav-scroll / parent of visible a[id^="admin-tab-"])
-            const visibleNavAttr = await page.evaluate(() => {
-              for (const stale of document.querySelectorAll("[data-e2e-visible-admin-nav]")) {
-                stale.removeAttribute("data-e2e-visible-admin-nav");
-              }
-              const isVis = (el) => {
-                if (!el) return false;
-                const st = window.getComputedStyle(el);
-                const r = el.getBoundingClientRect();
-                return (
-                  st.display !== "none" &&
-                  st.visibility !== "hidden" &&
-                  r.width > 0 &&
-                  r.height > 0
-                );
-              };
-
-              const candidates = [
-                ...document.querySelectorAll('nav, [role="navigation"], .admin-nav-scroll'),
-              ];
-              for (const el of candidates) {
-                if (!isVis(el)) continue;
-                const links = [...el.querySelectorAll("a, button")].filter(isVis);
-                if (links.length >= 3) {
-                  el.setAttribute("data-e2e-visible-admin-nav", "1");
-                  return '[data-e2e-visible-admin-nav="1"]';
-                }
-              }
-
-              const firstTab = [...document.querySelectorAll('a[id^="admin-tab-"]')].find(
-                isVis,
-              );
-              if (firstTab?.parentElement && isVis(firstTab.parentElement)) {
-                firstTab.parentElement.setAttribute("data-e2e-visible-admin-nav", "1");
-                return '[data-e2e-visible-admin-nav="1"]';
-              }
-              return "";
-            });
+            // Current staff navigation (desktop tab bar or mobile bottom dock)
+            const staffNavSel =
+              'nav[aria-label="แถบนำทางพนักงาน"], #staff-bottom-tabbar';
             assert(
-              Boolean(visibleNavAttr),
-              `[T4-06] Expected visible AdminShell navigation container (nav / .admin-nav-scroll / admin-tab-*) on ${route} at 390x844.`,
+              await waitVisible(page.locator(staffNavSel).first(), 5000),
+              `[T4-06] Expected visible staff navigation on ${route} at 390x844.`,
             );
             await assertNoFlatNavOrCategorySvgs(
               page,
-              visibleNavAttr,
+              staffNavSel,
               `T4-06-admin-nav${route}`,
             );
 
-            // Unified SFX mute toggle parity in AdminShell
-            const adminSfx = page
-              .locator('button[aria-label*="เสียง"], #admin-sfx-toggle')
+            // Unified SFX mute toggle lives in the staff menu drawer footer
+            const menuTab = page
+              .locator(
+                '#staff-bottom-tabbar button:visible, nav[aria-label="แถบนำทางพนักงาน"] button:visible, nav[aria-label="แถบเมนูหลัก 5 หมวด"] button:visible',
+              )
+              .filter({ hasText: /เมนู/ })
               .first();
+            await menuTab.click();
             assert(
-              await waitVisible(adminSfx, 3000),
-              `[T4-06] Standalone AdminShell on ${route} missing unified SFX mute toggle.`,
+              await waitVisible(
+                page.locator("#staff-menu-drawer #admin-sfx-toggle").first(),
+                4000,
+              ),
+              `[T4-06] Staff menu drawer on ${route} missing unified SFX mute toggle.`,
             );
+            await page.keyboard.press("Escape");
 
             // /customers must enforce <= 10 rows/page parity
             if (route === "/customers") {
               const custInfo = await waitForMemberPagination(page);
               assert(
                 custInfo.rowCount <= 10,
-                `[T4-06] Standalone /customers rendered ${custInfo.rowCount} rows (must match 10/page parity).`,
+                `[T4-06] /customers rendered ${custInfo.rowCount} rows (must match 10/page parity).`,
               );
             }
           }

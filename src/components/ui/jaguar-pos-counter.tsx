@@ -1500,18 +1500,18 @@ export function JaguarPosCounter({
                       type="button"
                       onClick={() => decItem(item.id)}
                       aria-label={`ลด ${normalizeJaguarProductName(item.name)}`}
-                      className="grid size-8 place-items-center rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg)] transition active:scale-95"
+                      className="grid size-11 place-items-center rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg)] transition active:scale-95"
                     >
-                      <Minus size={13} />
+                      <Minus size={16} />
                     </button>
                     <span className="w-5 text-center font-mono text-xs font-extrabold tabular-nums text-[var(--fy-fg)]">{qty}</span>
                     <button
                       type="button"
                       onClick={() => addItem(item)}
                       aria-label={`เพิ่ม ${normalizeJaguarProductName(item.name)}`}
-                      className="grid size-8 place-items-center rounded-xl bg-[#A6FF00] text-[#050816] transition active:scale-95"
+                      className="grid size-11 place-items-center rounded-xl bg-[#A6FF00] text-[#050816] transition active:scale-95"
                     >
-                      <Plus size={13} />
+                      <Plus size={16} />
                     </button>
                   </div>
                 </li>

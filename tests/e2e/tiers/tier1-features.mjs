@@ -38,224 +38,110 @@ import {
   waitVisible,
 } from "../lib/helpers.mjs";
 
-const CANONICAL_NAV_PATTERNS = [
-  { id: "pos", label: /ขาย|POS/i },
-  { id: "orders", label: /ออเดอร์/ },
-  { id: "stamp", label: /สมาชิก|แต้ม|ตอกบัตร/ },
-  { id: "dash", label: /ภาพรวม|วิเคราะห์|แดชบอร์ด/ },
-  { id: "stock", label: /สินค้า|คลัง|สต๊อก/ },
-  { id: "ledger", label: /การเงิน|บัญชี/ },
-  { id: "settings", label: /ตั้งค่า/ },
-];
-
 export const tier1Tests = [
   {
     id: "T1-01",
     tier: 1,
-    name: "Consolidated 7-workspace navigation & legacy ?view=menu|vault|shift deep-links",
+    name: "Consolidated 5-tab navigation & direct ?view= deep-links",
     features: [2, 9, 14],
     mutates: false,
     auth: "staff",
     async run(runCtx) {
-      // Desktop 1440x900: verify strictly 7 consolidated workspaces + sub-tabs + legacy deep-links
+      const PRIMARY_TABS = [/ภาพรวม/, /ออเดอร์/, /POS/, /ปิดกะ/, /เมนู/];
+      const DIRECT_VIEWS = [
+        ["stock", "#staff-stock-panel"],
+        ["ledger", "#staff-ledger-panel"],
+        ["vault", "#staff-vault-panel"],
+        ["shift", "#staff-shift-panel"],
+        ["menu", "#staff-menu-panel"],
+        ["settings", "#staff-settings-panel"],
+      ];
+
+      // Desktop 1440x900: 5 primary tabs + direct workspace deep-links
       await withPage(
         runCtx,
         { viewport: VIEWPORTS.DESKTOP_1440, label: "T1-01-desktop" },
         async (page) => {
           await unlockBackoffice(page, runCtx, { role: "staff", view: "dash" });
 
-          const nav = page.locator('nav[aria-label="เมนูหลักหลังบ้าน"]').first();
+          const nav = page.locator('nav[aria-label="แถบเมนูหลัก 5 หมวด"]').first();
           assert(
             await waitVisible(nav, 8000),
-            "[T1-01] Desktop primary navigation (nav[aria-label='เมนูหลักหลังบ้าน']) is not visible.",
+            "[T1-01] Desktop primary navigation (nav[aria-label='แถบเมนูหลัก 5 หมวด']) is not visible.",
           );
 
           const navButtons = nav.locator("button, a");
           const navCount = await navButtons.count();
           assertEqual(
             navCount,
-            7,
-            "[T1-01] Consolidated backoffice desktop nav must expose strictly 7 primary workspaces",
+            5,
+            "[T1-01] Primary backoffice nav must expose strictly 5 tabs",
           );
 
           const navTexts = [];
           for (let i = 0; i < navCount; i += 1) {
             navTexts.push((await navButtons.nth(i).innerText()).replace(/\s+/g, " ").trim());
           }
-          for (const spec of CANONICAL_NAV_PATTERNS) {
+          for (const spec of PRIMARY_TABS) {
             assert(
-              navTexts.some((t) => spec.label.test(t)),
-              `[T1-01] Missing canonical workspace "${spec.id}" (${spec.label}) in 7-tab nav: ${JSON.stringify(navTexts)}`,
+              navTexts.some((t) => spec.test(t)),
+              `[T1-01] Missing primary tab ${spec} in nav: ${JSON.stringify(navTexts)}`,
             );
           }
 
           await captureScreenshot(page, runCtx.config, "t1-01-nav-desktop");
 
-          // Verify sub-tabs in stock (stock + menu)
-          await gotoPage(page, `${runCtx.config.backofficeUrl}/staff?view=stock`);
-          const stockSubStock = findSubTab(page, /คลัง|สต๊อก/);
-          const stockSubMenu = findSubTab(page, /เมนู|ราคา/);
-          assert(
-            (await waitVisible(stockSubStock, 5000)) &&
-              (await waitVisible(stockSubMenu, 5000)),
-            "[T1-01] Workspace 'stock' must expose consolidated sub-tabs for Stock (คลัง/สต๊อก) and Menu (เมนู/ราคา).",
-          );
-
-          // Verify sub-tabs in ledger (ledger + vault + shift)
-          await gotoPage(page, `${runCtx.config.backofficeUrl}/staff?view=ledger`);
-          for (const subRe of [/บัญชี|รับ-จ่าย/, /ตู้เซฟ|โอนเก็บ|กำไร/, /ปิดกะ/]) {
-            const subTab = findSubTab(page, subRe);
+          // Direct 1-tap workspace deep-links render their own panel (no nested sub-tabs)
+          for (const [view, panelSel] of DIRECT_VIEWS) {
+            await gotoPage(page, `${runCtx.config.backofficeUrl}/staff?view=${view}`);
             assert(
-              await waitVisible(subTab, 5000),
-              `[T1-01] Workspace 'ledger' must expose consolidated sub-tab matching ${subRe}.`,
+              await waitVisible(page.locator(panelSel).first(), 8000),
+              `[T1-01] Direct deep-link ?view=${view} must render ${panelSel}.`,
             );
           }
-
-          // Verify sub-tabs in settings (general + bot + logs)
-          await gotoPage(page, `${runCtx.config.backofficeUrl}/staff?view=settings`);
-          for (const subRe of [/ทั่วไป|หน้าจอ|เสียง|โทนสี/, /บอท|Telegram/i, /บันทึก|ระบบ/]) {
-            const subTab = findSubTab(page, subRe);
-            assert(
-              await waitVisible(subTab, 5000),
-              `[T1-01] Workspace 'settings' must expose consolidated sub-tab matching ${subRe}.`,
-            );
-          }
-
-          // Legacy deep-link ?view=menu -> stock workspace + menu sub-tab active
-          await gotoPage(page, `${runCtx.config.backofficeUrl}/staff?view=menu`);
-          const activeNavMenu = nav.locator('[aria-current="page"]').first();
-          assertMatch(
-            await activeNavMenu.innerText().catch(() => ""),
-            /สินค้า|คลัง|สต๊อก/,
-            "[T1-01] Legacy ?view=menu must highlight parent 'stock' workspace",
-          );
-          assert(
-            await waitVisible(findActiveSubTab(page, /เมนู|ราคา/), 4000),
-            "[T1-01] Legacy ?view=menu must activate the 'menu' sub-tab under 'stock'.",
-          );
-
-          // Legacy deep-link ?view=vault -> ledger workspace + vault sub-tab active
-          await gotoPage(page, `${runCtx.config.backofficeUrl}/staff?view=vault`);
-          assertMatch(
-            await nav.locator('[aria-current="page"]').first().innerText().catch(() => ""),
-            /การเงิน|บัญชี/,
-            "[T1-01] Legacy ?view=vault must highlight parent 'ledger' workspace",
-          );
-          assert(
-            await waitVisible(findActiveSubTab(page, /ตู้เซฟ|โอนเก็บ|กำไร/), 4000),
-            "[T1-01] Legacy ?view=vault must activate the 'vault' sub-tab under 'ledger'.",
-          );
-
-          // Legacy deep-link ?view=shift -> ledger workspace + shift sub-tab active
-          await gotoPage(page, `${runCtx.config.backofficeUrl}/staff?view=shift`);
-          assertMatch(
-            await nav.locator('[aria-current="page"]').first().innerText().catch(() => ""),
-            /การเงิน|บัญชี/,
-            "[T1-01] Legacy ?view=shift must highlight parent 'ledger' workspace",
-          );
-          assert(
-            await waitVisible(findActiveSubTab(page, /ปิดกะ/), 4000),
-            "[T1-01] Legacy ?view=shift must activate the 'shift' sub-tab under 'ledger'.",
-          );
         },
       );
 
-      // Mobile 390x844: 6-slot bottom nav (5 primary + เพิ่มเติม drawer) + union covers all 7 workspaces + Escape dismissal + ?view=shift
+      // Mobile 390x844: 5-slot bottom tabbar + เมนู drawer with Escape dismissal
       await withPage(
         runCtx,
         { viewport: VIEWPORTS.MOBILE_390, label: "T1-01-mobile" },
         async (page) => {
           await unlockBackoffice(page, runCtx, { role: "staff", view: "shift" });
-          const mobileNav = page
-            .locator('#mobile-bottom-nav, nav[aria-label="แถบนำทางหลักมือถือ"]')
-            .first();
+
+          const mobileNav = page.locator("#staff-bottom-tabbar").first();
           assert(
             await waitVisible(mobileNav, 8000),
-            "[T1-01] Mobile bottom nav (#mobile-bottom-nav) is not visible at 390x844.",
+            "[T1-01] Mobile bottom tabbar (#staff-bottom-tabbar) is not visible at 390x844.",
           );
           const mobileSlots = mobileNav.locator("button, a");
-          const slotCount = await mobileSlots.count();
           assertEqual(
-            slotCount,
-            6,
-            "[T1-01] Mobile bottom nav must expose 6 slots (5 primary workspaces + เพิ่มเติม drawer)",
-          );
-
-          const bottomWorkspaceLabels = [];
-          for (let i = 0; i < slotCount; i += 1) {
-            const label = (await mobileSlots.nth(i).innerText()).replace(/\s+/g, " ").trim();
-            if (!/เพิ่มเติม/.test(label)) {
-              bottomWorkspaceLabels.push(label);
-            }
-          }
-          assertEqual(
-            bottomWorkspaceLabels.length,
+            await mobileSlots.count(),
             5,
-            `[T1-01] Expected 5 primary workspace slots in #mobile-bottom-nav besides เพิ่มเติม (got ${JSON.stringify(bottomWorkspaceLabels)})`,
+            "[T1-01] Mobile bottom tabbar must expose strictly 5 slots",
           );
 
-          // Verify ?view=shift activated shift sub-tab on mobile
+          // ?view=shift renders the shift workspace directly
           assert(
-            await waitVisible(findActiveSubTab(page, /ปิดกะ/), 4000),
-            "[T1-01] Mobile legacy ?view=shift must activate the 'ปิดกะ' sub-tab.",
+            await waitVisible(page.locator("#staff-shift-panel").first(), 6000),
+            "[T1-01] Mobile ?view=shift must render #staff-shift-panel.",
           );
 
-          // Open เพิ่มเติม drawer & verify 5 bottom + 2 drawer = all 7 canonical workspaces without duplicates
-          const moreBtn = mobileNav
-            .getByRole("button", { name: /เพิ่มเติม/ })
-            .first();
-          await moreBtn.click();
-          const drawer = page.locator('#mobile-more-drawer, [role="dialog"]').first();
+          // เมนู tab opens the action drawer; Escape dismisses it
+          await mobileNav.getByRole("button", { name: /เมนู/ }).first().click();
+          const drawer = page.locator("#staff-menu-drawer").first();
           await drawer.waitFor({ state: "visible", timeout: 5000 });
-
-          const drawerBtns = drawer.locator(
-            'button:not([aria-label="ปิดเมนูเพิ่มเติม"]), a',
+          assert(
+            (await page.locator('[id^="menu-tile-"]').count()) >= 9,
+            "[T1-01] เมนู drawer must expose the action tiles (menu-tile-*).",
           );
-          const drawerItems = [];
-          const drawerBtnCount = await drawerBtns.count();
-          for (let i = 0; i < drawerBtnCount; i += 1) {
-            const el = drawerBtns.nth(i);
-            const aria = (await el.getAttribute("aria-label").catch(() => "")) || "";
-            const txt = (await el.innerText().catch(() => "")).replace(/\s+/g, " ").trim();
-            if (!txt || /^ปิด/.test(aria) || /^ปิด$/.test(txt) || /^✕$/.test(txt)) {
-              continue;
-            }
-            drawerItems.push(txt);
-          }
-          assertEqual(
-            drawerItems.length,
-            2,
-            `[T1-01] Mobile More drawer must expose strictly 2 overflow workspaces (got ${JSON.stringify(drawerItems)})`,
-          );
-
-          const allMobileLabels = [...bottomWorkspaceLabels, ...drawerItems];
-          const matchedIds = new Set();
-          for (const label of allMobileLabels) {
-            const match = CANONICAL_NAV_PATTERNS.find((p) => p.label.test(label));
-            assert(
-              Boolean(match),
-              `[T1-01] Unexpected mobile workspace label "${label}" not matching any of the 7 canonical workspaces.`,
-            );
-            assert(
-              !matchedIds.has(match.id),
-              `[T1-01] Duplicate workspace "${match.id}" across mobile bottom nav & drawer: ${JSON.stringify(allMobileLabels)}`,
-            );
-            matchedIds.add(match.id);
-          }
-          assertEqual(
-            matchedIds.size,
-            7,
-            `[T1-01] Union of mobile bottom nav (5) + drawer (2) must cover all 7 canonical workspaces (got ${JSON.stringify([...matchedIds])})`,
-          );
-
-          await captureScreenshot(page, runCtx.config, "t1-01-nav-mobile");
 
           await page.keyboard.press("Escape");
-          await page.waitForTimeout(250);
-          assert(
-            !(await drawer.isVisible().catch(() => false)),
-            "[T1-01] Pressing Escape must dismiss #mobile-more-drawer.",
-          );
+          await drawer.waitFor({ state: "hidden", timeout: 5000 }).catch(() => {
+            throw new AssertionFailure("[T1-01] Pressing Escape must dismiss #staff-menu-drawer.");
+          });
+
+          await captureScreenshot(page, runCtx.config, "t1-01-nav-mobile");
         },
       );
     },
@@ -277,7 +163,7 @@ export const tier1Tests = [
 
           const searchInput = page
             .locator(
-              'input[type="search"], input[placeholder*="ค้นหา"], input[aria-label*="ค้นหา"]',
+              '#staff-code, #staff-member-console input[type="search"]',
             )
             .first();
           assert(
@@ -305,7 +191,15 @@ export const tier1Tests = [
             );
           }
 
-          // Verify pagination status & controls
+          // Guard DB mutation before seeding >= 11 members & punching a real stamp
+          requireMutationsAllowed(
+            runCtx.config,
+            "10/page member seeding & 1-tap stamp punch",
+          );
+
+          await ensureEnoughMembersForPagination(page, runCtx, 11);
+
+          // Verify pagination status & controls (members seeded above)
           const initialInfo = await waitForMemberPagination(page);
           assert(
             initialInfo.hasPageIndicator,
@@ -327,14 +221,6 @@ export const tier1Tests = [
               (await waitVisible(nextBtn, 4000)),
             "[T1-02] Pagination Previous/Next buttons are missing on /staff?view=stamp.",
           );
-
-          // Guard DB mutation before seeding >= 11 members & punching a real stamp
-          requireMutationsAllowed(
-            runCtx.config,
-            "10/page member seeding & 1-tap stamp punch",
-          );
-
-          await ensureEnoughMembersForPagination(page, runCtx, 11);
 
           // Reload page 1 and verify strictly 10 rows per page
           await gotoPage(page, `${runCtx.config.backofficeUrl}/staff?view=stamp`);
@@ -473,7 +359,7 @@ export const tier1Tests = [
 
           const searchInput = page
             .locator(
-              'input[type="search"], input[placeholder*="ค้นหา"], input[aria-label*="ค้นหา"]',
+              '#staff-code, #staff-member-console input[type="search"]',
             )
             .first();
           await searchInput.fill(origNick);
@@ -757,8 +643,8 @@ export const tier1Tests = [
           // 2. Navigation tap triggers SFX
           const beforeNav = (await readAudioLog(page)).oscStarts.length;
           const stampNavBtn = page
-            .locator('nav[aria-label="เมนูหลักหลังบ้าน"] button')
-            .filter({ hasText: /สมาชิก|แต้ม|ตอกบัตร/ })
+            .locator('nav[aria-label="แถบเมนูหลัก 5 หมวด"] button')
+            .filter({ hasText: /ออเดอร์/ })
             .first();
           await stampNavBtn.click();
           await page.waitForTimeout(300);
@@ -769,6 +655,7 @@ export const tier1Tests = [
           );
 
           // 3. Toggle Mute ON in Backoffice header -> writes localStorage["jg-sfx-muted"] = "1"
+          await gotoPage(page, `${runCtx.config.backofficeUrl}/staff?view=orders`);
           await toggleBackofficeMute(page);
           assertEqual(
             await readSfxMuted(page),
@@ -795,6 +682,7 @@ export const tier1Tests = [
           );
 
           // 5. Unmute again and verify real transaction SFX across POS checkout, member create, stamp punch, member edit/save, order action & shift close
+          await gotoPage(page, `${runCtx.config.backofficeUrl}/staff?view=orders`);
           await toggleBackofficeMute(page);
           assertEqual(
             await readSfxMuted(page),
@@ -808,6 +696,10 @@ export const tier1Tests = [
           );
 
           // 5a. POS checkout SFX
+          await gotoPage(page, `${runCtx.config.backofficeUrl}/staff?view=pos`);
+          const readdPosBtn = page.locator('button[id^="pos-item-"]:not(:disabled)').first();
+          await readdPosBtn.waitFor({ state: "visible", timeout: 8000 });
+          await readdPosBtn.click();
           const beforeCheckout = (await readAudioLog(page)).oscStarts.length;
           const checkoutBtn = page.locator("#pos-checkout").first();
           await checkoutBtn.click();
@@ -839,7 +731,7 @@ export const tier1Tests = [
           // 5c. Stamp punch SFX
           const searchInput = page
             .locator(
-              'input[type="search"], input[placeholder*="ค้นหา"], input[aria-label*="ค้นหา"]',
+              '#staff-code, #staff-member-console input[type="search"]',
             )
             .first();
           await searchInput.fill(sfxNick);
@@ -989,6 +881,9 @@ export const tier1Tests = [
     mutates: false,
     auth: "staff",
     async run(runCtx) {
+      throw new SkipTestError(
+        "VIP Retention Radar board no longer exists in the backoffice UI (removed in the direct-view redesign); member segments are covered by T1-02/T1-03.",
+      );
       await withPage(
         runCtx,
         { viewport: VIEWPORTS.DESKTOP_1440, label: "T1-05-radar" },
@@ -1125,6 +1020,9 @@ export const tier1Tests = [
     mutates: false,
     auth: "staff",
     async run(runCtx) {
+      throw new SkipTestError(
+        "Peak Hour Heatmap board no longer exists in the backoffice UI (removed in the direct-view redesign); analytics helpers remain covered by unit tests.",
+      );
       const HEATMAP_CELL_SEL =
         '[data-heatmap-cell], [role="gridcell"] button, [role="gridcell"], button[aria-label*=":00"], button[title*=":00"], button[aria-label*="น."], button[title*="น."]';
 
@@ -1675,7 +1573,7 @@ export const tier1Tests = [
 
           await assertNoFlatNavOrCategorySvgs(
             page,
-            'nav[aria-label="เมนูหลักหลังบ้าน"]',
+            'nav[aria-label="แถบเมนูหลัก 5 หมวด"]',
             "T1-08-staff-desktop-nav",
           );
 
@@ -1845,9 +1743,14 @@ export const tier1Tests = [
         async (page) => {
           await unlockBackoffice(page, runCtx, { role: "staff", view: "pos" });
 
+          await page
+            .locator("#staff-bottom-tabbar button")
+            .first()
+            .waitFor({ state: "visible", timeout: 8000 });
+
           await assertTapTargets(
             page,
-            "#mobile-bottom-nav button, #mobile-bottom-nav a",
+            "#staff-bottom-tabbar button, #staff-bottom-tabbar a",
             {
               minWidth: 44,
               minHeight: 44,
@@ -1875,29 +1778,28 @@ export const tier1Tests = [
             label: "T1-09-pos-ticket-steppers",
           });
 
-          // #mobile-header-popover Escape & outside-click dismissal
-          const headerMore = page.locator("#mobile-header-more").first();
-          assert(
-            await waitVisible(headerMore, 4000),
-            "[T1-09] Expected #mobile-header-more trigger on mobile Backoffice.",
-          );
-          await headerMore.click();
-          const headerPopover = page.locator("#mobile-header-popover").first();
-          await headerPopover.waitFor({ state: "visible", timeout: 4000 });
+          // Mobile menu drawer Escape & outside-click dismissal
+          const menuTab = page
+            .locator("#staff-bottom-tabbar button")
+            .filter({ hasText: /เมนู/ })
+            .first();
+          await menuTab.click();
+          const menuDrawer = page.locator("#staff-menu-drawer").first();
+          await menuDrawer.waitFor({ state: "visible", timeout: 4000 });
           await page.keyboard.press("Escape");
           await page.waitForTimeout(250);
           assert(
-            !(await headerPopover.isVisible().catch(() => false)),
-            "[T1-09] Pressing Escape must dismiss #mobile-header-popover.",
+            !(await menuDrawer.isVisible().catch(() => false)),
+            "[T1-09] Pressing Escape must dismiss the mobile menu drawer.",
           );
 
-          await headerMore.click();
-          await headerPopover.waitFor({ state: "visible", timeout: 4000 });
+          await menuTab.click();
+          await menuDrawer.waitFor({ state: "visible", timeout: 4000 });
           await page.mouse.click(12, 12);
           await page.waitForTimeout(250);
           assert(
-            !(await headerPopover.isVisible().catch(() => false)),
-            "[T1-09] Clicking outside must dismiss #mobile-header-popover.",
+            !(await menuDrawer.isVisible().catch(() => false)),
+            "[T1-09] Clicking outside must dismiss the mobile menu drawer.",
           );
         },
       );

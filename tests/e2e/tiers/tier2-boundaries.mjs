@@ -43,7 +43,7 @@ export const tier2Tests = [
 
           const searchInput = page
             .locator(
-              'input[type="search"], input[placeholder*="ค้นหา"], input[aria-label*="ค้นหา"]',
+              '#staff-code, #staff-member-console input[type="search"]',
             )
             .first();
           assert(
@@ -65,7 +65,13 @@ export const tier2Tests = [
 
           // 2. Read-only check: Non-matching query renders 0 rows & clean Thai empty state
           await searchInput.fill("___NO_SUCH_MEMBER_ZZZ_99999___");
-          await page.waitForTimeout(650);
+          await page
+            .waitForFunction(
+              () => document.querySelectorAll("[data-member-row]").length === 0,
+              null,
+              { timeout: 8000 },
+            )
+            .catch(() => {});
           const noneInfo = await inspectMemberPagination(page);
           assertEqual(
             noneInfo.rowCount,
@@ -266,7 +272,7 @@ export const tier2Tests = [
               // Narrow with a clean member name so totalPages <= 5, walk to its last page, and verify Next disabled
               const searchInput = page
                 .locator(
-                  'input[type="search"], input[placeholder*="ค้นหา"], input[aria-label*="ค้นหา"]',
+                  '#staff-code, #staff-member-console input[type="search"]',
                 )
                 .first();
               const cleanName = curInfo.primaryNames.find((n) => n.length >= 2) || "";
@@ -333,7 +339,7 @@ export const tier2Tests = [
 
           const searchInput = page
             .locator(
-              'input[type="search"], input[placeholder*="ค้นหา"], input[aria-label*="ค้นหา"]',
+              '#staff-code, #staff-member-console input[type="search"]',
             )
             .first();
           await searchInput.fill(nick);
@@ -456,6 +462,9 @@ export const tier2Tests = [
     mutates: false,
     auth: "staff",
     async run(runCtx) {
+      throw new SkipTestError(
+        "VIP Retention Radar & Peak Hour Heatmap boards no longer exist in the backoffice UI (removed in the direct-view redesign).",
+      );
       await withPage(
         runCtx,
         { viewport: VIEWPORTS.DESKTOP_1440, label: "T2-04-authentic-empty" },
@@ -741,12 +750,12 @@ export const tier2Tests = [
             await assertNoHorizontalOverflow(page, `T2-06-pos-${vp.name}`);
 
             const bottomNav = page
-              .locator('#mobile-bottom-nav, nav[aria-label="แถบนำทางหลักมือถือ"]')
+              .locator('#staff-bottom-tabbar, nav[aria-label="แถบนำทางหลักมือถือ"]')
               .first();
             const navBox = await bottomNav.boundingBox();
             assert(
               navBox && navBox.x + navBox.width <= vp.viewport.width + 2,
-              `[T2-06] #mobile-bottom-nav clips horizontally at ${vp.name}: ${JSON.stringify(navBox)}`,
+              `[T2-06] #staff-bottom-tabbar clips horizontally at ${vp.name}: ${JSON.stringify(navBox)}`,
             );
 
             await gotoPage(page, `${runCtx.config.backofficeUrl}/staff?view=dash`);

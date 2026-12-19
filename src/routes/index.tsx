@@ -134,10 +134,7 @@ export const Route = createFileRoute("/")({
           "หน้าร้านน้ำกระท่อมแช่เย็น 1 ลิตร สูตรแดง สูตรเงิน สูตรไก่ โปรเขียว-เหลือง และดอกคัดเกรด เปิด 24 ชม. ซอยบุญศิริ 6 สมุทรปราการ รับเงินสดและเงินโอน (20+ เท่านั้น)",
       },
     ],
-    links: [
-      { rel: "canonical", href: "https://jaguarspk.vercel.app/" },
-      { rel: "preload", as: "image", href: BRAND_ASSETS.decor_front.hero, fetchPriority: "high" },
-    ],
+    links: [{ rel: "canonical", href: "https://jaguarspk.vercel.app/" }],
     scripts: [{ type: "application/ld+json", children: STORE_JSON_LD }],
   }),
   component: Home,
@@ -325,6 +322,7 @@ function Home() {
           alt="เปิดบริการหน้าร้าน 24 ชม."
           width={96}
           height={96}
+          loading="lazy"
           decoding="async"
           className="pointer-events-none absolute top-16 right-3 z-20 size-16 select-none object-contain sm:top-18 sm:right-6 sm:size-20"
         />

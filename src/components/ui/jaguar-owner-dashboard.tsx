@@ -47,7 +47,6 @@ import {
   Crown,
   Landmark,
   Loader2,
-  RefreshCw,
   Save,
   ScrollText,
   Search,
@@ -63,6 +62,7 @@ import {
   Warehouse,
   type LucideIcon,
 } from "lucide-react";
+import { JaguarIcon3D } from "@/components/ui/jaguar-icon-3d";
 import { MoneyBagMiniIcon } from "@/components/ui/transaction-history";
 import { resolveMiniIconForName, shortenBillItemName } from "@/lib/bill-format";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -384,7 +384,7 @@ function SettingsLogsSubTab({ token }: { token: string }) {
           disabled={loading}
           className="fy-ghost-btn !min-h-[44px] !px-3.5 !text-xs"
         >
-          <RefreshCw size={14} className={loading ? "animate-spin text-[var(--fintech-cobalt)]" : ""} /> รีเฟรชบันทึก
+          <JaguarIcon3D name="data-refresh-sync" size="xs" alt="รีเฟรชบันทึก" className={loading ? "animate-spin" : ""} /> รีเฟรชบันทึก
         </button>
       </div>
 

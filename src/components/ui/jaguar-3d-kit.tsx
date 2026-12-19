@@ -165,7 +165,7 @@ export function Jaguar3DPill({
         alt=""
         aria-hidden="true"
         draggable={false}
-        loading="eager"
+        loading="lazy"
         decoding="async"
         className="pointer-events-none absolute inset-0 h-full w-full object-fill"
       />
@@ -261,7 +261,7 @@ export function Jaguar3DIcon({
       alt={alt}
       width={size}
       height={size}
-      loading="eager"
+      loading="lazy"
       decoding="async"
       draggable={false}
       style={{ width: size, height: size }}
@@ -311,7 +311,7 @@ export function BackofficeIcon({
       alt={alt}
       width={size}
       height={size}
-      loading="eager"
+      loading="lazy"
       decoding="async"
       draggable={false}
       style={{ width: size, height: size }}
