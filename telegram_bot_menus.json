@@ -1,0 +1,270 @@
+{
+  "bot": {
+    "display_name": "BOT · jaguar_spk",
+    "deprecated_display_name_fix": "BOT🐯jagaur -> BOT · jaguar_spk",
+    "mini_app_url": "https://jaguarspk-ops.vercel.app/staff",
+    "avatar_asset": "images/01_bot_avatar_1x1.jpg",
+    "product_normalization_fn": "normalizeJaguarProductName",
+    "normalization_rules": {
+      "ฝาเทา": "ฝาเงิน",
+      "ฝาเทา 1L": "ฝาเงิน 1L"
+    },
+    "auth_policy": {
+      "use_server_verified_role": true,
+      "owner_only_actions": [
+        "vault_deposit",
+        "shift_close",
+        "export_csv",
+        "staff_withdrawal_approve"
+      ],
+      "forbid_token_prefix_role_inference": true
+    }
+  },
+  "theme_tokens": {
+    "canvas": "#050816",
+    "surface_emerald": "#0D1F10",
+    "pos_emerald": "#00A651",
+    "pos_neon_lime": "#A6FF00",
+    "qr_and_delivery_blue": "#0088FF",
+    "amber_tea_1l": "#F59E0B",
+    "safe_and_vip_gold": "#FFC400",
+    "expense_and_alert_coral": "#FF453A",
+    "stock_and_pot_purple": "#A855F7",
+    "system_lock_silver": "#94A3B8",
+    "fonts": {
+      "heading": "Kanit (800)",
+      "body": "Prompt (400)",
+      "mono": "JetBrains Mono (700)"
+    }
+  },
+  "botfather_commands": [
+    {
+      "command": "start",
+      "description": "เปิดเมนูหลักและปุ่มลัด 6 หมวด"
+    },
+    {
+      "command": "pos",
+      "description": "ขายด่วน POS หรือเปิด Mini App หน้าขาย"
+    },
+    {
+      "command": "menu",
+      "description": "เรียกคีย์บอร์ดหลัก 3x2 ใหม่"
+    },
+    {
+      "command": "staff",
+      "description": "เปิด Telegram Mini App ระบบหลังร้าน (/staff)"
+    }
+  ],
+  "reply_keyboard_3x2": [
+    [
+      {
+        "label": "⚡ ขายด่วน",
+        "action": "menu:pos",
+        "color_token": "#00A651",
+        "role": "all"
+      },
+      {
+        "label": "📊 ยอดวันนี้",
+        "action": "menu:summary",
+        "color_token": "#0088FF",
+        "role": "all"
+      }
+    ],
+    [
+      {
+        "label": "🛵 ออเดอร์ค้าง",
+        "action": "menu:orders",
+        "color_token": "#0088FF",
+        "role": "all"
+      },
+      {
+        "label": "🧾 ลงรายจ่าย",
+        "action": "menu:expense",
+        "color_token": "#FF453A",
+        "role": "all"
+      }
+    ],
+    [
+      {
+        "label": "📦 สต็อก & หม้อ",
+        "action": "menu:stock",
+        "color_token": "#A855F7",
+        "role": "all"
+      },
+      {
+        "label": "🔒 เก๊ะ/เซฟ/กะ",
+        "action": "menu:vault",
+        "color_token": "#FFC400",
+        "role": "owner_scoped_submenus"
+      }
+    ]
+  ],
+  "inline_submenus": {
+    "menu:pos": [
+      {
+        "text": "ชา 1L (ฝาแดง/ฝาเงิน/ฝาไก่)",
+        "callback_data": "pos:cat:tea_1l"
+      },
+      {
+        "text": "ชุดคอมโบ",
+        "callback_data": "pos:cat:combo"
+      },
+      {
+        "text": "น้ำแข็ง / แก้วใส",
+        "callback_data": "pos:cat:ice_cup"
+      },
+      {
+        "text": "VIP 10 แถม 1",
+        "callback_data": "pos:cat:vip"
+      },
+      {
+        "text": "เปิด Mini App POS เต็มจอ",
+        "web_app_url": "https://jaguarspk-ops.vercel.app/staff?tab=pos"
+      }
+    ],
+    "menu:summary": [
+      {
+        "text": "รีเฟรชยอดสด",
+        "callback_data": "summary:refresh"
+      },
+      {
+        "text": "ส่งสรุปเข้ากลุ่ม",
+        "callback_data": "summary:broadcast",
+        "owner_only": true
+      },
+      {
+        "text": "ออกไฟล์ CSV",
+        "callback_data": "summary:export_csv",
+        "owner_only": true
+      }
+    ],
+    "menu:orders": [
+      {
+        "text": "รับงาน",
+        "callback_data": "order:accept:{billNo}"
+      },
+      {
+        "text": "กำลังส่ง",
+        "callback_data": "order:dispatch:{billNo}"
+      },
+      {
+        "text": "ส่งสำเร็จ",
+        "callback_data": "order:complete:{billNo}"
+      }
+    ],
+    "menu:expense": {
+      "enforce_category_before_amount": true,
+      "categories": [
+        {
+          "id": "ice",
+          "label": "🧊 ค่าน้ำแข็ง",
+          "keywords": [
+            "น้ำแข็ง",
+            "กระสอบ"
+          ]
+        },
+        {
+          "id": "mixer_nectar",
+          "label": "🥤 มิกเซอร์/น้ำตาลสด",
+          "keywords": [
+            "น้ำตาลสด",
+            "มิกเซอร์",
+            "โซดา",
+            "น้ำหวาน"
+          ]
+        },
+        {
+          "id": "ingredients",
+          "label": "🌿 วัตถุดิบ/สมุนไพร",
+          "keywords": [
+            "ใบชา",
+            "สมุนไพร",
+            "คราฟต์"
+          ]
+        },
+        {
+          "id": "equipment_other",
+          "label": "🔧 ค่าอุปกรณ์/อื่น ๆ",
+          "keywords": [
+            "แก้ว",
+            "ฝา",
+            "ขวด",
+            "อุปกรณ์",
+            "ถุง"
+          ]
+        }
+      ],
+      "wallets": [
+        {
+          "id": "counter_cash",
+          "label": "สดเคาน์เตอร์"
+        },
+        {
+          "id": "promptpay_qr",
+          "label": "โอน/QR"
+        },
+        {
+          "id": "safe_vault",
+          "label": "เบิกเซฟ",
+          "owner_only": true
+        }
+      ]
+    },
+    "menu:stock": [
+      {
+        "text": "เช็ก 18 SKU",
+        "callback_data": "stock:list_all"
+      },
+      {
+        "text": "รายการใกล้หมด",
+        "callback_data": "stock:low"
+      },
+      {
+        "text": "+ รับของเข้า",
+        "callback_data": "stock:receive"
+      },
+      {
+        "text": "ต้มหม้อ JG01 / ทุน",
+        "callback_data": "stock:jg01"
+      }
+    ],
+    "menu:vault": [
+      {
+        "text": "นับเก๊ะ / ปิดกะ",
+        "callback_data": "vault:shift_close",
+        "owner_only": true
+      },
+      {
+        "text": "ส่งเงินเข้าเซฟ",
+        "callback_data": "vault:deposit",
+        "owner_only": true
+      },
+      {
+        "text": "พนักงานเบิก",
+        "callback_data": "vault:staff_withdraw"
+      },
+      {
+        "text": "เช็กแต้ม VIP",
+        "callback_data": "vault:vip_points"
+      }
+    ]
+  },
+  "alert_templates": {
+    "daily_summary_2100": {
+      "banner": "images/02_alert_daily_summary_16x9.jpg",
+      "template": "💰 สรุปยอดประจำวัน\nออเดอร์ {count} บิล · ยอดขายรวม ฿{total} (สด ฿{cash} / QR ฿{qr})\nรายจ่าย ฿{expense} · รอรับหน้าร้าน {pending}\n⚠️ ใกล้หมด: {low_stock_normalized_list}"
+    },
+    "delivery_pending": {
+      "banner": "images/04_alert_fast_delivery_clean_16x9.jpg",
+      "template": "🛵 ออเดอร์ค้างส่ง · #{billNo}\nรายการ: {items_normalized}\nชำระ: {payment_method} · ปลายทาง: {area}"
+    },
+    "low_stock": {
+      "banner": "images/05_alert_low_stock_expense_clean_16x9.jpg",
+      "template": "⚠️ ใกล้หมด · {product_name_normalized} เหลือ {qty}"
+    },
+    "expense_logged": {
+      "banner": "images/05_alert_low_stock_expense_clean_16x9.jpg",
+      "template": "🧾 บันทึกรายจ่ายหน้าร้าน · {category_label}\nจำนวนเงิน: ฿{amount} ({wallet_label})\nหมายเหตุ: {note}"
+    }
+  }
+}
