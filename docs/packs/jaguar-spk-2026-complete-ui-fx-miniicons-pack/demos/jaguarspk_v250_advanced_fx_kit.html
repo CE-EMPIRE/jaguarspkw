@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JAGUAR SPK — v2.50 Advanced FX & Interactive Controls</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Kanit:wght@600;800&family=Prompt:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --canvas: #050816;
+      --card: #0D1F10;
+      --lime: #A6FF00;
+      --lime-ink: #041208;
+      --emerald: #00A651;
+      --gold: #FFC400;
+      --gold-ink: #170F00;
+      --blue: #0088FF;
+      --coral: #FF5A5F;
+      --purple: #A855F7;
+      --ice: #E0F4FF;
+      --slate: #94A3B8;
+      --ease: cubic-bezier(0.25, 1, 0.5, 1);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Prompt', system-ui, sans-serif;
+      color: var(--ice);
+      background:
+        radial-gradient(circle at 82% 8%, rgba(0, 136, 255, 0.12), transparent 36%),
+        radial-gradient(circle at 10% 15%, rgba(168, 85, 247, 0.10), transparent 32%),
+        radial-gradient(circle at 50% 92%, rgba(166, 255, 0, 0.08), transparent 40%),
+        linear-gradient(to right, rgba(255,255,255,0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.025) 1px, transparent 1px),
+        var(--canvas);
+      background-size: auto, auto, auto, 48px 48px, 48px 48px, auto;
+      padding: 20px 14px 64px;
+    }
+    h1, h2, .kanit { font-family: 'Kanit', sans-serif; margin: 0; }
+    .mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+    .shell { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+
+    .hero {
+      background: linear-gradient(145deg, rgba(13, 31, 16, 0.92), rgba(10, 20, 42, 0.92));
+      border: 1px solid rgba(0, 136, 255, 0.30);
+      border-radius: 24px; padding: 20px 22px;
+      box-shadow: 0 20px 55px rgba(0,0,0,0.48);
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .tag {
+      display: inline-block; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+      border: 1px solid rgba(0,136,255,0.48); background: rgba(0,136,255,0.12); color: #7CC4FF;
+    }
+    .sec-head {
+      display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px;
+      padding-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .sec-head h2 { font-size: 18px; font-weight: 800; color: #fff; }
+    .sec-head span { font-size: 11px; color: var(--slate); }
+
+    /* ================= 3 NEW BUTTON STYLES (04–06) ================= */
+    .btn-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .btn-card {
+      background: rgba(9, 17, 30, 0.8); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 10px; align-items: center;
+    }
+    .jg-btn {
+      position: relative; width: 100%; min-height: 52px; border-radius: 999px; border: 0;
+      cursor: pointer; font-family: 'Kanit', sans-serif; font-weight: 800; font-size: 16px;
+      overflow: hidden; transition: transform 200ms var(--ease), filter 180ms var(--ease);
+    }
+    .jg-btn::before {
+      content: ""; position: absolute; inset: 2px 3px auto 3px; height: 45%; border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.58), rgba(255,255,255,0.06));
+      pointer-events: none;
+    }
+    .jg-btn:hover { transform: translateY(-1px) scale(1.015); filter: brightness(1.08); }
+    .jg-btn:active { transform: translateY(1px) scale(0.985); }
+
+    /* Button 04: Electric Blue (QR / PromptPay) */
+    .jg-btn-blue {
+      color: #031120;
+      background: linear-gradient(180deg, #7CE0FF 0%, #0088FF 48%, #004DA8 100%);
+      box-shadow: inset 0 2px 2px rgba(255,255,255,.78), inset 0 -4px 8px rgba(0,36,89,.75),
+                  0 10px 26px rgba(0,136,255,.38);
+    }
+    /* Button 05: Coral Danger Bevel (Void / Cancel) */
+    .jg-btn-coral {
+      color: #210305;
+      background: linear-gradient(180deg, #FFA3A6 0%, #FF5A5F 48%, #B01C22 100%);
+      box-shadow: inset 0 2px 2px rgba(255,255,255,.72), inset 0 -4px 8px rgba(84,12,16,.78),
+                  0 10px 26px rgba(255,90,95,.36);
+    }
+    /* Button 06: Neon Orbit Ghost Pill */
+    .jg-btn-orbit {
+      background: rgba(8, 16, 28, 0.85); color: var(--lime);
+      border: 1.5px solid rgba(166, 255, 0, 0.55);
+      box-shadow: 0 0 22px rgba(166, 255, 0, 0.16), inset 0 0 18px rgba(166, 255, 0, 0.08);
+    }
+    .jg-btn-orbit::before { display: none; }
+    .jg-btn-orbit:hover { background: rgba(166, 255, 0, 0.14); }
+
+    /* ================= 8 NEW FX CARDS ================= */
+    .fx-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+    .fx-card {
+      background: linear-gradient(145deg, rgba(11, 24, 20, 0.94), rgba(8, 14, 28, 0.94));
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 20px; padding: 16px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+      min-height: 190px; position: relative; overflow: hidden;
+    }
+    .fx-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .fx-title { font-family: 'Kanit', sans-serif; font-size: 16px; font-weight: 800; color: #fff; }
+    .fx-sub { font-size: 11px; color: var(--slate); margin-top: 2px; }
+    .badge { font-size: 10.5px; padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.14); color: var(--ice); white-space: nowrap; }
+
+    /* 1. 4-Staff Avatar Switcher */
+    .avatar-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .av-btn {
+      background: rgba(5,8,22,0.7); border: 1.5px solid rgba(255,255,255,0.1);
+      border-radius: 14px; padding: 10px 6px; cursor: pointer; color: var(--slate);
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      transition: all 220ms var(--ease);
+    }
+    .av-orb {
+      width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center;
+      font-family: 'Kanit', sans-serif; font-weight: 800; font-size: 13px; color: #050816;
+      background: linear-gradient(135deg, #94A3B8, #475569);
+    }
+    .av-btn.active { border-color: var(--lime); color: var(--lime); background: rgba(166,255,0,0.09); box-shadow: 0 0 18px rgba(166,255,0,0.22); }
+    .av-btn.active .av-orb { background: linear-gradient(135deg, var(--lime), var(--emerald)); box-shadow: 0 0 16px rgba(166,255,0,0.5); }
+
+    /* 2. Quick Bill Change Calc */
+    .bill-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .bill-chip {
+      flex: 1; min-width: 72px; padding: 8px 10px; border-radius: 12px; cursor: pointer;
+      border: 1px solid rgba(255,196,0,0.45); background: rgba(255,196,0,0.10);
+      color: var(--gold); font-weight: 700; font-size: 13px;
+      transition: transform 180ms var(--ease), background 180ms var(--ease);
+    }
+    .bill-chip:hover { background: rgba(255,196,0,0.22); transform: translateY(-1px); }
+    .change-readout {
+      margin-top: 8px; padding: 10px 14px; border-radius: 12px;
+      background: rgba(5,8,22,0.8); border: 1px solid rgba(166,255,0,0.28);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+
+    /* 3. Swipe to Void Guard */
+    .swipe-rail {
+      position: relative; height: 48px; border-radius: 999px; padding: 4px;
+      background: rgba(255,90,95,0.12); border: 1px solid rgba(255,90,95,0.45);
+      display: flex; align-items: center; overflow: hidden; user-select: none;
+    }
+    .swipe-text { width: 100%; text-align: center; font-size: 12px; color: #FFB3B6; font-weight: 600; pointer-events: none; }
+    .swipe-input {
+      position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize;
+    }
+    .swipe-thumb {
+      position: absolute; left: 4px; width: 40px; height: 40px; border-radius: 50%;
+      background: linear-gradient(135deg, #FFA3A6, #FF5A5F); color: #210305;
+      display: grid; place-items: center; font-weight: 900; pointer-events: none;
+      box-shadow: 0 0 14px rgba(255,90,95,0.55); transition: transform 80ms linear;
+    }
+
+    /* 4. Live 4-Step Delivery Tracker */
+    .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; position: relative; }
+    .step-node {
+      display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; color: var(--slate); cursor: pointer;
+    }
+    .step-dot {
+      width: 24px; height: 24px; border-radius: 50%; border: 2px solid rgba(148,163,184,0.35);
+      background: #07101C; display: grid; place-items: center; font-size: 10px; transition: all 240ms var(--ease);
+    }
+    .step-node.done .step-dot { border-color: var(--emerald); background: var(--emerald); color: #041208; font-weight: 800; }
+    .step-node.active .step-dot {
+      border-color: var(--lime); background: rgba(166,255,0,0.2); color: var(--lime);
+      animation: beacon 1.4s infinite;
+    }
+    .step-node.active { color: var(--lime); font-weight: 600; }
+
+    /* 5. PIN Entry Pad */
+    .pin-dots { display: flex; justify-content: center; gap: 10px; margin-bottom: 10px; }
+    .pin-dot { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid rgba(224,244,255,0.35); transition: all 160ms var(--ease); }
+    .pin-dot.filled { background: var(--lime); border-color: var(--lime); box-shadow: 0 0 10px var(--lime); }
+    .pin-dots.shake { animation: shakeX 320ms var(--ease); }
+    .pin-dots.ok .pin-dot { background: #34D399; border-color: #34D399; }
+    .pin-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .pin-key {
+      padding: 8px 0; border-radius: 10px; border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.05); color: #fff; font-weight: 700; cursor: pointer;
+    }
+    .pin-key:active { transform: scale(0.93); background: rgba(166,255,0,0.18); }
+
+    /* 6. Batch Boil Progress Ring */
+    .boil-wrap { display: flex; align-items: center; gap: 16px; }
+    .ring-num { font-size: 20px; font-weight: 800; color: var(--lime); }
+
+    /* 7. Copy Promo Pill */
+    .promo-btn {
+      width: 100%; padding: 11px 16px; border-radius: 14px; cursor: pointer;
+      border: 1.5px dashed rgba(255,196,0,0.65); background: rgba(255,196,0,0.10);
+      color: var(--gold); font-weight: 700; display: flex; justify-content: space-between; align-items: center;
+      transition: all 220ms var(--ease);
+    }
+    .promo-btn.copied { border-style: solid; border-color: var(--lime); background: rgba(166,255,0,0.14); color: var(--lime); }
+
+    /* 8. Bottom Sheet Drawer */
+    .sheet-backdrop {
+      position: fixed; inset: 0; background: rgba(2, 6, 14, 0.72); backdrop-filter: blur(6px);
+      opacity: 0; pointer-events: none; transition: opacity 260ms var(--ease); z-index: 80;
+    }
+    .sheet-backdrop.open { opacity: 1; pointer-events: auto; }
+    .sheet {
+      position: fixed; left: 50%; bottom: 0; width: min(520px, 100%);
+      transform: translate(-50%, 102%); transition: transform 340ms var(--ease);
+      background: linear-gradient(180deg, #0F2316, #071019);
+      border: 1px solid rgba(166,255,0,0.28); border-bottom: 0;
+      border-radius: 26px 26px 0 0; padding: 12px 20px 28px; z-index: 90;
+      box-shadow: 0 -20px 60px rgba(0,0,0,0.65);
+    }
+    .sheet.open { transform: translate(-50%, 0%); }
+    .handle { width: 44px; height: 5px; border-radius: 99px; background: rgba(255,255,255,0.24); margin: 0 auto 14px; }
+
+    @keyframes beacon {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(166,255,0,0.55); }
+      50% { box-shadow: 0 0 0 9px rgba(166,255,0,0); }
+    }
+    @keyframes shakeX {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="hero">
+      <div>
+        <span class="tag">v2.50 · WAVE 2 INTERACTIVE KIT</span>
+        <h1 style="margin-top:8px;font-size:clamp(22px,3vw,28px);">JAGUAR SPK · <span style="color:#7CC4FF">Controls</span> &amp; <span style="color:var(--lime)">Pro Micro-FX</span></h1>
+        <div class="mono" style="font-size:11px;color:var(--slate);margin-top:4px;">ชุดที่ 2 — ไม่ซ้ำกับ v2.40 · เพิ่มอีก 3 สไตล์ปุ่ม + 8 เอฟเฟกต์ใช้งานจริง</div>
+      </div>
+    </header>
+
+    <!-- 3 New Buttons -->
+    <section>
+      <div class="sec-head">
+        <h2>01 / 3D BEVEL BUTTONS (ชุดเพิ่มเติม 04–06)</h2>
+        <span>ครอบคลุม QR โอน, ปุ่มอันตราย, และปุ่มรองเรืองแสง</span>
+      </div>
+      <div class="btn-grid" style="margin-top:12px;">
+        <div class="btn-card">
+          <button class="jg-btn jg-btn-blue" type="button">สแกน QR / พร้อมเพย์</button>
+          <span class="mono" style="font-size:11px;color:var(--slate)">BUTTON 04 · ELECTRIC BLUE BEVEL</span>
+        </div>
+        <div class="btn-card">
+          <button class="jg-btn jg-btn-coral" type="button">ยกเลิกบิล / คืนสินค้า</button>
+          <span class="mono" style="font-size:11px;color:var(--slate)">BUTTON 05 · CORAL DANGER BEVEL</span>
+        </div>
+        <div class="btn-card">
+          <button class="jg-btn jg-btn-orbit" type="button">คัดลอกลิงก์ติดตามออเดอร์</button>
+          <span class="mono" style="font-size:11px;color:var(--slate)">BUTTON 06 · NEON ORBIT GHOST</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8 New FX -->
+    <section>
+      <div class="sec-head">
+        <h2>02 / PRO MICRO-INTERACTIONS (8 ชุดใหม่)</h2>
+        <span>แตะ / เลื่อน / กดคีย์ทดสอบได้จริงทุกการ์ด</span>
+      </div>
+      <div class="fx-grid" style="margin-top:12px;">
+
+        <!-- 1. Staff Avatar Switcher -->
+        <div class="fx-card">
+          <div class="fx-top">
+            <div><div class="fx-title">4-STAFF SWITCHER</div><div class="fx-sub">สลับผู้ดูแลกะพร้อมวงแหวนเรืองแสง</div></div>
+            <span id="staffRole" class="badge mono" style="color:var(--lime)">ACTIVE: not</span>
+          </div>
+          <div class="avatar-row" id="avRow">
+            <button class="av-btn active" data-name="not" type="button"><span class="av-orb">NT</span><span style="font-size:11px;">not</span></button>
+            <button class="av-btn" data-name="diw" type="button"><span class="av-orb">DW</span><span style="font-size:11px;">diw</span></button>
+            <button class="av-btn" data-name="hnon" type="button"><span class="av-orb">HN</span><span style="font-size:11px;">hnon</span></button>
+            <button class="av-btn" data-name="not't" type="button"><span class="av-orb">N'T</span><span style="font-size:11px;">not't</span></button>
+          </div>
+        </div>
+
+        <!-- 2. Quick Bill Change Calculator -->
+        <div class="fx-card">
+          <div class="fx-top">
+            <div><div class="fx-title">QUICK CHANGE PAD</div><div class="fx-sub">กดรับธนบัตรคำนวณเงินทอนอัตโนมัติ (บิลสาธิต ฿180)</div></div>
+            <span class="badge mono">POS</span>
+          </div>
+          <div>
+            <div class="bill-row">
+              <button class="bill-chip mono" data-bill="200" type="button">฿200</button>
+              <button class="bill-chip mono" data-bill="500" type="button">฿500</button>
+              <button class="bill-chip mono" data-bill="1000" type="button">฿1,000</button>
+            </div>
+            <div class="change-readout">
+              <span style="font-size:12px;color:var(--slate)">เงินทอน</span>
+              <strong id="changeVal" class="mono" style="font-size:20px;color:var(--lime);">฿—</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Swipe to Void Guard -->
+        <div class="fx-card">
+          <div class="fx-top">
+            <div><div class="fx-title">SWIPE-TO-VOID GUARD</div><div class="fx-sub">กันพนักงานกดลบบิลพลาดตอนดึก</div></div>
+            <span id="swipeState" class="badge mono" style="color:var(--coral)">LOCKED</span>
+          </div>
+          <div class="swipe-rail">
+            <span id="swipeThumb" class="swipe-thumb">»</span>
+            <span id="swipeText" class="swipe-text">เลื่อนไปขวาสุดเพื่อปลดล็อก</span>
+            <input id="swipeRange" class="swipe-input" type="range" min="0" max="100" value="0" aria-label="Swipe to unlock void" />
+          </div>
+        </div>
+
+        <!-- 4. Live Delivery 4-Step Tracker -->
+        <div class="fx-card">
+          <div class="fx-top">
+            <div><div class="fx-title">DELIVERY TRACKER</div><div class="fx-sub">แตะแต่ละขั้นเพื่อดู pulse beacon</div></div>
+            <span class="badge mono">4 STEPS</span>
+          </div>
+          <div class="steps" id="delSteps">
+            <div class="step-node done" data-i="0"><span class="step-dot">✓</span><span>รับบิล</span></div>
+            <div class="step-node done" data-i="1"><span class="step-dot">✓</span><span>เตรียมของ</span></div>
+            <div class="step-node active" data-i="2"><span class="step-dot">●</span><span>กำลังส่ง</span></div>
+            <div class="step-node" data-i="3"><span class="step-dot">4</span><span>สำเร็จ</span></div>
+          </div>
+        </div>
+
+        <!-- 5. PIN Entry Pad -->
+        <div class="fx-card">
+          <div class="fx-top">
+            <div><div class="fx-title">PIN SHAKE / UNLOCK</div><div class="fx-sub">ลองกดรหัส 4 หลัก (รหัสสาธิต: 1234)</div></div>
+            <span id="pinMsg" class="badge mono">ENTER PIN</span>
+          </div>
+          <div>
+            <div class="pin-dots" id="pinDots">
+              <span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span>
+            </div>
+            <div class="pin-row">
+              <button class="pin-key mono" data-k="1" type="button">1</button>
+              <button class="pin-key mono" data-k="2" type="button">2</button>
+              <button class="pin-key mono" data-k="3" type="button">3</button>
+              <button class="pin-key mono" data-k="4" type="button">4</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6. Boil-Batch Progress Ring -->
+        <div class="fx-card">
+          <div class="fx-top">
+            <div><div class="fx-title">BOIL-BATCH RING</div><div class="fx-sub">วงแหวนความคืบหน้าหม้อต้มพร้อมกดเร่ง</div></div>
+            <span class="badge mono">JG01</span>
+          </div>
+          <div class="boil-wrap">
+            <svg width="78" height="78" viewBox="0 0 80 80" style="flex-shrink:0;">
+              <circle cx="40" cy="40" r="32" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="7"/>
+              <circle id="boilArc" cx="40" cy="40" r="32" fill="none" stroke="#A6FF00" stroke-width="7" stroke-linecap="round"
+                      stroke-dasharray="201" stroke-dashoffset="60" transform="rotate(-90 40 40)" style="transition:stroke-dashoffset 400ms var(--ease);"/>
+              <text id="boilPct" x="40" y="45" text-anchor="middle" fill="#A6FF00" font-family="JetBrains Mono" font-size="15" font-weight="700">70%</text>
+            </svg>
+            <div>
+              <div style="font-size:13px;font-weight:600;color:#fff;">หม้อต้มกำลังเดือด</div>
+              <button id="boilBtn" class="bill-chip" style="margin-top:8px;border-color:rgba(166,255,0,0.5);color:var(--lime);background:rgba(166,255,0,0.1);" type="button">+10% Progress</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 7. Promo Code Copy Morph -->
+        <div class="fx-card">
+          <div class="fx-top">
+            <div><div class="fx-title">COPY PROMO MORPH</div><div class="fx-sub">แตะคัดลอกโค้ดแนะนำเพื่อนพร้อมเปลี่ยนสี</div></div>
+            <span class="badge mono" style="color:var(--gold)">REFERRAL</span>
+          </div>
+          <button id="promoBtn" class="promo-btn mono" type="button">
+            <span>JAGUAR-VIP24</span>
+            <span id="promoHint" style="font-size:11px;">TAP TO COPY</span>
+          </button>
+        </div>
+
+        <!-- 8. Slide-Up Glass Bottom Sheet -->
+        <div class="fx-card">
+          <div class="fx-top">
+            <div><div class="fx-title">GLASS BOTTOM SHEET</div><div class="fx-sub">ลิ้นชักเลื่อนขึ้นจากด้านล่างสำหรับมือถือ</div></div>
+            <span class="badge mono">DRAWER</span>
+          </div>
+          <button id="openSheet" class="jg-btn jg-btn-blue" style="min-height:46px;font-size:15px;" type="button">เปิด Bottom Sheet ทดสอบ</button>
+        </div>
+
+      </div>
+    </section>
+  </div>
+
+  <!-- Bottom Sheet Drawer -->
+  <div id="backdrop" class="sheet-backdrop"></div>
+  <div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-label="Sample staff action sheet">
+    <div class="handle"></div>
+    <h3 class="kanit" style="font-size:20px;color:#fff;">ยืนยันรายการด่วน (Dark Glass Sheet)</h3>
+    <p style="font-size:13px;color:var(--slate);margin:8px 0 18px;">
+      ตัวอย่าง Modal/Drawer ที่ล็อกอยู่ในขอบเขตสีมืดเสมอ ไม่มีพื้นขาวหลุดธีม และเว้นระยะสำหรับนิ้วโป้งกดปิดได้ง่าย
+    </p>
+    <div style="display:flex;gap:10px;">
+      <button id="closeSheet" class="jg-btn jg-btn-orbit" style="min-height:46px;font-size:14px;" type="button">ปิดหน้าต่าง</button>
+      <button id="confirmSheet" class="jg-btn jg-btn-blue" style="min-height:46px;font-size:14px;" type="button">ตกลง</button>
+    </div>
+  </div>
+
+  <script>
+    // 1. Staff switcher
+    const avBtns = document.querySelectorAll('#avRow .av-btn');
+    const staffRole = document.getElementById('staffRole');
+    avBtns.forEach(b => b.addEventListener('click', () => {
+      avBtns.forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      staffRole.textContent = `ACTIVE: ${b.dataset.name}`;
+    }));
+
+    // 2. Quick bill change
+    const changeVal = document.getElementById('changeVal');
+    document.querySelectorAll('[data-bill]').forEach(btn => btn.addEventListener('click', () => {
+      const bill = Number(btn.dataset.bill);
+      const change = bill - 180;
+      changeVal.textContent = `฿${change.toLocaleString()}`;
+    }));
+
+    // 3. Swipe to void
+    const swipeRange = document.getElementById('swipeRange');
+    const swipeThumb = document.getElementById('swipeThumb');
+    const swipeText = document.getElementById('swipeText');
+    const swipeState = document.getElementById('swipeState');
+    swipeRange.addEventListener('input', () => {
+      const v = Number(swipeRange.value);
+      const maxX = swipeRange.parentElement.clientWidth - 48;
+      swipeThumb.style.transform = `translateX(${(v/100)*maxX}px)`;
+      if (v >= 96) {
+        swipeState.textContent = 'UNLOCKED!';
+        swipeState.style.color = '#A6FF00';
+        swipeText.textContent = 'ปลดล็อกแล้ว ✓';
+      } else {
+        swipeState.textContent = 'LOCKED';
+        swipeState.style.color = '#FF5A5F';
+        swipeText.textContent = 'เลื่อนไปขวาสุดเพื่อปลดล็อก';
+      }
+    });
+
+    // 4. Delivery steps
+    const stepNodes = document.querySelectorAll('#delSteps .step-node');
+    stepNodes.forEach(n => n.addEventListener('click', () => {
+      const idx = Number(n.dataset.i);
+      stepNodes.forEach((s, i) => {
+        s.classList.remove('done', 'active');
+        const dot = s.querySelector('.step-dot');
+        if (i < idx) { s.classList.add('done'); dot.textContent = '✓'; }
+        else if (i === idx) { s.classList.add('active'); dot.textContent = '●'; }
+        else { dot.textContent = String(i + 1); }
+      });
+    }));
+
+    // 5. PIN pad
+    let pin = '';
+    const dots = document.querySelectorAll('#pinDots .pin-dot');
+    const pinWrap = document.getElementById('pinDots');
+    const pinMsg = document.getElementById('pinMsg');
+    document.querySelectorAll('[data-k]').forEach(btn => btn.addEventListener('click', () => {
+      if (pin.length >= 4) return;
+      pin += btn.dataset.k;
+      dots.forEach((d, i) => d.classList.toggle('filled', i < pin.length));
+      if (pin.length === 4) {
+        if (pin === '1234') {
+          pinWrap.classList.add('ok');
+          pinMsg.textContent = 'UNLOCKED ✓';
+          pinMsg.style.color = '#A6FF00';
+        } else {
+          pinWrap.classList.add('shake');
+          pinMsg.textContent = 'WRONG PIN';
+          pinMsg.style.color = '#FF5A5F';
+        }
+        setTimeout(() => {
+          pin = '';
+          dots.forEach(d => d.classList.remove('filled'));
+          pinWrap.classList.remove('shake', 'ok');
+          pinMsg.textContent = 'ENTER PIN';
+          pinMsg.style.color = '';
+        }, 700);
+      }
+    }));
+
+    // 6. Boil ring
+    let pct = 70;
+    const boilArc = document.getElementById('boilArc');
+    const boilPct = document.getElementById('boilPct');
+    document.getElementById('boilBtn').addEventListener('click', () => {
+      pct = pct >= 100 ? 10 : pct + 10;
+      const offset = 201 - (201 * pct) / 100;
+      boilArc.setAttribute('stroke-dashoffset', String(offset));
+      boilPct.textContent = `${pct}%`;
+    });
+
+    // 7. Copy promo
+    const promoBtn = document.getElementById('promoBtn');
+    const promoHint = document.getElementById('promoHint');
+    promoBtn.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText('JAGUAR-VIP24'); } catch {}
+      promoBtn.classList.add('copied');
+      promoHint.textContent = 'COPIED ✓';
+      setTimeout(() => {
+        promoBtn.classList.remove('copied');
+        promoHint.textContent = 'TAP TO COPY';
+      }, 1100);
+    });
+
+    // 8. Bottom sheet
+    const backdrop = document.getElementById('backdrop');
+    const sheet = document.getElementById('sheet');
+    const closeAll = () => { backdrop.classList.remove('open'); sheet.classList.remove('open'); };
+    document.getElementById('openSheet').addEventListener('click', () => {
+      backdrop.classList.add('open'); sheet.classList.add('open');
+    });
+    document.getElementById('closeSheet').addEventListener('click', closeAll);
+    document.getElementById('confirmSheet').addEventListener('click', closeAll);
+    backdrop.addEventListener('click', closeAll);
+  </script>
+</body>
+</html>

@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>JAGUAR SPK — Full Sitemap, Flows &amp; Wireframe Blueprint</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Kanit:wght@600;700&family=Prompt:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --canvas: #080C10;
+    --shell: #0C1217;
+    --card: #0F1915;
+    --card-alt: #11181E;
+    --border: #1F2D27;
+    --border-gold: rgba(255, 196, 0, 0.38);
+    --text-1: #F1F5F9;
+    --text-2: #94A3B8;
+    --text-3: #64748B;
+    --emerald: #16A36A;
+    --emerald-bg: rgba(22, 163, 106, 0.14);
+    --blue: #38BDF8;
+    --blue-bg: rgba(56, 189, 248, 0.14);
+    --gold: #E0B85A;
+    --gold-bg: rgba(224, 184, 90, 0.14);
+    --amber: #F59E0B;
+    --amber-bg: rgba(245, 158, 11, 0.14);
+    --purple: #A855F7;
+    --purple-bg: rgba(168, 85, 247, 0.14);
+    --coral: #EF4444;
+    --coral-bg: rgba(239, 68, 68, 0.14);
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: var(--canvas);
+    color: var(--text-1);
+    font-family: "Prompt", system-ui, sans-serif;
+    min-height: 100dvh;
+    -webkit-font-smoothing: antialiased;
+  }
+  .heading { font-family: "Kanit", sans-serif; }
+  .mono { font-family: "JetBrains Mono", monospace; font-variant-numeric: tabular-nums; }
+
+  .wrap {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 20px 16px 48px;
+  }
+
+  .header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 18px;
+    background: var(--card);
+    border: 1px solid var(--border-gold);
+    border-radius: 16px;
+    margin-bottom: 18px;
+  }
+  .header h1 { font-size: 20px; font-weight: 700; line-height: 1.2; }
+  .header p { font-size: 12.5px; color: var(--text-2); margin-top: 2px; }
+
+  .stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 500;
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+  .b-em { background: var(--emerald-bg); color: var(--emerald); border-color: rgba(22,163,106,0.3); }
+  .b-bl { background: var(--blue-bg); color: var(--blue); border-color: rgba(56,189,248,0.3); }
+  .b-gd { background: var(--gold-bg); color: var(--gold); border-color: rgba(224,184,90,0.3); }
+  .b-am { background: var(--amber-bg); color: var(--amber); border-color: rgba(245,158,11,0.3); }
+  .b-pu { background: var(--purple-bg); color: var(--purple); border-color: rgba(168,85,247,0.3); }
+  .b-co { background: var(--coral-bg); color: var(--coral); border-color: rgba(239,68,68,0.3); }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+  .tab-btn {
+    background: var(--card-alt);
+    color: var(--text-2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-family: "Prompt", sans-serif;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 150ms ease;
+  }
+  .tab-btn.active {
+    background: var(--emerald-bg);
+    color: var(--emerald);
+    border-color: rgba(22,163,106,0.4);
+    font-weight: 600;
+  }
+
+  .section-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-1);
+    margin: 22px 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .section-label span.sub { font-size: 11.5px; color: var(--text-3); font-weight: 400; }
+
+  /* Flow Map */
+  .flows-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+    gap: 12px;
+  }
+  .flow-card {
+    background: var(--card-alt);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .flow-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .flow-title { font-size: 13.5px; font-weight: 600; color: var(--text-1); }
+  .flow-steps {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .step-box {
+    background: var(--shell);
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    padding: 5px 9px;
+    font-size: 11.5px;
+    color: var(--text-1);
+  }
+  .arrow { color: var(--text-3); font-size: 12px; }
+  .flow-note { font-size: 11px; color: var(--text-2); line-height: 1.45; }
+
+  /* Wireframe Screen Cards */
+  .wf-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+    gap: 14px;
+  }
+  .wf-card {
+    background: var(--card-alt);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .wf-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+  .wf-name { font-size: 13px; font-weight: 600; }
+  .wf-route { font-size: 10.5px; color: var(--text-3); }
+
+  /* Low-fi Phone Wireframe Canvas */
+  .phone {
+    background: var(--shell);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 290px;
+  }
+  .wb {
+    border: 1px dashed #2A3A34;
+    border-radius: 7px;
+    padding: 5px 7px;
+    font-size: 10.5px;
+    color: var(--text-2);
+    background: rgba(255,255,255,0.015);
+  }
+  .wb.solid {
+    border-style: solid;
+    background: var(--card);
+    color: var(--text-1);
+  }
+  .wb.gold { border-color: rgba(224,184,90,0.45); color: var(--gold); }
+  .wb.em { border-color: rgba(22,163,106,0.45); color: var(--emerald); }
+  .wb.bl { border-color: rgba(56,189,248,0.45); color: var(--blue); }
+  .wb.co { border-color: rgba(239,68,68,0.45); color: var(--coral); }
+  .wb.pu { border-color: rgba(168,85,247,0.45); color: var(--purple); }
+  .wb.am { border-color: rgba(245,158,11,0.45); color: var(--amber); }
+
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .row4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .center { text-align: center; }
+  .spacer { flex: 1; }
+  .dock {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 3px;
+    border-top: 1px solid var(--border);
+    padding-top: 6px;
+    margin-top: 2px;
+    font-size: 9px;
+    text-align: center;
+    color: var(--text-3);
+  }
+  .dock span.on { color: var(--emerald); font-weight: 600; }
+
+  .wf-meta {
+    font-size: 11px;
+    color: var(--text-2);
+    line-height: 1.45;
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="header">
+    <div>
+      <h1 class="heading">JAGUAR SPK — Full Sitemap, Flows &amp; Wireframe Blueprint</h1>
+      <p>ครบทุกเมนู ทุกหน้าจอ และทุก End-to-End Flow (Staff Back-Office <code>/staff</code> + Member Storefront <code>/</code> + Modals)</p>
+    </div>
+    <div class="stats">
+      <span class="badge b-em">8 End-to-End Flows</span>
+      <span class="badge b-gd">12 Screens &amp; Modals</span>
+      <span class="badge b-bl">Bottom Nav Safe-Area</span>
+      <span class="badge b-pu">Locked 3D Icons</span>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabBar">
+    <button class="tab-btn active" data-tab="all">แสดงทั้งหมด (Flows + Wireframes)</button>
+    <button class="tab-btn" data-tab="flows">เฉพาะ User Flows (8)</button>
+    <button class="tab-btn" data-tab="staff">Staff /staff (7 หน้า)</button>
+    <button class="tab-btn" data-tab="member">Storefront / (3 หน้า)</button>
+    <button class="tab-btn" data-tab="modals">Modals &amp; Bottom Sheets (2)</button>
+  </nav>
+
+  <!-- END-TO-END FLOWS -->
+  <section id="flowsSection">
+    <div class="section-label">
+      <span class="heading">A. แผนผังทุก Flow หลักของระบบ (8 Flows)</span>
+      <span class="sub">เรียงตามการทำงานจริงหน้างาน 24 ชม.</span>
+    </div>
+    <div class="flows-grid" id="flowsGrid"></div>
+  </section>
+
+  <!-- WIREFRAMES -->
+  <section id="wireframesSection">
+    <div class="section-label">
+      <span class="heading">B. Wireframe ครบทุกหน้าจอ &amp; เมนู (12 Screens)</span>
+      <span class="sub">โครงบล็อก, ปุ่มหลัก, สีความหมาย และช่องมินิไอคอนที่ล็อกไว้</span>
+    </div>
+    <div class="wf-grid" id="wfGrid"></div>
+  </section>
+</div>
+
+<script>
+const FLOWS = [
+  {
+    id: "F1", badge: "b-gd", label: "Auth & Shift", title: "เปิดกะ & ล็อกอินพนักงาน",
+    steps: ["PinPad 6 หลัก", "เลือกพนักงาน", "ตรวจยอดเปิดเก๊ะ", "หน้าภาพรวม /staff"],
+    note: "ผิดรหัสแสดง shake animation; สำเร็จเปิดกะและจำชื่อผู้ทำรายการทุกบิล"
+  },
+  {
+    id: "F2", badge: "b-em", label: "POS Cash", title: "ขายหน้าร้าน — เงินสด",
+    steps: ["เลือกหมวด/สินค้า", "ปรับจำนวน (-/+)", "Quick Cash คำนวณทอน", "ออกบิล SPK-*", "แจ้ง Telegram"],
+    note: "ห้ามทับรูปจริง /brand/menu/* · อัปเดตยอดเก๊ะและตารางรายการบิลทันที"
+  },
+  {
+    id: "F3", badge: "b-bl", label: "PromptPay QR", title: "ขายหน้าร้าน — โอน QR",
+    steps: ["กดโอน QR", "แสดง QR + ยอด exact", "สแกน/แนบสลิป OCR", "ยืนยันรับโอน", "ลงบิลสีฟ้า"],
+    note: "แถบสีซ้าย จุด และป้ายเป็นสีฟ้า #38BDF8 เสมอ ไม่ปะปนกับสีเขียวเงินสด"
+  },
+  {
+    id: "F4", badge: "b-co", label: "Expense", title: "ลงรายจ่าย & ค่าน้ำแข็ง",
+    steps: ["กดลงจ่าย", "เลือกหมวด (เช่น น้ำแข็ง)", "กรอกจำนวน/หมายเหตุ", "แนบสลิป", "หักยอดเก๊ะ"],
+    note: "ล็อก semantic icon: คำว่า น้ำแข็ง / ค่าน้ำแข็ง -> /icons/minicons/ice-cube.png"
+  },
+  {
+    id: "F5", badge: "b-gd", label: "Shift Close", title: "ปิดกะ กระทบยอด & นำเข้าตู้เซฟ",
+    steps: ["01 นับเงินสดเก๊ะ", "02 หักรายจ่าย", "03 เทียบยอด QR", "04 ยอดส่งตู้เซฟ", "ล็อกกะ Seal"],
+    note: "แสดงสมการกระทบยอดแบบ dynamic (ห้าม hardcode ตัวเลขคงที่ในกฎ)"
+  },
+  {
+    id: "F6", badge: "b-pu", label: "Stock & JG01", title: "คลังสต็อก & หม้อต้ม JG01",
+    steps: ["แจ้งเตือนใกล้หมด", "1 เตรียมสมุนไพร", "2 ต้มคุมอุณหภูมิ", "3 พักเย็น/บรรจุ PET ใส", "รับเข้าคลัง"],
+    note: "หม้อสแตนเลสน้ำชาสีอำพันธรรมชาติ (ห้ามสีเขียว/ม่วงแฟนตาซี)"
+  },
+  {
+    id: "F7", badge: "b-am", label: "Bills & History", title: "ดูประวัติ 6 หมวด & Void Guard",
+    steps: ["เลือกหมวด/กรอง", "สลับ จัดกลุ่ม/การ์ด/ตาราง", "เปิดดูบิล", "Swipe-to-Void (กันพลาด)"],
+    note: "ใช้ไอคอน 3D ของหมวดเป็นภาพหัวข้อรายการ 40–44px · normalized ฝาเทา -> ฝาเงิน"
+  },
+  {
+    id: "F8", badge: "b-em", label: "Member /", title: "หน้าร้านลูกค้า & บัตร VIP",
+    steps: ["เลือกเมนู/คอมโบ", "ตะกร้า", "โอน QR + AI OCR", "ติดตามไรเดอร์ 4 ขั้น", "รับแต้ม VIP 10 ดวง"],
+    note: "รองรับอายุ 20+ gate และเว้นระยะ Bottom Nav safe-area เช่นเดียวกัน"
+  }
+];
+
+const SCREENS = [
+  {
+    group: "staff", route: "/staff (login)", name: "01 · PIN Login Gate", badge: "b-gd", tag: "Auth",
+    meta: "แป้นตัวเลขกระจกฝ้า 6 หลัก · ป้าย LIVE / 20+ · ผิดมี shake animation",
+    body: `
+      <div class="wb solid center">JAGUAR SPK · STAFF OPS</div>
+      <div class="wb gold center">Status: LIVE 24h · 20+</div>
+      <div class="wb center mono">● ● ● ○ ○ ○ (PIN 6 หลัก)</div>
+      <div class="row3"><div class="wb center">1</div><div class="wb center">2</div><div class="wb center">3</div></div>
+      <div class="row3"><div class="wb center">4</div><div class="wb center">5</div><div class="wb center">6</div></div>
+      <div class="row3"><div class="wb center">7</div><div class="wb center">8</div><div class="wb center">9</div></div>
+      <div class="row3"><div class="wb center">⌫</div><div class="wb center">0</div><div class="wb em center">OK</div></div>
+      <div class="spacer"></div>
+      <div class="wb gold center">ปุ่ม: เข้าสู่กะทำงาน</div>
+    `
+  },
+  {
+    group: "staff", route: "/staff (overview)", name: "02 · ภาพรวมร้าน", badge: "b-em", tag: "Tab 1",
+    meta: "KPI 2×2 เรียบ · ปุ่มลัด 4 ปุ่ม · กราฟโดนัท · สมการกระทบยอด",
+    body: `
+      <div class="wb solid">Header · LIVE · Staff · Cash</div>
+      <div class="row2"><div class="wb em">ยอดขายรวม<br><b class="mono">฿ —</b></div><div class="wb gold">กำไรสุทธิ<br><b class="mono">฿ —</b></div></div>
+      <div class="row2"><div class="wb bl">เงินสดเก๊ะ<br><b class="mono">฿ —</b></div><div class="wb gold">ตู้เซฟ<br><b class="mono">฿ —</b></div></div>
+      <div class="row4"><div class="wb em center">POS</div><div class="wb co center">จ่าย</div><div class="wb center">ซื้อ</div><div class="wb gold center">ปิดกะ</div></div>
+      <div class="wb solid center">Donut สัดส่วน (สด / QR / รายจ่าย)</div>
+      <div class="wb">สมการกระทบยอดเงินสดกะปัจจุบัน</div>
+      <div class="spacer"></div>
+      <div class="dock"><span class="on">ภาพรวม</span><span>ออเดอร์</span><span>POS</span><span>ปิดกะ</span><span>เมนู</span></div>
+    `
+  },
+  {
+    group: "staff", route: "/staff (pos)", name: "03 · POS ขายหน้าร้าน", badge: "b-em", tag: "Center FAB",
+    meta: "รูปสินค้าจริง /brand/menu/* · Quick Cash · Dual Checkout (สด / QR)",
+    body: `
+      <div class="wb solid">POS ขายหน้าร้าน · Write On</div>
+      <div class="row4"><div class="wb em center">ทั้งหมด</div><div class="wb center">1L</div><div class="wb center">น้ำแข็ง</div><div class="wb center">คอมโบ</div></div>
+      <div class="row2">
+        <div class="wb am center">รูปขวด PET ใส<br>[- qty +]</div>
+        <div class="wb am center">รูปขวด PET ใส<br>[- qty +]</div>
+      </div>
+      <div class="row2">
+        <div class="wb center">แก้วใส / ice-cube<br>[- qty +]</div>
+        <div class="wb center">สินค้าอื่นๆ<br>[- qty +]</div>
+      </div>
+      <div class="spacer"></div>
+      <div class="wb solid">รวม N รายการ · Quick Cash</div>
+      <div class="row2"><div class="wb em center">รับเงินสด</div><div class="wb bl center">โอน QR</div></div>
+      <div class="dock"><span>ภาพรวม</span><span>ออเดอร์</span><span class="on">POS</span><span>ปิดกะ</span><span>เมนู</span></div>
+    `
+  },
+  {
+    group: "staff", route: "/staff (bills)", name: "04 · รายการบิล 6 หมวด", badge: "b-bl", tag: "Tab 2",
+    meta: "หัวข้อกลุ่มใช้ไอคอน 3D · แถบซ้าย 3px ตรงสี · สลับ จัดกลุ่ม/การ์ด/ตาราง",
+    body: `
+      <div class="wb solid">Filter Pills (16px icon) · View Switch</div>
+      <div class="wb em">01 [3D POS] ขายเงินสด (แถบเขียว)</div>
+      <div class="wb bl">02 [3D QR] โอน / PromptPay (แถบฟ้า)</div>
+      <div class="wb am">03 [3D ขวดใส] เครื่องดื่ม 1L</div>
+      <div class="wb co">04 [ice-cube] ค่าน้ำแข็ง / รายจ่าย</div>
+      <div class="wb gold">05 [3D เซฟ] ปิดกะ & ตู้เซฟ</div>
+      <div class="wb pu">06 [3D หม้อ JG01] สต็อก & ต้ม</div>
+      <div class="spacer"></div>
+      <div class="dock"><span>ภาพรวม</span><span class="on">ออเดอร์</span><span>POS</span><span>ปิดกะ</span><span>เมนู</span></div>
+    `
+  },
+  {
+    group: "staff", route: "/staff (shift)", name: "05 · ปิดกะ & ตู้เซฟ", badge: "b-gd", tag: "Tab 4",
+    meta: "4 ขั้น SOP เรียงเลข · หักค่าน้ำแข็ง · ตรวจ QR · ปุ่มล็อกตู้เซฟสีทอง",
+    body: `
+      <div class="wb gold solid">ปิดกะ & ตู้เซฟ [3D Safe Crown]</div>
+      <div class="wb">01 นับเงินสดในเก๊ะ · <span class="mono">฿ —</span></div>
+      <div class="wb co">02 หักรายจ่าย / ค่าน้ำแข็ง [ice-cube]</div>
+      <div class="wb bl">03 ตรวจยอดโอน PromptPay QR</div>
+      <div class="wb gold">04 นำส่งเข้าตู้เซฟ</div>
+      <div class="wb solid">สรุปสมการกระทบยอด (tabular-nums)</div>
+      <div class="spacer"></div>
+      <div class="wb gold center">ยืนยันปิดกะ & ล็อกตู้เซฟ</div>
+      <div class="dock"><span>ภาพรวม</span><span>ออเดอร์</span><span>POS</span><span class="on">ปิดกะ</span><span>เมนู</span></div>
+    `
+  },
+  {
+    group: "staff", route: "/staff (inventory)", name: "06 · สต็อก & หม้อต้ม JG01", badge: "b-pu", tag: "Tab 5",
+    meta: "3-Step Brewing Flow · เตือนใกล้หมดสีแดง · ปุ่ม + รับเข้า",
+    body: `
+      <div class="wb pu solid">สต็อก & หม้อต้ม JG01 [หม้อน้ำชา]</div>
+      <div class="row3"><div class="wb center">1 เตรียม</div><div class="wb am center">2 ต้ม 95°C</div><div class="wb center">3 บรรจุใส</div></div>
+      <div class="wb am">สถานะหม้อต้ม · Progress Bar</div>
+      <div class="wb co">น้ำแข็ง [ice-cube] · เหลือน้อย · +รับเข้า</div>
+      <div class="wb">ขวด PET ใส 1L · คงเหลือ · +รับเข้า</div>
+      <div class="wb pu">ชุดสมุนไพร JG01 [kraft-bag] · +รับเข้า</div>
+      <div class="spacer"></div>
+      <div class="dock"><span>ภาพรวม</span><span>ออเดอร์</span><span>POS</span><span>ปิดกะ</span><span class="on">เมนู</span></div>
+    `
+  },
+  {
+    group: "staff", route: "/staff (settings)", name: "07 · ตั้งค่า & Export", badge: "b-bl", tag: "Menu",
+    meta: "สลับพนักงาน · Daylight Toggle · ส่งสรุป Telegram / CSV",
+    body: `
+      <div class="wb solid">ตั้งค่าระบบ & สมาชิกกะ</div>
+      <div class="row4"><div class="wb em center">not</div><div class="wb center">diw</div><div class="wb center">hnon</div><div class="wb center">not't</div></div>
+      <div class="wb">สลับธีม: Executive Dark / Daylight</div>
+      <div class="wb bl">ส่งสรุปปิดกะไป Telegram</div>
+      <div class="wb">Export CSV / Audit Log</div>
+      <div class="wb co">ล็อกหน้าจอกลับไป PIN Gate</div>
+      <div class="spacer"></div>
+      <div class="dock"><span>ภาพรวม</span><span>ออเดอร์</span><span>POS</span><span>ปิดกะ</span><span class="on">เมนู</span></div>
+    `
+  },
+  {
+    group: "member", route: "/", name: "08 · หน้าร้านลูกค้า", badge: "b-em", tag: "Storefront",
+    meta: "Age 20+ Gate · Hero JAGUAR SPK · การ์ดเมนูจริง · ตะกร้า sticky",
+    body: `
+      <div class="wb gold solid">Hero Banner · JAGUAR SPK 24 ชม.</div>
+      <div class="row3"><div class="wb em center">ขายดี</div><div class="wb center">1L ขวด</div><div class="wb center">คอมโบ</div></div>
+      <div class="row2">
+        <div class="wb am center">ขวด PET ใส 1L<br>[+ ตะกร้า]</div>
+        <div class="wb am center">ขวด PET ใส 1L<br>[+ ตะกร้า]</div>
+      </div>
+      <div class="wb solid">โปร / โค้ดส่วนลด (Copy Morph)</div>
+      <div class="spacer"></div>
+      <div class="wb em center">ดูตะกร้า (N รายการ)</div>
+      <div class="dock"><span class="on">หน้าร้าน</span><span>ติดตาม</span><span>ตะกร้า</span><span>VIP</span><span>ติดต่อ</span></div>
+    `
+  },
+  {
+    group: "member", route: "/checkout", name: "09 · โอน QR & AI OCR สลิป", badge: "b-bl", tag: "Payment",
+    meta: "PromptPay QR · อัปโหลดสลิป · Laser OCR scan 400ms",
+    body: `
+      <div class="wb bl solid">ชำระเงิน PromptPay QR</div>
+      <div class="wb center">QR Code + ยอดชำระ</div>
+      <div class="wb bl center">อัปโหลดสลิป (AI OCR Scan)</div>
+      <div class="wb">สถานะตรวจสลิป / รอไรเดอร์</div>
+      <div class="spacer"></div>
+      <div class="wb em center">ยืนยันคำสั่งซื้อ</div>
+      <div class="dock"><span>หน้าร้าน</span><span>ติดตาม</span><span class="on">ตะกร้า</span><span>VIP</span><span>ติดต่อ</span></div>
+    `
+  },
+  {
+    group: "member", route: "/vip", name: "10 · VIP 10 แต้ม & ไรเดอร์", badge: "b-gold", tag: "Loyalty",
+    meta: "บัตรสะสมมงกุฎทอง 10 ช่อง · แถบติดตามไรเดอร์ 4 ขั้น",
+    body: `
+      <div class="wb gold solid">VIP 10-Crown Pass (แถม 1)</div>
+      <div class="wb center">● ● ● ● ● ● ● ○ ○ ○</div>
+      <div class="wb bl">ติดตามจัดส่ง 4 ขั้น (Pulse Beacon)</div>
+      <div class="wb">1 รับออเดอร์ → 2 จัดเตรียม → 3 ส่ง → 4 ถึง</div>
+      <div class="spacer"></div>
+      <div class="wb gold center">แลกรางวัลฟรี (เมื่อครบ 10)</div>
+      <div class="dock"><span>หน้าร้าน</span><span>ติดตาม</span><span>ตะกร้า</span><span class="on">VIP</span><span>ติดต่อ</span></div>
+    `
+  },
+  {
+    group: "modals", route: "Modal / Sheet", name: "11 · Glass Bottom Sheet (ลงจ่าย)", badge: "b-co", tag: "Sheet",
+    meta: "ลิ้นชักโหมดมืดเลื่อนขึ้นจากล่าง · เลือกหมวด · กรอกยอด · แนบสลิป",
+    body: `
+      <div class="wb center">— handle —</div>
+      <div class="wb co solid">บันทึกรายจ่าย / ค่าน้ำแข็ง</div>
+      <div class="row2"><div class="wb co center">ค่าน้ำแข็ง [ice]</div><div class="wb center">วัตถุดิบ</div></div>
+      <div class="wb">กรอกจำนวนเงิน (mono)</div>
+      <div class="wb">หมายเหตุ / แหล่งเงิน (เก๊ะสด)</div>
+      <div class="wb">แนบรูปสลิป (optional)</div>
+      <div class="spacer"></div>
+      <div class="wb co center">บันทึกรายจ่าย</div>
+    `
+  },
+  {
+    group: "modals", route: "Guard Modal", name: "12 · Swipe-to-Void / Bill Detail", badge: "b-am", tag: "Guard",
+    meta: "รายละเอียดบิลครบ · เลื่อนปลดล็อกก่อนลบบิล กันพนักงานกดพลาดตอนดึก",
+    body: `
+      <div class="wb solid">รายละเอียดบิล SPK-* · เวลา · ผู้ขาย</div>
+      <div class="wb">รายการสินค้า + 3D mini-icon</div>
+      <div class="wb">ช่องทางชำระ · ยอดรวม (tabular-nums)</div>
+      <div class="wb bl center">ส่งใบเสร็จซ้ำ Telegram</div>
+      <div class="spacer"></div>
+      <div class="wb co center">⇄ เลื่อนปลดล็อกเพื่อยกเลิกบิล (Void)</div>
+    `
+  }
+];
+
+function renderFlows() {
+  document.getElementById("flowsGrid").innerHTML = FLOWS.map(f => `
+    <div class="flow-card">
+      <div class="flow-head">
+        <div class="flow-title">${f.id} · ${f.title}</div>
+        <span class="badge ${f.badge}">${f.label}</span>
+      </div>
+      <div class="flow-steps">
+        ${f.steps.map((s, i) => `<span class="step-box">${s}</span>${i < f.steps.length - 1 ? '<span class="arrow">→</span>' : ''}`).join("")}
+      </div>
+      <div class="flow-note">${f.note}</div>
+    </div>
+  `).join("");
+}
+
+function renderScreens(filter) {
+  const list = filter === "all" || filter === "flows"
+    ? SCREENS
+    : SCREENS.filter(s => s.group === filter);
+  document.getElementById("wfGrid").innerHTML = list.map(s => `
+    <article class="wf-card">
+      <div class="wf-top">
+        <div>
+          <div class="wf-name">${s.name}</div>
+          <div class="wf-route mono">${s.route}</div>
+        </div>
+        <span class="badge ${s.badge}">${s.tag}</span>
+      </div>
+      <div class="phone">${s.body}</div>
+      <div class="wf-meta">${s.meta}</div>
+    </article>
+  `).join("");
+}
+
+document.querySelectorAll("#tabBar .tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#tabBar .tab-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    const t = btn.dataset.tab;
+    document.getElementById("flowsSection").classList.toggle("hidden", t !== "all" && t !== "flows");
+    document.getElementById("wireframesSection").classList.toggle("hidden", t === "flows");
+    renderScreens(t);
+  });
+});
+
+renderFlows();
+renderScreens("all");
+</script>
+</body>
+</html>

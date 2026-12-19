@@ -1,0 +1,53 @@
+{
+  "packName": "JAGUAR-SPK-Staff-BillHistory-Blueprint-Pack",
+  "version": "3.1.0",
+  "blueprintImage": "reference/bill-history-6cat-blueprint-9x16.jpg",
+  "interactivePreview": "preview/jaguarspk_bill_history_formats_v3.html",
+  "tokensFile": "tokens/jaguarspk_theme_tokens_envato.json",
+  "cssFile": "src/styles/jaguar-executive-dark-v3.css",
+  "miniIcons": [
+    "public/icons/minicons/bar-mixer-set.png",
+    "public/icons/minicons/clear-glass-tumbler.png",
+    "public/icons/minicons/ice-cube.png",
+    "public/icons/minicons/kraft-herb-bag.png",
+    "public/icons/minicons/product-generic-fallback.png"
+  ],
+  "categories": [
+    {
+      "id": "01",
+      "key": "cash",
+      "title": "ขายเงินสดหน้าร้าน",
+      "color": "#16A36A"
+    },
+    {
+      "id": "02",
+      "key": "qr",
+      "title": "โอน / PromptPay QR",
+      "color": "#38BDF8"
+    },
+    {
+      "id": "03",
+      "key": "beverage",
+      "title": "เครื่องดื่ม & ขวดใส",
+      "color": "#F59E0B"
+    },
+    {
+      "id": "04",
+      "key": "expense",
+      "title": "รายจ่าย & ค่าน้ำแข็ง",
+      "color": "#EF4444"
+    },
+    {
+      "id": "05",
+      "key": "shift",
+      "title": "ปิดกะ & ตู้เซฟ",
+      "color": "#E0B85A"
+    },
+    {
+      "id": "06",
+      "key": "stock_boil",
+      "title": "สต็อก & หม้อต้ม JG01",
+      "color": "#A855F7"
+    }
+  ]
+}
