@@ -1,0 +1,73 @@
+{
+  "packName": "JAGUAR-SPK-Executive-Dark-v3.0-Complete-Pack",
+  "version": "3.0.0",
+  "defaultTheme": "executive-dark",
+  "optionalToggle": "daylight",
+  "collectionHandle": "@jaguar_spk_ui",
+  "tokensFile": "tokens/jaguarspk_theme_tokens_envato.json",
+  "cssFile": "src/styles/jaguar-executive-dark-v3.css",
+  "livePreviewFile": "preview/jaguarspk_envato_theme_live_preview.html",
+  "miniIcons": [
+    {
+      "file": "public/icons/minicons/bar-mixer-set.png",
+      "usage": "อุปกรณ์บาร์ / ชุดมิกเซอร์"
+    },
+    {
+      "file": "public/icons/minicons/clear-glass-tumbler.png",
+      "usage": "แก้วใส / แก้วน้ำแข็ง"
+    },
+    {
+      "file": "public/icons/minicons/ice-cube.png",
+      "usage": "น้ำแข็ง (semantic rule: น้ำแข็ง -> ice-cube)"
+    },
+    {
+      "file": "public/icons/minicons/kraft-herb-bag.png",
+      "usage": "ถุงคราฟต์ / วัตถุดิบสมุนไพร"
+    },
+    {
+      "file": "public/icons/minicons/product-generic-fallback.png",
+      "usage": "Fallback สินค้าทั่วไป"
+    }
+  ],
+  "mockups": [
+    {
+      "file": "mockups/01-overview-desktop-16x9.jpg",
+      "label": "Desktop Back-Office Overview (16:9)"
+    },
+    {
+      "file": "mockups/02-overview-mobile-9x16.jpg",
+      "label": "Mobile Back-Office Overview (9:16)"
+    },
+    {
+      "file": "mockups/03-pos-desktop-16x9.jpg",
+      "label": "Desktop POS Counter (16:9)"
+    },
+    {
+      "file": "mockups/04-shift-close-desktop-16x9.jpg",
+      "label": "Desktop Shift Close & Safe (16:9)"
+    },
+    {
+      "file": "mockups/05-inventory-boil-mobile-9x16.jpg",
+      "label": "Mobile Inventory & Boil-Batch JG01 (9:16)"
+    },
+    {
+      "file": "mockups/06-member-storefront-mobile-9x16.jpg",
+      "label": "Mobile Member Storefront (9:16)"
+    },
+    {
+      "file": "mockups/07-envato-hero-showcase.jpg",
+      "label": "Envato / Behance Hero Theme Showcase"
+    },
+    {
+      "file": "mockups/08-dribbble-component-kit.jpg",
+      "label": "Dribbble Executive Component Kit"
+    }
+  ],
+  "guardrails": [
+    "Never modify, replace, or filter existing product photos in public/brand/menu/*",
+    "Always normalize 'ฝาเทา' -> 'ฝาเงิน' via normalizeJaguarProductName()",
+    "Do not hardcode specific baht figures into business/reconciliation rules",
+    "Never run db:migrate against production DB or deploy --prod without explicit user approval",
+    "Verify with typecheck, lint, unit tests, and Playwright before declaring done"
+  ]
+}

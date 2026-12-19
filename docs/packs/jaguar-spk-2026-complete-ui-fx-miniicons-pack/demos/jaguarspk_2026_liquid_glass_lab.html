@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JAGUAR SPK — 2026 Liquid Glass &amp; Kinetic Motion Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Kanit:wght@500;700;800&family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    @property --beam-angle {
+      syntax: '<angle>';
+      initial-value: 0deg;
+      inherits: false;
+    }
+
+    :root {
+      --bg: #03060D;
+      --lime: #A6FF00;
+      --emerald: #00E676;
+      --gold: #FFC400;
+      --ice: #ECF7FF;
+      --muted: rgba(214, 230, 245, 0.56);
+      --hairline: rgba(255, 255, 255, 0.14);
+      --spring: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ice); font-family: 'Prompt', sans-serif; overflow-x: hidden; }
+
+    /* Ambient caustic aurora mesh + subtle film grain */
+    .aurora {
+      position: fixed; inset: -20%; pointer-events: none; z-index: 0; filter: blur(90px); opacity: 0.65;
+      background:
+        radial-gradient(circle at 22% 28%, rgba(166, 255, 0, 0.22), transparent 34%),
+        radial-gradient(circle at 78% 18%, rgba(0, 166, 255, 0.20), transparent 36%),
+        radial-gradient(circle at 60% 82%, rgba(255, 196, 0, 0.14), transparent 34%);
+      animation: drift 18s ease-in-out infinite alternate;
+    }
+    .grain {
+      position: fixed; inset: 0; pointer-events: none; z-index: 1; opacity: 0.045;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+    @keyframes drift {
+      0% { transform: translate3d(-2%, -2%, 0) scale(1); }
+      100% { transform: translate3d(3%, 2%, 0) scale(1.08); }
+    }
+    @keyframes spinBeam {
+      to { --beam-angle: 360deg; }
+    }
+
+    .wrap { position: relative; z-index: 2; max-width: 1120px; margin: 0 auto; padding: 20px 16px 80px; display: flex; flex-direction: column; gap: 22px; }
+    .mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+    h1, h2, .kanit { font-family: 'Kanit', sans-serif; margin: 0; }
+
+    /* ================= 1. DYNAMIC ISLAND MORPH BAR ================= */
+    .island-bar { display: flex; justify-content: center; position: sticky; top: 12px; z-index: 40; }
+    .island {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 8px 16px; min-height: 40px; border-radius: 999px;
+      background: rgba(6, 10, 18, 0.78);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      transition: all 420ms var(--spring);
+      cursor: pointer; user-select: none;
+    }
+    .island-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: var(--lime);
+      box-shadow: 0 0 12px var(--lime); flex-shrink: 0;
+      transition: background 300ms var(--spring), box-shadow 300ms var(--spring);
+    }
+    .island-text { font-size: 12px; font-weight: 500; letter-spacing: 0.01em; white-space: nowrap; }
+    .island.is-expanded { padding: 11px 20px; border-color: rgba(166, 255, 0, 0.45); }
+    .island.state-gold .island-dot { background: var(--gold); box-shadow: 0 0 14px var(--gold); }
+    .island.state-blue .island-dot { background: #38BDF8; box-shadow: 0 0 14px #38BDF8; }
+
+    /* Hero Editorial Header */
+    .hero { padding: 28px 6px 10px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 18px; }
+    .eyebrow {
+      font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--lime);
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+    .eyebrow::before { content: ""; width: 22px; height: 1px; background: var(--lime); }
+    .hero h1 {
+      margin-top: 10px; font-size: clamp(32px, 5.5vw, 56px); font-weight: 800;
+      line-height: 0.98; letter-spacing: -0.025em;
+      background: linear-gradient(180deg, #FFFFFF 20%, rgba(205, 228, 255, 0.62) 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero p { margin: 12px 0 0; max-width: 520px; font-size: 14px; color: var(--muted); line-height: 1.65; }
+
+    /* ================= 2. SHARED-ELEMENT SEGMENTED CONTROL ================= */
+    .seg {
+      position: relative; display: inline-grid; grid-template-columns: repeat(3, 1fr);
+      padding: 4px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(20px);
+    }
+    .seg-pill {
+      position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 3);
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(166, 255, 0, 0.24), rgba(0, 166, 81, 0.18));
+      border: 1px solid rgba(166, 255, 0, 0.45);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 6px 20px rgba(166, 255, 0, 0.18);
+      transition: transform 380ms var(--spring);
+      pointer-events: none;
+    }
+    .seg button {
+      position: relative; z-index: 2; border: 0; background: none; color: var(--muted);
+      font-family: 'Prompt', sans-serif; font-size: 12.5px; font-weight: 500;
+      padding: 8px 18px; cursor: pointer; transition: color 240ms var(--spring);
+      white-space: nowrap;
+    }
+    .seg button.active { color: #fff; font-weight: 600; }
+
+    /* ================= BENTO STAGE ================= */
+    .bento { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
+    .span-7 { grid-column: span 7; }
+    .span-5 { grid-column: span 5; }
+    .span-6 { grid-column: span 6; }
+    .span-12 { grid-column: span 12; }
+    @media (max-width: 820px) {
+      .span-7, .span-5, .span-6 { grid-column: span 12; }
+    }
+
+    /* LIQUID GLASS SURFACE */
+    .glass {
+      position: relative; border-radius: 26px; padding: 24px;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.018));
+      backdrop-filter: blur(28px) saturate(165%);
+      -webkit-backdrop-filter: blur(28px) saturate(165%);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.24),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.04),
+        0 24px 64px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+    }
+    .glass-label {
+      font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted);
+    }
+
+    /* ================= 3. ROTATING BORDER BEAM CARD ================= */
+    .beam-shell {
+      position: relative; border-radius: 26px; padding: 1.25px;
+      background: conic-gradient(from var(--beam-angle), transparent 0deg, transparent 250deg, rgba(166,255,0,0.9) 300deg, rgba(255,196,0,0.85) 330deg, transparent 360deg);
+      animation: spinBeam 5.2s linear infinite;
+    }
+    .beam-shell .glass { height: 100%; border: 0; border-radius: 25px; background: rgba(7, 12, 22, 0.88); }
+
+    /* ================= 4. LIQUID MAGNETIC CAUSTIC BUTTONS ================= */
+    .btn-row { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 20px; }
+    .liq-btn {
+      --mx: 50%; --my: 50%;
+      position: relative; border: 0; cursor: pointer;
+      padding: 14px 26px; border-radius: 999px;
+      font-family: 'Kanit', sans-serif; font-size: 15px; font-weight: 700; letter-spacing: 0.01em;
+      overflow: hidden; transition: transform 280ms var(--spring), box-shadow 280ms var(--spring);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .liq-btn::before {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(120px circle at var(--mx) var(--my), rgba(255,255,255,0.55), transparent 62%);
+      opacity: 0; transition: opacity 220ms ease;
+    }
+    .liq-btn:hover::before { opacity: 1; }
+    .liq-btn:active { transform: scale(0.96) !important; }
+
+    /* Specular Lime Liquid */
+    .liq-lime {
+      color: #041208;
+      background: linear-gradient(160deg, rgba(196, 255, 76, 0.96), rgba(114, 245, 58, 0.92));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.85), 0 0 0 1px rgba(166,255,0,0.45), 0 12px 36px rgba(166,255,0,0.32);
+    }
+    /* Liquid Clear Frosted Glass (Apple 2026 signature) */
+    .liq-glass {
+      color: #FFFFFF;
+      background: linear-gradient(145deg, rgba(255,255,255,0.16), rgba(255,255,255,0.04));
+      backdrop-filter: blur(22px) saturate(190%);
+      -webkit-backdrop-filter: blur(22px) saturate(190%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.42), inset 0 -1px 0 rgba(255,255,255,0.12), 0 14px 34px rgba(0,0,0,0.35);
+    }
+    /* Obsidian Beam Action */
+    .liq-beam {
+      color: var(--gold);
+      background: rgba(8, 12, 20, 0.85);
+      border: 1px solid rgba(255, 196, 0, 0.36);
+      box-shadow: inset 0 1px 0 rgba(255, 224, 130, 0.28), 0 12px 30px rgba(0,0,0,0.45);
+    }
+
+    /* ================= 5. 3D PERSPECTIVE HOLO CARD ================= */
+    .tilt-wrap { perspective: 900px; }
+    .holo-card {
+      position: relative; border-radius: 26px; padding: 24px; height: 100%; min-height: 228px;
+      background: linear-gradient(140deg, rgba(16, 28, 36, 0.85), rgba(8, 12, 24, 0.92));
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      transform-style: preserve-3d;
+      transition: transform 220ms var(--spring);
+      display: flex; flex-direction: column; justify-content: space-between;
+      overflow: hidden; cursor: crosshair;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255,255,255,0.28);
+    }
+    .holo-sheen {
+      position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 260ms ease;
+      background: radial-gradient(280px circle at var(--gx, 50%) var(--gy, 50%), rgba(166,255,0,0.22), rgba(255,196,0,0.14) 35%, rgba(56,189,248,0.10) 58%, transparent 72%);
+    }
+    .holo-card:hover .holo-sheen { opacity: 1; }
+    .holo-z { transform: translateZ(26px); }
+
+    /* ================= 6. FLOATING SPOTLIGHT COMMAND BAR ================= */
+    .cmd-box {
+      display: flex; align-items: center; gap: 12px;
+      background: rgba(5, 9, 17, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px; padding: 12px 16px; margin-top: 14px;
+    }
+    .cmd-box input {
+      flex: 1; background: none; border: 0; outline: 0; color: #fff;
+      font-family: 'Prompt', sans-serif; font-size: 14px;
+    }
+    .cmd-box input::placeholder { color: rgba(214, 230, 245, 0.38); }
+    .kbd {
+      font-size: 10.5px; padding: 3px 7px; border-radius: 7px;
+      border: 1px solid rgba(255,255,255,0.16); color: var(--muted);
+    }
+    .cmd-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .cmd-chip {
+      border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.04);
+      color: var(--ice); padding: 7px 13px; border-radius: 999px; font-size: 12px;
+      cursor: pointer; transition: all 220ms var(--spring);
+    }
+    .cmd-chip:hover { border-color: rgba(166,255,0,0.5); background: rgba(166,255,0,0.10); color: var(--lime); transform: translateY(-1px); }
+
+    /* Spec footer */
+    .token-strip { display: flex; flex-wrap: wrap; gap: 10px; }
+    .swatch { display: inline-flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted); padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); }
+    .swatch i { width: 10px; height: 10px; border-radius: 50%; display: block; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="aurora"></div>
+  <div class="grain"></div>
+
+  <main class="wrap">
+
+    <!-- 1. Dynamic Island -->
+    <div class="island-bar">
+      <div id="island" class="island" role="button" tabindex="0" title="แตะเพื่อสลับสถานะ Live Island">
+        <span class="island-dot"></span>
+        <span id="islandText" class="island-text mono">24H LIVE · SYSTEM READY</span>
+      </div>
+    </div>
+
+    <!-- Hero -->
+    <header class="hero">
+      <div>
+        <div class="eyebrow mono">2026 Spatial Aesthetic · Liquid Glass</div>
+        <h1>JAGUAR SPK<br/>Kinetic UI Lab</h1>
+        <p>ยกระดับจากปุ่ม bevel ยุคเก่าเป็นสไตล์ <strong>Liquid Glass × Border Beam × Magnetic Caustics</strong> — ขยับเมาส์หรือแตะทุกชิ้นเพื่อสัมผัสแสงหักเหและสปริงจริง</p>
+      </div>
+      <div class="seg" role="tablist" aria-label="Timeframe switch">
+        <div id="segPill" class="seg-pill"></div>
+        <button class="active" data-seg="0" type="button">วันนี้</button>
+        <button data-seg="1" type="button">7 วัน</button>
+        <button data-seg="2" type="button">สะสม</button>
+      </div>
+    </header>
+
+    <!-- Bento -->
+    <section class="bento">
+
+      <!-- Rotating Border Beam Card + Magnetic Liquid Buttons -->
+      <div class="span-7 beam-shell">
+        <div class="glass">
+          <div class="glass-label mono">01 · Magnetic Caustic Controls</div>
+          <h2 style="font-size:24px;margin-top:6px;letter-spacing:-0.015em;">ปุ่มกระจกหักเหแสง + แม่เหล็กตามนิ้ว</h2>
+          <p style="font-size:13px;color:var(--muted);margin:8px 0 0;line-height:1.6;">
+            ใช้ขอบเส้นแสง 1px หมุนรอบการ์ด (Border Beam) แทนเงาหนา และเลื่อนแสงสะท้อนตามพิกัด pointer ทุกปุ่มแบบ 60fps
+          </p>
+          <div class="btn-row">
+            <button class="liq-btn liq-lime" type="button">เปิดบิลด่วน</button>
+            <button class="liq-btn liq-glass" type="button">สแกนสลิป OCR</button>
+            <button class="liq-btn liq-beam" type="button">ปิดกะ · ล็อกเซฟ</button>
+          </div>
+          <div id="actionEcho" class="mono" style="margin-top:16px;font-size:11.5px;color:var(--lime);opacity:0.85;">
+            → เลื่อนเมาส์เหนือปุ่มเพื่อดูแสง caustic หรือกดเพื่อทดสอบ spring
+          </div>
+        </div>
+      </div>
+
+      <!-- 3D Perspective Holo Card -->
+      <div class="span-5 tilt-wrap">
+        <div id="holoCard" class="holo-card">
+          <div class="holo-sheen"></div>
+          <div class="holo-z" style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="glass-label mono" style="color:var(--gold);">02 · 3D Spatial Member Pass</span>
+            <span class="mono" style="font-size:11px;color:rgba(255,255,255,0.65);">VIP · 24H</span>
+          </div>
+          <div class="holo-z">
+            <div class="kanit" style="font-size:28px;font-weight:800;letter-spacing:-0.02em;color:#fff;">JAGUAR PASS</div>
+            <div class="mono" style="font-size:12px;color:var(--muted);margin-top:4px;">ขยับเมาส์หรือแตะเพื่อเอียงการ์ด 3D</div>
+          </div>
+          <div class="holo-z" style="display:flex;justify-content:space-between;align-items:flex-end;">
+            <span class="mono" style="font-size:11px;color:var(--lime);">ACTIVE TIER · GLASS</span>
+            <span class="mono" style="font-size:12px;color:var(--gold);">∞ STAMPS</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Command Spotlight Dock -->
+      <div class="span-12 glass">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <div>
+            <div class="glass-label mono">03 · Spotlight Action Dock</div>
+            <h2 style="font-size:20px;margin-top:4px;">สั่งงานทุกส่วนของร้านจากแถบเดียว</h2>
+          </div>
+          <span class="kbd mono">⌘K / TAP</span>
+        </div>
+        <div class="cmd-box">
+          <span class="mono" style="color:var(--lime);font-size:14px;">›</span>
+          <input id="cmdInput" type="text" placeholder="พิมพ์ค้นหาคำสั่ง เช่น น้ำแข็ง, ปิดกะ, สแกนสลิป, สรุปยอด..." />
+        </div>
+        <div class="cmd-list" id="cmdList">
+          <button class="cmd-chip" data-msg="เปิดหมวดสินค้า: น้ำแข็ง" type="button">น้ำแข็ง (Mini-Icon)</button>
+          <button class="cmd-chip" data-msg="เปิดบิลขายด่วน POS" type="button">เปิดบิล POS</button>
+          <button class="cmd-chip" data-msg="เปิดกล้องสแกนสลิป OCR" type="button">สแกนสลิป OCR</button>
+          <button class="cmd-chip" data-msg="เปิดหน้าปิดกะและกระทบยอด" type="button">ปิดกะ / เซฟ</button>
+          <button class="cmd-chip" data-msg="ส่งสรุปปิดกะเข้า Telegram" type="button">ส่ง Telegram</button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Design System Tokens -->
+    <div class="token-strip mono">
+      <span class="swatch"><i style="background:#03060D;border:1px solid #334155"></i>#03060D Void Canvas</span>
+      <span class="swatch"><i style="background:#A6FF00"></i>#A6FF00 Acid Lime</span>
+      <span class="swatch"><i style="background:#FFC400"></i>#FFC400 Sovereign Gold</span>
+      <span class="swatch">backdrop-filter: blur(28px) saturate(180%)</span>
+      <span class="swatch">hairline: 1px rgba(255,255,255,0.14)</span>
+    </div>
+
+  </main>
+
+  <script>
+    // 1. Dynamic Island state cycle
+    const island = document.getElementById('island');
+    const islandText = document.getElementById('islandText');
+    const states = [
+      { cls: '', txt: '24H LIVE · SYSTEM READY' },
+      { cls: 'is-expanded state-blue', txt: 'OCR SCANNING · RECEIPT VERIFIED ✓' },
+      { cls: 'is-expanded state-gold', txt: 'SHIFT CLOSED · DRAWER SYNCED' },
+      { cls: 'is-expanded', txt: 'NEW ORDER · DISPATCHED TO @STAFF_BOT' }
+    ];
+    let sIdx = 0;
+    const cycleIsland = (customTxt) => {
+      if (customTxt) {
+        island.className = 'island is-expanded';
+        islandText.textContent = customTxt;
+        return;
+      }
+      sIdx = (sIdx + 1) % states.length;
+      island.className = `island ${states[sIdx].cls}`;
+      islandText.textContent = states[sIdx].txt;
+    };
+    island.addEventListener('click', () => cycleIsland());
+
+    // 2. Shared-element segmented pill
+    const segPill = document.getElementById('segPill');
+    const segBtns = document.querySelectorAll('.seg button');
+    segBtns.forEach(btn => btn.addEventListener('click', () => {
+      const i = Number(btn.dataset.seg);
+      segBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      segPill.style.transform = `translateX(${i * 100}%)`;
+      cycleIsland(`VIEW · ${btn.textContent.toUpperCase()}`);
+    }));
+
+    // 3. Magnetic pointer caustic buttons
+    const echo = document.getElementById('actionEcho');
+    document.querySelectorAll('.liq-btn').forEach(btn => {
+      btn.addEventListener('pointermove', e => {
+        const r = btn.getBoundingClientRect();
+        const x = e.clientX - r.left;
+        const y = e.clientY - r.top;
+        btn.style.setProperty('--mx', `${x}px`);
+        btn.style.setProperty('--my', `${y}px`);
+        const dx = (x - r.width / 2) * 0.10;
+        const dy = (y - r.height / 2) * 0.14;
+        btn.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+      });
+      btn.addEventListener('pointerleave', () => {
+        btn.style.transform = 'translate3d(0,0,0)';
+      });
+      btn.addEventListener('click', () => {
+        echo.textContent = `→ TRIGGERED: ${btn.textContent}`;
+        cycleIsland(`ACTION · ${btn.textContent}`);
+      });
+    });
+
+    // 4. 3D Perspective Holo Card
+    const holo = document.getElementById('holoCard');
+    holo.addEventListener('pointermove', e => {
+      const r = holo.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width;
+      const py = (e.clientY - r.top) / r.height;
+      const rx = (0.5 - py) * 14;
+      const ry = (px - 0.5) * 16;
+      holo.style.setProperty('--gx', `${px * 100}%`);
+      holo.style.setProperty('--gy', `${py * 100}%`);
+      holo.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+    });
+    holo.addEventListener('pointerleave', () => {
+      holo.style.transform = 'rotateX(0deg) rotateY(0deg)';
+    });
+
+    // 5. Spotlight filter chips
+    const cmdInput = document.getElementById('cmdInput');
+    const chips = document.querySelectorAll('.cmd-chip');
+    cmdInput.addEventListener('input', () => {
+      const q = cmdInput.value.trim().toLowerCase();
+      chips.forEach(c => {
+        c.style.display = c.textContent.toLowerCase().includes(q) ? '' : 'none';
+      });
+    });
+    chips.forEach(c => c.addEventListener('click', () => {
+      cycleIsland(c.dataset.msg);
+      echo.textContent = `→ ${c.dataset.msg}`;
+    }));
+  </script>
+</body>
+</html>

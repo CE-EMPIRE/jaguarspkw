@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JAGUAR SPK — Codebase Architecture Review</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Kanit:wght@600;800&family=Prompt:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #050816;
+      --surface: #0D1F10;
+      --card: rgba(13, 23, 38, 0.88);
+      --border: rgba(166, 255, 0, 0.18);
+      --lime: #A6FF00;
+      --gold: #FFC400;
+      --blue: #0088FF;
+      --amber: #F59E0B;
+      --red: #FF453A;
+      --purple: #A855F7;
+      --slate: #94A3B8;
+      --ice: #E0F4FF;
+    }
+    body {
+      font-family: 'Prompt', system-ui, sans-serif;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(166, 255, 0, 0.08), transparent 36%),
+        radial-gradient(circle at 88% 8%, rgba(0, 136, 255, 0.10), transparent 34%),
+        radial-gradient(circle at 50% 90%, rgba(255, 196, 0, 0.06), transparent 40%),
+        var(--bg);
+      color: var(--ice);
+    }
+    h1, h2, h3, .font-kanit { font-family: 'Kanit', sans-serif; }
+    .font-mono-num { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+    .arch-card {
+      background: linear-gradient(160deg, rgba(16, 26, 42, 0.92), rgba(9, 17, 26, 0.92));
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.42);
+    }
+    .badge-strong {
+      background: rgba(166, 255, 0, 0.15);
+      color: #A6FF00;
+      border: 1px solid rgba(166, 255, 0, 0.42);
+    }
+    .badge-explore {
+      background: rgba(255, 196, 0, 0.14);
+      color: #FFC400;
+      border: 1px solid rgba(255, 196, 0, 0.38);
+    }
+    .diag-box {
+      background: rgba(5, 8, 22, 0.78);
+      border: 1px dashed rgba(148, 163, 184, 0.28);
+    }
+    .node-shallow {
+      background: rgba(255, 69, 58, 0.12);
+      border: 1px solid rgba(255, 69, 58, 0.42);
+      color: #FFD2CF;
+    }
+    .node-deep {
+      background: rgba(166, 255, 0, 0.13);
+      border: 1px solid rgba(166, 255, 0, 0.55);
+      color: #E7FFB8;
+    }
+    .node-seam {
+      background: rgba(0, 136, 255, 0.14);
+      border: 1px solid rgba(0, 136, 255, 0.48);
+      color: #CBE7FF;
+    }
+    .node-muted {
+      background: rgba(148, 163, 184, 0.10);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      color: #CBD5E1;
+    }
+    .arrow { color: #64748B; font-family: 'JetBrains Mono', monospace; }
+  </style>
+</head>
+<body class="min-h-screen px-4 py-8 md:px-10 md:py-12">
+  <div class="mx-auto max-w-5xl space-y-8">
+
+    <!-- Header -->
+    <header class="rounded-3xl border border-[#A6FF00]/25 bg-[#0D1F10]/70 p-6 md:p-8 backdrop-blur-md">
+      <div class="flex flex-wrap items-center gap-2 text-xs font-medium tracking-wide uppercase">
+        <span class="rounded-full bg-[#A6FF00] px-3 py-1 font-bold text-[#041208]">Architecture Review</span>
+        <span class="rounded-full border border-[#FFC400]/40 bg-[#FFC400]/10 px-3 py-1 text-[#FFC400]">jaguarspk · audit/staff-finance-assets</span>
+        <span class="rounded-full border border-slate-500/40 px-3 py-1 text-slate-300">Commit 897e79e</span>
+      </div>
+      <h1 class="mt-4 text-3xl font-extrabold leading-tight text-white md:text-4xl">
+        จุดที่ควรเพิ่ม Depth ให้สถาปัตยกรรม <span class="text-[#A6FF00]">JAGUAR SPK</span>
+      </h1>
+      <p class="mt-3 max-w-3xl text-sm leading-relaxed text-slate-300 md:text-base">
+        รายงานนี้สรุปโอกาสในการแปลง <strong class="text-white">shallow module</strong> ที่ทำให้ตรรกะรั่วข้าม <strong class="text-white">seam</strong> ให้กลายเป็น <strong class="text-white">deep module</strong> ที่มี <strong class="text-white">locality</strong> และ <strong class="text-white">leverage</strong> สูงขึ้น เพื่อให้เทสต์ได้จริงและลดจุดที่ตัวเลขการเงินหรือ auth หลุดกันเอง (อ้างอิงจากผลสำรวจโค้ดจริงและโครงสร้าง repo ที่ส่งมาในแชต เนื่องจากแซนด์บ็อกซ์นี้ไม่ได้เชื่อมไฟล์ repo ต้นฉบับโดยตรง)
+      </p>
+      <div class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div class="rounded-2xl border border-white/10 bg-[#050816]/70 p-3.5">
+          <div class="text-xs text-slate-400">Candidates</div>
+          <div class="font-mono-num mt-1 text-2xl font-bold text-white">5</div>
+        </div>
+        <div class="rounded-2xl border border-[#A6FF00]/30 bg-[#050816]/70 p-3.5">
+          <div class="text-xs text-slate-400">Strong</div>
+          <div class="font-mono-num mt-1 text-2xl font-bold text-[#A6FF00]">3</div>
+        </div>
+        <div class="rounded-2xl border border-[#FFC400]/30 bg-[#050816]/70 p-3.5">
+          <div class="text-xs text-slate-400">Worth exploring</div>
+          <div class="font-mono-num mt-1 text-2xl font-bold text-[#FFC400]">2</div>
+        </div>
+        <div class="rounded-2xl border border-[#FF453A]/30 bg-[#050816]/70 p-3.5">
+          <div class="text-xs text-slate-400">Active Blocker</div>
+          <div class="font-mono-num mt-1 text-xl font-bold text-[#FF453A]">T2-07 &amp; ฿4,946</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Candidate 1 -->
+    <article class="arch-card rounded-3xl p-6 md:p-7 space-y-5">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div class="font-mono-num text-xs uppercase tracking-widest text-[#A6FF00]">Candidate 01 · Top Priority</div>
+          <h2 class="mt-1 text-2xl font-extrabold text-white">รวมศูนย์โมดูลคำนวณและกระทบยอดการเงิน (Finance Reconciliation Module)</h2>
+        </div>
+        <span class="badge-strong rounded-full px-3.5 py-1 text-xs font-semibold">Strong</span>
+      </div>
+
+      <div class="grid gap-4 md:grid-cols-2">
+        <div class="space-y-3 text-sm leading-relaxed text-slate-300">
+          <div>
+            <span class="font-semibold text-white">Files:</span>
+            <span class="font-mono-num text-xs text-[#E0F4FF]">ledger.server.ts</span>,
+            <span class="font-mono-num text-xs text-[#E0F4FF]">sales-totals.ts</span>,
+            <span class="font-mono-num text-xs text-[#E0F4FF]">jaguar-owner-dashboard.tsx</span> (144KB),
+            <span class="font-mono-num text-xs text-[#E0F4FF]">jaguar-pos-counter.tsx</span> (112KB),
+            <span class="font-mono-num text-xs text-[#E0F4FF]">jaguar-shift-close.tsx</span> (74KB)
+          </div>
+          <div>
+            <span class="font-semibold text-white">Problem:</span>
+            สูตรการเงินกระจายอยู่หลาย <strong class="text-white">module</strong> แบบ <strong class="text-white">shallow</strong> การเข้าใจตัวเลข <span class="font-mono-num text-[#FFC400]">฿4,946</span> หรือทุนหมุนเวียน <span class="font-mono-num text-[#FFC400]">฿3,858</span> vs <span class="font-mono-num text-[#FFC400]">฿3,935</span> ต้องเปิดไล่ข้ามหลายไฟล์ ทำให้เสี่ยงนับรายรับซ้ำ (<span class="font-mono-num">orders</span> + <span class="font-mono-num">ledger_entries</span>), หักต้นทุนซ้ำ (<span class="font-mono-num">COGS</span> + <span class="font-mono-num">ค่าของ/สต๊อก</span>) และดึงออเดอร์ทั้งหมดมาบวกใน memory
+          </div>
+          <div>
+            <span class="font-semibold text-white">Solution:</span>
+            ยุบสูตรกำไรสุทธิ กระแสเงินสด และยอดปิดกะทั้งหมดเข้าสู่ <strong class="text-white">deep module</strong> เดียวที่ซ่อนการทำ SQL aggregation, การแยกช่วงเวลา (all-time vs period) และการตรวจส่วนต่าง (<span class="font-mono-num">discrepancy</span>) ไว้ด้านหลัง <strong class="text-white">interface</strong> เดียวที่ชัดเจน โดยไม่ใช้ <span class="font-mono-num">Math.min(income, cash)</span> กลบค่าผิดปกติ
+          </div>
+          <div>
+            <span class="font-semibold text-white">Benefits (Locality &amp; Leverage):</span>
+            ได้ <strong class="text-white">locality</strong> เต็มที่ (แก้กฎบัญชีจุดเดียวมีผลครบ POS, ปิดกะ, Ledger, Dashboard) และใช้หลัก <em>&ldquo;the interface is the test surface&rdquo;</em> เขียนเทสต์ invariant เพียงชุดเดียวบน <strong class="text-white">seam</strong> ของ module นี้ก็กันบั๊กตัวเลขเพี้ยนได้ทั้งระบบ
+          </div>
+        </div>
+
+        <!-- Before / After -->
+        <div class="grid gap-3 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
+          <div class="diag-box rounded-2xl p-3.5">
+            <div class="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#FF453A]">Before · Shallow &amp; Leaking</div>
+            <div class="space-y-1.5 text-xs">
+              <div class="node-shallow rounded-lg px-2.5 py-1.5">POS (112KB) → สูตรยอดขาย</div>
+              <div class="node-shallow rounded-lg px-2.5 py-1.5">Shift Close (74KB) → เงินสด</div>
+              <div class="node-shallow rounded-lg px-2.5 py-1.5">Owner Dash (144KB) → ฿4,946</div>
+              <div class="text-center arrow">↓ ต่างคนต่างดึง/บวก ↓</div>
+              <div class="node-muted rounded-lg px-2.5 py-1.5">vaultSnapshot (all orders in RAM)</div>
+              <div class="node-muted rounded-lg px-2.5 py-1.5">Math.min(income, cash) ซ่อนส่วนต่าง</div>
+            </div>
+          </div>
+          <div class="diag-box rounded-2xl p-3.5">
+            <div class="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#A6FF00]">After · Deep Module</div>
+            <div class="space-y-1.5 text-xs">
+              <div class="node-muted rounded-lg px-2.5 py-1.5">POS · Shift · Owner Dash</div>
+              <div class="text-center arrow">↓ single interface ↓</div>
+              <div class="node-deep rounded-xl p-2.5">
+                <div class="font-bold">Reconciliation Module</div>
+                <div class="mt-1 text-[11px] text-[#CFFFA1]">• Period vs All-time locked</div>
+                <div class="text-[11px] text-[#CFFFA1]">• Revenue ≠ Double counted</div>
+                <div class="text-[11px] text-[#CFFFA1]">• Accrual COGS ≠ Cash stock</div>
+                <div class="text-[11px] text-[#CFFFA1]">• SQL aggregation + discrepancy</div>
+              </div>
+              <div class="text-center arrow">↓ real seam ↓</div>
+              <div class="node-seam rounded-lg px-2.5 py-1.5">Postgres / PGLite adapter</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- Candidate 2 -->
+    <article class="arch-card rounded-3xl p-6 md:p-7 space-y-5">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div class="font-mono-num text-xs uppercase tracking-widest text-[#A6FF00]">Candidate 02 · Security &amp; T2-07</div>
+          <h2 class="mt-1 text-2xl font-extrabold text-white">ยุบตรรกะตรวจสิทธิ์และ Session ให้เป็น Staff Gate Module เดียว</h2>
+        </div>
+        <span class="badge-strong rounded-full px-3.5 py-1 text-xs font-semibold">Strong</span>
+      </div>
+
+      <div class="grid gap-4 md:grid-cols-2">
+        <div class="space-y-3 text-sm leading-relaxed text-slate-300">
+          <div>
+            <span class="font-semibold text-white">Files:</span>
+            <span class="font-mono-num text-xs text-[#E0F4FF]">staff-gate</span>,
+            <span class="font-mono-num text-xs text-[#E0F4FF]">staff.server.ts</span>,
+            <span class="font-mono-num text-xs text-[#E0F4FF]">staff.tsx</span>,
+            <span class="font-mono-num text-xs text-[#E0F4FF]">Better Auth session helpers</span>
+          </div>
+          <div>
+            <span class="font-semibold text-white">Problem:</span>
+            การตัดสิน role กระจายระหว่างฝั่งหน้าเว็บ (<span class="font-mono-num">session.token.startsWith("owner.")</span>) กับการตรวจ PIN/session ฝั่งเซิร์ฟเวอร์ ทำให้เกิด <strong class="text-white">seam</strong> ที่ไม่เสถียรและเป็นจุดต้องสงสัยโดยตรงที่ทำให้ <span class="font-mono-num text-[#FF453A]">T2-07</span> ค้างไม่ settle แม้รอ 60 วินาที
+          </div>
+          <div>
+            <span class="font-semibold text-white">Solution:</span>
+            เพิ่ม <strong class="text-white">depth</strong> ให้ module ตรวจสิทธิ์ฝั่งเซิร์ฟเวอร์เป็นแหล่งความจริงเดียว (คืนสถานะที่จบแน่นอนเสมอ: authenticated / unauthenticated / forbidden / error) และให้ฝั่งหน้าจอแสดงผลตามผลลัพธ์นั้นโดยไม่ตีความ token เอง
+          </div>
+          <div>
+            <span class="font-semibold text-white">Benefits (Locality &amp; Leverage):</span>
+            ผ่าน <strong>deletion test</strong> ชัดเจน — ลบเงื่อนไขเดา role ฝั่ง client ออกแล้วรวมไว้หลัง <strong class="text-white">seam</strong> เดียว จะทำให้เทสต์ <span class="font-mono-num">T2-07</span> ทดสอบผ่าน <strong class="text-white">interface</strong> เดียวได้เร็วและแน่นอนโดยไม่ต้องเพิ่ม timeout
+          </div>
+        </div>
+
+        <div class="grid gap-3 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
+          <div class="diag-box rounded-2xl p-3.5">
+            <div class="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#FF453A]">Before · Split Trust</div>
+            <div class="space-y-1.5 text-xs">
+              <div class="node-shallow rounded-lg px-2.5 py-1.5">staff.tsx checks token prefix</div>
+              <div class="node-shallow rounded-lg px-2.5 py-1.5">staff-gate waits indefinitely (T2-07)</div>
+              <div class="node-muted rounded-lg px-2.5 py-1.5">staff.server.ts / Better Auth</div>
+            </div>
+          </div>
+          <div class="diag-box rounded-2xl p-3.5">
+            <div class="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#A6FF00]">After · Single Gate Module</div>
+            <div class="space-y-1.5 text-xs">
+              <div class="node-muted rounded-lg px-2.5 py-1.5">staff.tsx (render-only state)</div>
+              <div class="text-center arrow">↓ explicit settled state ↓</div>
+              <div class="node-deep rounded-xl p-2.5">
+                <div class="font-bold">Staff Auth Gate Module</div>
+                <div class="mt-1 text-[11px] text-[#CFFFA1]">• Server PIN + Better Auth check</div>
+                <div class="text-[11px] text-[#CFFFA1]">• Guaranteed terminal state</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- Candidate 3 -->
+    <article class="arch-card rounded-3xl p-6 md:p-7 space-y-5">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div class="font-mono-num text-xs uppercase tracking-widest text-[#A6FF00]">Candidate 03 · Data Integrity</div>
+          <h2 class="mt-1 text-2xl font-extrabold text-white">รวมกฎจำแนกหมวดและช่องทางเงิน (Classification Rules Module)</h2>
+        </div>
+        <span class="badge-strong rounded-full px-3.5 py-1 text-xs font-semibold">Strong</span>
+      </div>
+
+      <div class="grid gap-4 md:grid-cols-2">
+        <div class="space-y-3 text-sm leading-relaxed text-slate-300">
+          <div>
+            <span class="font-semibold text-white">Files:</span>
+            <span class="font-mono-num text-xs text-[#E0F4FF]">ledger.server.ts</span> (<span class="font-mono-num text-xs">guessCat</span>, <span class="font-mono-num text-xs">BOT_CATS</span>),
+            <span class="font-mono-num text-xs text-[#E0F4FF]">sales-totals.ts</span>
+          </div>
+          <div>
+            <span class="font-semibold text-white">Problem:</span>
+            กฎจัดหมวดใช้คนละภาษาและคนละวิธี (<span class="font-mono-num">'ค่าของ/สต๊อก'</span> vs <span class="font-mono-num">'stock'</span>, <span class="font-mono-num">area</span> ข้อความอิสระ vs <span class="font-mono-num">ilike '%เงินสด%'</span>) และ <span class="font-mono-num">guessCat</span> จับ substring ผิด (<span class="font-mono-num">&quot;ใบปลิว&quot;</span> → สต๊อก, <span class="font-mono-num">&quot;ot&quot;</span> → คำอังกฤษทั่วไป)
+          </div>
+          <div>
+            <span class="font-semibold text-white">Solution:</span>
+            ซ่อนกฎ normalize ชื่อหมวด ลำดับความสำคัญ และ word-boundary การจำแนกช่องทางเงินสด/โอน/อื่นๆ ไว้ใน <strong class="text-white">deep module</strong> เดียวที่คืนค่ามาตรฐานทั้งขาเขียนและขาอ่าน
+          </div>
+          <div>
+            <span class="font-semibold text-white">Benefits (Locality &amp; Leverage):</span>
+            เพิ่ม <strong class="text-white">leverage</strong> สูงมากเพราะเขียน unit test ครั้งเดียวครอบคลุมเคสกำกวมทั้งหมด (<span class="font-mono-num">&quot;ใบปลิว&quot;</span>, <span class="font-mono-num">&quot;note&quot;</span>, <span class="font-mono-num">'stock'</span>, ข้อความอิสระ) โดยไม่ทำให้ <span class="font-mono-num">ledger.server.ts</span> กับ <span class="font-mono-num">sales-totals.ts</span> คลาดกันอีก
+          </div>
+        </div>
+
+        <div class="grid gap-3 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
+          <div class="diag-box rounded-2xl p-3.5">
+            <div class="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#FF453A]">Before · Diverging Rules</div>
+            <div class="space-y-1.5 text-xs">
+              <div class="node-shallow rounded-lg px-2.5 py-1.5">SQL: category = 'ค่าของ/สต๊อก'</div>
+              <div class="node-shallow rounded-lg px-2.5 py-1.5">BOT_CATS: key = 'stock'</div>
+              <div class="node-shallow rounded-lg px-2.5 py-1.5">sales-totals: area free text</div>
+              <div class="node-shallow rounded-lg px-2.5 py-1.5">ledgerSnapshot: ilike '%เงินสด%'</div>
+            </div>
+          </div>
+          <div class="diag-box rounded-2xl p-3.5">
+            <div class="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#A6FF00]">After · Canonical Rules</div>
+            <div class="space-y-1.5 text-xs">
+              <div class="node-deep rounded-xl p-2.5">
+                <div class="font-bold">Classification Module</div>
+                <div class="mt-1 text-[11px] text-[#CFFFA1]">• Canonical category enum</div>
+                <div class="text-[11px] text-[#CFFFA1]">• cash | transfer | other</div>
+                <div class="text-[11px] text-[#CFFFA1]">• Safe Thai/English boundaries</div>
+              </div>
+              <div class="text-center arrow">↓ shared by ↓</div>
+              <div class="node-muted rounded-lg px-2.5 py-1.5">POS · Bot · Ledger · Totals</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- Candidate 4 -->
+    <article class="arch-card rounded-3xl p-6 md:p-7 space-y-5">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div class="font-mono-num text-xs uppercase tracking-widest text-[#FFC400]">Candidate 04 · Assets &amp; Naming</div>
+          <h2 class="mt-1 text-2xl font-extrabold text-white">Product Icon &amp; Protected Media Module</h2>
+        </div>
+        <span class="badge-explore rounded-full px-3.5 py-1 text-xs font-semibold">Worth exploring</span>
+      </div>
+
+      <div class="grid gap-4 md:grid-cols-2">
+        <div class="space-y-3 text-sm leading-relaxed text-slate-300">
+          <div>
+            <span class="font-semibold text-white">Files:</span>
+            <span class="font-mono-num text-xs text-[#E0F4FF]">iconMap.ts</span>,
+            <span class="font-mono-num text-xs text-[#E0F4FF]">jaguar-icon-3d.tsx</span>,
+            <span class="font-mono-num text-xs text-[#E0F4FF]">staff.tsx</span> preload list,
+            <span class="font-mono-num text-xs text-[#E0F4FF]">public/brand/menu/*</span>
+          </div>
+          <div>
+            <span class="font-semibold text-white">Problem:</span>
+            เส้นทาง asset กระจายไม่ตรงกัน (คอมเมนต์ <span class="font-mono-num">public/icons/</span>, path จริง <span class="font-mono-num">/icons/motion_apng_256/</span>, preload <span class="font-mono-num">/assets/icons/...</span>) และ <span class="font-mono-num">resolveProductIcon</span> ตกกลับไปเป็น <span class="font-mono-num">bottle-gold</span> มั่วเมื่อชื่อไม่ตรง
+          </div>
+          <div>
+            <span class="font-semibold text-white">Solution:</span>
+            ซ่อนกฎ normalize ชื่อสินค้า (<span class="font-mono-num">&quot;ฝาเทา&quot;</span> → <span class="font-mono-num">&quot;ฝาเงิน&quot;</span>), การป้องกันรูปจริง (<span class="font-mono-num">isProtectedRealProductPhoto</span>), การจับคู่ 3D icon path และการ fallback ขวดใสไว้ใน module เดียวที่ทุกหน้า preload จาก manifest เดียวกัน
+          </div>
+          <div>
+            <span class="font-semibold text-white">Benefits (Locality &amp; Leverage):</span>
+            เพิ่ม <strong class="text-white">locality</strong> ของ asset ทั้งหมดไว้จุดเดียว ลดโอกาส path 404 และป้องกันการใส่ฟิลเตอร์หรือแก้ไขรูปสินค้าจริงโดยไม่ได้ตั้งใจ
+          </div>
+        </div>
+
+        <div class="grid gap-3 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
+          <div class="diag-box rounded-2xl p-3.5">
+            <div class="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#FFC400]">Before · 3 Paths</div>
+            <div class="space-y-1.5 text-xs">
+              <div class="node-shallow rounded-lg px-2.5 py-1.5">Comment: public/icons/</div>
+              <div class="node-shallow rounded-lg px-2.5 py-1.5">Map: /icons/motion_apng_256/</div>
+              <div class="node-shallow rounded-lg px-2.5 py-1.5">Preload: /assets/icons/...</div>
+              <div class="node-muted rounded-lg px-2.5 py-1.5">Fallback → bottle-gold</div>
+            </div>
+          </div>
+          <div class="diag-box rounded-2xl p-3.5">
+            <div class="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#A6FF00]">After · Single Manifest</div>
+            <div class="space-y-1.5 text-xs">
+              <div class="node-deep rounded-xl p-2.5">
+                <div class="font-bold">Product Media Module</div>
+                <div class="mt-1 text-[11px] text-[#CFFFA1]">• Protected /brand/menu/* lock</div>
+                <div class="text-[11px] text-[#CFFFA1]">• Neutral clear-bottle fallback</div>
+                <div class="text-[11px] text-[#CFFFA1]">• Shared preload manifest</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- Candidate 5 -->
+    <article class="arch-card rounded-3xl p-6 md:p-7 space-y-5">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div class="font-mono-num text-xs uppercase tracking-widest text-[#FFC400]">Candidate 05 · Verification &amp; Deploy</div>
+          <h2 class="mt-1 text-2xl font-extrabold text-white">แยก DB Migration Seam ออกจาก Build และขยาย Test Surface</h2>
+        </div>
+        <span class="badge-explore rounded-full px-3.5 py-1 text-xs font-semibold">Worth exploring</span>
+      </div>
+
+      <div class="grid gap-4 md:grid-cols-2">
+        <div class="space-y-3 text-sm leading-relaxed text-slate-300">
+          <div>
+            <span class="font-semibold text-white">Files:</span>
+            <span class="font-mono-num text-xs text-[#E0F4FF]">package.json</span>,
+            <span class="font-mono-num text-xs text-[#E0F4FF]">src/lib/*.test.ts</span>,
+            <span class="font-mono-num text-xs text-[#E0F4FF]">e2e/</span>,
+            <span class="font-mono-num text-xs text-[#E0F4FF]">migrations/</span>
+          </div>
+          <div>
+            <span class="font-semibold text-white">Problem:</span>
+            สคริปต์ <span class="font-mono-num">build</span> พ่วง <span class="font-mono-num">npm run db:migrate</span> ทำให้ทุก Vercel preview เสี่ยงแก้ schema ของ production ขณะที่ <span class="font-mono-num">npm test</span> รันแค่ 5 ไฟล์ ข้ามเทสต์การเงินหลักใน <span class="font-mono-num">src/lib/</span> และ Playwright e2e
+          </div>
+          <div>
+            <span class="font-semibold text-white">Solution:</span>
+            ถือว่า PGLite (local) กับ Postgres (prod) เป็น <strong>real seam ที่มี 2 adapter จริง</strong> (<em>&ldquo;one adapter = hypothetical seam, two = real&rdquo;</em>) แยกขั้นตอน release migration ออกจาก build และรวมเทสต์ <span class="font-mono-num">src/lib/</span> เข้าชุดหลัก
+          </div>
+          <div>
+            <span class="font-semibold text-white">Benefits (Locality &amp; Leverage):</span>
+            ทำให้ผลเทสต์สีเขียวสะท้อนความถูกต้องของระบบการเงินจริง และลดความเสี่ยงจากการ deploy ทดสอบบน Vercel preview
+          </div>
+        </div>
+
+        <div class="grid gap-3 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
+          <div class="diag-box rounded-2xl p-3.5">
+            <div class="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#FFC400]">Before · Coupled Build</div>
+            <div class="space-y-1.5 text-xs">
+              <div class="node-shallow rounded-lg px-2.5 py-1.5">build → db:migrate (risk on preview)</div>
+              <div class="node-muted rounded-lg px-2.5 py-1.5">npm test → 5 files only</div>
+              <div class="node-muted rounded-lg px-2.5 py-1.5">src/lib/*.test.ts skipped</div>
+            </div>
+          </div>
+          <div class="diag-box rounded-2xl p-3.5">
+            <div class="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#A6FF00]">After · Clean Seam</div>
+            <div class="space-y-1.5 text-xs">
+              <div class="node-seam rounded-lg px-2.5 py-1.5">2 adapters: PGLite | Postgres</div>
+              <div class="node-deep rounded-lg px-2.5 py-1.5">npm test → unit + src/lib + e2e</div>
+              <div class="node-deep rounded-lg px-2.5 py-1.5">build (pure) | release:migrate</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- Top Recommendation -->
+    <section class="rounded-3xl border border-[#A6FF00]/45 bg-gradient-to-br from-[#0D1F10] to-[#081224] p-6 md:p-8">
+      <div class="font-mono-num text-xs uppercase tracking-widest text-[#A6FF00]">Top Recommendation</div>
+      <h2 class="mt-2 text-2xl font-extrabold text-white">เริ่มจาก Candidate 01 + 03 ควบคู่กัน (Finance Reconciliation + Canonical Rules)</h2>
+      <p class="mt-2 text-sm leading-relaxed text-slate-200 md:text-base">
+        ทั้งคู่ให้ <strong class="text-white">leverage</strong> สูงสุดทันที เพราะเมื่อแยกหมวดหมู่/ช่องทางเงินให้เป็นหนึ่งเดียวแล้วค่อยดึงสมการบัญชีเข้า <strong class="text-white">deep module</strong> เดียว ปัญหา <span class="font-mono-num text-[#FFC400]">฿4,946</span>, <span class="font-mono-num text-[#FFC400]">฿3,858 vs ฿3,935</span>, <span class="font-mono-num">Math.min</span> และ query หนักจะถูกแก้ที่ต้นตอพร้อมกัน และต่อยอดไปล็อกด้วย <strong class="text-white">Candidate 05</strong> ได้ทันที (ส่วน <strong class="text-white">Candidate 02</strong> ควรเดินคู่ขนานเมื่อได้ log จริงของ <span class="font-mono-num">T2-07</span> แล้ว)
+      </p>
+      <div class="mt-5 inline-flex items-center gap-2 rounded-full bg-[#A6FF00] px-4 py-2 text-sm font-bold text-[#041208]">
+        พร้อมเข้าสู่ขั้น Grilling เมื่อคุณเลือก Candidate
+      </div>
+    </section>
+
+  </div>
+</body>
+</html>

@@ -1,0 +1,43 @@
+{
+  "packName": "JAGUAR-SPK-Ultimate-UI-Blueprint-v3.3-With-Decor-Pack",
+  "version": "3.3.0",
+  "tokensFile": "tokens/jaguarspk_theme_tokens_envato.json",
+  "cssFile": "src/styles/jaguar-executive-dark-v3.css",
+  "miniIcons": [
+    "public/icons/minicons/bar-mixer-set.png",
+    "public/icons/minicons/clear-glass-tumbler.png",
+    "public/icons/minicons/ice-cube.png",
+    "public/icons/minicons/kraft-herb-bag.png",
+    "public/icons/minicons/product-generic-fallback.png"
+  ],
+  "references": [
+    "reference/00-bill-history-6cat-blueprint-9x16.jpg",
+    "reference/01-staff-overview-9x16.jpg",
+    "reference/02-staff-pos-9x16.jpg",
+    "reference/03-staff-shift-close-9x16.jpg",
+    "reference/04-staff-inventory-jg01-9x16.jpg"
+  ],
+  "previews": [
+    "previews/jaguarspk_full_sitemap_wireframe_v3.html",
+    "previews/jaguarspk_bill_history_formats_v3.html",
+    "previews/jaguarspk_envato_theme_live_preview.html"
+  ],
+  "decorAssets": [
+    {
+      "file": "public/brand/decor/hero-banner-panther-16x9.jpg",
+      "usage": "Hero banner background (16:9) — left negative space for live text"
+    },
+    {
+      "file": "public/brand/decor/app-ambient-wallpaper-9x16.jpg",
+      "usage": "Calm dark ambient app wallpaper (9:16)"
+    },
+    {
+      "file": "public/brand/decor/gold-crown-crest.png",
+      "usage": "Transparent 24K brushed gold crown & botanical crest"
+    },
+    {
+      "file": "public/brand/decor/crystal-ice-leaf-garnish.png",
+      "usage": "Transparent crystal ice & emerald leaf corner garnish"
+    }
+  ]
+}
