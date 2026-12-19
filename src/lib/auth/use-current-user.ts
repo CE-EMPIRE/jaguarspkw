@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { authClient, authEnabled } from "./client";
+import { authClient, authEnabled } from "./client.ts";
 
 /** Normalized user shape used across the app, auth on or off. */
 export type AppUser = {
@@ -49,7 +49,7 @@ const DEV_STATE: CurrentUserState = { user: DEV_USER, isPending: false };
  * redirecting on `user: null` alone bounces signed-in visitors to sign-in on
  * every hard reload:
  *
- *   import { RedirectToSignIn } from "@/lib/auth/gates";
+ *   import { RedirectToSignIn } from "./gates.ts";
  *   const { user, isPending } = useCurrentUserState();
  *   if (isPending) return null;              // still resolving — don't redirect yet
  *   if (!user) return <RedirectToSignIn />;  // definitely signed out

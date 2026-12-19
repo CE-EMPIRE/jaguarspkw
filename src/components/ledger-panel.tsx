@@ -13,7 +13,7 @@ import {
   Sparkles,
   TrendingUp,
   X,
-} from "lucide-react";
+} from "@/components/staff/StaffLucide3DBridge";
 import { OpenUnifiedHistoryButton } from "@/components/ui/open-unified-history-button";
 import { AnimatedMoney } from "@/components/ui/animated-money";
 import {

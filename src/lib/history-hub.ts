@@ -1,5 +1,5 @@
-import { BRAND_ASSETS } from "./brand-assets";
-import type { LegacyOwnerView } from "./staff-views";
+import { BRAND_ASSETS } from "./brand-assets.ts";
+import type { LegacyOwnerView } from "./staff-views.ts";
 
 /**
  * JAGUAR SPK — Unified History Hub ("ศูนย์รวมประวัติทั้งหมด · ดูครบทุกประเภทใน 1 เมนู")

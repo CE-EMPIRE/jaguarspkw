@@ -10,8 +10,8 @@
  */
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestIP } from "@tanstack/react-start/server";
-import { getSql, type Sql } from "@/lib/db";
-import { COMBO, COMBO_DUO, COMBO_TRIO, FREE_SHIP, MENU, type MenuCat } from "@/lib/catalog";
+import { getSql, type Sql } from "./db.ts";
+import { COMBO, COMBO_DUO, COMBO_TRIO, FREE_SHIP, MENU, type MenuCat } from "./catalog.ts";
 
 export const SHOP_COORDS = {
   lat: 13.6078933,
@@ -223,7 +223,7 @@ const MARKETING_CACHE_TTL_MS = 5_000;
 
 export const getStorefrontMarketingFeed = createServerFn({ method: "GET" }).handler(
   async (): Promise<StorefrontMarketingFeed> => {
-    const { getPublicCacheEpoch } = await import("@/lib/bg-task.server");
+    const { getPublicCacheEpoch } = await import("./bg-task.server.ts");
     const epoch = getPublicCacheEpoch();
     if (cachedMarketingFeed && cachedMarketingFeed.epoch === epoch && cachedMarketingFeed.expiresAt > Date.now()) {
       return cachedMarketingFeed.data;
@@ -611,9 +611,9 @@ export const askNightConciergeAi = createServerFn({ method: "POST" })
     const catalogMap = new Map(catalog.map((c) => [c.id, c]));
 
     // Check Gemini API key first (env GEMINI_API_KEY or bot_config Gemini key), then BotAiConfig
-    const { getBotAiConfig } = await import("@/lib/bot-brain.server");
+    const { getBotAiConfig } = await import("./bot-brain.server.ts");
     const { callGeminiText, DEFAULT_GEMINI_MODEL, FALLBACK_GEMINI_MODEL } = await import(
-      "@/lib/gemini-interactions.server"
+      "./gemini-interactions.server.ts"
     );
     const botCfg = await getBotAiConfig(sql);
     const geminiKey =

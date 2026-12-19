@@ -4,8 +4,8 @@ import {
   parseStructuredBill,
   resolveMiniIconForName,
   shortenBillItemName,
-} from "./bill-format";
-import type { FeedItem } from "./ledger-api";
+} from "./bill-format.ts";
+import type { FeedItem } from "./ledger-api.ts";
 
 describe("Space-Action Bill Formatter (bill-format)", () => {
   it("shortens verbose catalog & template names into concise memorable Thai labels", () => {

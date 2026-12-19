@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2 } from "@/components/staff/StaffLucide3DBridge";
 
 export type BrandStatusKind =
   | "pending"

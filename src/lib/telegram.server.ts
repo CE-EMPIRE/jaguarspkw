@@ -7,16 +7,16 @@
  * `tg_notify_matrix`). Staff link a chat with `/login <PIN>`; only linked chats can run commands.
  */
 import { randomBytes } from "node:crypto";
-import { getSql, type Sql } from "@/lib/db";
-import { assertStaff, loginStaff, staffPin } from "@/lib/staff.server";
-import { listStock, moveStock, recentMoves, resolveStockRow } from "@/lib/stock.server";
+import { getSql, type Sql } from "./db.ts";
+import { assertStaff, loginStaff, staffPin } from "./staff.server.ts";
+import { listStock, moveStock, recentMoves, resolveStockRow } from "./stock.server.ts";
 import {
   DEFAULT_TELEGRAM_NOTIFY_MATRIX,
   isValidTelegramBotToken,
   normalizeTelegramNotifyMatrix,
   parseTelegramNotifyMatrixJson,
   type TelegramNotifyMatrix,
-} from "@/lib/telegram-config";
+} from "./telegram-config.ts";
 
 const API = process.env.TELEGRAM_API_BASE?.trim() || "https://api.telegram.org";
 const baht = (n: number) => `฿${Math.round(n).toLocaleString("th-TH")}`;
@@ -343,7 +343,7 @@ export async function notifyStaffCard(
           (await sendTelegram(r.chat_id, caption, kb)),
       ),
       (async () => {
-        const { broadcastMessengerCard } = await import("@/lib/messenger.server");
+        const { broadcastMessengerCard } = await import("./messenger.server.ts");
         await broadcastMessengerCard(async () => png ?? (await render()), caption);
       })(),
     ]);
@@ -356,7 +356,7 @@ export async function notifyStaffCard(
 type Gif = { gif: Buffer; width: number; height: number };
 
 async function liveCaption(sql: Sql) {
-  const { ledgerSnapshot } = await import("@/lib/ledger.server");
+  const { ledgerSnapshot } = await import("./ledger.server.ts");
   const snap = await ledgerSnapshot(sql);
   const t = new Date().toLocaleTimeString("th-TH", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit" });
   const caption =
@@ -369,7 +369,7 @@ async function liveCaption(sql: Sql) {
 /** Send + pin a live board in this chat. Returns false when Telegram rejected it. */
 export async function startLiveBoard(chatId: string | number) {
   const sql = await getSql();
-  const { summaryGif } = await import("@/lib/bot-cards.server");
+  const { summaryGif } = await import("./bot-cards.server.ts");
   const { snap, caption } = await liveCaption(sql);
   const g = await summaryGif(snap, null);
   const id = await sendAnimationTg(chatId, g.gif, caption, g, MAIN_KB);
@@ -395,7 +395,7 @@ export async function refreshLiveBoards() {
     if (!token) return;
     const boards = await sql<{ chat_id: string; message_id: string }>`select chat_id, message_id from telegram_live`;
     if (!boards.length) return;
-    const { summaryGif } = await import("@/lib/bot-cards.server");
+    const { summaryGif } = await import("./bot-cards.server.ts");
     const { snap, caption } = await liveCaption(sql);
     const g = await summaryGif(snap, null);
     await Promise.all(
@@ -479,7 +479,7 @@ export async function notifyNewOrder(o: {
   const caption = `🛵 <b>ออเดอร์หน้าเว็บใหม่ #${o.code}</b>\n${lines}\nรวม <b>${baht(o.total)}</b>${o.area ? `\n📍 ${esc(o.area)}` : ""}`;
   await notifyStaffCard(
     async () => {
-      const { orderCard } = await import("@/lib/bot-cards.server");
+      const { orderCard } = await import("./bot-cards.server.ts");
       const rows = await listStock();
       return orderCard({
         ...o,
@@ -494,7 +494,7 @@ export async function notifyNewOrder(o: {
       ],
     ],
     async () => {
-      const { orderGif } = await import("@/lib/bot-cards.server");
+      const { orderGif } = await import("./bot-cards.server.ts");
       const rows = await listStock();
       return orderGif({
         ...o,
@@ -514,7 +514,7 @@ export async function notifyLowStock(low: { id: string; qty: number }[]) {
     .join("\n");
   await notifyStaffCard(
     async () => {
-      const { stockCard } = await import("@/lib/bot-cards.server");
+      const { stockCard } = await import("./bot-cards.server.ts");
       const ids = new Set(low.map((l) => l.id));
       return stockCard(rows.filter((r) => ids.has(r.id)), "สต๊อกแจ้งเตือน");
     },
@@ -526,7 +526,7 @@ export async function notifyLowStock(low: { id: string; qty: number }[]) {
       })),
     ),
     async () => {
-      const { stockGif } = await import("@/lib/bot-cards.server");
+      const { stockGif } = await import("./bot-cards.server.ts");
       const ids = new Set(low.map((l) => l.id));
       return stockGif(rows.filter((r) => ids.has(r.id)), "สต๊อกแจ้งเตือน");
     },
@@ -677,8 +677,8 @@ function stockLine(r: { shortCode: string; name: string; id: string; qty: number
 
 export async function buildLiveShiftBrief(sql: Sql): Promise<string> {
   const [{ ledgerSnapshot }, { getPocketBalances }] = await Promise.all([
-    import("@/lib/ledger.server"),
-    import("@/lib/batch.server"),
+    import("./ledger.server.ts"),
+    import("./batch.server.ts"),
   ]);
   const [snap, pockets] = await Promise.all([ledgerSnapshot(sql), getPocketBalances(sql)]);
   const t = new Date().toLocaleTimeString("th-TH", {
@@ -850,15 +850,15 @@ export async function sendDailySummary(customTitle = "สรุปยอดป�
   const text = await dailySummary(sql, customTitle);
   await notifyStaffCard(
     async () => {
-      const { summaryCard } = await import("@/lib/bot-cards.server");
-      const { ledgerSnapshot } = await import("@/lib/ledger.server");
+      const { summaryCard } = await import("./bot-cards.server.ts");
+      const { ledgerSnapshot } = await import("./ledger.server.ts");
       return summaryCard(await ledgerSnapshot(sql), customTitle);
     },
     text,
     MAIN_KB,
     async () => {
-      const { summaryGif } = await import("@/lib/bot-cards.server");
-      const { ledgerSnapshot } = await import("@/lib/ledger.server");
+      const { summaryGif } = await import("./bot-cards.server.ts");
+      const { ledgerSnapshot } = await import("./ledger.server.ts");
       return summaryGif(await ledgerSnapshot(sql), null);
     },
   );
@@ -879,7 +879,7 @@ export async function handleCallback(chatId: string, name: string, data: string)
     const r = await sql<{ order_code: string }>`
       update orders set status = ${status}, staff_label = ${staff}, updated_at = now()
       where order_code = ${b} and status in ('received','delivering') returning order_code`;
-    const { invalidatePublicCaches } = await import("@/lib/bg-task.server");
+    const { invalidatePublicCaches } = await import("./bg-task.server.ts");
     invalidatePublicCaches();
     return {
       text: r[0]
@@ -892,7 +892,7 @@ export async function handleCallback(chatId: string, name: string, data: string)
     const row = (await listStock(sql)).find((r) => r.id === b);
     if (!row) return { text: "ไม่พบสินค้า" };
     const r = await moveStock(sql, { itemId: row.id, kind: "receive", amount: n, staff, ref: "telegram" });
-    const { invalidatePublicCaches } = await import("@/lib/bg-task.server");
+    const { invalidatePublicCaches } = await import("./bg-task.server.ts");
     invalidatePublicCaches();
     return { text: `✅ รับเข้า ${esc(row.name)} +${n} → คงเหลือ <b>${r.qty}</b>` };
   }

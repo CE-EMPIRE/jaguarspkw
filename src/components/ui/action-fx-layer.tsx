@@ -25,6 +25,7 @@ export function ActionFxLayer() {
     setMounted(true);
     let seq = 0;
     const onFx = (e: Event) => {
+      if (document.querySelector('[data-backoffice="true"]')) return;
       const detail = (e as CustomEvent<ActionFxDetail>).detail;
       if (!detail?.kind || !FX_META[detail.kind]) return;
       const now = Date.now();

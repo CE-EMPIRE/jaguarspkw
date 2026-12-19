@@ -1,8 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
-import { authMiddleware } from "@/lib/auth/middleware";
-import { getSql, type Sql } from "@/lib/db";
-import { MENU, type MenuCat, type MenuItem } from "@/lib/catalog";
-import type { PosMemberSnapshot } from "@/lib/loyalty-api";
+import { authMiddleware } from "./auth/middleware.ts";
+import { getSql, type Sql } from "./db.ts";
+import { MENU, type MenuCat, type MenuItem } from "./catalog.ts";
+import type { PosMemberSnapshot } from "./loyalty-api.ts";
 import { resolveProductUnitMeta } from "./sales-analysis.ts";
 import {
   clampInactiveDays,
@@ -31,7 +31,7 @@ import {
   normalizeStorefrontVisibility,
   parseStorefrontVisibilityJson,
   type StorefrontVisibilityConfig,
-} from "./storefront-visibility";
+} from "./storefront-visibility.ts";
 
 export type {
   HeatmapCell,
@@ -180,14 +180,14 @@ async function afterOrderCreated(
   notify: boolean,
 ) {
   try {
-    const { deductForOrder } = await import("@/lib/stock.server");
-    const { invalidatePublicCaches, runInBackground } = await import("@/lib/bg-task.server");
+    const { deductForOrder } = await import("./stock.server.ts");
+    const { invalidatePublicCaches, runInBackground } = await import("./bg-task.server.ts");
     const low = await deductForOrder(sql, items, code);
     invalidatePublicCaches();
 
     runInBackground("after-order-created-notify", async () => {
       const { notifyNewOrder, notifyLowStock, refreshLiveBoards, telegramActive } = await import(
-        "@/lib/telegram.server"
+        "./telegram.server.ts"
       );
       const hasBot = (await telegramActive(sql)) || Boolean(process.env.FB_PAGE_ACCESS_TOKEN?.trim());
       if (!hasBot) return;
@@ -222,13 +222,13 @@ async function syncOrderStockOnStatusChange(
   try {
     const parsed: unknown = typeof rawItemsJson === "string" ? JSON.parse(rawItemsJson) : rawItemsJson;
     if (!Array.isArray(parsed)) return;
-    const { deductForOrder } = await import("@/lib/stock.server");
-    const { invalidatePublicCaches, runInBackground } = await import("@/lib/bg-task.server");
+    const { deductForOrder } = await import("./stock.server.ts");
+    const { invalidatePublicCaches, runInBackground } = await import("./bg-task.server.ts");
     const low = await deductForOrder(sql, parsed as OrderLine[], orderCode, staffLabel, shouldRestore);
     invalidatePublicCaches();
     if (shouldRededuct && low.length > 0) {
       runInBackground("status-rededuct-low-stock", async () => {
-        const { notifyLowStock, telegramActive } = await import("@/lib/telegram.server");
+        const { notifyLowStock, telegramActive } = await import("./telegram.server.ts");
         if (await telegramActive(sql)) await notifyLowStock(low);
       });
     }
@@ -263,7 +263,7 @@ async function insertOrder(
   if (data.note) noteSegments.push(data.note);
 
   if (data.promoCode) {
-    const { evaluatePromoCodeInDb } = await import("@/lib/marketing-api");
+    const { evaluatePromoCodeInDb } = await import("./marketing-api.ts");
     const promo = await evaluatePromoCodeInDb(sql, data.promoCode, subtotal);
     if (promo.valid && promo.discountThb > 0) {
       finalTotal = Math.max(0, subtotal - promo.discountThb);
@@ -308,7 +308,7 @@ async function insertOrder(
           where code = ${appliedPromoCode}`.catch(() => {});
       }
       if (data.referralCode) {
-        const { ensureMarketingTables } = await import("@/lib/marketing-api");
+        const { ensureMarketingTables } = await import("./marketing-api.ts");
         await ensureMarketingTables(sql)
           .then(() =>
             sql`
@@ -372,7 +372,7 @@ export const getMyOrders = createServerFn({ method: "GET" })
 export const staffListOrders = createServerFn({ method: "POST" })
   .validator((input: { token: string }) => ({ token: String(input?.token ?? "") }))
   .handler(async ({ data }): Promise<OrderView[]> => {
-    const { assertStaff } = await import("@/lib/staff.server");
+    const { assertStaff } = await import("./staff.server.ts");
     assertStaff(data.token);
     const sql = await getSql();
     const rows = await sql<OrderRow>`
@@ -394,7 +394,7 @@ export const staffRecentOrders = createServerFn({ method: "POST" })
     limit: Math.min(12, Math.max(1, Math.floor(Number(input?.limit ?? 6)) || 6)),
   }))
   .handler(async ({ data }): Promise<OrderView[]> => {
-    const { assertStaff } = await import("@/lib/staff.server");
+    const { assertStaff } = await import("./staff.server.ts");
     assertStaff(data.token);
     const sql = await getSql();
     const rows = await sql<OrderRow>`
@@ -421,7 +421,7 @@ export const staffUpdateOrderStatus = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ data }): Promise<OrderView> => {
-    const { assertStaff } = await import("@/lib/staff.server");
+    const { assertStaff } = await import("./staff.server.ts");
     assertStaff(data.token);
     if (!data.orderCode) throw new Error("รหัสออเดอร์ไม่ถูกต้อง");
     const sql = await getSql();
@@ -450,11 +450,11 @@ export const staffUpdateOrderStatus = createServerFn({ method: "POST" })
       data.orderCode,
       data.staffLabel,
     );
-    const { invalidatePublicCaches, runInBackground } = await import("@/lib/bg-task.server");
+    const { invalidatePublicCaches, runInBackground } = await import("./bg-task.server.ts");
     invalidatePublicCaches();
     if (process.env.TELEGRAM_BOT_TOKEN?.trim()) {
       runInBackground("order-status-live-board", async () => {
-        const { refreshLiveBoards } = await import("@/lib/telegram.server");
+        const { refreshLiveBoards } = await import("./telegram.server.ts");
         await refreshLiveBoards();
       });
     }
@@ -519,7 +519,7 @@ export const staffCreatePosSale = createServerFn({ method: "POST" })
     },
   )
   .handler(async ({ data }): Promise<PosSaleResult> => {
-    const { assertStaff } = await import("@/lib/staff.server");
+    const { assertStaff } = await import("./staff.server.ts");
     const role = assertStaff(data.token);
     const effectiveStaffLabel = data.staffLabel || (role === "owner" ? "เจ้าของร้าน" : "พนักงานกะ");
     const sql = await getSql();
@@ -575,11 +575,11 @@ export const staffCreatePosSale = createServerFn({ method: "POST" })
           }
         }
         await afterOrderCreated(sql, data.items, rows[0].order_code, data.total, data.area, false);
-        const { runInBackground } = await import("@/lib/bg-task.server");
+        const { runInBackground } = await import("./bg-task.server.ts");
         const snapForTg = memberSnapshot;
         const orderCodeForTg = rows[0].order_code;
         runInBackground("pos-sale-telegram-sync", async () => {
-          const { notifyPosSaleToTelegram } = await import("@/lib/telegram.server");
+          const { notifyPosSaleToTelegram } = await import("./telegram.server.ts");
           await notifyPosSaleToTelegram({
             orderCode: orderCodeForTg,
             total: data.total,
@@ -637,7 +637,7 @@ export const staffUpdateOrder = createServerFn({ method: "POST" })
     },
   )
   .handler(async ({ data }): Promise<OrderView> => {
-    const { assertOwner } = await import("@/lib/staff.server");
+    const { assertOwner } = await import("./staff.server.ts");
     assertOwner(data.token);
     const sql = await getSql();
     const rows = await sql<OrderUpdateRow>`
@@ -668,11 +668,11 @@ export const staffUpdateOrder = createServerFn({ method: "POST" })
       data.orderCode,
       data.staffLabel,
     );
-    const { invalidatePublicCaches, runInBackground } = await import("@/lib/bg-task.server");
+    const { invalidatePublicCaches, runInBackground } = await import("./bg-task.server.ts");
     invalidatePublicCaches();
     if (process.env.TELEGRAM_BOT_TOKEN?.trim()) {
       runInBackground("order-edit-live-board", async () => {
-        const { refreshLiveBoards } = await import("@/lib/telegram.server");
+        const { refreshLiveBoards } = await import("./telegram.server.ts");
         await refreshLiveBoards();
       });
     }
@@ -684,7 +684,7 @@ export const staffUpdateOrder = createServerFn({ method: "POST" })
 export const staffDashboard = createServerFn({ method: "POST" })
   .validator((input: { token: string }) => ({ token: String(input?.token ?? "") }))
   .handler(async ({ data }): Promise<StaffDashboardData> => {
-    const { assertStaff } = await import("@/lib/staff.server");
+    const { assertStaff } = await import("./staff.server.ts");
     assertStaff(data.token);
     const [sql, { countUnifiedMembersInDb, ensureMemberCrmCols }] = await Promise.all([
       getSql(),
@@ -852,7 +852,7 @@ export const staffOrderTrend = createServerFn({ method: "POST" })
     days: Math.min(30, Math.max(7, Math.floor(Number(input?.days ?? 14)) || 14)),
   }))
   .handler(async ({ data }): Promise<OrderTrendPoint[]> => {
-    const { assertStaff } = await import("@/lib/staff.server");
+    const { assertStaff } = await import("./staff.server.ts");
     assertStaff(data.token);
     const sql = await getSql();
     const rows = await sql<{ d: string; cnt: string; rev: string }>`
@@ -890,7 +890,7 @@ export const staffVipRetentionRadar = createServerFn({ method: "POST" })
     inactiveDays: clampInactiveDays(input?.inactiveDays),
   }))
   .handler(async ({ data }): Promise<VipRetentionRadarData> => {
-    const { assertStaff } = await import("@/lib/staff.server");
+    const { assertStaff } = await import("./staff.server.ts");
     assertStaff(data.token);
     const sql = await getSql();
     const { queryVipRetentionRadarInDb } = await import("./member-ops.server.ts");
@@ -904,7 +904,7 @@ export const staffPeakHourHeatmap = createServerFn({ method: "POST" })
     range: normalizeHeatmapRange(input?.range),
   }))
   .handler(async ({ data }): Promise<PeakHeatmapData> => {
-    const { assertStaff } = await import("@/lib/staff.server");
+    const { assertStaff } = await import("./staff.server.ts");
     assertStaff(data.token);
     const sql = await getSql();
     const { queryPeakHourHeatmapInDb } = await import("./member-ops.server.ts");
@@ -983,14 +983,14 @@ async function ensureMenuCustomSchema(sql: Awaited<ReturnType<typeof getSql>>) {
 /** Combined single-request storefront & POS catalog bootstrap (overrides + stock + hot sellers + visibility) with 5s memory cache. */
 export const getStorefrontBootstrap = createServerFn({ method: "GET" }).handler(
   async (): Promise<StorefrontBootstrap> => {
-    const { getPublicCacheEpoch } = await import("@/lib/bg-task.server");
+    const { getPublicCacheEpoch } = await import("./bg-task.server.ts");
     const epoch = getPublicCacheEpoch();
     if (cachedBootstrap && cachedBootstrap.epoch === epoch && cachedBootstrap.expiresAt > Date.now()) {
       return cachedBootstrap.data;
     }
 
     const sql = await getSql();
-    const { ensureFullCatalogStockLinked, toPublicPackStock } = await import("@/lib/stock.server");
+    const { ensureFullCatalogStockLinked, toPublicPackStock } = await import("./stock.server.ts");
     await Promise.all([ensureFullCatalogStockLinked(sql), ensureMenuCustomSchema(sql)]);
     const [overrideRows, stockRows, hotRows, visRows] = await Promise.all([
       sql<{
@@ -1056,7 +1056,7 @@ export const staffSaveStorefrontVisibility = createServerFn({ method: "POST" })
     visibility: normalizeStorefrontVisibility(input?.visibility),
   }))
   .handler(async ({ data }): Promise<StorefrontVisibilityConfig> => {
-    const { assertStaff } = await import("@/lib/staff.server");
+    const { assertStaff } = await import("./staff.server.ts");
     assertStaff(data.token);
     const sql = await getSql();
     await ensureMenuCustomSchema(sql);
@@ -1068,7 +1068,7 @@ export const staffSaveStorefrontVisibility = createServerFn({ method: "POST" })
         value = excluded.value,
         updated_at = now()`;
     cachedBootstrap = null;
-    const { invalidatePublicCaches } = await import("@/lib/bg-task.server");
+    const { invalidatePublicCaches } = await import("./bg-task.server.ts");
     invalidatePublicCaches();
     return data.visibility;
   });
@@ -1184,7 +1184,7 @@ export const staffSaveMenuItem = createServerFn({ method: "POST" })
     },
   )
   .handler(async ({ data }): Promise<MenuOverride> => {
-    const { assertStaff } = await import("@/lib/staff.server");
+    const { assertStaff } = await import("./staff.server.ts");
     assertStaff(data.token);
     const sql = await getSql();
     await ensureMenuCustomSchema(sql);
@@ -1225,7 +1225,7 @@ export const staffSaveMenuItem = createServerFn({ method: "POST" })
         cost = coalesce(${data.cost}::int, stock_levels.cost),
         updated_at = now()`;
 
-    const { invalidatePublicCaches } = await import("@/lib/bg-task.server");
+    const { invalidatePublicCaches } = await import("./bg-task.server.ts");
     invalidatePublicCaches();
     const r = rows[0];
     return {
@@ -1259,7 +1259,7 @@ export const staffDeleteMenuItem = createServerFn({ method: "POST" })
     permanent: Boolean(input?.permanent ?? false),
   }))
   .handler(async ({ data }): Promise<{ ok: true; id: string; permanent: boolean; override: MenuOverride | null }> => {
-    const { assertStaff } = await import("@/lib/staff.server");
+    const { assertStaff } = await import("./staff.server.ts");
     assertStaff(data.token);
     if (!data.id) throw new Error("ไม่พบรหัสสินค้าที่ต้องการลบ");
     const sql = await getSql();
@@ -1273,7 +1273,7 @@ export const staffDeleteMenuItem = createServerFn({ method: "POST" })
         sql`delete from menu_item_subcats where item_id = ${data.id}`.catch(() => {}),
         sql`delete from stock_levels where item_id = ${data.id}`.catch(() => {}),
       ]);
-      const { invalidatePublicCaches } = await import("@/lib/bg-task.server");
+      const { invalidatePublicCaches } = await import("./bg-task.server.ts");
       invalidatePublicCaches();
       return { ok: true, id: data.id, permanent: true, override: null };
     }
@@ -1313,7 +1313,7 @@ export const staffDeleteMenuItem = createServerFn({ method: "POST" })
         updated_at = now()
       returning id, name, tag, price, cat, image, note, in_stock, coalesce(is_deleted, false) as is_deleted, updated_at::text as updated_at`;
 
-    const { invalidatePublicCaches } = await import("@/lib/bg-task.server");
+    const { invalidatePublicCaches } = await import("./bg-task.server.ts");
     invalidatePublicCaches();
     const r = rows[0];
     return {
@@ -1346,7 +1346,7 @@ export const staffRestoreMenuItem = createServerFn({ method: "POST" })
       .slice(0, 32),
   }))
   .handler(async ({ data }): Promise<{ ok: true; override: MenuOverride | null }> => {
-    const { assertStaff } = await import("@/lib/staff.server");
+    const { assertStaff } = await import("./staff.server.ts");
     assertStaff(data.token);
     if (!data.id) throw new Error("ไม่พบรหัสสินค้า");
     const sql = await getSql();
@@ -1369,7 +1369,7 @@ export const staffRestoreMenuItem = createServerFn({ method: "POST" })
       where id = ${data.id}
       returning id, name, tag, price, cat, image, note, in_stock, coalesce(is_deleted, false) as is_deleted, updated_at::text as updated_at`;
 
-    const { invalidatePublicCaches } = await import("@/lib/bg-task.server");
+    const { invalidatePublicCaches } = await import("./bg-task.server.ts");
     invalidatePublicCaches();
     const r = rows[0];
     return {
@@ -1397,11 +1397,11 @@ export const staffResetMenuItem = createServerFn({ method: "POST" })
     id: String(input?.id ?? "").trim().slice(0, 32),
   }))
   .handler(async ({ data }) => {
-    const { assertStaff } = await import("@/lib/staff.server");
+    const { assertStaff } = await import("./staff.server.ts");
     assertStaff(data.token);
     const sql = await getSql();
     await sql`delete from menu_items_custom where id = ${data.id}`;
-    const { invalidatePublicCaches } = await import("@/lib/bg-task.server");
+    const { invalidatePublicCaches } = await import("./bg-task.server.ts");
     invalidatePublicCaches();
     return { ok: true };
   });
@@ -1566,7 +1566,7 @@ type ShiftPrevCloseSeed = {
 };
 
 async function computeShiftWindow(sql: Sql, preloadedLastClose?: ShiftPrevCloseSeed | null): Promise<Omit<ShiftSummary, "recentCloses">> {
-  const { ensureBatchAndWithdrawalTables, getFinanceConfig } = await import("@/lib/batch.server");
+  const { ensureBatchAndWithdrawalTables, getFinanceConfig } = await import("./batch.server.ts");
   await Promise.all([ensureShiftCloseCols(sql), ensureBatchAndWithdrawalTables(sql)]);
 
   const lastClosePromise = preloadedLastClose !== undefined
@@ -1792,7 +1792,7 @@ async function computeShiftWindow(sql: Sql, preloadedLastClose?: ShiftPrevCloseS
 export const staffShiftSummary = createServerFn({ method: "POST" })
   .validator((input: { token: string }) => ({ token: String(input?.token ?? "") }))
   .handler(async ({ data }): Promise<ShiftSummary> => {
-    const { assertStaff } = await import("@/lib/staff.server");
+    const { assertStaff } = await import("./staff.server.ts");
     assertStaff(data.token);
     const sql = await getSql();
     await ensureShiftCloseCols(sql);
@@ -1863,7 +1863,7 @@ export const staffCloseShift = createServerFn({ method: "POST" })
     },
   )
   .handler(async ({ data }): Promise<ShiftCloseRecord> => {
-    const { assertStaff } = await import("@/lib/staff.server");
+    const { assertStaff } = await import("./staff.server.ts");
     const role = assertStaff(data.token);
     const effectiveStaff = data.staffLabel || (role === "owner" ? "เจ้าของร้าน" : "พนักงานกะ");
     const sql = await getSql();
@@ -1918,7 +1918,7 @@ export const staffCloseShift = createServerFn({ method: "POST" })
     let telegramSent = false;
     try {
       const { esc, notifyStaff, refreshLiveBoards, resolveTelegramRuntimeConfig } = await import(
-        "@/lib/telegram.server"
+        "./telegram.server.ts"
       );
       const tgCfg = await resolveTelegramRuntimeConfig(sql);
       if (tgCfg.botToken && tgCfg.notifyMatrix.notifyShiftClose) {

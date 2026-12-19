@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { create } from "zustand";
-import { getMenuSubcats } from "@/lib/menu-subcats-api";
-import { EMPTY_SUBCAT_SNAPSHOT, type MenuSubcatSnapshot } from "@/lib/menu-subcats";
+import { getMenuSubcats } from "./menu-subcats-api.ts";
+import { EMPTY_SUBCAT_SNAPSHOT, type MenuSubcatSnapshot } from "./menu-subcats.ts";
 
 /**
  * Client-side shared subcat snapshot. One store for the whole SPA so the

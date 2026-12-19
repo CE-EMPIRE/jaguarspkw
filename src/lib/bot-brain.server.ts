@@ -6,26 +6,26 @@
  * AND automatically upgrades slip OCR (Vision) & open-ended advice when an AI key
  * (`XAI_API_KEY`, `GEMINI_API_KEY`, `OPENAI_API_KEY`, `GROQ_API_KEY`, or `bot_config.ai_api_key`) is present.
  */
-import type { Sql } from "@/lib/db";
+import type { Sql } from "./db.ts";
 import {
   FLAVOR_META,
   MIXER_PRESETS,
   type ExpensePocket,
   type FlavorKey,
   type MixerPresetKey,
-} from "@/lib/batch-constants";
-import { ensureBatchAndWithdrawalTables, getPocketBalances } from "@/lib/batch.server";
-import { resolveProductAlias, type PosBtn } from "@/lib/chat-pos.server";
-import { BOT_CATS, guessCat, ledgerSnapshot, vaultSnapshot } from "@/lib/ledger.server";
-import { parseSlipText, type SlipInfo } from "@/lib/slip-ocr";
-import { listStock, resolveStockRow, type StockRow } from "@/lib/stock.server";
+} from "./batch-constants.ts";
+import { ensureBatchAndWithdrawalTables, getPocketBalances } from "./batch.server.ts";
+import { resolveProductAlias, type PosBtn } from "./chat-pos.server.ts";
+import { BOT_CATS, guessCat, ledgerSnapshot, vaultSnapshot } from "./ledger.server.ts";
+import { parseSlipText, type SlipInfo } from "./slip-ocr.ts";
+import { listStock, resolveStockRow, type StockRow } from "./stock.server.ts";
 import {
   callGeminiText,
   callGeminiVision,
   DEFAULT_GEMINI_MODEL,
   FALLBACK_GEMINI_MODEL,
   normalizeGeminiModel,
-} from "@/lib/gemini-interactions.server";
+} from "./gemini-interactions.server.ts";
 
 const baht = (n: number) => `฿${Math.round(n).toLocaleString("en-US")}`;
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -590,7 +590,7 @@ function extractPocketFromExpense(text: string): {
 
   // Explicit dual pocket with amounts e.g. "สด 200 พักทุน 300" or "พักทุน 400 สำรอง 100"
   const dualAmtRe =
-    /(?:จาก|จ่าย)?\s*(สดหน้าเคาน์เตอร์|หน้าเคาน์เตอร์|เงินสด|สด|เก๊ะ|เงินพักทุน|พักทุน|สำรองจ่าย|สำรอง)\s*[:=]?\s*(\d[\d,]*)\s*(?:บาท)?\s*(?:[,+กับและ/\s]+)\s*(สดหน้าเคาน์เตอร์|หน้าเคาน์เตอร์|เงินสด|สด|เก๊ะ|เงินพักทุน|พักทุน|สำรองจ่าย|สำรอง)\s*[:=]?\s*(\d[\d,]*)\s*(?:บาท)?/i;
+    /(?:จาก|จ่าย)?\s*(สดหน้าเคาน์เตอร์|หน้าเคาน์เตอร์|เงินสด|สด|เก๊ะ|เงินพักทุน|พักทุน|สำรองจ่าย|สำรอง)\s*[:=]?\s*(\d[\d,]*)\s*(?:บาท)?\s*(?:(?:[,+]|กับ|และ|\/|\s)+)\s*(สดหน้าเคาน์เตอร์|หน้าเคาน์เตอร์|เงินสด|สด|เก๊ะ|เงินพักทุน|พักทุน|สำรองจ่าย|สำรอง)\s*[:=]?\s*(\d[\d,]*)\s*(?:บาท)?/i;
   const dm = clean.match(dualAmtRe);
   if (dm) {
     const p1 = parsePocketTokenWord(dm[1]);
@@ -706,7 +706,7 @@ export function parseNaturalExpense(text: string): NaturalExpenseParsed | null {
 
   // 2) If dual pocket split already captured exact pocket1Amount & pocket2Amount from raw text e.g. "ค่าของ 500 สด 200 พักทุน 300" or "ค่าของ สด 200 พักทุน 300"
   const dualAmountsMatch = raw.match(
-    /(?:สดหน้าเคาน์เตอร์|หน้าเคาน์เตอร์|เงินสด|สด|เก๊ะ|เงินพักทุน|พักทุน|สำรองจ่าย|สำรอง)\s*[:=]?\s*(\d[\d,]*)\s*(?:บาท)?\s*(?:[,+กับและ/\s]+)\s*(?:สดหน้าเคาน์เตอร์|หน้าเคาน์เตอร์|เงินสด|สด|เก๊ะ|เงินพักทุน|พักทุน|สำรองจ่าย|สำรอง)\s*[:=]?\s*(\d[\d,]*)/i,
+    /(?:สดหน้าเคาน์เตอร์|หน้าเคาน์เตอร์|เงินสด|สด|เก๊ะ|เงินพักทุน|พักทุน|สำรองจ่าย|สำรอง)\s*[:=]?\s*(\d[\d,]*)\s*(?:บาท)?\s*(?:(?:[,+]|กับ|และ|\/|\s)+)\s*(?:สดหน้าเคาน์เตอร์|หน้าเคาน์เตอร์|เงินสด|สด|เก๊ะ|เงินพักทุน|พักทุน|สำรองจ่าย|สำรอง)\s*[:=]?\s*(\d[\d,]*)/i,
   );
 
   // Extract primary expense amount whether at beginning or end
@@ -1169,7 +1169,7 @@ export async function answerShopConversation(
 
   // 8b. VIP 10+1 Stamp Card inquiries ("เช็กแต้ม VIP", "แต้มสมาชิก", "แต้มลูกค้า บอย")
   if (/(?:เช็กแต้ม|เช็คแต้ม|แต้มสมาชิก|แต้มลูกค้า|บัตร\s*vip|สมาชิก\s*vip|10\s*แถม\s*1)/i.test(t)) {
-    const { lookupVipSummary } = await import("@/lib/telegram.server");
+    const { lookupVipSummary } = await import("./telegram.server.ts");
     const qMatch = t.match(/(?:แต้มลูกค้า|แต้มสมาชิก|เช็กแต้ม|เช็คแต้ม|สมาชิก\s*vip|บัตร\s*vip)\s+(.+)$/i);
     const qClean = (qMatch?.[1] ?? "").replace(/^(?:vip|ของ|คุณ)\s*/i, "").trim();
     return {
@@ -1279,7 +1279,7 @@ export async function simulateBotBrain(sql: Sql, rawText: string, staffName = "O
   if (t.startsWith("/")) {
     const [cmdRaw, ...args] = t.split(/\s+/);
     const cmd = cmdRaw.toLowerCase().replace(/@.*$/, "");
-    const { buildLiveShiftBrief, dailySummary, HELP, lookupVipSummary } = await import("@/lib/telegram.server");
+    const { buildLiveShiftBrief, dailySummary, HELP, lookupVipSummary } = await import("./telegram.server.ts");
     if (cmd === "/shift") {
       return { intent: "คำสั่งลัด /shift (เช็กสถานะเก๊ะ & กะ)", html: await buildLiveShiftBrief(sql) };
     }
@@ -1365,7 +1365,7 @@ export async function simulateBotBrain(sql: Sql, rawText: string, staffName = "O
     };
   }
 
-  const { parseSmartSaleInput } = await import("@/lib/chat-pos.server");
+  const { parseSmartSaleInput } = await import("./chat-pos.server.ts");
   const pos = parseSmartSaleInput(t, stock);
   if (pos) {
     const items = pos.filter((x) => x.kind === "item").map((x) => `${x.item.name}×${x.item.qty} (${baht(x.item.price * x.item.qty)})`);

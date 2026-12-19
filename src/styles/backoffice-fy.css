@@ -177,7 +177,7 @@ body:has(.fy-root:not(.fy-dark)) {
 
 .fy-swirl {
   position: relative;
-  isolation: isolate;
+  isolation: auto;
   overflow: hidden;
   color: var(--fy-fg);
   border-radius: 1rem;

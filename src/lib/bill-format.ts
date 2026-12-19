@@ -1,8 +1,8 @@
-import { MENU } from "./catalog";
-import { BRAND_ASSETS, getModernProductIcon } from "./brand-assets";
-import type { FeedItem } from "./ledger-api";
-import { normalizeJaguarProductName } from "./asset-map";
-import { resolveProductIcon } from "./iconMap";
+import { MENU } from "./catalog.ts";
+import { BRAND_ASSETS, getModernProductIcon } from "./brand-assets.ts";
+import type { FeedItem } from "./ledger-api.ts";
+import { normalizeJaguarProductName } from "./asset-map.ts";
+import { resolveProductIcon } from "./iconMap.ts";
 
 /**
  * JAGUAR SPK — Space-Action Hierarchical Bill Formatter

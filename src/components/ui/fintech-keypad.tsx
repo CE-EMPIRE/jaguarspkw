@@ -1,4 +1,4 @@
-import { Delete, RotateCcw } from "lucide-react";
+import { Delete, RotateCcw } from "@/components/staff/StaffLucide3DBridge";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 
 export interface FintechAmountKeypadProps {

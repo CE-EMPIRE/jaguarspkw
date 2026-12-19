@@ -14,7 +14,7 @@ import {
   TrendingDown,
   TrendingUp,
   Wallet,
-} from "lucide-react";
+} from "@/components/staff/StaffLucide3DBridge";
 import { BRAND_ASSETS, getModernProductIcon } from "@/lib/brand-assets";
 import { readStaffSession } from "@/components/staff-gate";
 import { StaffCyberDivider } from "@/components/staff-layout";

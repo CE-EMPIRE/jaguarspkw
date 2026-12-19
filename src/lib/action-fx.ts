@@ -5,8 +5,8 @@
  *
  * `announceVoice()` maps each VoiceKind → FX automatically (works even when muted).
  */
-import { BRAND_ASSETS } from "./brand-assets";
-import type { VoiceKind } from "./voice";
+import { BRAND_ASSETS } from "./brand-assets.ts";
+import type { VoiceKind } from "./voice.ts";
 
 export type ActionFxKind =
   | "addToCart"

@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getSql } from "@/lib/db";
-import { parseRangeInput, resolveRange, bucketize, bangkokDate, normalizeGranularity, type Granularity } from "@/lib/date-range";
+import { getSql } from "./db.ts";
+import { parseRangeInput, resolveRange, bucketize, bangkokDate, normalizeGranularity, type Granularity } from "./date-range.ts";
 import { parsePositiveIntId } from "./ops-validators.ts";
 
 export type PerkKind = "giveaway" | "freebie" | "quota" | "staff_buy";
@@ -56,8 +56,8 @@ export const staffPerksList = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data }): Promise<PerksListResult> => {
-    const { assertStaff } = await import("@/lib/staff.server");
-    const { ensurePerksSchema } = await import("@/lib/perks.server");
+    const { assertStaff } = await import("./staff.server.ts");
+    const { ensurePerksSchema } = await import("./perks.server.ts");
     assertStaff(data.token);
     const sql = await getSql();
     await ensurePerksSchema(sql);
@@ -226,12 +226,12 @@ export const staffRecordPerk = createServerFn({ method: "POST" })
     },
   )
   .handler(async ({ data }): Promise<{ id: number; totalCost: number; paidAmount: number }> => {
-    const { assertStaff } = await import("@/lib/staff.server");
-    const { recordStaffPerkInDb } = await import("@/lib/perks.server");
+    const { assertStaff } = await import("./staff.server.ts");
+    const { recordStaffPerkInDb } = await import("./perks.server.ts");
     assertStaff(data.token);
     const sql = await getSql();
     const res = await recordStaffPerkInDb(sql, data);
-    const { invalidatePublicCaches } = await import("@/lib/bg-task.server");
+    const { invalidatePublicCaches } = await import("./bg-task.server.ts");
     invalidatePublicCaches();
     return { id: res.id, totalCost: res.totalCost, paidAmount: res.paidAmount };
   });
@@ -282,12 +282,12 @@ export const staffRecordPosQuotaCart = createServerFn({ method: "POST" })
     },
   )
   .handler(async ({ data }) => {
-    const { assertStaff } = await import("@/lib/staff.server");
-    const { recordPosQuotaCartInDb } = await import("@/lib/perks.server");
+    const { assertStaff } = await import("./staff.server.ts");
+    const { recordPosQuotaCartInDb } = await import("./perks.server.ts");
     assertStaff(data.token);
     const sql = await getSql();
     const res = await recordPosQuotaCartInDb(sql, data);
-    const { invalidatePublicCaches } = await import("@/lib/bg-task.server");
+    const { invalidatePublicCaches } = await import("./bg-task.server.ts");
     invalidatePublicCaches();
     return res;
   });
@@ -335,10 +335,10 @@ export const staffUpdatePerk = createServerFn({ method: "POST" })
     },
   )
   .handler(async ({ data }) => {
-    const { assertStaff } = await import("@/lib/staff.server");
-    const { ensurePerksSchema } = await import("@/lib/perks.server");
+    const { assertStaff } = await import("./staff.server.ts");
+    const { ensurePerksSchema } = await import("./perks.server.ts");
     assertStaff(data.token);
-    const { BUNDLE_COMPONENTS_MAP, moveStock, resolvePoolSpec } = await import("@/lib/stock.server");
+    const { BUNDLE_COMPONENTS_MAP, moveStock, resolvePoolSpec } = await import("./stock.server.ts");
     const sql = await getSql();
     await ensurePerksSchema(sql);
 
@@ -437,7 +437,7 @@ export const staffUpdatePerk = createServerFn({ method: "POST" })
           ledger_id = ${ledgerId}
       where id = ${data.id}`;
 
-    const { invalidatePublicCaches } = await import("@/lib/bg-task.server");
+    const { invalidatePublicCaches } = await import("./bg-task.server.ts");
     invalidatePublicCaches();
     return { ok: true, id: data.id, totalCost: data.totalCost, paidAmount: finalPaidAmount };
   });
@@ -448,10 +448,10 @@ export const staffDeletePerk = createServerFn({ method: "POST" })
     id: parsePositiveIntId(i?.id),
   }))
   .handler(async ({ data }) => {
-    const { assertStaff } = await import("@/lib/staff.server");
-    const { ensurePerksSchema } = await import("@/lib/perks.server");
+    const { assertStaff } = await import("./staff.server.ts");
+    const { ensurePerksSchema } = await import("./perks.server.ts");
     assertStaff(data.token);
-    const { BUNDLE_COMPONENTS_MAP, moveStock, resolvePoolSpec } = await import("@/lib/stock.server");
+    const { BUNDLE_COMPONENTS_MAP, moveStock, resolvePoolSpec } = await import("./stock.server.ts");
     const sql = await getSql();
     await ensurePerksSchema(sql);
 
@@ -482,7 +482,7 @@ export const staffDeletePerk = createServerFn({ method: "POST" })
       await sql`delete from ledger_entries where id = ${row.ledger_id}`;
     }
     await sql`delete from staff_perks where id = ${data.id}`;
-    const { invalidatePublicCaches } = await import("@/lib/bg-task.server");
+    const { invalidatePublicCaches } = await import("./bg-task.server.ts");
     invalidatePublicCaches();
     return { ok: true };
   });

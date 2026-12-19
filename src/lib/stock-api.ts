@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getSql } from "@/lib/db";
-import type { StockMove, StockRow } from "@/lib/stock.server";
+import { getSql } from "./db.ts";
+import type { StockMove, StockRow } from "./stock.server.ts";
 import { MAX_ORDER_MONEY, parseOptionalStockBound, parseStrictFiniteInt } from "./ops-validators.ts";
 
 export type { StockMove, StockRow };
@@ -15,7 +15,7 @@ export type StockOverview = {
 /** Public: quantities for tracked items so cards can show "เหลือ N" (converts shared gram pools into available packs). */
 export const getPublicStock = createServerFn({ method: "GET" }).handler(async (): Promise<PublicStock> => {
   const sql = await getSql();
-  const { ensureFullCatalogStockLinked, toPublicPackStock } = await import("@/lib/stock.server");
+  const { ensureFullCatalogStockLinked, toPublicPackStock } = await import("./stock.server.ts");
   await ensureFullCatalogStockLinked(sql);
   const [rows, deletedRows] = await Promise.all([
     sql<{ item_id: string; qty: number; low_threshold: number }>`select item_id, qty, low_threshold from stock_levels`,
@@ -29,10 +29,10 @@ export const getPublicStock = createServerFn({ method: "GET" }).handler(async ()
 export const staffStockOverview = createServerFn({ method: "POST" })
   .validator((i: { token: string }) => ({ token: String(i?.token ?? "") }))
   .handler(async ({ data }): Promise<StockOverview> => {
-    const { assertStaff } = await import("@/lib/staff.server");
+    const { assertStaff } = await import("./staff.server.ts");
     assertStaff(data.token);
-    const { computeTotalStockCostValue, listStock, recentMoves } = await import("@/lib/stock.server");
-    const { telegramConfigured } = await import("@/lib/telegram.server");
+    const { computeTotalStockCostValue, listStock, recentMoves } = await import("./stock.server.ts");
+    const { telegramConfigured } = await import("./telegram.server.ts");
     const sql = await getSql();
     const [items, moves, linked] = await Promise.all([
       listStock(sql),
@@ -79,9 +79,9 @@ export const staffMoveStock = createServerFn({ method: "POST" })
     },
   )
   .handler(async ({ data }) => {
-    const { assertStaff } = await import("@/lib/staff.server");
+    const { assertStaff } = await import("./staff.server.ts");
     assertStaff(data.token);
-    const { moveStock, findStockName } = await import("@/lib/stock.server");
+    const { moveStock, findStockName } = await import("./stock.server.ts");
     const sql = await getSql();
     if (!(await findStockName(sql, data.itemId))) throw new Error("ไม่พบสินค้า");
     const r = await moveStock(sql, {
@@ -94,11 +94,11 @@ export const staffMoveStock = createServerFn({ method: "POST" })
       cost: data.cost,
       low: data.low,
     });
-    const { invalidatePublicCaches, runInBackground } = await import("@/lib/bg-task.server");
+    const { invalidatePublicCaches, runInBackground } = await import("./bg-task.server.ts");
     invalidatePublicCaches();
     if (process.env.TELEGRAM_BOT_TOKEN?.trim()) {
       runInBackground("stock-move-live-board", async () => {
-        const { refreshLiveBoards } = await import("@/lib/telegram.server");
+        const { refreshLiveBoards } = await import("./telegram.server.ts");
         await refreshLiveBoards();
       });
     }
@@ -130,9 +130,9 @@ export const staffBatchAuditStock = createServerFn({ method: "POST" })
     },
   )
   .handler(async ({ data }) => {
-    const { assertStaff } = await import("@/lib/staff.server");
+    const { assertStaff } = await import("./staff.server.ts");
     assertStaff(data.token);
-    const { listStock, moveStock } = await import("@/lib/stock.server");
+    const { listStock, moveStock } = await import("./stock.server.ts");
     const sql = await getSql();
     const current = new Map((await listStock(sql)).map((r) => [r.id, r]));
     let updated = 0;
@@ -151,11 +151,11 @@ export const staffBatchAuditStock = createServerFn({ method: "POST" })
       updated++;
     }
     if (updated > 0) {
-      const { invalidatePublicCaches, runInBackground } = await import("@/lib/bg-task.server");
+      const { invalidatePublicCaches, runInBackground } = await import("./bg-task.server.ts");
       invalidatePublicCaches();
       if (process.env.TELEGRAM_BOT_TOKEN?.trim()) {
         runInBackground("stock-batch-live-board", async () => {
-          const { refreshLiveBoards } = await import("@/lib/telegram.server");
+          const { refreshLiveBoards } = await import("./telegram.server.ts");
           await refreshLiveBoards();
         });
       }

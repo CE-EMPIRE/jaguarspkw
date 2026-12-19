@@ -1,4 +1,4 @@
-import type { MenuCat } from "./catalog";
+import type { MenuCat } from "./catalog.ts";
 
 export const VALID_MENU_CATS: readonly MenuCat[] = [
   "bottle",

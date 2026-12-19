@@ -105,8 +105,9 @@ const EXPECTED_UI_EXPORTS: Record<string, string[]> = {
 
 describe("shadcn/ui Tailwind v4 kit & Dual-Mode Fintech/Corbel token bridge", () => {
   it("cn() merges conditional classes and deduplicates Tailwind conflicts", () => {
+    const hidden: string | false = false;
     assert.equal(
-      cn("px-2 py-1", false && "hidden", "px-4"),
+      cn("px-2 py-1", hidden && "hidden", "px-4"),
       "py-1 px-4"
     );
     assert.equal(

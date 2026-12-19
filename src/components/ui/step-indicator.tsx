@@ -1,5 +1,5 @@
-import { Check } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { Check } from "@/components/staff/StaffLucide3DBridge";
+import type { LucideIcon } from "@/components/staff/StaffLucide3DBridge";
 
 export interface StepItem {
   id: string;

@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { Coins, Lock, Send, ShieldCheck } from "lucide-react";
+import { Coins, Lock, Send, ShieldCheck } from "@/components/staff/StaffLucide3DBridge";
 import { STATUS_PILL_META, statusPillText, type StatusPillKind } from "@/lib/status-pill-meta";
 
 interface StatusPillProps {

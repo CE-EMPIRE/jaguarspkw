@@ -6,7 +6,7 @@
  * OR runtime `bot_config` rows editable by the Owner directly in `/bot-settings` (zero redeploy needed).
  */
 import crypto from "node:crypto";
-import { getSql, type Sql } from "@/lib/db";
+import { getSql, type Sql } from "./db.ts";
 import {
   buildSaleReceiptData,
   ensureChatPosTables,
@@ -17,14 +17,14 @@ import {
   undoLastChatSale,
   type PosBtn,
   type SmartPosReply,
-} from "@/lib/chat-pos.server";
-import { addEntry, BOT_CATS, guessCat, ledgerSnapshot, todayTotals, vaultSnapshot } from "@/lib/ledger.server";
-import { adjustPocketBalance, clearAdvanceReimbursements, getPocketBalances, recordBoilBatch, recordStaffWithdrawal } from "@/lib/batch.server";
-import { FLAVOR_META, pocketMeta } from "@/lib/batch-constants";
-import { assertStaff, loginStaff, staffPin } from "@/lib/staff.server";
-import { listStock, moveStock } from "@/lib/stock.server";
-import { parseAmountText } from "@/lib/telegram-flow.server";
-import { notifyLowStock, refreshLiveBoards } from "@/lib/telegram.server";
+} from "./chat-pos.server.ts";
+import { addEntry, BOT_CATS, guessCat, ledgerSnapshot, todayTotals, vaultSnapshot } from "./ledger.server.ts";
+import { adjustPocketBalance, clearAdvanceReimbursements, getPocketBalances, recordBoilBatch, recordStaffWithdrawal } from "./batch.server.ts";
+import { FLAVOR_META, pocketMeta } from "./batch-constants.ts";
+import { assertStaff, loginStaff, staffPin } from "./staff.server.ts";
+import { listStock, moveStock } from "./stock.server.ts";
+import { parseAmountText } from "./telegram-flow.server.ts";
+import { notifyLowStock, refreshLiveBoards } from "./telegram.server.ts";
 import {
   answerShopConversation,
   ocrSlipWithVision,
@@ -34,7 +34,7 @@ import {
   parseNaturalStockAction,
   parseNaturalWithdrawal,
   undoRecentExpense,
-} from "@/lib/bot-brain.server";
+} from "./bot-brain.server.ts";
 
 const GRAPH_API = "https://graph.facebook.com/v20.0";
 const baht = (n: number) => `฿${Math.round(n).toLocaleString("en-US")}`;
@@ -289,7 +289,7 @@ async function deliverFbPosReply(sql: Sql, psid: string, staffName: string, res:
   }
   if (res.saleCompleted) {
     try {
-      const cards = await import("@/lib/bot-cards.server");
+      const cards = await import("./bot-cards.server.ts");
       const receipt = await buildSaleReceiptData(sql, {
         orderCode: res.saleCompleted.orderCode,
         total: res.saleCompleted.total,
@@ -684,7 +684,7 @@ export async function handleMessengerWebhook(body: FbWebhookPayload) {
 }
 
 async function sendFbCardCommand(sql: Sql, psid: string, kind: string) {
-  const cards = await import("@/lib/bot-cards.server");
+  const cards = await import("./bot-cards.server.ts");
   if (kind === "stock") {
     const rows = await listStock(sql);
     const png = await cards.stockCard(rows, "JAGUAR SPK · เมนู & สต๊อก");
@@ -786,7 +786,7 @@ export async function handleMessengerGroupRelay(
   }
 
   if (/^\/?(?:today|ยอด|สรุป)$/i.test(rawText)) {
-    const cards = await import("@/lib/bot-cards.server");
+    const cards = await import("./bot-cards.server.ts");
     const snap = await ledgerSnapshot(sql);
     const png = await cards.summaryCard(snap, "สรุปยอดวันนี้");
     return {
@@ -798,7 +798,7 @@ export async function handleMessengerGroupRelay(
     };
   }
   if (/^\/?(?:stock|menu|สต๊อก|เมนู)$/i.test(rawText)) {
-    const cards = await import("@/lib/bot-cards.server");
+    const cards = await import("./bot-cards.server.ts");
     const rows = await listStock(sql);
     const png = await cards.stockCard(rows, "JAGUAR SPK · เมนู & สต๊อก");
     return {
@@ -813,7 +813,7 @@ export async function handleMessengerGroupRelay(
   const posRes = await handleSmartPosText(sql, "fb", groupId, senderId, staffName, rawText);
   if (posRes.handled) {
     if (posRes.saleCompleted) {
-      const cards = await import("@/lib/bot-cards.server");
+      const cards = await import("./bot-cards.server.ts");
       const receipt = await buildSaleReceiptData(sql, {
         orderCode: posRes.saleCompleted.orderCode,
         total: posRes.saleCompleted.total,

@@ -10,10 +10,10 @@
  *   • Undo last sale:            "ยกเลิกบิล" / "/undo" within 30 minutes restores stock & cancels order.
  */
 import crypto from "node:crypto";
-import type { Sql } from "@/lib/db";
-import { COMBO } from "@/lib/catalog";
-import { deductForOrder, listStock, type StockRow } from "@/lib/stock.server";
-import type { SaleReceiptData } from "@/lib/batch-constants";
+import type { Sql } from "./db.ts";
+import { COMBO } from "./catalog.ts";
+import { deductForOrder, listStock, type StockRow } from "./stock.server.ts";
+import type { SaleReceiptData } from "./batch-constants.ts";
 
 export type ChatPlatform = "tg" | "fb";
 

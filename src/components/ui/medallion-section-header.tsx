@@ -1,5 +1,5 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronUp } from "@/components/staff/StaffLucide3DBridge";
 import { BRAND_ASSETS } from "@/lib/brand-assets";
 import { DOMAIN_STYLES, type DomainId } from "@/lib/domain-colors";
 import { CyberLiveRadarGif } from "@/components/ui/cyber-motion-badges";

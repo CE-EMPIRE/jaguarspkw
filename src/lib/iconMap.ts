@@ -1,6 +1,7 @@
 // public/icons/iconMap.ts — JAGUAR SPK Backoffice Icon Resolver
 export type PosIconKey =
   | 'bottle-gold'
+  | 'bottle-silver'
   | 'bottle-red'
   | 'cigarette-pack'
   | 'herb-gram'
@@ -15,6 +16,7 @@ export type PosIconKey =
 
 export const POS_ICON_PATHS: Record<PosIconKey, string> = {
   'bottle-gold': '/icons/motion_apng_256/bottle-gold.png',
+  'bottle-silver': '/icons/3d/krt-silver.webp',
   'bottle-red': '/icons/motion_apng_256/bottle-red.png',
   'cigarette-pack': '/icons/motion_apng_256/cigarette-pack.png',
   'herb-gram': '/icons/motion_apng_256/herb-gram.png',
@@ -49,5 +51,5 @@ export function resolveProductIcon(nameOrNote: string, unit?: string): string {
   if (unit === 'ชุด' || /ชุด|โปร|คอมโบ/.test(s)) {
     return POS_ICON_PATHS['combo-set'];
   }
-  return POS_ICON_PATHS['bottle-gold'];
+  return POS_ICON_PATHS['bottle-silver'];
 }

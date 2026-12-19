@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useCurrentUserState } from "@/lib/auth/use-current-user";
-import { getMyCard, type MemberCard } from "@/lib/loyalty-api";
+import { useCurrentUserState } from "./auth/use-current-user.ts";
+import { getMyCard, type MemberCard } from "./loyalty-api.ts";
 
 export type MyCardState = {
   /** Session or card still loading. */

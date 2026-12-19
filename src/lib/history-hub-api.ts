@@ -1,10 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getSql } from "@/lib/db";
+import { getSql } from "./db.ts";
 import {
   normalizeHistoryPeriod,
   type HistoryPeriodPreset,
   type UnifiedHistorySummary,
-} from "@/lib/history-hub";
+} from "./history-hub.ts";
 
 export const staffUnifiedHistory = createServerFn({ method: "POST" })
   .validator((input: { token: string; preset?: HistoryPeriodPreset | string | null }) => ({
@@ -12,9 +12,9 @@ export const staffUnifiedHistory = createServerFn({ method: "POST" })
     preset: normalizeHistoryPeriod(input?.preset),
   }))
   .handler(async ({ data }): Promise<UnifiedHistorySummary> => {
-    const { assertStaff } = await import("@/lib/staff.server");
+    const { assertStaff } = await import("./staff.server.ts");
     assertStaff(data.token);
     const sql = await getSql();
-    const { queryUnifiedHistoryInDb } = await import("@/lib/history-hub.server");
+    const { queryUnifiedHistoryInDb } = await import("./history-hub.server.ts");
     return queryUnifiedHistoryInDb(sql, data.preset);
   });

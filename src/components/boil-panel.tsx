@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Loader2, Plus, Trash2 } from "lucide-react";
+import { Loader2, Plus, Trash2 } from "@/components/staff/StaffLucide3DBridge";
 import { BatchBoilCard } from "@/components/batch-boil-card";
 import { EcosystemFilterBar } from "@/components/ui/ecosystem-filter-bar";
 import { EMPTY_POCKETS, ExpensePocketPicker } from "@/components/expense-pocket-picker";

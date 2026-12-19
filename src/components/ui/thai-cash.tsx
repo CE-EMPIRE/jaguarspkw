@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Minus, Plus, RotateCcw } from "lucide-react";
+import { Minus, Plus, RotateCcw } from "@/components/staff/StaffLucide3DBridge";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 
 export type ThaiDenom = 1000 | 500 | 100 | 50 | 20 | 10 | 5 | 1;
@@ -152,7 +152,7 @@ export function ThaiMoneyIcon({
     const dim = size === "xs" ? 22 : size === "sm" ? 26 : size === "lg" ? 42 : 32;
     const src =
       denom === 1
-        ? "/brand/thai-cash/svg/coin-1.svg"
+        ? "/assets/icons/master3d/coins-stack-24k-gold-256.webp"
         : `/brand/thai-cash/${size === "xs" || size === "sm" ? "png_mini_64" : "png_pos_128"}/coin-${denom}.png`;
     return (
       <img

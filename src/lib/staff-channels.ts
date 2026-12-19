@@ -5,8 +5,8 @@
  *
  * Pure module (no React / DOM) so it can be unit-tested with node:test.
  */
-import { BRAND_ASSETS } from "./brand-assets";
-import type { LegacyOwnerView } from "./staff-views";
+import { BRAND_ASSETS } from "./brand-assets.ts";
+import type { LegacyOwnerView } from "./staff-views.ts";
 
 const master = BRAND_ASSETS.master_3d;
 

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { STATUS_PILL_META, statusPillText, type StatusPillKind } from "./status-pill-meta";
+import { STATUS_PILL_META, statusPillText, type StatusPillKind } from "./status-pill-meta.ts";
 
-test("status pill covers all 6 unified statuses with uppercase labels", () => {
-  const kinds: StatusPillKind[] = ["live", "ocr", "lowstock", "drawer", "telegram", "pin"];
+test("status pill covers all unified statuses with uppercase labels", () => {
+  const kinds: StatusPillKind[] = ["live", "ocr", "lowstock", "drawer", "telegram", "pin", "syncing", "sync-error"];
   assert.deepEqual(Object.keys(STATUS_PILL_META).sort(), [...kinds].sort());
   for (const k of kinds) {
     const m = STATUS_PILL_META[k];

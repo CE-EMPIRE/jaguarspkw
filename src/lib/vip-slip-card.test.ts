@@ -232,7 +232,10 @@ describe("vip-slip-card pure helpers", () => {
       makeOrder({ orderCode: "SPK-99\n\r\x00<script>\tLINE2" }),
     );
     assert.equal(dirty.orderCode, "SPK-99 <script> LINE2");
-    assert.equal(/[\x00-\x1f\x7f]/.test(dirty.orderCode), false);
+    assert.equal(
+      Array.from(dirty.orderCode).some((char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127),
+      false,
+    );
 
     const onlyControl = orderViewToVipSlipData(makeOrder({ orderCode: "\r\n\t\x00\x1f" }));
     assert.equal(onlyControl.orderCode, "SPK-VIP");

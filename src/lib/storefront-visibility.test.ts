@@ -6,7 +6,7 @@ import {
   isItemVisibleOnStorefront,
   normalizeStorefrontVisibility,
   parseStorefrontVisibilityJson,
-} from "./storefront-visibility";
+} from "./storefront-visibility.ts";
 
 describe("storefront-visibility", () => {
   it("hides Combo ฿150 promo by default while keeping standard storefront sections visible", () => {

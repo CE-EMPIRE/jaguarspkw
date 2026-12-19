@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getSql, type Sql } from "@/lib/db";
+import { getSql, type Sql } from "./db.ts";
 import { parsePositiveIntId } from "./ops-validators.ts";
 
 export type VaultRange = "today" | "7d" | "30d" | "all";
@@ -109,11 +109,11 @@ export const staffVaultSummary = createServerFn({ method: "POST" })
     to: i?.to ? String(i.to) : null,
   }))
   .handler(async ({ data }): Promise<VaultSummaryData> => {
-    const { assertStaff } = await import("@/lib/staff.server");
+    const { assertStaff } = await import("./staff.server.ts");
     assertStaff(data.token);
-    const { resolveRange } = await import("@/lib/date-range");
-    const { ensureBatchAndWithdrawalTables } = await import("@/lib/batch.server");
-    const { BUNDLE_COMPONENTS_MAP, FLOWER_POOL_MAP } = await import("@/lib/stock.server");
+    const { resolveRange } = await import("./date-range.ts");
+    const { ensureBatchAndWithdrawalTables } = await import("./batch.server.ts");
+    const { BUNDLE_COMPONENTS_MAP, FLOWER_POOL_MAP } = await import("./stock.server.ts");
     const sql = await getSql();
     await Promise.all([ensureSweepTable(sql), ensureBatchAndWithdrawalTables(sql)]);
 
@@ -378,7 +378,7 @@ export const staffAddProfitSweep = createServerFn({ method: "POST" })
     },
   )
   .handler(async ({ data }) => {
-    const { assertOwner } = await import("@/lib/staff.server");
+    const { assertOwner } = await import("./staff.server.ts");
     assertOwner(data.token);
     const sql = await getSql();
     await ensureSweepTable(sql);
@@ -387,11 +387,11 @@ export const staffAddProfitSweep = createServerFn({ method: "POST" })
       values (${data.amount}, ${data.channel}, ${data.destination}, ${data.note}, ${data.staffLabel}, ${data.deductWorkingCapital})
       returning id::int as id`;
     if (process.env.TELEGRAM_BOT_TOKEN?.trim() || process.env.FB_PAGE_ACCESS_TOKEN?.trim()) {
-      const { runInBackground } = await import("@/lib/bg-task.server");
+      const { runInBackground } = await import("./bg-task.server.ts");
       runInBackground("vault-sweep-notify", async () => {
-        const { notifyStaffCard, refreshLiveBoards, esc, MAIN_KB } = await import("@/lib/telegram.server");
-        const { vaultSnapshot } = await import("@/lib/ledger.server");
-        const cards = await import("@/lib/bot-cards.server");
+        const { notifyStaffCard, refreshLiveBoards, esc, MAIN_KB } = await import("./telegram.server.ts");
+        const { vaultSnapshot } = await import("./ledger.server.ts");
+        const cards = await import("./bot-cards.server.ts");
         const v = await vaultSnapshot(sql);
         const by = data.staffLabel || "Owner";
         const badge = { amount: data.amount, destination: data.destination, by };
@@ -430,7 +430,7 @@ export const staffUpdateProfitSweep = createServerFn({ method: "POST" })
     },
   )
   .handler(async ({ data }) => {
-    const { assertOwner } = await import("@/lib/staff.server");
+    const { assertOwner } = await import("./staff.server.ts");
     assertOwner(data.token);
     const sql = await getSql();
     await ensureSweepTable(sql);
@@ -450,7 +450,7 @@ export const staffDeleteProfitSweep = createServerFn({ method: "POST" })
     id: parsePositiveIntId(i?.id),
   }))
   .handler(async ({ data }) => {
-    const { assertOwner } = await import("@/lib/staff.server");
+    const { assertOwner } = await import("./staff.server.ts");
     assertOwner(data.token);
     const sql = await getSql();
     await ensureSweepTable(sql);

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Calculator, ChevronDown, ChevronUp, ClipboardCopy, History, Loader2, Printer } from "lucide-react";
+import { Calculator, ChevronDown, ChevronUp, ClipboardCopy, History, Loader2, Printer } from "@/components/staff/StaffLucide3DBridge";
 import {
   staffCloseShift,
   staffShiftSummary,

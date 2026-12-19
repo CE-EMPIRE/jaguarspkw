@@ -8,7 +8,7 @@ import {
   maskBotTokenPreview,
   normalizeTelegramNotifyMatrix,
   parseTelegramNotifyMatrixJson,
-} from "./telegram-config";
+} from "./telegram-config.ts";
 
 describe("telegram-config", () => {
   it("enables all 7 real-time 2-way sync switches by default", () => {

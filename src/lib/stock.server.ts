@@ -167,7 +167,7 @@ export function toPublicPackStock(
 
 /** Catalog merged with custom menu rows and 100%-linked stock levels (omitting deleted/discontinued items). */
 export async function listStock(sql?: Sql): Promise<StockRow[]> {
-  const q = sql ?? (await (await import("@/lib/db")).getSql());
+  const q = sql ?? (await (await import("./db.ts")).getSql());
   await ensureFullCatalogStockLinked(q);
   const custom = await q<{ id: string; name: string; cat: string; image: string; price: number; is_deleted: boolean }>`
     select id, name, cat, image, price, coalesce(is_deleted, false) as is_deleted from menu_items_custom`;
@@ -402,7 +402,7 @@ export async function deductForOrder(
 }
 
 export async function recentMoves(limit = 40, sql?: Sql): Promise<StockMove[]> {
-  const q = sql ?? (await (await import("@/lib/db")).getSql());
+  const q = sql ?? (await (await import("./db.ts")).getSql());
   const rows = await q<{
     id: number; item_id: string; kind: MoveKind; delta: number; qty_after: number;
     ref: string | null; staff_label: string | null; note: string | null; at: string;

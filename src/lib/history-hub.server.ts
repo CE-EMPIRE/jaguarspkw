@@ -1,18 +1,18 @@
-import { FLAVOR_META, pocketMeta, type ExpensePocket, type FlavorKey } from "./batch-constants";
-import { ensureBatchAndWithdrawalTables } from "./batch.server";
-import { resolveMiniIconForName, shortenBillItemName } from "./bill-format";
-import { BRAND_ASSETS } from "./brand-assets";
-import { MENU } from "./catalog";
-import type { Sql } from "./db";
+import { FLAVOR_META, pocketMeta, type ExpensePocket, type FlavorKey } from "./batch-constants.ts";
+import { ensureBatchAndWithdrawalTables } from "./batch.server.ts";
+import { resolveMiniIconForName, shortenBillItemName } from "./bill-format.ts";
+import { BRAND_ASSETS } from "./brand-assets.ts";
+import { MENU } from "./catalog.ts";
+import type { Sql } from "./db.ts";
 import {
   normalizeHistoryPeriod,
   type HistoryPeriodPreset,
   type UnifiedHistoryItem,
   type UnifiedHistorySummary,
-} from "./history-hub";
-import { resolveMemberIdentity } from "./member-helpers";
-import { ensureMemberCrmCols } from "./member-ops.server";
-import { ensurePerksSchema } from "./perks.server";
+} from "./history-hub.ts";
+import { resolveMemberIdentity } from "./member-helpers.ts";
+import { ensureMemberCrmCols } from "./member-ops.server.ts";
+import { ensurePerksSchema } from "./perks.server.ts";
 
 function baht(n: number): string {
   return `฿${Math.round(Math.abs(n)).toLocaleString("th-TH")}`;

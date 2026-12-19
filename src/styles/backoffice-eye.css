@@ -293,7 +293,7 @@
 
 /* Night Amber also warms 3D medallion artwork slightly (less blue/green punch) */
 .fy-root[data-eye="night"] img[src*="/icons/3d/"],
-.fy-root[data-eye="night"] img[src*="/brand/"] {
+.fy-root[data-eye="night"] img[src*="/brand/"]:not([src*="/brand/menu/"]) {
   filter: sepia(0.18) saturate(0.9) brightness(0.96);
 }
 .fy-root[data-eye="graphite"] img[src*="/icons/3d/"] {

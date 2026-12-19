@@ -63,20 +63,16 @@ export function CyberSparkleGif({
   className?: string;
 }) {
   return (
-    <svg
+    <img
+      src="/assets/ui/user-style/fintech-ops/ops-vip-seal-24k.webp"
+      alt=""
+      aria-hidden="true"
+      data-accent={accent}
       width={size}
       height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      aria-hidden="true"
-      className={`jg-gif-sparkle shrink-0 ${className}`}
-    >
-      <path
-        d="M12 2L14.3 9.7L22 12L14.3 14.3L12 22L9.7 14.3L2 12L9.7 9.7L12 2Z"
-        fill={accent}
-      />
-      <circle cx="19" cy="5" r="1.7" fill="#00D4FF" />
-      <circle cx="5" cy="19" r="1.4" fill="#A6FF00" />
-    </svg>
+      decoding="async"
+      className={`jg-gif-sparkle shrink-0 object-contain ${className}`}
+      style={{ width: size, height: size }}
+    />
   );
 }
