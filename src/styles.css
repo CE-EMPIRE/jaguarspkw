@@ -6087,3 +6087,78 @@ p, .lede, .p-note {
 .p-card[data-cat="smoke"]::before { background: var(--jg-blue); color: var(--jg-blue); }
 .p-card:active { transform: scale(0.98); }
 
+
+.fy-root.jg-app .jg-pill,
+.fy-dark.jspk-dark-portal .jg-pill {
+  background: var(--jg-card);
+  color: var(--jg-pill, var(--jg-text-primary));
+  border-color: var(--jg-pill, var(--jg-border));
+  box-shadow: none;
+  font-family: var(--jg-font-body);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.fy-root.jg-app .jg-pill-icon,
+.fy-dark.jspk-dark-portal .jg-pill-icon,
+.fy-root.jg-app .jg-pill-dot,
+.fy-dark.jspk-dark-portal .jg-pill-dot {
+  filter: none;
+  box-shadow: none;
+}
+
+.fy-root.jg-app .jg-pill--emerald,
+.fy-dark.jspk-dark-portal .jg-pill--emerald {
+  --jg-pill: var(--jg-pos-emerald);
+  background: var(--jg-pos-emerald-muted);
+  color: var(--jg-pos-emerald);
+  border-color: var(--jg-pos-emerald);
+}
+
+.fy-root.jg-app .jg-pill--blue,
+.fy-dark.jspk-dark-portal .jg-pill--blue {
+  --jg-pill: var(--jg-qr-blue);
+  background: var(--jg-qr-blue-muted);
+  color: var(--jg-qr-blue);
+  border-color: var(--jg-qr-blue);
+}
+
+.fy-root.jg-app .jg-pill--gold,
+.fy-dark.jspk-dark-portal .jg-pill--gold {
+  --jg-pill: var(--jg-safe-gold);
+  background: var(--jg-safe-gold-muted);
+  color: var(--jg-safe-gold);
+  border-color: var(--jg-safe-gold);
+}
+
+.fy-root.jg-app .jg-pill--amber,
+.fy-dark.jspk-dark-portal .jg-pill--amber {
+  --jg-pill: var(--jg-amber-tea);
+  background: var(--jg-amber-tea-muted);
+  color: var(--jg-amber-tea);
+  border-color: var(--jg-amber-tea);
+}
+
+.fy-root.jg-app .jg-pill--purple,
+.fy-dark.jspk-dark-portal .jg-pill--purple {
+  --jg-pill: var(--jg-stock-purple);
+  background: var(--jg-stock-purple-muted);
+  color: var(--jg-stock-purple);
+  border-color: var(--jg-stock-purple);
+}
+
+.fy-root.jg-app .jg-pill--coral,
+.fy-dark.jspk-dark-portal .jg-pill--coral {
+  --jg-pill: var(--jg-danger-coral);
+  background: var(--jg-danger-coral-muted);
+  color: var(--jg-danger-coral);
+  border-color: var(--jg-danger-coral);
+}
+
+.fy-root.jg-app .jg-pill--slate,
+.fy-dark.jspk-dark-portal .jg-pill--slate {
+  --jg-pill: var(--jg-system-silver);
+  background: var(--jg-card-elevated);
+  color: var(--jg-system-silver);
+  border-color: var(--jg-border-strong);
+}

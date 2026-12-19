@@ -19,14 +19,14 @@ export interface StatusPillMeta {
 }
 
 export const STATUS_PILL_META: Record<StatusPillKind, StatusPillMeta> = {
-  live: { kind: "live", label: "LIVE SYNC", srLabel: "ซิงก์ข้อมูลสด", color: "#00E676", tone: "green", pulse: true },
-  ocr: { kind: "ocr", label: "OCR VERIFIED", srLabel: "อ่านสลิปยืนยันแล้ว", color: "#00B14F", tone: "green", pulse: false },
-  lowstock: { kind: "lowstock", label: "LOW STOCK", srLabel: "สต๊อกใกล้หมด", color: "#FF5A5F", tone: "red", pulse: true },
-  drawer: { kind: "drawer", label: "DRAWER BALANCED", srLabel: "ลิ้นชักเงินสดตรงยอด", color: "#FFC400", tone: "gold", pulse: false },
-  telegram: { kind: "telegram", label: "TELEGRAM SENT", srLabel: "ส่งเข้า Telegram แล้ว", color: "#A6FF00", tone: "green", pulse: false },
-  pin: { kind: "pin", label: "PIN LOCKED", srLabel: "ล็อกด้วย PIN", color: "#FFC400", tone: "gold", pulse: false },
-  syncing: { kind: "syncing", label: "SYNCING…", srLabel: "กำลังซิงก์ข้อมูล", color: "#FFC400", tone: "gold", pulse: true },
-  "sync-error": { kind: "sync-error", label: "SYNC ERROR", srLabel: "ซิงก์ข้อมูลล้มเหลว แตะเพื่อลองใหม่", color: "#FF5A5F", tone: "red", pulse: true },
+  live: { kind: "live", label: "LIVE SYNC", srLabel: "ซิงก์ข้อมูลสด", color: "#16A36A", tone: "green", pulse: true },
+  ocr: { kind: "ocr", label: "OCR VERIFIED", srLabel: "อ่านสลิปยืนยันแล้ว", color: "#16A36A", tone: "green", pulse: false },
+  lowstock: { kind: "lowstock", label: "LOW STOCK", srLabel: "สต๊อกใกล้หมด", color: "#EF4444", tone: "red", pulse: true },
+  drawer: { kind: "drawer", label: "DRAWER BALANCED", srLabel: "ลิ้นชักเงินสดตรงยอด", color: "#E0B85A", tone: "gold", pulse: false },
+  telegram: { kind: "telegram", label: "TELEGRAM SENT", srLabel: "ส่งเข้า Telegram แล้ว", color: "#16A36A", tone: "green", pulse: false },
+  pin: { kind: "pin", label: "PIN LOCKED", srLabel: "ล็อกด้วย PIN", color: "#E0B85A", tone: "gold", pulse: false },
+  syncing: { kind: "syncing", label: "SYNCING…", srLabel: "กำลังซิงก์ข้อมูล", color: "#E0B85A", tone: "gold", pulse: true },
+  "sync-error": { kind: "sync-error", label: "SYNC ERROR", srLabel: "ซิงก์ข้อมูลล้มเหลว แตะเพื่อลองใหม่", color: "#EF4444", tone: "red", pulse: true },
 };
 
 /** Visible capsule text, e.g. `LOW STOCK (3)`. Count is only appended when > 0. */

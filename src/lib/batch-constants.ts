@@ -176,24 +176,24 @@ export function advancePayerStyle(payer?: string | null): {
   if (clean === "นอต") {
     return {
       label: "นอต",
-      badgeCls: "border-sky-500/40 bg-sky-50 text-sky-800",
-      cardCls: "border-sky-400/50 bg-sky-50/70",
-      accentText: "text-sky-700",
+      badgeCls: "border-[var(--jg-qr-blue)] bg-[var(--jg-qr-blue-muted)] text-[var(--jg-qr-blue)]",
+      cardCls: "border-[var(--jg-qr-blue)] bg-[var(--jg-qr-blue-muted)]",
+      accentText: "text-[var(--jg-qr-blue)]",
     };
   }
   if (clean === "หนอน") {
     return {
       label: "หนอน",
-      badgeCls: "border-purple-500/40 bg-purple-50 text-purple-800",
-      cardCls: "border-purple-400/50 bg-purple-50/70",
-      accentText: "text-purple-700",
+      badgeCls: "border-[var(--jg-stock-purple)] bg-[var(--jg-stock-purple-muted)] text-[var(--jg-stock-purple)]",
+      cardCls: "border-[var(--jg-stock-purple)] bg-[var(--jg-stock-purple-muted)]",
+      accentText: "text-[var(--jg-stock-purple)]",
     };
   }
   return {
     label: clean || "ไม่ระบุผู้สำรอง",
-    badgeCls: "border-slate-300 bg-slate-100 text-slate-700",
-    cardCls: "border-slate-200 bg-white",
-    accentText: "text-slate-700",
+    badgeCls: "border-[var(--jg-border-strong)] bg-[var(--jg-card-elevated)] text-[var(--jg-text-secondary)]",
+    cardCls: "border-[var(--jg-border)] bg-[var(--jg-card)]",
+    accentText: "text-[var(--jg-text-secondary)]",
   };
 }
 

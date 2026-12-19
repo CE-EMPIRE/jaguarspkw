@@ -48,17 +48,17 @@ if (typeof window === "undefined") {
   }
 }
 
-const GOLD = "#FFC400";
-const GOLD_HI = "#FFE57F";
+const GOLD = "#E0B85A";
+const GOLD_HI = "#F1D58A";
 const GOLD_LO = "#8F6A1A";
-const EM = "#00E676";
-const EM_LO = "#00A651";
-const LIME = "#A6FF00";
-const CYAN = "#00D4FF";
-const RED = "#FF3B5C";
-const ORANGE = "#FF9F1C";
-const TEXT_SUB = "#9AB0A8";
-const DARK = "#0B1114";
+const EM = "#16A36A";
+const EM_LO = "#0F764D";
+const LIME = "#16A36A";
+const CYAN = "#38BDF8";
+const RED = "#EF4444";
+const ORANGE = "#F59E0B";
+const TEXT_SUB = "#94A3B8";
+const DARK = "#11181E";
 
 const bahtF = (n: number) => `${n < 0 ? "-" : ""}฿${Math.abs(Math.round(n)).toLocaleString("en-US")}`;
 const decode = (u: string) => Buffer.from(u.split(",")[1], "base64");
@@ -89,7 +89,7 @@ function cornerPins(): N[] {
   ];
 }
 
-/** Cyber-Chill v3.0 Matte Dark (#0B1114 / #131C20) outer shell with Emerald-Cyan-Gold rim lighting. */
+/** Cyber-Chill v3.0 Matte Dark (#11181E / #151D24) outer shell with Emerald-Cyan-Gold rim lighting. */
 function frame(w: number, hgt: number, children: any[], p = 1, watermark = true): N {
   const innerW = w - 28;
   const innerH = hgt - 28;
@@ -101,7 +101,7 @@ function frame(w: number, hgt: number, children: any[], p = 1, watermark = true)
           left: -360 + p * (w + 620),
           width: 150,
           height: hgt + 240,
-          background: "linear-gradient(90deg, rgba(0,212,255,0), rgba(166,255,0,.14), rgba(0,212,255,0))",
+          background: "linear-gradient(90deg, rgba(56,189,248,0), rgba(22,163,106,.14), rgba(56,189,248,0))",
           transform: "rotate(18deg)",
         }),
       ]
@@ -114,9 +114,9 @@ function frame(w: number, hgt: number, children: any[], p = 1, watermark = true)
       height: hgt,
       padding: 14,
       boxSizing: "border-box",
-      background: `linear-gradient(150deg, #050816 0%, ${DARK} 55%, #071316 100%)`,
+      background: `linear-gradient(150deg, #090D12 0%, ${DARK} 55%, #0C1014 100%)`,
       fontFamily: "Kanit",
-      color: "#F1F6F4",
+      color: "#F1F5F9",
     },
     h(
       "div",
@@ -148,7 +148,7 @@ function frame(w: number, hgt: number, children: any[], p = 1, watermark = true)
           width: innerW,
           height: innerH,
           background:
-            "radial-gradient(circle at 12% 4%, rgba(0,230,118,.22) 0%, rgba(11,17,20,0) 48%), radial-gradient(circle at 88% 10%, rgba(0,212,255,.18) 0%, rgba(11,17,20,0) 44%), radial-gradient(circle at 82% 92%, rgba(255,196,0,.13) 0%, rgba(11,17,20,0) 44%), linear-gradient(180deg, rgba(11,17,20,.30) 0%, rgba(11,17,20,.88) 100%)",
+            "radial-gradient(circle at 12% 4%, rgba(22,163,106,.22) 0%, rgba(17,24,30,0) 48%), radial-gradient(circle at 88% 10%, rgba(56,189,248,.18) 0%, rgba(17,24,30,0) 44%), radial-gradient(circle at 82% 92%, rgba(224,184,90,.13) 0%, rgba(17,24,30,0) 44%), linear-gradient(180deg, rgba(17,24,30,.30) 0%, rgba(17,24,30,.88) 100%)",
         }),
         ...(watermark
           ? [img(emblemUrl, 240, 240, { position: "absolute", right: -28, bottom: -36, opacity: 0.08, objectFit: "contain" })]
@@ -163,7 +163,7 @@ function frame(w: number, hgt: number, children: any[], p = 1, watermark = true)
             alignItems: "center",
             marginTop: 12,
             paddingTop: 10,
-            borderTop: "1px solid rgba(0,212,255,.16)",
+            borderTop: "1px solid rgba(56,189,248,.16)",
             fontSize: 13,
             color: "rgba(154,176,168,.85)",
             letterSpacing: 1.2,
@@ -188,13 +188,13 @@ function header(title: string, sub: string, badge?: string, p = 1, iconSrc = emb
       justifyContent: "space-between",
       paddingBottom: 14,
       marginBottom: 16,
-      borderBottom: "1px solid rgba(0,212,255,.24)",
+      borderBottom: "1px solid rgba(56,189,248,.24)",
     },
     h(
       "div",
       { alignItems: "center" },
       img(logoUrl, 186, 82, { marginRight: 18, objectFit: "contain" }),
-      h("div", { width: 2, height: 54, background: `linear-gradient(180deg, rgba(0,212,255,0), ${LIME}, rgba(0,212,255,0))`, marginRight: 18 }),
+      h("div", { width: 2, height: 54, background: `linear-gradient(180deg, rgba(56,189,248,0), ${LIME}, rgba(56,189,248,0))`, marginRight: 18 }),
       h(
         "div",
         { flexDirection: "column" },
@@ -214,11 +214,11 @@ function header(title: string, sub: string, badge?: string, p = 1, iconSrc = emb
               padding: "8px 18px",
               borderRadius: 99,
               border: `1.5px solid ${CYAN}`,
-              color: "#E8FBFF",
+              color: "#E0F4FF",
               fontSize: 18,
               fontWeight: 700,
               whiteSpace: "nowrap",
-              background: "linear-gradient(180deg, rgba(19,28,32,.92), rgba(11,17,20,.96))",
+              background: "linear-gradient(180deg, rgba(17,24,30,.92), rgba(17,24,30,.96))",
               marginRight: 14,
             },
             live
@@ -239,7 +239,7 @@ function header(title: string, sub: string, badge?: string, p = 1, iconSrc = emb
   );
 }
 
-function pill(text: string, color: string, bg = "rgba(19,28,32,.9)"): N {
+function pill(text: string, color: string, bg = "rgba(17,24,30,.9)"): N {
   return h(
     "div",
     {
@@ -257,7 +257,7 @@ function pill(text: string, color: string, bg = "rgba(19,28,32,.9)"): N {
   );
 }
 
-/** Matte Dark #131C20 KPI tile v3.0 with crisp 1px cyber border and luminous top accent bar. */
+/** Matte Dark #151D24 KPI tile v3.0 with crisp 1px cyber border and luminous top accent bar. */
 function kpiCard(label: string, subLabel: string, value: string, accent: string, mr = 16): N {
   return h(
     "div",
@@ -267,8 +267,8 @@ function kpiCard(label: string, subLabel: string, value: string, accent: string,
       justifyContent: "space-between",
       padding: "16px 22px 18px 22px",
       borderRadius: 22,
-      border: "1px solid rgba(0,212,255,.18)",
-      background: "linear-gradient(165deg, rgba(19,28,32,.95) 0%, rgba(11,17,20,.98) 100%)",
+      border: "1px solid rgba(56,189,248,.18)",
+      background: "linear-gradient(165deg, rgba(17,24,30,.95) 0%, rgba(17,24,30,.98) 100%)",
       marginRight: mr,
       position: "relative",
       overflow: "hidden",
@@ -277,7 +277,7 @@ function kpiCard(label: string, subLabel: string, value: string, accent: string,
     h(
       "div",
       { justifyContent: "space-between", alignItems: "center" },
-      h("div", { fontSize: 19, fontWeight: 700, color: "#F1F6F4" }, label),
+      h("div", { fontSize: 19, fontWeight: 700, color: "#F1F5F9" }, label),
       h(
         "div",
         {
@@ -374,7 +374,7 @@ function stockTree(rows: StockRow[], title: string, p: number) {
     const tag = stockTag(r);
     const t = thumbOf(r);
     const isAlert = r.tracked && r.qty <= r.low;
-    const borderCol = isAlert ? tag.color : "rgba(255,196,0,.45)";
+    const borderCol = isAlert ? tag.color : "rgba(224,184,90,.45)";
     const priceTxt = r.price ? `฿${r.price}` : "";
 
     return h(
@@ -405,8 +405,8 @@ function stockTree(rows: StockRow[], title: string, p: number) {
               {
                 padding: "2px 10px",
                 borderRadius: 10,
-                background: "linear-gradient(135deg, #FFE382, #FFC400)",
-                color: "#09120C",
+                background: "linear-gradient(135deg, #F1D58A, #E0B85A)",
+                color: "#04180F",
                 fontSize: cols === 5 ? 15 : 17,
                 fontWeight: 700,
               },
@@ -420,7 +420,7 @@ function stockTree(rows: StockRow[], title: string, p: number) {
         "div",
         { alignItems: "center", justifyContent: "center", height: imgS + 4 },
         t
-          ? img(t, imgS, imgS, { borderRadius: 20, border: "1.5px solid rgba(255,196,0,.28)" })
+          ? img(t, imgS, imgS, { borderRadius: 20, border: "1.5px solid rgba(224,184,90,.28)" })
           : h("div", { width: imgS, height: imgS, borderRadius: 20, background: "rgba(255,255,255,.07)" }),
       ),
       // Bottom shortCode + name + live count (steady)
@@ -543,7 +543,7 @@ function summaryTree(d: SummaryData, title: string, e: BannerEntry | null, p: nu
             height: 26,
             borderRadius: 8,
             background: i === 0 && t.qty ? GOLD : "rgba(255,255,255,.1)",
-            color: i === 0 && t.qty ? "#09120C" : TEXT_SUB,
+            color: i === 0 && t.qty ? "#04180F" : TEXT_SUB,
             fontSize: 15,
             fontWeight: 700,
             alignItems: "center",
@@ -590,8 +590,8 @@ function summaryTree(d: SummaryData, title: string, e: BannerEntry | null, p: nu
               flexDirection: "column",
               padding: "16px 20px",
               borderRadius: 24,
-              border: "1.5px solid rgba(255,196,0,.28)",
-              background: "rgba(6,14,10,.78)",
+              border: "1.5px solid rgba(224,184,90,.28)",
+              background: "rgba(9,13,18,.78)",
               marginRight: 16,
             },
             h(
@@ -611,8 +611,8 @@ function summaryTree(d: SummaryData, title: string, e: BannerEntry | null, p: nu
               justifyContent: "space-between",
               padding: "16px 20px",
               borderRadius: 24,
-              border: "1.5px solid rgba(255,196,0,.28)",
-              background: "rgba(6,14,10,.78)",
+              border: "1.5px solid rgba(224,184,90,.28)",
+              background: "rgba(9,13,18,.78)",
               marginRight: 16,
             },
             h(
@@ -629,7 +629,7 @@ function summaryTree(d: SummaryData, title: string, e: BannerEntry | null, p: nu
                   h(
                     "div",
                     { justifyContent: "space-between", fontSize: 18, marginBottom: 6 },
-                    h("div", { color: "#E7F2EB" }, String(l)),
+                    h("div", { color: "#F1F5F9" }, String(l)),
                     h("div", { fontWeight: 700, color: String(c) }, bahtF(Number(v))),
                   ),
                   h(
@@ -662,8 +662,8 @@ function summaryTree(d: SummaryData, title: string, e: BannerEntry | null, p: nu
               justifyContent: "space-between",
               padding: "16px 20px",
               borderRadius: 24,
-              border: "1.5px solid rgba(255,196,0,.28)",
-              background: "rgba(6,14,10,.78)",
+              border: "1.5px solid rgba(224,184,90,.28)",
+              background: "rgba(9,13,18,.78)",
             },
             h("div", { fontSize: 20, fontWeight: 700, color: GOLD_HI }, "แนวโน้ม 7 วัน · 7-DAY TREND"),
             h("div", { alignItems: "flex-end", justifyContent: "space-between" }, ...bars),
@@ -703,8 +703,8 @@ function orderTree(o: OrderIn, p: number) {
         padding: "10px 22px",
         borderRadius: 20,
         marginBottom: 10,
-        background: "linear-gradient(90deg, rgba(16,42,27,.85), rgba(6,14,10,.9))",
-        border: "1.5px solid rgba(255,196,0,.35)",
+        background: "linear-gradient(90deg, rgba(16,42,27,.85), rgba(9,13,18,.9))",
+        border: "1.5px solid rgba(224,184,90,.35)",
       },
       h(
         "div",
@@ -719,7 +719,7 @@ function orderTree(o: OrderIn, p: number) {
         {
           padding: "6px 18px",
           borderRadius: 14,
-          background: "rgba(255,196,0,.15)",
+          background: "rgba(224,184,90,.15)",
           border: `1.5px solid ${GOLD}`,
           fontSize: 34,
           fontWeight: 700,
@@ -745,10 +745,10 @@ function orderTree(o: OrderIn, p: number) {
             marginTop: 12,
             padding: "14px 24px",
             borderRadius: 22,
-            background: "rgba(255,196,0,.1)",
+            background: "rgba(224,184,90,.1)",
             border: `1.5px solid ${GOLD}`,
           },
-          h("div", { fontSize: 26, fontWeight: 700, color: "#E7F2EB" }, o.area ? `จัดส่ง: ${o.area.slice(0, 42)}` : "รับหน้าร้าน · ซอยบุญศิริ 6"),
+          h("div", { fontSize: 26, fontWeight: 700, color: "#F1F5F9" }, o.area ? `จัดส่ง: ${o.area.slice(0, 42)}` : "รับหน้าร้าน · ซอยบุญศิริ 6"),
           h("div", { alignItems: "baseline" }, h("div", { fontSize: 22, color: GOLD_HI, marginRight: 12 }, "ยอดสุทธิ"), h("div", { fontSize: 60, fontWeight: 700, color: GOLD_HI, lineHeight: 1 }, bahtF(o.total))),
         ),
       ],
@@ -798,7 +798,7 @@ function entryTree(e: EntryIn, today: { income: number; expense: number }, p: nu
             },
             h("div", { justifyContent: "space-between", alignItems: "center" }, pill(e.category, accent), h("div", { fontSize: 20, color: TEXT_SUB }, `บันทึกโดย ${e.by}`)),
             h("div", { fontSize: 104, fontWeight: 700, color: accent, lineHeight: 1.05 }, `${isExp ? "-" : "+"}${bahtF(e.amount)}`),
-            h("div", { fontSize: 23, color: "#E7F2EB" }, e.note ? `หมายเหตุ: ${e.note.slice(0, 44)}` : "บันทึกลงสมุดบัญชีร้านเรียบร้อยแล้ว"),
+            h("div", { fontSize: 23, color: "#F1F5F9" }, e.note ? `หมายเหตุ: ${e.note.slice(0, 44)}` : "บันทึกลงสมุดบัญชีร้านเรียบร้อยแล้ว"),
           ),
           // Right live day balance stack
           h(
@@ -863,7 +863,7 @@ function vaultTree(v: VaultCardData, justSwept: SweepBadge | null, p: number) {
           borderRadius: 14,
           marginBottom: 8,
           background: "rgba(255,255,255,.045)",
-          border: "1px solid rgba(255,196,0,.16)",
+          border: "1px solid rgba(224,184,90,.16)",
         },
         h(
           "div",
@@ -903,7 +903,7 @@ function vaultTree(v: VaultCardData, justSwept: SweepBadge | null, p: number) {
           { marginBottom: 18 },
           kpiCard("กำไรสุทธิสะสม", "NET PROFIT", bahtF(net), EM, 16),
           kpiCard("โอนเก็บเข้าเซฟแล้ว", "SAVED IN VAULT", bahtF(swept), GOLD, 16),
-          kpiCard("กำไรรอตัดโอนเก็บ", "AVAILABLE TO SWEEP", bahtF(avail), avail >= 0 ? "#5CE1E6" : ORANGE, 0),
+          kpiCard("กำไรรอตัดโอนเก็บ", "AVAILABLE TO SWEEP", bahtF(avail), avail >= 0 ? "#38BDF8" : ORANGE, 0),
         ),
         h(
           "div",
@@ -916,8 +916,8 @@ function vaultTree(v: VaultCardData, justSwept: SweepBadge | null, p: number) {
               flexDirection: "column",
               padding: "16px 20px",
               borderRadius: 24,
-              border: "1.5px solid rgba(255,196,0,.28)",
-              background: "rgba(6,14,10,.78)",
+              border: "1.5px solid rgba(224,184,90,.28)",
+              background: "rgba(9,13,18,.78)",
               marginRight: 16,
             },
             h(
@@ -937,8 +937,8 @@ function vaultTree(v: VaultCardData, justSwept: SweepBadge | null, p: number) {
               justifyContent: "space-between",
               padding: "16px 20px",
               borderRadius: 24,
-              border: "1.5px solid rgba(255,196,0,.28)",
-              background: "rgba(6,14,10,.78)",
+              border: "1.5px solid rgba(224,184,90,.28)",
+              background: "rgba(9,13,18,.78)",
               marginRight: 16,
             },
             h(
@@ -948,7 +948,7 @@ function vaultTree(v: VaultCardData, justSwept: SweepBadge | null, p: number) {
               ...[
                 ["บัญชีธนาคาร", v.channels.bank, GOLD],
                 ["เซฟเงินสดเจ้าของ", v.channels.cash_safe, EM],
-                ["พร้อมเพย์ส่วนตัว", v.channels.promptpay, "#5CE1E6"],
+                ["พร้อมเพย์ส่วนตัว", v.channels.promptpay, "#38BDF8"],
               ].map(([l, val, c]) =>
                 h(
                   "div",
@@ -956,7 +956,7 @@ function vaultTree(v: VaultCardData, justSwept: SweepBadge | null, p: number) {
                   h(
                     "div",
                     { justifyContent: "space-between", fontSize: 17, marginBottom: 4 },
-                    h("div", { color: "#E7F2EB" }, String(l)),
+                    h("div", { color: "#F1F5F9" }, String(l)),
                     h("div", { fontWeight: 700, color: String(c) }, bahtF(Number(val))),
                   ),
                   h(
@@ -982,8 +982,8 @@ function vaultTree(v: VaultCardData, justSwept: SweepBadge | null, p: number) {
               justifyContent: "space-between",
               padding: "16px 20px",
               borderRadius: 24,
-              border: "1.5px solid rgba(255,196,0,.28)",
-              background: "rgba(6,14,10,.78)",
+              border: "1.5px solid rgba(224,184,90,.28)",
+              background: "rgba(9,13,18,.78)",
             },
             h(
               "div",
@@ -1034,7 +1034,7 @@ function receiptMetaTile(label: string, value: string, valueColor = "#FFFFFF", m
       padding: "13px 18px",
       borderRadius: 18,
       border: "1px solid rgba(255,255,255,.10)",
-      background: "linear-gradient(160deg, rgba(13,28,20,.88), rgba(5,11,8,.94))",
+      background: "linear-gradient(160deg, rgba(13,28,20,.88), rgba(9,13,18,.94))",
       marginRight: mr,
     },
     h("div", { fontSize: 15, fontWeight: 700, color: TEXT_SUB, letterSpacing: 0.4 }, label),
@@ -1120,7 +1120,7 @@ function saleReceiptTree(d: SaleReceiptData, p: number) {
               h(
                 "div",
                 { justifyContent: "space-between", alignItems: "center" },
-                h("div", { fontSize: 18, fontWeight: 700, color: "#E7F2EB" }, "รายรับจากรายการนี้"),
+                h("div", { fontSize: 18, fontWeight: 700, color: "#F1F5F9" }, "รายรับจากรายการนี้"),
                 pill(d.methodLabel ?? "COMPLETED", channelColor, "rgba(0,0,0,.4)"),
               ),
               h(
