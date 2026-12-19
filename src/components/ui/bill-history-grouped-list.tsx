@@ -3,6 +3,7 @@ import { fmtBillClock, type StructuredBillView } from "@/lib/bill-format";
 import { badgeIconSrc } from "@/lib/badge-icons";
 import { BILL_HISTORY_GROUPS, classifyBillHistoryRow } from "@/lib/bill-history-groups";
 import { JaguarMiniIcon } from "@/components/ui/jaguar-mini-icon";
+import { BillChannelIcon } from "@/components/ui/bill-channel-icon";
 import { JAGUAR_EMPTY_STATE_ASSETS } from "@/components/ui/JaguarButtonsAndEmptyStates";
 
 export type BillHistoryGroupedRow = {
@@ -78,6 +79,7 @@ export function BillHistoryGroupedList({
                     <li key={row.item.key} className="jg-bill-row p-3" data-group={group.id}>
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex min-w-0 items-center gap-2">
+                          <BillChannelIcon group={row.bill.paymentGroup} size="chip" className="shrink-0" />
                           <span className="jg-num shrink-0 text-[11px] font-bold text-[var(--jg-text-secondary)]">#{row.seqNo}</span>
                           <span className="jg-num truncate text-[11px] text-[var(--jg-text-secondary)]">{row.bill.billCode ?? row.item.label}</span>
                           <span className="jg-num shrink-0 text-[11px] text-[var(--jg-text-secondary)]">{fmtBillClock(row.item.at)} น.</span>

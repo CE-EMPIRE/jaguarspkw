@@ -1,5 +1,6 @@
 import { classifyOrderPayment } from "@/lib/sales-totals";
 import { fmtBillClock } from "@/lib/bill-format";
+import { BillChannelIcon } from "@/components/ui/bill-channel-icon";
 import { TriangleAlert } from "@/components/staff/StaffLucide3DBridge";
 import {
   JgButton,
@@ -297,6 +298,7 @@ export function BillTicketList({ bills, onViewAll }: { bills: BillTicketItem[]; 
                 className="jg-ticket flex items-center justify-between gap-2 py-2.5 pr-3 pl-4"
               >
                 <div className="flex min-w-0 items-center gap-2">
+                  <BillChannelIcon area={bill.area} size="chip" className="shrink-0" />
                   <div className="min-w-0">
                     <p className="jg-num truncate text-xs font-bold">{bill.code}</p>
                     <p className="truncate font-sans text-[10px] text-[var(--jg-text-secondary)]">

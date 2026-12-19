@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, type FormEvent } from "react";
+import { BillChannelIcon } from "@/components/ui/bill-channel-icon";
 import {
   Banknote,
   CheckCircle2,
@@ -383,13 +384,7 @@ export function TransactionHistoryList({
           const th = getPaymentTheme(row.original.bill.paymentGroup);
           return (
             <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold ${th.pillCls}`}>
-              {th.group === "cash" ? (
-                <MoneyBagMiniIcon size={12} />
-              ) : th.group === "transfer" ? (
-                <Landmark size={12} />
-              ) : (
-                <Wallet size={12} />
-              )}
+              <BillChannelIcon group={row.original.bill.paymentGroup} size="chip" className="shrink-0" />
               {row.original.bill.paymentLabel}
             </span>
           );

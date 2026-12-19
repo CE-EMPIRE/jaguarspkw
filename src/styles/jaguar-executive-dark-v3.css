@@ -31,8 +31,6 @@
 /* Cards & Elevation — Quiet Luxury glass (tokens in src/styles.css) */
 .jg-card {
   background-color: var(--jg-glass-bg, var(--jg-card));
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
   border: 1px solid var(--jg-glass-border, var(--jg-border));
   box-shadow: var(--jg-glass-inset, none);
   border-radius: var(--jg-radius-lg);
@@ -48,8 +46,6 @@
 
 .jg-card-elevated {
   background-color: var(--jg-glass-bg, var(--jg-card-elevated));
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
   border: 1px solid var(--jg-glass-border, var(--jg-border-strong));
   box-shadow: var(--jg-glass-inset, none);
   border-radius: var(--jg-radius-xl);
@@ -200,8 +196,6 @@ body .fy-root.jg-app {
 .jg-ticket {
   position: relative;
   background-color: var(--jg-glass-bg, var(--jg-card));
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
   border: 1px solid var(--jg-glass-border, var(--jg-border));
   box-shadow: var(--jg-glass-inset, none);
 }
@@ -237,8 +231,6 @@ body .fy-root.fy-dark[data-staff-theme="dark"] {
 
 body .fy-root.jg-app[data-staff-theme="dark"] .fy-card {
   background-color: var(--jg-glass-bg);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
   border-color: var(--jg-glass-border);
   box-shadow: var(--jg-glass-inset);
   color: var(--jg-text-primary);

@@ -11,7 +11,6 @@ type JaguarMiniIconProps = Omit<ComponentPropsWithoutRef<"img">, "src" | "onErro
   productPhotoUrl?: string | null;
   size?: JaguarMiniIconSize;
   onError?: ComponentPropsWithoutRef<"img">["onError"];
-  onLoad?: ComponentPropsWithoutRef<"img">["onLoad"];
 };
 
 export function JaguarMiniIcon({
@@ -22,11 +21,9 @@ export function JaguarMiniIcon({
   className,
   alt = "",
   onError,
-  onLoad,
   ...props
 }: JaguarMiniIconProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
   const protectedPhoto =
     productPhotoUrl ||
     (src && (src.startsWith("/brand/menu/") || src.startsWith("/brand/menu-v2/") || isProtectedRealProductPhoto(src))
@@ -34,7 +31,6 @@ export function JaguarMiniIcon({
       : null);
   const resolvedSrc = protectedPhoto ?? src ?? resolveJaguarMiniIcon(name, { productPhotoUrl });
   const renderSrc = failedSrc === resolvedSrc ? JAGUAR_MINI_ICONS.GENERIC_FALLBACK : resolvedSrc;
-  const showSkeleton = !protectedPhoto && loadedSrc !== renderSrc;
 
   return (
     <img
@@ -44,19 +40,10 @@ export function JaguarMiniIcon({
       src={renderSrc}
       alt={alt}
       aria-hidden={alt === "" ? true : undefined}
-      className={cn(`jg-icon-${size}`, showSkeleton && "jg-img-skeleton", className)}
-      onLoad={(event) => {
-        setLoadedSrc(renderSrc);
-        onLoad?.(event);
-      }}
-      ref={(el) => {
-        if (el?.complete && el.naturalWidth > 0) setLoadedSrc(renderSrc);
-      }}
+      className={cn(`jg-icon-${size}`, className)}
       onError={(event) => {
         if (!protectedPhoto && renderSrc !== JAGUAR_MINI_ICONS.GENERIC_FALLBACK) {
           setFailedSrc(resolvedSrc);
-        } else {
-          setLoadedSrc(renderSrc);
         }
         onError?.(event);
       }}
