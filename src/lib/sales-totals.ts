@@ -11,19 +11,25 @@
 
 export type PaymentChannel = "cash" | "transfer" | "other";
 
-const CASH_TH = /เงินสด/;
+const CASH_TH = "เงินสด";
+const CASH_EN = "cash";
 const TRANSFER_RE = /qr|โอน|สลิป|promptpay|พร้อมเพย์/i;
-const CASH_EN = /\bcash\b/i;
 
-/** Classify an order's payment channel from its free-text `area` string. */
-export function classifyOrderPayment(area: string | null | undefined): PaymentChannel {
-  const a = (area ?? "").trim();
+/**
+ * The single payment-channel classifier shared by POS, shift close, Ledger,
+ * pockets and Dashboard. Cash wins over transfer when both match, and
+ * `cash + transfer + other === totalSales` must hold for every caller.
+ */
+export function classifyPaymentChannel(area: string | null | undefined): PaymentChannel {
+  const a = (area ?? "").trim().toLowerCase();
   if (!a) return "other";
-  if (CASH_TH.test(a)) return "cash";
+  if (a.includes(CASH_TH) || a.includes(CASH_EN)) return "cash";
   if (TRANSFER_RE.test(a)) return "transfer";
-  if (CASH_EN.test(a)) return "cash";
   return "other";
 }
+
+/** @deprecated use classifyPaymentChannel — kept as an alias for existing callers. */
+export const classifyOrderPayment = classifyPaymentChannel;
 
 export interface OrderLike {
   area?: string | null;
@@ -115,6 +121,43 @@ export function shiftSalesBreakdown(input: ShiftTotalsInput): ShiftBreakdown {
     net: posCash + transfer + other,
     cashIn: posCash + otherCashIn,
   };
+}
+
+export interface ShiftCashFormulaInput {
+  /** opening float of the shift (raw, may be negative — never clamped) */
+  openingFloat: number;
+  /** cash taken from orders at the counter */
+  cashSales: number;
+  /** manual cash income recorded in the ledger (not a sale) */
+  manualCashIn?: number;
+  /** cash expenses paid from the drawer (excluding staff withdrawals) */
+  cashExpenses: number;
+  /** staff cash withdrawals from the counter */
+  withdrawals?: number;
+}
+
+/**
+ * closingCash = openingCash + cashSales + manualCashIn - cashExpenses - withdrawals
+ * Raw result: negative values are returned as-is so discrepancies stay visible.
+ */
+export function expectedShiftCash(input: ShiftCashFormulaInput): number {
+  return (
+    num(input.openingFloat) +
+    num(input.cashSales) +
+    num(input.manualCashIn) -
+    num(input.cashExpenses) -
+    num(input.withdrawals)
+  );
+}
+
+/**
+ * Discrepancy between the cash actually classified and total income.
+ * Never clamps the real cash figure: a positive result means cash > income
+ * and must be surfaced as a warning badge instead of hiding the difference.
+ */
+export function cashDiscrepancy(income: number, cash: number): number {
+  const diff = num(cash) - num(income);
+  return diff > 0 ? Math.round(diff) : 0;
 }
 
 export const fmtBaht = (n: number): string => `฿${Math.round(num(n)).toLocaleString("th-TH")}`;

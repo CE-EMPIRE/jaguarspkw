@@ -29,6 +29,8 @@ export interface VaultSummaryData {
   allTime: {
     revenue: number;
     cogs: number;
+    /** stock cash purchases — cash-flow only, never double-deducted from netProfit */
+    stockPurchases: number;
     expenses: number;
     netProfit: number;
     sweptTotal: number;
@@ -42,6 +44,7 @@ export interface VaultSummaryData {
     revenue: number;
     orderCount: number;
     cogs: number;
+    stockPurchases: number;
     grossProfit: number;
     expenses: number;
     netProfit: number;
@@ -86,19 +89,10 @@ async function ensureSweepTable(sql: Sql) {
   ensuredSweepSql.add(key);
 }
 
-function parseOrderItems(jsonStr: string): { id: string; qty: number; price: number }[] {
-  try {
-    const v = JSON.parse(String(jsonStr || "[]")) as unknown;
-    if (!Array.isArray(v)) return [];
-    return v.map((it: { id?: string; qty?: number; price?: number }) => ({
-      id: String(it?.id ?? ""),
-      qty: Math.max(0, Number(it?.qty) || 0),
-      price: Math.max(0, Number(it?.price) || 0),
-    }));
-  } catch {
-    return [];
-  }
-}
+const num = (v: unknown): number => {
+  const n = typeof v === "number" ? v : Number(v);
+  return Number.isFinite(n) ? n : 0;
+};
 
 export const staffVaultSummary = createServerFn({ method: "POST" })
   .validator((i: { token: string; range?: VaultRange; preset?: string | null; from?: string | null; to?: string | null }) => ({
@@ -113,7 +107,8 @@ export const staffVaultSummary = createServerFn({ method: "POST" })
     assertStaff(data.token);
     const { resolveRange } = await import("./date-range.ts");
     const { ensureBatchAndWithdrawalTables } = await import("./batch.server.ts");
-    const { BUNDLE_COMPONENTS_MAP, FLOWER_POOL_MAP } = await import("./stock.server.ts");
+    const { aggregateOrderRevenueCogs, splitExpenseCategories } = await import("./ledger.server.ts");
+    const { isCategoryGroup } = await import("./category-normalization.ts");
     const sql = await getSql();
     await Promise.all([ensureSweepTable(sql), ensureBatchAndWithdrawalTables(sql)]);
 
@@ -127,46 +122,52 @@ export const staffVaultSummary = createServerFn({ method: "POST" })
       startIso = vaultWindowStartIso(data.range === "today" ? 1 : data.range === "7d" ? 7 : 30);
     }
 
+    const incSql = (from: string | null, to: string | null) =>
+      from
+        ? sql<{ inc: number }>`
+            select coalesce(sum(amount) filter (where kind = 'income' and counts), 0)::float8 as inc
+            from ledger_entries
+            where created_at >= ${from}::timestamptz
+              and (${to}::timestamptz is null or created_at < ${to}::timestamptz)`
+        : sql<{ inc: number }>`
+            select coalesce(sum(amount) filter (where kind = 'income' and counts), 0)::float8 as inc
+            from ledger_entries`;
+    const expenseCatsSql = (from: string | null, to: string | null) =>
+      from
+        ? sql<{ cat: string; amount: number }>`
+            select category as cat, sum(amount)::float8 as amount from ledger_entries
+            where kind = 'expense'
+              and created_at >= ${from}::timestamptz
+              and (${to}::timestamptz is null or created_at < ${to}::timestamptz)
+            group by 1`
+        : sql<{ cat: string; amount: number }>`
+            select category as cat, sum(amount)::float8 as amount from ledger_entries
+            where kind = 'expense' group by 1`;
+
     const [
-      stockRows,
-      allOrders,
-      [allLedger],
-      periodLedgerRows,
+      allOrdersAgg,
+      periodOrdersAgg,
+      [allLedgerInc],
+      allExpenseCats,
+      periodLedgerIncRows,
+      periodExpenseCats,
       [sweepTotals],
       [safeAdjRow],
       periodSweptRows,
       byDestination,
       sweepsRows,
       last7,
+      sevenDayExpenseCats,
     ] = await Promise.all([
-      sql<{ item_id: string; cost: number }>`
-        select item_id, cost::float8 as cost from stock_levels where cost > 0`,
-      sql<{ total: number; items_json: string; at: string; bkk_date: string }>`
-        select total::float8 as total, items_json, created_at::text as at,
-               (created_at at time zone 'Asia/Bangkok')::date::text as bkk_date
-        from orders where status <> 'cancelled'`,
-      sql<{ inc: number; exp_ops: number; exp_stock: number }>`
-        select
-          coalesce(sum(amount) filter (where kind = 'income' and counts), 0)::float8 as inc,
-          coalesce(sum(amount) filter (where kind = 'expense' and category <> 'ค่าของ/สต๊อก'), 0)::float8 as exp_ops,
-          coalesce(sum(amount) filter (where kind = 'expense' and category = 'ค่าของ/สต๊อก'), 0)::float8 as exp_stock
-        from ledger_entries`,
+      aggregateOrderRevenueCogs(sql),
       startIso
-        ? sql<{ inc: number; exp_ops: number; exp_stock: number }>`
-            select
-              coalesce(sum(amount) filter (where kind = 'income' and counts), 0)::float8 as inc,
-              coalesce(sum(amount) filter (where kind = 'expense' and category <> 'ค่าของ/สต๊อก'), 0)::float8 as exp_ops,
-              coalesce(sum(amount) filter (where kind = 'expense' and category = 'ค่าของ/สต๊อก'), 0)::float8 as exp_stock
-            from ledger_entries
-            where created_at >= ${startIso}::timestamptz
-              and (${endIso}::timestamptz is null or created_at < ${endIso}::timestamptz)`
+        ? aggregateOrderRevenueCogs(sql, { fromIso: startIso, toIso: endIso })
         : Promise.resolve(null),
-      sql<{
-        total: number;
-        bank: number;
-        cash_safe: number;
-        promptpay: number;
-      }>`
+      incSql(null, null),
+      expenseCatsSql(null, null),
+      startIso ? incSql(startIso, endIso) : Promise.resolve(null),
+      startIso ? expenseCatsSql(startIso, endIso) : Promise.resolve(null),
+      sql<{ total: number; bank: number; cash_safe: number; promptpay: number }>`
         select
           coalesce(sum(amount), 0)::float8 as total,
           coalesce(sum(amount) filter (where channel = 'bank'), 0)::float8 as bank,
@@ -220,7 +221,7 @@ export const staffVaultSummary = createServerFn({ method: "POST" })
                    coalesce(deduct_working_capital, false) as deduct_working_capital, created_at::text as at
             from profit_sweeps
             order by created_at desc limit 60`,
-      sql<{ d: string; l_inc: number; l_exp: number; swept: number }>`
+      sql<{ d: string; l_inc: number; swept: number }>`
         with d as (
           select generate_series(
             (now() at time zone 'Asia/Bangkok')::date - 6,
@@ -231,76 +232,49 @@ export const staffVaultSummary = createServerFn({ method: "POST" })
         select
           d.d::text as d,
           coalesce((select sum(amount) from ledger_entries l where l.kind = 'income' and l.counts and (l.created_at at time zone 'Asia/Bangkok')::date = d.d), 0)::float8 as l_inc,
-          coalesce((select sum(amount) from ledger_entries l where l.kind = 'expense' and (l.created_at at time zone 'Asia/Bangkok')::date = d.d), 0)::float8 as l_exp,
           coalesce((select sum(amount) from profit_sweeps p where (p.created_at at time zone 'Asia/Bangkok')::date = d.d), 0)::float8 as swept
         from d order by d.d`,
+      sql<{ d: string; cat: string; amount: number }>`
+        select (created_at at time zone 'Asia/Bangkok')::date::text as d, category as cat, sum(amount)::float8 as amount
+        from ledger_entries
+        where kind = 'expense'
+          and (created_at at time zone 'Asia/Bangkok')::date >= (now() at time zone 'Asia/Bangkok')::date - 6
+        group by 1, 2`,
     ]);
 
-    const costMap = new Map<string, number>(stockRows.map((r) => [r.item_id, Number(r.cost) || 0]));
-    const resolveLineUnitCost = (itemId: string): number => {
-      const bundle = BUNDLE_COMPONENTS_MAP[itemId];
-      if (bundle) {
-        return bundle.reduce((sum, c) => sum + (costMap.get(c.itemId) ?? 0) * c.qty, 0);
-      }
-      const flower = FLOWER_POOL_MAP[itemId];
-      if (flower) {
-        return (costMap.get(flower.poolId) ?? costMap.get(itemId) ?? 0) * flower.gramsPerPack;
-      }
-      return costMap.get(itemId) ?? 0;
-    };
+    // Period = all-time when no explicit window (range "all").
+    const periodAgg = periodOrdersAgg ?? allOrdersAgg;
+    const allSplit = splitExpenseCategories(allExpenseCats);
+    const periodSplit = periodExpenseCats ? splitExpenseCategories(periodExpenseCats) : allSplit;
+    const periodInc = periodLedgerIncRows ? num(periodLedgerIncRows[0]?.inc) : num(allLedgerInc?.inc);
 
-    let allOrderRev = 0;
-    let allCogs = 0;
-    let periodOrderRev = 0;
-    let periodOrderCount = 0;
-    let periodCogs = 0;
-    const dailyOrderNet = new Map<string, number>();
+    // Accrual formulas (single source of truth, shared with vaultSnapshot):
+    //   netProfit = revenue - COGS(sold) - opex ; stock cash purchases stay in cash flow only.
+    const allRevenue = allOrdersAgg.revenue + num(allLedgerInc?.inc);
+    const allNetProfit = allRevenue - allOrdersAgg.cogs - allSplit.ops;
+    const periodRevenue = periodAgg.revenue + periodInc;
+    const periodGrossProfit = periodRevenue - periodAgg.cogs;
+    const periodNetProfit = periodGrossProfit - periodSplit.ops;
 
-    for (const o of allOrders) {
-      const lines = parseOrderItems(o.items_json);
-      let orderCost = 0;
-      for (const l of lines) {
-        const unitCost = resolveLineUnitCost(l.id);
-        orderCost += unitCost * l.qty;
-      }
-      allOrderRev += o.total;
-      allCogs += orderCost;
-
-      dailyOrderNet.set(o.bkk_date, (dailyOrderNet.get(o.bkk_date) ?? 0) + (o.total - orderCost));
-
-      const oMs = Date.parse(o.at);
-      const inStart = !startIso || oMs >= Date.parse(startIso);
-      const inEnd = !endIso || oMs < Date.parse(endIso);
-      if (inStart && inEnd) {
-        periodOrderRev += o.total;
-        periodOrderCount += 1;
-        periodCogs += orderCost;
-      }
+    const dailyOrderNet = new Map<string, number>(
+      allOrdersAgg.daily.map((r) => [r.date, r.revenue - r.cogs]),
+    );
+    const opsByDay = new Map<string, number>();
+    for (const r of sevenDayExpenseCats) {
+      if (isCategoryGroup(r.cat, "stock")) continue;
+      opsByDay.set(r.d, (opsByDay.get(r.d) ?? 0) + num(r.amount));
     }
 
-    const periodLedger = periodLedgerRows ? periodLedgerRows[0] : allLedger;
-
-    const effectiveAllStockCost = costMap.size > 0 ? allCogs + allLedger.exp_stock : allLedger.exp_stock;
-    const effectivePeriodStockCost = costMap.size > 0 ? periodCogs + periodLedger.exp_stock : periodLedger.exp_stock;
-
-    const allRevenue = allOrderRev + allLedger.inc;
-    const allTotalDeduct = effectiveAllStockCost + allLedger.exp_ops;
-    const allNetProfit = allRevenue - allTotalDeduct;
-
-    const periodRevenue = periodOrderRev + periodLedger.inc;
-    const periodGrossProfit = periodRevenue - effectivePeriodStockCost;
-    const periodNetProfit = periodGrossProfit - periodLedger.exp_ops;
-
-    const safeManualAdjust = Math.round(safeAdjRow?.adj ?? 0);
-    const effectiveSweptTotal = Math.max(0, Math.round(sweepTotals.total + safeManualAdjust));
-    const periodSwept = periodSweptRows ? periodSweptRows[0].total : sweepTotals.total;
+    const safeManualAdjust = Math.round(num(safeAdjRow?.adj));
+    const effectiveSweptTotal = Math.max(0, Math.round(num(sweepTotals?.total) + safeManualAdjust));
+    const periodSwept = periodSweptRows ? num(periodSweptRows[0]?.total) : num(sweepTotals?.total);
 
     const days = last7.map((row) => {
       const ordNet = dailyOrderNet.get(row.d) ?? 0;
       return {
         date: row.d,
-        netProfit: Math.round(ordNet + row.l_inc - row.l_exp),
-        swept: Math.round(row.swept),
+        netProfit: Math.round(ordNet + num(row.l_inc) - (opsByDay.get(row.d) ?? 0)),
+        swept: Math.round(num(row.swept)),
       };
     });
 
@@ -308,38 +282,40 @@ export const staffVaultSummary = createServerFn({ method: "POST" })
       range: data.range,
       allTime: {
         revenue: Math.round(allRevenue),
-        cogs: Math.round(effectiveAllStockCost),
-        expenses: Math.round(allLedger.exp_ops),
+        cogs: Math.round(allOrdersAgg.cogs),
+        stockPurchases: Math.round(allSplit.stock),
+        expenses: Math.round(allSplit.ops),
         netProfit: Math.round(allNetProfit),
         sweptTotal: effectiveSweptTotal,
         safeManualAdjust,
-        unsweptAvailable: Math.round(allNetProfit - sweepTotals.total),
+        unsweptAvailable: Math.round(allNetProfit - num(sweepTotals?.total)),
         byDestination: byDestination.map((d) => ({
           destination: d.destination,
-          amount: Math.round(d.amount),
+          amount: Math.round(num(d.amount)),
           count: d.count,
         })),
         byChannel: {
-          bank: Math.round(sweepTotals.bank),
-          cash_safe: Math.max(0, Math.round(sweepTotals.cash_safe + safeManualAdjust)),
-          promptpay: Math.round(sweepTotals.promptpay),
+          bank: Math.round(num(sweepTotals?.bank)),
+          cash_safe: Math.max(0, Math.round(num(sweepTotals?.cash_safe) + safeManualAdjust)),
+          promptpay: Math.round(num(sweepTotals?.promptpay)),
         },
       },
       period: {
         revenue: Math.round(periodRevenue),
-        orderCount: periodOrderCount,
-        cogs: Math.round(effectivePeriodStockCost),
+        orderCount: periodAgg.count,
+        cogs: Math.round(periodAgg.cogs),
+        stockPurchases: Math.round(periodSplit.stock),
         grossProfit: Math.round(periodGrossProfit),
-        expenses: Math.round(periodLedger.exp_ops),
+        expenses: Math.round(periodSplit.ops),
         netProfit: Math.round(periodNetProfit),
         sweptInPeriod: Math.round(periodSwept),
         unsweptInPeriod: Math.round(periodNetProfit - periodSwept),
-        trackedCostItems: costMap.size,
+        trackedCostItems: periodAgg.trackedCostItems,
       },
       days,
       sweeps: sweepsRows.map((s) => ({
         id: s.id,
-        amount: Math.round(s.amount),
+        amount: Math.round(num(s.amount)),
         channel: s.channel,
         destination: s.destination,
         note: s.note,

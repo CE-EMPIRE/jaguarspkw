@@ -50,19 +50,22 @@ describe("ledger.server vaultSnapshot + guessCat", () => {
     });
 
     const vault = await vaultSnapshot(sql);
-    assert.equal(vault.netProfit, 178);
+    // netProfit = orderRevenue(220) + otherIncome(20) - COGS(50) - opex(5); stock cash (7) is cash-flow only.
+    assert.equal(vault.netProfit, 185);
+    assert.equal(vault.stockPurchases, 7);
     assert.equal(vault.sweptTotal, 25);
-    assert.equal(vault.unsweptAvailable, 153);
+    assert.equal(vault.unsweptAvailable, 160);
     assert.equal(vault.sweptToday, 25);
 
     const [today] = await sql<{ d: string }>`
       select (now() at time zone 'Asia/Bangkok')::date::text as d`;
-    assert.equal(vault.days.find((d) => d.date === today.d)?.netProfit, 178);
+    assert.equal(vault.days.find((d) => d.date === today.d)?.netProfit, 185);
     assert.equal(vault.days.find((d) => d.date === today.d)?.swept, 25);
 
     await sql`delete from stock_levels`;
     const withoutStockCosts = await vaultSnapshot(sql);
-    assert.equal(withoutStockCosts.netProfit, 228);
-    assert.equal(withoutStockCosts.days.find((d) => d.date === today.d)?.netProfit, 228);
+    assert.equal(withoutStockCosts.netProfit, 235);
+    assert.equal(withoutStockCosts.stockPurchases, 7);
+    assert.equal(withoutStockCosts.days.find((d) => d.date === today.d)?.netProfit, 235);
   });
 });

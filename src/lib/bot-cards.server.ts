@@ -477,6 +477,8 @@ export type SummaryData = {
   days: { date: string; income: number }[];
   topCats: { cat: string; amount: number }[];
   cash: number;
+  /** cash - income when cash exceeds income; surfaced as a warning badge, never clamped */
+  discrepancy: number;
   top: { name: string; qty: number; amount: number }[];
 };
 
@@ -495,9 +497,11 @@ function summaryTree(d: SummaryData, title: string, e: BannerEntry | null, p: nu
   const dayName = (s: string) => ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"][new Date(s + "T12:00:00").getDay()];
   const isExp = e?.kind === "expense";
 
-  const badgeText = e
-    ? `LIVE · ${isExp ? "จ่าย" : "รับ"} ${isExp ? "-" : "+"}${bahtF(e.amount)}`
-    : "LIVE VAULT";
+  const badgeText =
+    (e
+      ? `LIVE · ${isExp ? "จ่าย" : "รับ"} ${isExp ? "-" : "+"}${bahtF(e.amount)}`
+      : "LIVE VAULT") +
+    (d.discrepancy > 0 ? ` · ⚠️ เงินสดเกินรายรับ ${bahtF(d.discrepancy)}` : "");
 
   const bars = d.days.map((x, i) => {
     const isToday = i === d.days.length - 1;
@@ -822,6 +826,8 @@ export const entryGif = (e: EntryIn, today: { income: number; expense: number })
 /* ---------------- 5. Profit Vault & Sweep Card (3D Safe Edition) ---------------- */
 export type VaultCardData = {
   netProfit: number;
+  /** stock cash purchases (cash-flow only, never double-deducted from netProfit) */
+  stockPurchases: number;
   sweptTotal: number;
   unsweptAvailable: number;
   sweptToday: number;
