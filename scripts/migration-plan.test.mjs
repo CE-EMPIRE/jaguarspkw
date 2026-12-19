@@ -56,10 +56,13 @@ test("non-.sql entries are dropped (readdir also yields the auth/ directory)", (
   assert.deepEqual(pendingMigrations(["auth", "README.md"], []), []);
 });
 
-test("the auth schema ships outside the globbed directory", () => {
+test("the auth schema source ships in migrations/auth and is copied up (auth on)", () => {
+  // This app runs with sign-in on: the auth schema lives in migrations/auth/
+  // and is copied into the globbed directory, where basename keying applies
+  // it exactly once. (The auth-off template kept it out of the glob entirely.)
   const migrationsDir = join(projectRoot(), "migrations");
-  assert.deepEqual(pendingMigrations(readdirSync(migrationsDir), []), []);
-  assert.ok(readdirSync(join(migrationsDir, "auth")).includes("0001_auth.sql"));
+  assert.ok(readdirSync(join(migrationsDir, "auth")).includes(AUTH_MIGRATION));
+  assert.ok(existsSync(join(migrationsDir, AUTH_MIGRATION)));
 });
 
 test("this workspace's auth schema copy is byte-identical to its source", () => {
