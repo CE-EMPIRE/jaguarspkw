@@ -67,6 +67,7 @@ export type OrderView = {
   staffLabel: string | null;
   createdAt: string;
   updatedAt: string;
+  vipTag: string | null;
 };
 
 export type MenuOverride = MenuItem & {
@@ -136,6 +137,7 @@ type OrderRow = {
   staff_label: string | null;
   created_at: string;
   updated_at: string;
+  vip_tag?: string | null;
 };
 
 type OrderUpdateRow = OrderRow & {
@@ -162,6 +164,7 @@ function toOrderView(r: OrderRow): OrderView {
     staffLabel: r.staff_label,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
+    vipTag: r.vip_tag ?? null,
   };
 }
 
@@ -373,12 +376,13 @@ export const staffListOrders = createServerFn({ method: "POST" })
     assertStaff(data.token);
     const sql = await getSql();
     const rows = await sql<OrderRow>`
-      select id, order_code, items_json, total, status, area, note, staff_label,
-             created_at::text as created_at, updated_at::text as updated_at
-      from orders
+      select o.id, o.order_code, o.items_json, o.total, o.status, o.area, o.note, o.staff_label,
+             o.created_at::text as created_at, o.updated_at::text as updated_at, m.vip_tag
+      from orders o
+      left join members m on m.user_id = o.user_id
       order by
-        case status when 'received' then 0 when 'delivering' then 1 when 'delivered' then 2 else 3 end,
-        created_at desc, id desc
+        case o.status when 'received' then 0 when 'delivering' then 1 when 'delivered' then 2 else 3 end,
+        o.created_at desc, o.id desc
       limit 40`;
     return rows.map(toOrderView);
   });
@@ -394,10 +398,11 @@ export const staffRecentOrders = createServerFn({ method: "POST" })
     assertStaff(data.token);
     const sql = await getSql();
     const rows = await sql<OrderRow>`
-      select id, order_code, items_json, total, status, area, note, staff_label,
-             created_at::text as created_at, updated_at::text as updated_at
-      from orders
-      order by created_at desc, id desc
+      select o.id, o.order_code, o.items_json, o.total, o.status, o.area, o.note, o.staff_label,
+             o.created_at::text as created_at, o.updated_at::text as updated_at, m.vip_tag
+      from orders o
+      left join members m on m.user_id = o.user_id
+      order by o.created_at desc, o.id desc
       limit ${data.limit}`;
     return rows.map(toOrderView);
   });

@@ -329,6 +329,16 @@ export function JaguarOwnerExecutive({
   const workingCapital = Math.round(pockets?.workingCapital.available ?? 0);
   const safeBalance = Math.round(pockets?.safe?.available ?? 0);
 
+  const revenueDeltaPct = useMemo(() => {
+    if (tier2 !== "today") return null;
+    const bars = dash?.weeklyBars;
+    const todayRevenue = dash?.todayRevenue;
+    if (!bars || bars.length < 2 || todayRevenue == null) return null;
+    const yesterdayRevenue = bars[bars.length - 2].revenue;
+    if (!yesterdayRevenue || yesterdayRevenue <= 0) return null;
+    return Math.round(((todayRevenue - yesterdayRevenue) / yesterdayRevenue) * 1000) / 10;
+  }, [dash, tier2]);
+
   const donutSlices = useMemo(() => {
     return [
       { id: "cash", label: "เงินสด", value: Math.max(0, periodCashIn), color: "#10B981" },
@@ -394,6 +404,7 @@ export function JaguarOwnerExecutive({
         sub: [itemsText || "ขายหน้าร้าน", o.area].filter(Boolean).join(" · "),
         category: "ยอดขาย POS",
         method: isQr ? "qr" : "cash",
+        vipTag: o.vipTag,
         note: o.note,
         area: o.area,
         staffLabel: o.staffLabel,
@@ -683,10 +694,28 @@ export function JaguarOwnerExecutive({
         <div className="flex items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold">
             <span className={emeraldText}>รายรับ {baht(periodIncome)}</span>
+            {revenueDeltaPct !== null && (
+              <span
+                title="เปรียบเทียบยอดบิลวันนี้กับเมื่อวาน (จากข้อมูลจริง)"
+                className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-black tabular-nums ${
+                  revenueDeltaPct >= 0
+                    ? "border-emerald-400/45 bg-emerald-500/15 text-emerald-300"
+                    : "border-rose-400/45 bg-rose-500/15 text-rose-300"
+                }`}
+              >
+                {revenueDeltaPct >= 0 ? "▲" : "▼"} {Math.abs(revenueDeltaPct)}% vs เมื่อวาน
+              </span>
+            )}
             <span className="opacity-40">·</span>
             <span className={crimsonText}>รายจ่าย {baht(periodExpense)}</span>
             <span className="opacity-40">·</span>
             <span className={goldText}>กำไรสุทธิ {baht(periodNet)}</span>
+            <span
+              title="Single Source of Truth — สรุปจากบิลและรายการจริงทั้งหมด"
+              className="rounded-full border border-white/15 bg-white/5 px-1.5 py-px text-[9px] font-bold tracking-wider text-white/50"
+            >
+              SSOT
+            </span>
           </div>
           <button
             type="button"
@@ -705,7 +734,7 @@ export function JaguarOwnerExecutive({
             {/* Left side: Income Green + Expense Red + Mini Donut */}
             <div className="grid gap-2.5 lg:col-span-7 sm:grid-cols-12">
               <div className="grid gap-2.5 sm:col-span-7">
-                <div className="jg-3d-emerald rounded-2xl border border-emerald-400/45 bg-gradient-to-br from-emerald-500/20 via-emerald-500/10 to-transparent p-3">
+                <div className="jg-3d-emerald rounded-[22px] border border-emerald-400/45 bg-[linear-gradient(155deg,rgba(16,42,32,0.85),rgba(8,20,14,0.92))] p-3">
                   <div className="flex items-center justify-between">
                     <span className={`inline-flex items-center gap-2 text-xs font-extrabold ${emeraldText}`}>
                       <span className="jg-mini-icon-pod grid size-7.5 shrink-0 place-items-center rounded-lg border border-emerald-400/40 p-0.5">
@@ -733,7 +762,7 @@ export function JaguarOwnerExecutive({
                   </p>
                 </div>
 
-                <div className="jg-3d-crimson rounded-2xl border border-rose-400/45 bg-gradient-to-br from-rose-500/20 via-rose-500/10 to-transparent p-3">
+                <div className="jg-3d-crimson rounded-[22px] border border-rose-400/45 bg-[linear-gradient(155deg,rgba(42,20,26,0.85),rgba(20,8,12,0.92))] p-3">
                   <div className="flex items-center justify-between">
                     <span className={`inline-flex items-center gap-2 text-xs font-extrabold ${crimsonText}`}>
                       <span className="jg-mini-icon-pod grid size-7.5 shrink-0 place-items-center rounded-lg border border-rose-400/40 p-0.5">
