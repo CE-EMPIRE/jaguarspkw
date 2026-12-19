@@ -747,22 +747,6 @@ function JaguarOwnerDashboardInner({
   const [vaultSummary, setVaultSummary] = useState<Awaited<ReturnType<typeof staffVaultSummary>> | null>(null);
   const [shiftSummary, setShiftSummary] = useState<Awaited<ReturnType<typeof fetchStaffShift>> | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    void staffVaultSummary({ data: { token, range: "all" } })
-      .then((r) => {
-        if (active) setVaultSummary(r);
-      })
-      .catch(() => {});
-    void fetchStaffShift(token)
-      .then((r) => {
-        if (active) setShiftSummary(r);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [token]);
   const [loading, setLoading] = useState(false);
   const [busyCode, setBusyCode] = useState<string | null>(null);
   const [editingOrder, setEditingOrder] = useState<{
@@ -817,10 +801,12 @@ function JaguarOwnerDashboardInner({
       inFlightRef.current = true;
       if (!silent) setLoading(true);
       try {
-        const [d, o, pkt] = await Promise.all([
+        const [d, o, pkt, shift, vault] = await Promise.all([
           fetchStaffDashboard(token, force),
           fetchStaffOrders(token, force),
           fetchStaffPockets(token, force).catch(() => null),
+          fetchStaffShift(token, force).catch(() => null),
+          staffVaultSummary({ data: { token, range: "all" } }).catch(() => null),
         ]);
         if (seq !== reqSeqRef.current) return;
         lastFetchRef.current = Date.now();
@@ -841,6 +827,14 @@ function JaguarOwnerDashboardInner({
         if (pkt?.pockets) {
           const pktSig = JSON.stringify(pkt.pockets);
           setQuickPockets((prev) => (prev && JSON.stringify(prev) === pktSig ? prev : pkt.pockets));
+        }
+        if (shift) {
+          const shiftSig = JSON.stringify(shift);
+          setShiftSummary((prev) => (prev && JSON.stringify(prev) === shiftSig ? prev : shift));
+        }
+        if (vault) {
+          const vaultSig = JSON.stringify(vault);
+          setVaultSummary((prev) => (prev && JSON.stringify(prev) === vaultSig ? prev : vault));
         }
         const ordersSig = JSON.stringify(o);
         setOrders((prev) => (JSON.stringify(prev) === ordersSig ? prev : o));

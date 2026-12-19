@@ -401,18 +401,21 @@ export function StaffLayout({
             </span>
 
             {isWriteOn ? (
-              <StatusPill
-                status={syncState}
-                id="staff-live-pill"
-                className={syncState === "sync-error" ? "inline-flex" : "hidden sm:inline-flex"}
-                onClick={
-                  syncState === "sync-error"
-                    ? () => void queryClient.invalidateQueries()
-                    : undefined
-                }
-              />
+              <span className={syncState === "sync-error" ? "inline-flex" : "hidden sm:inline-flex"}>
+                <StatusPill
+                  status={syncState}
+                  id="staff-live-pill"
+                  onClick={
+                    syncState === "sync-error"
+                      ? () => void queryClient.invalidateQueries()
+                      : undefined
+                  }
+                />
+              </span>
             ) : (
-              <StatusPill status="pin" label="READ ONLY" id="staff-live-pill" className="hidden sm:inline-flex" />
+              <span className="hidden sm:inline-flex">
+                <StatusPill status="pin" label="READ ONLY" id="staff-live-pill" />
+              </span>
             )}
           </div>
 

@@ -69,6 +69,7 @@ export function JaguarCenterFabNavbar({
                       size={52}
                       variant="fab-orb"
                       active={isActive}
+                      glow={false}
                       priority
                     />
                     {fabCount > 0 && (
