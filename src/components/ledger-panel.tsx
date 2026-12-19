@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { OpenUnifiedHistoryButton } from "@/components/ui/open-unified-history-button";
+import { AnimatedMoney } from "@/components/ui/animated-money";
 import {
   EXPENSE_CAT_ITEMS,
   staffAddEntry,
@@ -239,6 +240,10 @@ export function StaffLedgerPanel({
     [token, eco.query.preset, eco.query.from, eco.query.to, eco.query.granularity, onError],
   );
 
+  // Post-mutation refresh must bypass the 30s React Query staleTime,
+  // otherwise pocket balances stay stale until the next poll.
+  const reload = useCallback(() => load(false, true), [load]);
+
   useEffect(() => {
     lastVersion.current = "";
     void load();
@@ -306,7 +311,7 @@ export function StaffLedgerPanel({
       setTopupPocket(null);
       setTopupAmt("");
       setTopupNote("");
-      await load(true);
+      await reload();
     } catch (e) {
       playSfx("error");
       onError(e);
@@ -326,7 +331,7 @@ export function StaffLedgerPanel({
       announceVoice("record_saved");
       setToast({ msg: "อัปเดตวันเริ่มนับยอดโอนเข้าเงินพักทุนเรียบร้อยแล้ว" });
       setEditSinceOpen(false);
-      await load(true);
+      await reload();
     } catch (e) {
       playSfx("error");
       onError(e);
@@ -349,7 +354,7 @@ export function StaffLedgerPanel({
       setToast({
         msg: `เคลียร์คืนสำรองจ่าย${payer ? ` (${payer})` : ""} ${baht(r.cleared)} จาก${payFromPocket === "counter_cash" ? "สดหน้าเคาน์เตอร์" : "เงินพักทุน"} แล้ว`,
       });
-      await load(true);
+      await reload();
     } catch (e) {
       playSfx("error");
       onError(e);
@@ -413,7 +418,7 @@ export function StaffLedgerPanel({
           ? `บันทึกรายจ่าย "${exCat}" (สำรองโดย ${exAdvBy.trim()}) แล้ว`
           : `บันทึกรายจ่าย "${exCat}" และหักยอดตามกระเป๋าแล้ว`,
       });
-      await load(true);
+      await reload();
     } catch (e) {
       playSfx("error");
       onError(e);
@@ -466,7 +471,7 @@ export function StaffLedgerPanel({
       announceVoice("expense_saved");
       setToast({ msg: `บันทึก ${r.desc} (${baht(r.amount)} · ${r.pocketLabel}) แล้ว` });
       setActiveMixer(null);
-      await load(true);
+      await reload();
     } catch (e) {
       playSfx("error");
       onError(e);
@@ -533,7 +538,7 @@ export function StaffLedgerPanel({
       setDrawNote("");
       setDrawCustomP1("");
       setDrawPocket2(null);
-      await load(true);
+      await reload();
     } catch (e) {
       playSfx("error");
       onError(e);
@@ -631,7 +636,7 @@ export function StaffLedgerPanel({
       setProdMatches([]);
       setLinkOrder("");
       setLinkProduct("");
-      await load(true);
+      await reload();
     } catch (e) {
       onError(e);
     } finally {
@@ -742,7 +747,7 @@ export function StaffLedgerPanel({
       playSfx("save");
       announceVoice("record_saved");
       setToast({ msg: `แก้ไขรายการ "${payload.item.label}" เรียบร้อยแล้ว` });
-      await load(true);
+      await reload();
     } catch (e) {
       onError(e);
       throw e;
@@ -758,7 +763,7 @@ export function StaffLedgerPanel({
           playSfx("remove");
           announceVoice("tx_cancelled");
           setToast({ msg: "ลบรายการบัญชีแล้ว" });
-          await load(true);
+          await reload();
         } catch (e) {
           onError(e);
         }
@@ -1008,7 +1013,7 @@ export function StaffLedgerPanel({
               )}
             </div>
             <p className="mt-1 font-sans text-2xl font-black tabular-nums text-[#00A651]">
-              {baht(pockets.counterCash.available)}
+              <AnimatedMoney value={pockets.counterCash.available} />
             </p>
             <p className="mt-0.5 text-[11px] tabular-nums text-[#94A3B8]">
               เปิดกะ {baht(pockets.counterCash.openingFloat)} · รับสด +{baht(pockets.counterCash.todayCashIn)} · ใช้ไป −
@@ -1037,7 +1042,7 @@ export function StaffLedgerPanel({
               )}
             </div>
             <p className="mt-1 font-sans text-2xl font-black tabular-nums text-[#FFC400]" id="wc-live-balance">
-              {baht(pockets.workingCapital.available)}
+              <AnimatedMoney value={pockets.workingCapital.available} />
             </p>
             <p className="mt-0.5 text-[11px] tabular-nums text-[#94A3B8]">
               โอนสะสม <b className="text-[#38BDF8]">+{baht(pockets.workingCapital.transferInTotal)}</b> (วันนี้ +
@@ -1064,7 +1069,7 @@ export function StaffLedgerPanel({
               </button>
             </div>
             <p className="mt-1 font-sans text-2xl font-black tabular-nums text-[#38BDF8]">
-              {baht(pockets.advance.pendingReimburse)}
+              <AnimatedMoney value={pockets.advance.pendingReimburse} />
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
               {(pockets.advance.byPayer ?? []).slice(0, 2).map((p) => {
@@ -1722,7 +1727,7 @@ export function StaffLedgerPanel({
                                       if (!confirm(`ลบรายการเบิกของ ${w.employeeName} (${baht(w.amount)})?`)) return;
                                       try {
                                         await staffDeleteWithdrawal({ data: { token, id: w.id } });
-                                        await load(true);
+                                        await reload();
                                       } catch (e) {
                                         onError(e);
                                       }
@@ -2159,7 +2164,7 @@ export function StaffLedgerPanel({
           pockets={pockets}
           setToast={setToast}
           onUpdated={() => {
-            void load(true);
+            void reload();
           }}
         />
       )}

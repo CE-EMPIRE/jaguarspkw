@@ -98,11 +98,11 @@ function BackofficeLoadingFallback({ label = "กำลังโหลดระ�
     <div
       role="status"
       aria-busy="true"
-      className="flex min-h-[55dvh] flex-col items-center justify-center gap-3 rounded-2xl border border-[#00A651]/25 bg-white px-6 py-12 text-center text-[#0A1F14] shadow-sm"
+      className="flex min-h-[55dvh] flex-col items-center justify-center gap-3 rounded-2xl border border-white/10 bg-[#0D1F10]/95 px-6 py-12 text-center text-white shadow-sm"
     >
       <BadgeIcon name="ui-crown" size="lg" />
-      <div className="flex items-center gap-2 text-sm font-bold text-[#475569]">
-        <Loader2 size={16} className="animate-spin text-[#00A651]" />
+      <div className="flex items-center gap-2 text-sm font-bold text-white/70">
+        <Loader2 size={16} className="animate-spin text-[#A6FF00]" />
         <span>{label}</span>
       </div>
     </div>

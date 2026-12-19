@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
+import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowUp,
   Compass,
@@ -16,9 +17,9 @@ import {
 import { CyberSparkleGif } from "@/components/ui/cyber-motion-badges";
 import { JaguarIcon3D } from "@/components/ui/jaguar-icon-3d";
 import { BRAND_ASSETS } from "@/lib/brand-assets";
-import { requestOpenUnifiedHistory } from "@/lib/history-hub";
 import { channelForView } from "@/lib/staff-channels";
 import { StatusPill } from "@/components/ui/status-pill";
+import { AnimatedMoney } from "@/components/ui/animated-money";
 import { prefetchStaffTab } from "@/lib/staff-query";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import { announceVoice, preloadHotVoices, useVoiceAnnouncer } from "@/lib/voice";
@@ -171,6 +172,25 @@ export function StaffLayout({
   const activeBottomTab = drawerOpen ? "menu" : resolveActiveBottomTab(activeView);
   const isDark = theme === "dark";
   const isWriteOn = writeEnabled ?? (isOwner || shiftRunning);
+
+  // Live sync indicator: reflects the real React Query state instead of just
+  // the write mode — syncing while fetching, error (tap to retry) on failure.
+  const queryClient = useQueryClient();
+  const fetchingCount = useIsFetching();
+  const [hasSyncError, setHasSyncError] = useState(false);
+  useEffect(() => {
+    const compute = () =>
+      setHasSyncError(
+        queryClient.getQueryCache().findAll().some((q) => q.state.status === "error"),
+      );
+    compute();
+    return queryClient.getQueryCache().subscribe(compute);
+  }, [queryClient]);
+  const syncState: "live" | "syncing" | "sync-error" = hasSyncError
+    ? "sync-error"
+    : fetchingCount > 0
+      ? "syncing"
+      : "live";
 
   useEffect(() => {
     preloadHotVoices();
@@ -375,12 +395,20 @@ export function StaffLayout({
               {isWriteOn ? "WRITE ON" : "READ ONLY"}
             </span>
 
-            <StatusPill
-              status={isWriteOn ? "live" : "pin"}
-              label={isWriteOn ? undefined : "READ ONLY"}
-              id="staff-live-pill"
-              className="hidden sm:inline-flex"
-            />
+            {isWriteOn ? (
+              <StatusPill
+                status={syncState}
+                id="staff-live-pill"
+                className={syncState === "sync-error" ? "inline-flex" : "hidden sm:inline-flex"}
+                onClick={
+                  syncState === "sync-error"
+                    ? () => void queryClient.invalidateQueries()
+                    : undefined
+                }
+              />
+            ) : (
+              <StatusPill status="pin" label="READ ONLY" id="staff-live-pill" className="hidden sm:inline-flex" />
+            )}
           </div>
 
           {/* Center: Desktop 5-Tab Pill Dock */}
@@ -456,9 +484,7 @@ export function StaffLayout({
                 className="size-3.5 shrink-0 object-contain sm:size-4"
               />
               <span className="hidden sm:inline">เงินสด</span>
-              <span className="font-sans font-black tabular-nums">
-                ฿{cashDisplay.toLocaleString("th-TH")}
-              </span>
+              <AnimatedMoney value={cashDisplay} className="font-sans font-black" />
               <CyberSparkleGif size={12} className="hidden sm:block" />
             </button>
 
@@ -608,26 +634,24 @@ export function StaffLayout({
               unlockSfx();
               playSfx("tap");
               switch (key) {
+                case "pos-new":
+                  return handleSelect("pos");
                 case "qr-scan":
                   return handleSelect("ledger", "jg-open-slip-ocr");
-                case "history-9":
-                  setDrawerOpen(false);
-                  return requestOpenUnifiedHistory("all", onViewChange);
-                case "vip-stamp":
-                  return handleSelect("stamp");
+                case "check-orders":
+                  return handleSelect("orders");
+                case "shift-close":
+                  return handleSelect("shift");
                 case "expense":
                   return handleSelect("ledger", "jg-focus-expense");
                 case "safe-drawer":
                   return handleSelect("vault");
-                case "export-summary":
-                  return handleSelect("bot");
                 case "stock-count":
                   return handleSelect("stock");
                 case "jg01-recipe":
                   return handleSelect("boil");
-                case "shift-lock":
-                  setDrawerOpen(false);
-                  return onLogout();
+                case "telegram-alert":
+                  return handleSelect("bot");
               }
             }}
             footer={
