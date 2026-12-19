@@ -18,12 +18,19 @@ import {
   type StaffSession,
 } from "@/components/staff-gate";
 import { BadgeIcon } from "@/components/ui/badge-icon";
-import { JaguarOwnerDashboard } from "@/components/ui/jaguar-owner-dashboard";
-import { prefetchAllStaffCoreTabs } from "@/lib/staff-query";
 
 const StaffMemberConsole = lazy(() =>
   import("@/components/staff-member-console").then((m) => ({
     default: m.StaffMemberConsole,
+  })),
+);
+
+// The dashboard pulls in the heaviest backoffice graph (transaction history,
+// charts, voice, …). It is only needed after PIN unlock, so keep it out of the
+// initial modulepreload graph and load it on demand behind the PIN screen.
+const JaguarOwnerDashboard = lazy(() =>
+  import("@/components/ui/jaguar-owner-dashboard").then((m) => ({
+    default: m.JaguarOwnerDashboard,
   })),
 );
 
@@ -118,7 +125,7 @@ function StaffPage() {
   // Wave-staggered SWR & chunk prefetch after PIN unlock keeps first paint fast and bottom tabs instant
   useEffect(() => {
     if (!session) return;
-    void prefetchAllStaffCoreTabs(session.token, false);
+    void import("@/lib/staff-query").then((m) => m.prefetchAllStaffCoreTabs(session.token, false));
   }, [session]);
 
   useEffect(() => {
@@ -270,17 +277,19 @@ function Console({
   );
 
   return (
-    <JaguarOwnerDashboard
-      token={session.token}
-      staffName={staffName}
-      onStaffNameChange={handleStaffNameChange}
-      onLogout={onLogout}
-      onError={fail}
-      setToast={setToast}
-      onPickMember={handlePickMember}
-      stampConsole={stampConsole}
-      activeView={tab}
-      onViewChange={handleViewChange}
-    />
+    <Suspense fallback={<BackofficeLoadingFallback />}>
+      <JaguarOwnerDashboard
+        token={session.token}
+        staffName={staffName}
+        onStaffNameChange={handleStaffNameChange}
+        onLogout={onLogout}
+        onError={fail}
+        setToast={setToast}
+        onPickMember={handlePickMember}
+        stampConsole={stampConsole}
+        activeView={tab}
+        onViewChange={handleViewChange}
+      />
+    </Suspense>
   );
 }

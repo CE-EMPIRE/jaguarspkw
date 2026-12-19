@@ -5,7 +5,6 @@ import { BadgeIcon, CleanWordmark } from "@/components/ui/badge-icon";
 import { getStorefrontHref } from "@/lib/domain-mode";
 import { safeSessionStorageSet } from "@/lib/ops-validators";
 import { playSfx, unlockSfx } from "@/lib/sfx";
-import { announceVoice } from "@/lib/voice";
 import { StatusPill } from "@/components/ui/status-pill";
 
 // Staff backoffice pages are PIN-locked; every customer page is public.
@@ -172,7 +171,8 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
         return;
       }
       playSfx(data.role === "owner" ? "vipFanfare" : "unlock");
-      announceVoice("staff_welcome", { delayMs: 220 });
+      // Loaded on demand: the voice pack is only needed after a successful unlock.
+      void import("@/lib/voice").then((m) => m.announceVoice("staff_welcome", { delayMs: 220 }));
       onUnlock({ token: data.token, expiresAt: data.expiresAt, role: data.role });
     } catch (e) {
       playSfx("error");
