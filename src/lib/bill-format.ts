@@ -275,6 +275,44 @@ export function parseStructuredBill(item: FeedItem): StructuredBillView {
   };
 }
 
+/** Bangkok calendar day key (YYYY-MM-DD) used for bill sequencing and day groups. */
+export function fmtBillDayKey(iso: string): string {
+  try {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Bangkok",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date(iso));
+  } catch {
+    return iso.slice(0, 10);
+  }
+}
+
+/**
+ * Per-day chronological bill sequence (1..N within each Bangkok day).
+ * Single source for bill lists so the bill index matches on every page.
+ */
+export function computeDailyBillSeq<T>(
+  items: readonly T[],
+  keyOf: (t: T) => string,
+  atOf: (t: T) => string,
+): Map<string, number> {
+  const seq = new Map<string, number>();
+  const byDay = new Map<string, T[]>();
+  for (const it of items) {
+    const dayKey = fmtBillDayKey(atOf(it));
+    const arr = byDay.get(dayKey);
+    if (arr) arr.push(it);
+    else byDay.set(dayKey, [it]);
+  }
+  for (const arr of byDay.values()) {
+    const asc = [...arr].sort((a, b) => atOf(a).localeCompare(atOf(b)));
+    asc.forEach((it, idx) => seq.set(keyOf(it), idx + 1));
+  }
+  return seq;
+}
+
 /** Short Bangkok wall-clock "HH:MM" for bill rows (single source for bill lists). */
 export function fmtBillClock(iso: string): string {
   try {

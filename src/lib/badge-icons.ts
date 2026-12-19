@@ -154,7 +154,7 @@ export function expenseCategoryIcon(category?: string | null, note?: string | nu
   if (s.includes("แคชเชียร์") || s.includes("เงินทอน")) return "fin-cashier";
   if (s.includes("หม้อ") || s.includes("ต้ม")) return "pot-boil";
   if (s.includes("ขวด")) return "raw-bottles";
-  if (s.includes("ค่าของ") || s.includes("สต๊อก") || s.includes("สต็อก") || s.includes("วัตถุดิบ") || s.includes("บรรจุภัณฑ์")) return "ui-box-in";
+  if (s.includes("ค่าของ") || s.includes("สต๊อก") || s.includes("สต๊อก") || s.includes("วัตถุดิบ") || s.includes("บรรจุภัณฑ์")) return "ui-box-in";
   if (s.includes("ขนส่ง") || s.includes("ค่าส่ง") || s.includes("ไรเดอร์") || s.includes("น้ำมันรถ")) return "staff-delivery";
   if (s.includes("พนักงานเบิก") || s.includes("เบิก")) return "ui-shift";
   if (s.includes("ค่าแรง")) return "exp-labor";

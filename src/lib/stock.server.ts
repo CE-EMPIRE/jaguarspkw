@@ -1,10 +1,11 @@
 /**
  * Stock ledger helpers (server-only).
- * - All 16 core catalog SKUs are auto-linked into `stock_levels` (100% tracked).
+ * - All catalog SKUs are auto-linked into `stock_levels` (100% tracked).
  * - Flower SKUs track inventory in Grams (`G`); `superboof` (3G pack) shares the master gram pool `superboof1` (`1 pack = 3G`).
  */
 import type { Sql } from "./db.ts";
 import { MENU } from "./catalog.ts";
+import { normalizeJaguarProductName } from "./asset-map.ts";
 
 export type MoveKind =
   | "receive" | "sale" | "adjust" | "waste" | "restore"
@@ -32,6 +33,8 @@ export type StockRow = {
   packGrams: number;
   /** If this SKU draws from a shared master pool or component bundle (excluded from total inventory cost sum to avoid double counting). */
   sharedPoolId: string | null;
+  /** Thai note describing the bundle components or shared gram pool this SKU draws from. */
+  noteTh?: string;
   tracked: boolean;
 };
 
@@ -175,16 +178,17 @@ export async function listStock(sql?: Sql): Promise<StockRow[]> {
     select item_id, qty, low_threshold, cost from stock_levels`;
   const lv = new Map(levels.map((l) => [l.item_id, l]));
   const map = new Map<string, { id: string; name: string; cat: string; image: string; price: number }>();
-  for (const m of MENU) map.set(m.id, { id: m.id, name: m.name, cat: m.cat, image: m.image, price: m.price });
+  for (const m of MENU) map.set(m.id, { id: m.id, name: normalizeJaguarProductName(m.name), cat: m.cat, image: m.image, price: m.price });
   for (const c of custom) {
     if (RETIRED_STOCK_IDS.has(c.id)) continue;
     if (c.is_deleted) {
       map.delete(c.id);
       continue;
     }
-    map.set(c.id, { id: c.id, name: c.name, cat: c.cat, image: c.image, price: c.price });
+    map.set(c.id, { id: c.id, name: normalizeJaguarProductName(c.name), cat: c.cat, image: c.image, price: c.price });
   }
   return [...map.values()].map((m, idx) => {
+    const nameById = (id: string): string => map.get(id)?.name ?? id;
     const bundleComps = BUNDLE_COMPONENTS_MAP[m.id];
     if (bundleComps) {
       const unit = stockUnitForCat(m.cat, m.id);
@@ -195,6 +199,7 @@ export async function listStock(sql?: Sql): Promise<StockRow[]> {
       const packCost = bundleComps.reduce((s, c) => s + (lv.get(c.itemId)?.cost ?? 0) * c.qty, 0);
       const low = lv.get(m.id)?.low_threshold ?? 3;
       const marginPct = m.price > 0 ? Math.round(((m.price - packCost) / m.price) * 1000) / 10 : 0;
+      const noteTh = `เซตประกอบ: ${bundleComps.map((c) => `${nameById(c.itemId)} ×${c.qty}`).join(" + ")}`;
       return {
         ...m,
         shortCode: `JSPK-${idx + 1}`,
@@ -206,6 +211,7 @@ export async function listStock(sql?: Sql): Promise<StockRow[]> {
         unit,
         packGrams: 1,
         sharedPoolId: bundleComps.map((c) => c.itemId).join("+"),
+        noteTh,
         tracked: hasAll || lv.has(m.id),
       };
     }
@@ -218,6 +224,9 @@ export async function listStock(sql?: Sql): Promise<StockRow[]> {
     const cost = l?.cost ?? 0;
     const packCost = cost * pool.factor;
     const marginPct = m.price > 0 ? Math.round(((m.price - packCost) / m.price) * 1000) / 10 : 0;
+    const noteTh = pool.isAlias
+      ? `คลังกรัมรวมกับ ${nameById(pool.poolId)} (พร้อมขาย ${Math.floor(Math.max(0, qty) / Math.max(1, pool.factor))} แพ็ก ${pool.factor}G)`
+      : undefined;
     return {
       ...m,
       shortCode: `JSPK-${idx + 1}`,
@@ -229,6 +238,7 @@ export async function listStock(sql?: Sql): Promise<StockRow[]> {
       unit,
       packGrams: pool.factor,
       sharedPoolId: pool.isAlias ? pool.poolId : null,
+      noteTh,
       tracked: !!l,
     };
   });

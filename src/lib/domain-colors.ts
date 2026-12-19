@@ -8,7 +8,7 @@ import type { OwnerView } from "./staff-views.ts";
  * calm, eye-friendly functional domains:
  *
  *  1. sales      (Emerald / Neon Green)  — ภาพรวม & ขายหน้าร้าน POS & เงินสด
- *  2. ops        (Sky / Cyan)            — ออเดอร์จัดส่ง, คลังสต็อก, เมนู, โอน/QR
+ *  2. ops        (Sky / Cyan)            — ออเดอร์จัดส่ง, คลังสต๊อก, เมนู, โอน/QR
  *  3. finance    (Royal Gold / Amber)    — ปิดกะ, บัญชี & เงินพักทุน, ตู้เซฟเก็บกำไร
  *  4. production (Warm Orange)           — คำนวณหม้อต้ม & ต้นทุนผลิต, มิกเซอร์, บุหรี่
  *  5. people     (Violet / Fuchsia)      — สมาชิกตอกบัตร, แจก/แถม/โควต้า, พนงซื้อราคาทุน, สำรองจ่าย
@@ -70,7 +70,7 @@ export const DOMAIN_STYLES: Record<DomainId, DomainStyle> = {
   },
   ops: {
     id: "ops",
-    groupLabel: "คลังสต็อก · เมนู & จัดส่ง",
+    groupLabel: "คลังสต๊อก · เมนู & จัดส่ง",
     badgeLabel: "คลัง & จัดส่ง",
     accentHex: "#38BDF8",
     cssVar: "var(--dom-ops)",

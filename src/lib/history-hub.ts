@@ -145,7 +145,7 @@ export const HISTORY_CATEGORIES: readonly HistoryCategoryMeta[] = [
     accentHex: "#38BDF8",
     iconSrc: BRAND_ASSETS.ops_modern.stock_crate,
     jumpView: "stock",
-    jumpLabel: "เปิดคลังสต๊อก 18 SKU",
+    jumpLabel: "เปิดคลังสต๊อก & หม้อต้ม",
   },
   {
     id: "boil",

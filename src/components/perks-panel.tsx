@@ -14,9 +14,9 @@ type Toast = { msg: string; error?: boolean } | null;
 export type PerkTab = "giveaway" | "freebie" | "quota";
 
 const TABS: { id: PerkTab; label: string; desc: string; icon: "ui-crown" | "pt-plus-gold" | "ui-shift" }[] = [
-  { id: "giveaway", label: "หมวดแจก", desc: "แจกฟรี / ชิม / การตลาด (ตัดสต็อก + บันทึกต้นทุน)", icon: "ui-crown" },
-  { id: "freebie", label: "หมวดแถม", desc: "แถมลูกค้าตามโปรโมชั่น (ตัดสต็อก + ระบุผู้รับ)", icon: "pt-plus-gold" },
-  { id: "quota", label: "โควต้า พนง", desc: "โควต้าพนักงาน (เลือกได้จะจ่าย ฿0 หรือจ่ายยอดใดก็ได้ · ตัดสต็อกจริง)", icon: "ui-shift" },
+  { id: "giveaway", label: "หมวดแจก", desc: "แจกฟรี / ชิม / การตลาด (ตัดสต๊อก + บันทึกต้นทุน)", icon: "ui-crown" },
+  { id: "freebie", label: "หมวดแถม", desc: "แถมลูกค้าตามโปรโมชั่น (ตัดสต๊อก + ระบุผู้รับ)", icon: "pt-plus-gold" },
+  { id: "quota", label: "โควต้า พนง", desc: "โควต้าพนักงาน (เลือกได้จะจ่าย ฿0 หรือจ่ายยอดใดก็ได้ · ตัดสต๊อกจริง)", icon: "ui-shift" },
 ];
 
 export function StaffPerksPanel({
@@ -122,8 +122,8 @@ export function StaffPerksPanel({
           tab === "quota"
             ? res.paidAmount > 0
               ? `บันทึกโควต้าพนักงานแล้ว · จ่าย ฿${Math.round(res.paidAmount).toLocaleString("th-TH")} (ทุน ฿${Math.round(res.totalCost)})`
-              : `บันทึกใช้โควต้าฟรีแล้ว · ตัดสต็อก ${q} ชิ้น (ทุน ฿${Math.round(res.totalCost)})`
-            : `บันทึกแล้ว · ตัดสต็อก ${q} ชิ้น (ต้นทุน ฿${Math.round(res.totalCost)})`,
+              : `บันทึกใช้โควต้าฟรีแล้ว · ตัดสต๊อก ${q} ชิ้น (ทุน ฿${Math.round(res.totalCost)})`
+            : `บันทึกแล้ว · ตัดสต๊อก ${q} ชิ้น (ต้นทุน ฿${Math.round(res.totalCost)})`,
       });
       setQty("1");
       setRecipient("");
@@ -147,7 +147,7 @@ export function StaffPerksPanel({
       await staffDeletePerk({ data: { token, id } });
       playSfx("tap");
       announceVoice("tx_cancelled");
-      setToast({ msg: "ลบรายการและคืนสต็อกแล้ว" });
+      setToast({ msg: "ลบรายการและคืนสต๊อกแล้ว" });
       await Promise.all([
         invalidateStaffGroups(["perks", "stock", "salesAnalysis", "ledger", "pockets", "shift", "dashboard"]),
         load(true),

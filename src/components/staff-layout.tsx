@@ -33,7 +33,7 @@ const JaguarCenterFabNavbar = lazy(() =>
   import("@/components/ui/jaguar-center-fab-navbar").then((m) => ({ default: m.JaguarCenterFabNavbar })),
 );
 
-export type BottomBarTabId = "dash" | "pos" | "orders" | "shift" | "menu";
+export type BottomBarTabId = "dash" | "pos" | "orders" | "shift" | "menu" | "ledger" | "stock";
 
 export interface StaffBottomTabMeta {
   id: BottomBarTabId;
@@ -52,11 +52,11 @@ export const PRIMARY_5_NAV: readonly StaffBottomTabMeta[] = [
     targetView: "dash",
   },
   {
-    id: "orders",
-    label: "ออเดอร์",
-    short: "ออเดอร์",
-    icon: BRAND_ASSETS.ops_modern.orders_list,
-    targetView: "orders",
+    id: "ledger",
+    label: "ลงรายจ่าย",
+    short: "ลงรายจ่าย",
+    icon: BRAND_ASSETS.ops_modern.expense_out,
+    targetView: "ledger",
   },
   {
     id: "pos",
@@ -66,11 +66,11 @@ export const PRIMARY_5_NAV: readonly StaffBottomTabMeta[] = [
     targetView: "pos",
   },
   {
-    id: "shift",
-    label: "ปิดกะ/เงิน",
-    short: "ปิดกะ/เงิน",
-    icon: BRAND_ASSETS.ops_modern.shift_safe,
-    targetView: "shift",
+    id: "stock",
+    label: "คลังสต๊อก",
+    short: "คลังสต๊อก",
+    icon: BRAND_ASSETS.ops_modern.stock_crate,
+    targetView: "stock",
   },
   {
     id: "menu",
@@ -127,8 +127,9 @@ export function StaffCyberDivider({ className = "" }: { className?: string }) {
 
 function resolveActiveBottomTab(view: LegacyOwnerView): BottomBarTabId {
   if (view === "dash") return "dash";
-  if (view === "pos" || view === "perks" || view === "staffbuy") return "pos";
-  if (view === "orders") return "orders";
+  if (view === "ledger" || view === "vault") return "ledger";
+  if (view === "pos" || view === "perks" || view === "staffbuy" || view === "orders") return "pos";
+  if (view === "stock" || view === "boil" || view === "menu") return "stock";
   if (view === "shift") return "shift";
   return "menu";
 }
@@ -332,8 +333,8 @@ export function StaffLayout({
   );
 
   const badgeForTab = (id: BottomBarTabId): number => {
-    if (id === "orders") return activeOrders;
-    if (id === "menu") return lowStockCount;
+    if (id === "pos") return activeOrders;
+    if (id === "stock") return lowStockCount;
     return 0;
   };
 
@@ -561,7 +562,7 @@ export function StaffLayout({
                   <span className="jg-gif-eq-bar jg-gif-eq-bar-2 h-2.5 w-[2.5px] rounded-full bg-[#A6FF00]" />
                   <span className="jg-gif-eq-bar jg-gif-eq-bar-3 h-3.5 w-[2.5px] rounded-full bg-[#00D4FF]" />
                 </span>
-                <span className="truncate">เสียงแจ้งเตือน: “{speakingText}”</span>
+                <span>เสียงแจ้งเตือน: “{speakingText}”</span>
               </div>
               <button
                 type="button"

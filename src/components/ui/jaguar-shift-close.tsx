@@ -1154,7 +1154,7 @@ export function JaguarShiftClose({
                 <div>
                   <p className="text-xs font-extrabold text-[var(--fy-fg)]">ที่มาเงินสดในเคาน์เตอร์ (สูตรกระทบยอด)</p>
                   <p className="text-[11px] text-[var(--fy-fg-m)]">
-                    (ยอดเปิดเก๊ะ + รับเงินสด POS) − (รายจ่ายเงินสด + เบิกเงินสดเคาน์เตอร์)
+                    (ยอดเปิดเก๊ะ + ขายสด POS + รายรับสดอื่น) − (รายจ่ายเงินสด + เบิกเงินสดเคาน์เตอร์)
                   </p>
                 </div>
                 <button
@@ -1172,7 +1172,7 @@ export function JaguarShiftClose({
                 </button>
               </div>
 
-              <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-5">
+              <div className={`mt-2.5 grid grid-cols-2 gap-2 ${sales.otherCashIn > 0 ? "sm:grid-cols-6" : "sm:grid-cols-5"}`}>
                 <div className="rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] p-2">
                   <span className="text-[10px] font-semibold text-[var(--fy-fg-m)]">เปิดเก๊ะ</span>
                   <p className="mt-0.5 font-sans tabular-nums text-sm font-extrabold text-[var(--fy-fg)]">
@@ -1180,11 +1180,19 @@ export function JaguarShiftClose({
                   </p>
                 </div>
                 <div className="rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] p-2">
-                  <span className="text-[10px] font-semibold text-[var(--fy-fg-m)]">+ รับสด POS</span>
+                  <span className="text-[10px] font-semibold text-[var(--fy-fg-m)]">+ ขายสด POS</span>
                   <p className="mt-0.5 font-sans tabular-nums text-sm font-extrabold text-[var(--jg-emerald)]">
-                    +฿{activeCashIn.toLocaleString("th-TH")}
+                    +฿{sales.posCash.toLocaleString("th-TH")}
                   </p>
                 </div>
+                {sales.otherCashIn > 0 && (
+                  <div className="rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] p-2">
+                    <span className="text-[10px] font-semibold text-[var(--fy-fg-m)]">+ รายรับสดอื่น (ไม่ใช่ยอดขาย)</span>
+                    <p className="mt-0.5 font-sans tabular-nums text-sm font-extrabold text-[#38BDF8]">
+                      +฿{sales.otherCashIn.toLocaleString("th-TH")}
+                    </p>
+                  </div>
+                )}
                 <div className="rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] p-2">
                   <span className="text-[10px] font-semibold text-[var(--fy-fg-m)]">− รายจ่ายสด</span>
                   <p className="mt-0.5 font-sans tabular-nums text-sm font-extrabold text-[var(--jg-crimson)]">

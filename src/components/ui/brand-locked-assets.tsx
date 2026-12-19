@@ -65,7 +65,7 @@ export const BRAND_STATUS_META: Record<
   },
   "low-stock": {
     src: "/brand/locked/status-low-stock.png",
-    label: "สต็อกใกล้หมด",
+    label: "สต๊อกใกล้หมด",
     width: 282,
     height: 79,
   },
@@ -151,7 +151,7 @@ export const BRAND_BUTTON_META: Record<
   },
   "add-stock": {
     src: "/brand/locked/btn-add-stock.png",
-    label: "เติมสต็อก",
+    label: "เติมสต๊อก",
     width: 265,
     height: 90,
   },

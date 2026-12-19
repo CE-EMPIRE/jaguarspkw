@@ -286,7 +286,7 @@ export function StaffBoilPanel({
                 <BadgeIcon name="pot-boil" size="md" />
                 <div>
                   <h2 className="jg-heading text-sm font-semibold text-[var(--jg-text-primary)]">JG01 · 3-step brewing flow</h2>
-                  <p className="font-sans text-[11px] text-[var(--jg-text-secondary)]">เตรียมวัตถุดิบ → ต้มน้ำชาใส 95°C → บรรจุใส</p>
+                  <p className="font-sans text-[11px] text-[var(--jg-text-secondary)]">เตรียมวัตถุดิบ → ต้มน้ำชาใส 98–100°C → บรรจุใส</p>
                 </div>
               </div>
               <span className="jg-pill jg-pill--amber">natural amber tea</span>
@@ -294,7 +294,7 @@ export function StaffBoilPanel({
             <div className="mt-3 grid grid-cols-3 gap-2">
               {([
                 { no: "01", label: "เตรียม", icon: "raw-leaf", color: "var(--jg-stock-purple)" },
-                { no: "02", label: "ต้ม 95°C", icon: "pot-boil", color: "var(--jg-amber-tea)" },
+                { no: "02", label: "ต้ม 98–100°C", icon: "pot-boil", color: "var(--jg-amber-tea)" },
                 { no: "03", label: "บรรจุใส", icon: "raw-bottles", color: "var(--jg-qr-blue)" },
               ] as const).map((step) => (
                 <div key={step.no} className="rounded-xl border border-[var(--jg-border)] bg-[var(--jg-card-elevated)] p-2.5">
@@ -387,7 +387,7 @@ export function StaffBoilPanel({
                 <span>ต้นทุนหม้อต้มรวม</span>
               </div>
               <p className="mt-1.5 font-sans tabular-nums text-xl font-black text-[#FFC400] sm:text-2xl">{baht(totalCost)}</p>
-              <p className="text-[11px] text-[#94A3B8]">นำเข้าสต็อก &amp; ลงบัญชีอัตโนมัติ</p>
+              <p className="text-[11px] text-[#94A3B8]">นำเข้าสต๊อก &amp; ลงบัญชีอัตโนมัติ</p>
             </div>
           </div>
 
@@ -400,13 +400,14 @@ export function StaffBoilPanel({
                   <div>
                     <h3 className="text-sm font-extrabold text-white">วางแผนการผลิตจากยอดขายจริง</h3>
                     <p className="text-[11px] text-[#94A3B8]">
-                      เทียบยอดขายช่วง {eco.range.label} กับสต็อกคงเหลือปัจจุบัน แนะนำจำนวนที่ควรต้มเพิ่ม
+                      เทียบยอดขายช่วง {eco.range.label} กับสต๊อกคงเหลือปัจจุบัน แนะนำจำนวนที่ควรต้มเพิ่ม
                     </p>
                   </div>
                 </div>
               </div>
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                 {plan.map((row) => {
+                  const out = row.currentStock <= 0;
                   const low = row.currentStock <= row.lowThreshold;
                   return (
                     <div
@@ -419,9 +420,11 @@ export function StaffBoilPanel({
                         <span className="inline-flex items-center gap-2 text-xs font-extrabold text-white">
                           <BadgeIcon name={FLAVOR_ICON[row.flavor]} size="sm" />
                           {row.label}
-                          {low && (
+                          {out ? (
+                            <span className="jg-pill jg-pill--coral !px-2 !py-0.5 !text-[10px]">หมด</span>
+                          ) : low ? (
                             <span className="jg-pill jg-pill--coral !px-2 !py-0.5 !text-[10px]">ใกล้หมด</span>
-                          )}
+                          ) : null}
                         </span>
                         <span
                           className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
@@ -430,7 +433,7 @@ export function StaffBoilPanel({
                               : "bg-[#00A651]/20 text-[#A6FF00]"
                           }`}
                         >
-                          {row.suggestedBottles > 0 ? `ควรต้ม +${row.suggestedBottles} ขวด` : "สต็อกพอขาย"}
+                          {row.suggestedBottles > 0 ? `ควรต้ม +${row.suggestedBottles} ขวด` : "สต๊อกพอขาย"}
                         </span>
                       </div>
                       <div className="mt-2.5 grid grid-cols-3 gap-1.5 text-[11px]">

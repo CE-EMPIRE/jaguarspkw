@@ -58,9 +58,9 @@ export function normalizeJaguarProductName(rawName: string | null | undefined): 
   if (!rawName) return "";
   if (isProtectedRealProductPhoto(rawName)) return rawName;
   return rawName
-    .replace(/ฝาเทา\s*1\s*(?:ลิตร|[lL]\.?)(?![a-zA-Z])/g, "ฝาเงิน 1L")
+    .replace(/[ฝฟ]าเทา\s*1\s*(?:ลิตร|[lL]\.?)(?![a-zA-Z])/g, "ฝาเงิน 1L")
     .replace(/สูตรเทา/g, "สูตรเงิน")
-    .replace(/ฝาเทา/g, "ฝาเงิน")
+    .replace(/[ฝฟ]าเทา/g, "ฝาเงิน")
     .replace(/\s{2,}/g, " ")
     .trim();
 }
@@ -282,7 +282,7 @@ export const JAGUAR_ICON_MAP: Record<JaguarCanonicalIconId, JaguarIconEntry> = {
   },
   "stock-inventory": {
     id: "stock-inventory",
-    labelTh: "สต็อก / นับของ",
+    labelTh: "สต๊อก / นับของ",
     uiGroup: "actions",
     zone: "staff",
     tone: "purple",
@@ -555,7 +555,7 @@ const FUZZY_KEYWORD_FALLBACKS: ReadonlyArray<readonly [RegExp, JaguarCanonicalIc
   [/csv|ส่งออก|export|download|sheet/i, "export-csv"],
   [/telegram|แจ้งเตือนบอท|dispatch/i, "telegram-dispatch"],
   [/คืนขวด|return.*10|ลังขวด/i, "return-10-bottles"],
-  [/สต็อก|นับของ|คลัง|stock|inventory|box|package/i, "stock-inventory"],
+  [/สต๊อก|สต็อก|นับของ|คลัง|stock|inventory|box|package/i, "stock-inventory"],
   [/สูตร|ต้ม|jg01|pot|brew|recipe/i, "jg01-brewing-pot"],
   [/ล็อก|ตั้งค่า|pin|lock|setting|gear/i, "shift-lock"],
   [/เสียง|ลำโพง|กระดิ่ง|sound|audio|volume|bell/i, "sound-alert"],
@@ -620,7 +620,7 @@ export const STAFF_CENTER_FAB_NAV_ITEMS: readonly JaguarNavSlot[] = [
   { key: "overview", labelTh: "ภาพรวม", href: "/staff?tab=overview", icon: "sales-overview" },
   { key: "ledger", labelTh: "ลงรายจ่าย", href: "/staff?tab=ledger", icon: "expense-log" },
   { key: "pos", labelTh: "POS ขาย", href: "/staff?tab=pos", icon: "fab-staff-pos-orb", isCenterFab: true },
-  { key: "stock", labelTh: "คลังสต็อค", href: "/staff?tab=stock", icon: "stock-inventory" },
+  { key: "stock", labelTh: "คลังสต๊อก", href: "/staff?tab=stock", icon: "stock-inventory" },
   { key: "menu", labelTh: "เมนู", href: "#staff-action-sheet", icon: "shift-lock", isActionSheetTrigger: true },
 ] as const;
 
@@ -655,10 +655,10 @@ export const STAFF_ACTION_SHEET_3_GROUPS = [
   },
   {
     groupKey: "ops" as const,
-    titleTh: "สต็อก • สูตรต้ม • ระบบ",
+    titleTh: "สต๊อก • สูตรต้ม • ระบบ",
     tone: "purple" as const,
     items: [
-      { key: "stock-count", labelTh: "เช็กสต็อก", sublabelTh: "เช็กคลัง & คืนขวด 10", icon: "stock-inventory" as const },
+      { key: "stock-count", labelTh: "เช็กสต๊อก", sublabelTh: "เช็กคลัง & คืนขวด 10", icon: "stock-inventory" as const },
       { key: "jg01-recipe", labelTh: "สูตรต้ม JG01", sublabelTh: "มาตรฐาน 26–28 ขวด", icon: "jg01-brewing-pot" as const },
       { key: "telegram-alert", labelTh: "แจ้งเตือน Telegram", sublabelTh: "สถานะบอท & ส่งสรุป", icon: "telegram-dispatch" as const },
     ],

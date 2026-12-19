@@ -5739,7 +5739,7 @@ p, .lede, .p-note {
   font-feature-settings: "tnum" 1;
 }
 .jg-code {
-  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  font-family: "JetBrains Mono", "Prompt", "Kanit", ui-monospace, SFMono-Regular, monospace;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
 }
@@ -6161,4 +6161,12 @@ p, .lede, .p-note {
   background: var(--jg-card-elevated);
   color: var(--jg-system-silver);
   border-color: var(--jg-border-strong);
+}
+
+/* Disabled controls stay readable (WCAG-friendly): mute by saturation, keep text legible */
+button:disabled,
+[role="button"][aria-disabled="true"] {
+  opacity: 1;
+  filter: saturate(0.35);
+  cursor: not-allowed;
 }

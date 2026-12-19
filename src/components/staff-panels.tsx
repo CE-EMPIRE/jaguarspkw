@@ -936,7 +936,7 @@ export function StaffMenuPanel({
               </select>
             </label>
             <label className="grid gap-1 text-xs font-bold text-[var(--fy-fg-m)]">
-              สต็อกคงเหลือ (ไม่บังคับ)
+              สต๊อกคงเหลือ (ไม่บังคับ)
               <input
                 className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 font-sans text-sm font-bold tabular-nums text-[var(--fy-fg)] [appearance:textfield] focus:border-[#00D4FF] focus:outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                 type="number"
@@ -1137,7 +1137,7 @@ export function StaffMenuPanel({
                   ถังพักเมนูที่ลบ / เลิกขายแล้ว ({shop.deletedMenu.length} รายการ)
                 </p>
                 <p className="text-[11px] text-[var(--fy-fg-m)]">
-                  ซ่อนจากหน้าร้าน POS และสต็อกแล้ว · กดกู้คืนกลับขึ้นเมนูได้ในคลิกเดียว
+                  ซ่อนจากหน้าร้าน POS และสต๊อกแล้ว · กดกู้คืนกลับขึ้นเมนูได้ในคลิกเดียว
                 </p>
               </div>
             </div>

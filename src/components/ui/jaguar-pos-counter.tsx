@@ -677,7 +677,7 @@ export function JaguarPosCounter({
           msg:
             res.paidAmount > 0
               ? `บันทึกโควต้าพนักงาน (${empClean}) · ${res.itemCount} ชิ้น · จ่าย ฿${Math.round(res.paidAmount).toLocaleString("th-TH")} แล้ว`
-              : `บันทึกใช้โควต้าฟรี (${empClean}) · ${res.itemCount} ชิ้น · ตัดสต็อกแล้ว`,
+              : `บันทึกใช้โควต้าฟรี (${empClean}) · ${res.itemCount} ชิ้น · ตัดสต๊อกแล้ว`,
         });
         void invalidateStaffGroups(["perks", "stock", "salesAnalysis", "ledger", "pockets", "shift", "dashboard"]);
         onSaleRecorded();
@@ -1521,7 +1521,7 @@ export function JaguarPosCounter({
                     ใช้โควต้าพนักงาน (เลือกยอดจ่ายเองได้)
                   </p>
                   <p className="text-[10.5px] text-slate-400">
-                    ตัดสต็อกจริง · เลือกจ่าย ฿0 หรือระบุยอดที่จะจ่ายตามต้องการ
+                    ตัดสต๊อกจริง · เลือกจ่าย ฿0 หรือระบุยอดที่จะจ่ายตามต้องการ
                   </p>
                 </div>
                 {ticketEntries.length > 0 && (

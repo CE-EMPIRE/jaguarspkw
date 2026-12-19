@@ -1,5 +1,6 @@
 import React from "react";
 import { classifyOrderPayment } from "@/lib/sales-totals";
+import { fmtBillClock } from "@/lib/bill-format";
 import { TriangleAlert } from "@/components/staff/StaffLucide3DBridge";
 import {
   JgButton,
@@ -240,7 +241,7 @@ export function QuickActionsRow({
   const actions: { view: "pos" | "ledger" | "stock" | "shift"; label: string; accent: string }[] = [
     { view: "pos", label: "ขาย/POS", accent: "var(--jg-pos-emerald)" },
     { view: "ledger", label: "ลงจ่าย (รายจ่าย)", accent: "var(--jg-danger-coral)" },
-    { view: "stock", label: "ซื้อของ / สต็อก", accent: "var(--jg-system-silver)" },
+    { view: "stock", label: "ซื้อของ / สต๊อก", accent: "#A855F7" },
     { view: "shift", label: "ปิดกะ / สรุป", accent: "var(--jg-safe-gold)" },
   ];
   return (
@@ -265,6 +266,7 @@ export interface BillTicketItem {
   total: number;
   area?: string | null;
   at?: string;
+  items?: { name: string; qty: number }[];
 }
 
 const CHANNEL_LABEL = { cash: "เงินสด", transfer: "โอน", other: "อื่นๆ" } as const;
@@ -303,8 +305,12 @@ export function BillTicketList({ bills, onViewAll }: { bills: BillTicketItem[]; 
                   />
                   <div className="min-w-0">
                     <p className="jg-num truncate text-xs font-bold">{bill.code}</p>
-                    <p className="font-sans text-[10px] text-[var(--jg-text-secondary)]">
+                    <p className="truncate font-sans text-[10px] text-[var(--jg-text-secondary)]">
+                      {bill.at ? `${fmtBillClock(bill.at)} · ` : ""}
                       {CHANNEL_LABEL[channel]}
+                      {bill.items && bill.items.length > 0
+                        ? ` · ${bill.items.map((i) => `${i.name} ×${i.qty}`).join(", ")}`
+                        : ""}
                     </p>
                   </div>
                 </div>
@@ -339,7 +345,7 @@ export function ShiftCashReconcile(p: ShiftCashReconcileProps) {
   return (
     <JgCard id="staff-shift-cash-reconcile" className="jg-card--compact" aria-label="กระทบยอดเงินสดปิดกะ">
       <JgSectionHeader
-        title="ตรวจสอบสถานะการการเงิน (Reconciliation)"
+        title="ตรวจสอบสถานะการเงิน (Reconciliation)"
         action={
           <JgPill tone={matched ? "emerald" : "coral"}>{matched ? "ตรงระบบ" : "ไม่ตรง"}</JgPill>
         }
