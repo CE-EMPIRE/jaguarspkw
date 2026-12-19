@@ -46,7 +46,7 @@ export function JaguarCenterFabNavbar({
           const isActive = activeKey === slot.key;
 
           if (slot.isCenterFab) {
-            const fabCount = mode === "member" ? cartBadgeCount : 0;
+            const fabCount = mode === "member" ? cartBadgeCount : orderBadgeCount;
             return (
               <div key={slot.key} className="relative flex flex-col items-center justify-end">
                 <button
@@ -92,8 +92,6 @@ export function JaguarCenterFabNavbar({
             );
           }
 
-          const showOrdersBadge = slot.key === "orders" && orderBadgeCount > 0;
-
           return (
             <button
               key={slot.key}
@@ -125,11 +123,6 @@ export function JaguarCenterFabNavbar({
                   active={isActive}
                   glow={isActive}
                 />
-                {showOrdersBadge && (
-                  <span className="absolute -right-2 -top-1 inline-flex min-w-[18px] items-center justify-center rounded-full bg-[#0088FF] px-1 py-0.5 font-mono text-[10px] font-extrabold leading-none text-white">
-                    {orderBadgeCount}
-                  </span>
-                )}
               </span>
               <span className="text-center text-[10.5px] font-semibold leading-tight">
                 {slot.labelTh}

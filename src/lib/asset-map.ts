@@ -618,10 +618,10 @@ export interface JaguarNavSlot {
 
 export const STAFF_CENTER_FAB_NAV_ITEMS: readonly JaguarNavSlot[] = [
   { key: "overview", labelTh: "ภาพรวม", href: "/staff?tab=overview", icon: "sales-overview" },
-  { key: "orders", labelTh: "ออเดอร์", href: "/staff?tab=orders", icon: "delivery-scooter" },
+  { key: "ledger", labelTh: "ลงรายจ่าย", href: "/staff?tab=ledger", icon: "expense-log" },
   { key: "pos", labelTh: "POS ขาย", href: "/staff?tab=pos", icon: "fab-staff-pos-orb", isCenterFab: true },
-  { key: "shift", labelTh: "ปิดกะ/เงิน", href: "/staff?tab=shift", icon: "safe-vault" },
-  { key: "menu", labelTh: "เมนู", href: "#staff-action-sheet", icon: "stock-inventory", isActionSheetTrigger: true },
+  { key: "stock", labelTh: "คลังสต็อค", href: "/staff?tab=stock", icon: "stock-inventory" },
+  { key: "menu", labelTh: "เมนู", href: "#staff-action-sheet", icon: "shift-lock", isActionSheetTrigger: true },
 ] as const;
 
 export const MEMBER_CENTER_FAB_NAV_ITEMS: readonly JaguarNavSlot[] = [
