@@ -1,6 +1,7 @@
 /** Server-only helpers for boil batches (หม้อต้ม/มิกเซอร์) & staff withdrawals (เมนูพนักงานเบิก / ชื่อ x). */
 import type { Sql } from "./db.ts";
 import { moveStock } from "./stock.server.ts";
+import { classifyPaymentChannel, expectedShiftCash } from "./sales-totals.ts";
 import {
   ADVANCE_PAYERS,
   FLAVOR_META,
@@ -251,24 +252,35 @@ export async function getPocketBalances(sql: Sql): Promise<PocketBalances> {
 
   const hasShift = Boolean(lastShift);
   const shiftSince = lastShift?.created_at ?? bangkokTodayStartIso();
+  // Must match computeShiftWindow in ops-api.ts: when the float was not configured,
+  // the next opening float is counted cash minus the safe transfer (not counted cash alone).
   const prevShiftFloat = lastShift
     ? lastShift.float_configured
       ? Math.max(0, Math.round(lastShift.next_opening_float))
-      : Math.max(0, Math.round(lastShift.cash_counted))
+      : Math.max(0, Math.round(lastShift.cash_counted - (lastShift.safe_transfer_amount ?? 0)))
     : 0;
   const lastSafeTransfer = Math.max(0, Math.round(lastShift?.safe_transfer_amount ?? 0));
 
-  const [[row], payerRows, recentRows] = await Promise.all([
+  const shiftMs = Date.parse(shiftSince);
+  const parsedTransferMs = Date.parse(transferSince);
+  const transferMs = Number.isFinite(parsedTransferMs) ? parsedTransferMs : shiftMs;
+  const ordersSince = new Date(Math.min(shiftMs, transferMs)).toISOString();
+  const bkkDayFmt = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Bangkok",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+  const bkkToday = bkkDayFmt.format(new Date());
+
+  const [[row], payerRows, recentRows, orderRows] = await Promise.all([
     sql<{
-      cash_ord: number;
       cash_led: number;
       adj_counter: number;
       spent_counter: number;
       adj_work: number;
       sweep_work: number;
       sweep_deduct: number;
-      transfer_ord: number;
-      transfer_ord_today: number;
       transfer_led: number;
       transfer_led_today: number;
       spent_work: number;
@@ -321,13 +333,6 @@ export async function getPocketBalances(sql: Sql): Promise<PocketBalances> {
       )
       select
         coalesce((
-          select sum(total) from orders
-          where status <> 'cancelled'
-            and area ilike '%เงินสด%'
-            and ((${hasShift}::boolean and created_at > ${shiftSince}::timestamptz)
-                 or (not ${hasShift}::boolean and created_at >= ${shiftSince}::timestamptz))
-        ), 0)::float8 as cash_ord,
-        coalesce((
           select sum(amount) from ledger_entries
           where kind = 'income' and counts and method = 'cash'
             and ((${hasShift}::boolean and created_at > ${shiftSince}::timestamptz)
@@ -352,19 +357,6 @@ export async function getPocketBalances(sql: Sql): Promise<PocketBalances> {
           where coalesce(deduct_working_capital, false) = true
             and destination <> 'บัญชีสำรองทุนหมุนเวียน'
         ), 0)::float8 as sweep_deduct,
-        coalesce((
-          select sum(total) from orders
-          where status <> 'cancelled'
-            and (area ilike '%QR%' or area ilike '%โอน%')
-            and created_at >= ${transferSince}::timestamptz
-        ), 0)::float8 as transfer_ord,
-        coalesce((
-          select sum(total) from orders
-          where status <> 'cancelled'
-            and (area ilike '%QR%' or area ilike '%โอน%')
-            and created_at >= ${transferSince}::timestamptz
-            and (created_at at time zone 'Asia/Bangkok')::date = (select today from bkk)
-        ), 0)::float8 as transfer_ord_today,
         coalesce((
           select sum(l.amount)
           from ledger_entries l
@@ -466,26 +458,55 @@ export async function getPocketBalances(sql: Sql): Promise<PocketBalances> {
       from pocket_adjustments
       order by created_at desc, id desc
       limit 20`,
+    sql<{ total: number; area: string | null; at: string }>`
+      select total::float8 as total, area, created_at::text as at
+      from orders
+      where status <> 'cancelled' and created_at >= ${ordersSince}::timestamptz`,
   ]);
 
-  const todayCashIn = Math.round((row?.cash_ord ?? 0) + (row?.cash_led ?? 0));
-  const netCounterFloat = Math.round(prevShiftFloat + (row?.adj_counter ?? 0));
-  const openingFloat = Math.max(0, netCounterFloat);
-  const todayCounterSpent = Math.round(row?.spent_counter ?? 0);
-  const counterAvail = Math.max(0, todayCashIn + netCounterFloat - todayCounterSpent);
+  // Single shared channel classifier for orders (same result as shift close, Ledger and Dashboard).
+  let cashOrd = 0;
+  let transferOrd = 0;
+  let transferOrdToday = 0;
+  for (const o of orderRows) {
+    const total = Number(o.total) || 0;
+    const ms = Date.parse(o.at);
+    const channel = classifyPaymentChannel(o.area);
+    const inShift = hasShift ? ms > shiftMs : ms >= shiftMs;
+    if (inShift && channel === "cash") cashOrd += total;
+    if (ms >= transferMs && channel === "transfer") {
+      transferOrd += total;
+      if (bkkDayFmt.format(new Date(ms)) === bkkToday) transferOrdToday += total;
+    }
+  }
 
-  const transferInTotal = Math.round((row?.transfer_ord ?? 0) + (row?.transfer_led ?? 0));
-  const transferInToday = Math.round((row?.transfer_ord_today ?? 0) + (row?.transfer_led_today ?? 0));
+  const todayCashIn = Math.round(cashOrd + (row?.cash_led ?? 0));
+  const netCounterFloat = Math.round(prevShiftFloat + (row?.adj_counter ?? 0));
+  // Raw balances: negative available cash is shown as-is so discrepancies stay visible.
+  const openingFloat = netCounterFloat;
+  const todayCounterSpent = Math.round(row?.spent_counter ?? 0);
+  const counterAvail = Math.round(
+    expectedShiftCash({
+      openingFloat: netCounterFloat,
+      cashSales: cashOrd,
+      manualCashIn: row?.cash_led ?? 0,
+      cashExpenses: todayCounterSpent,
+      withdrawals: 0,
+    }),
+  );
+
+  const transferInTotal = Math.round(transferOrd + (row?.transfer_led ?? 0));
+  const transferInToday = Math.round(transferOrdToday + (row?.transfer_led_today ?? 0));
   const manualFunded = Math.round(row?.adj_work ?? 0);
   const sweepIn = Math.round(row?.sweep_work ?? 0);
   const sweepDeducted = Math.round(row?.sweep_deduct ?? 0);
   const totalFunded = manualFunded + sweepIn + transferInTotal;
   const totalWorkSpent = Math.round(row?.spent_work ?? 0);
-  const workAvail = Math.max(0, totalFunded - totalWorkSpent - sweepDeducted);
+  const workAvail = totalFunded - totalWorkSpent - sweepDeducted;
 
   const safeSwept = Math.round(row?.safe_swept ?? 0);
   const safeManual = Math.round(row?.adj_safe ?? 0);
-  const safeAvail = Math.max(0, safeSwept + safeManual);
+  const safeAvail = safeSwept + safeManual;
 
   const payerMap = new Map<string, AdvancePayerSummary>();
   for (const preset of ADVANCE_PAYERS) {

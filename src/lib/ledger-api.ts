@@ -1,6 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getSql } from "./db.ts";
 import { parsePositiveIntId } from "./ops-validators.ts";
+import { normalizeCategory } from "./category-normalization.ts";
+import { summarizeOrderTotals } from "./sales-totals.ts";
 import {
   pocketMeta,
   type ExpensePocket,
@@ -191,22 +193,19 @@ export const staffLedgerSummary = createServerFn({ method: "POST" })
         ? resolveRange({ preset: "7d" })
         : resolved;
 
-    const [pockets, workingCapitalAudit, [ord], [li], [ex], cats, rawSeriesOrders, rawSeriesLedger, orders, entries, advRows, [sl]] =
+    const [pockets, workingCapitalAudit, ordRows, [li], [ex], cats, rawSeriesOrders, rawSeriesLedger, orders, entries, advRows, [sl]] =
       await Promise.all([
         getPocketBalances(sql),
         getWorkingCapitalAudit(sql, { fromIso: resolved.fromIso, toIso: resolved.toIso }),
-        sql<{ n: number; total: number; cash: number; qr: number }>`
-          select count(*)::int as n, coalesce(sum(total),0)::float8 as total,
-            coalesce(sum(total) filter (where area ilike '%เงินสด%'),0)::float8 as cash,
-            coalesce(sum(total) filter (where area ilike '%QR%' or area ilike '%โอน%'),0)::float8 as qr
-          from orders
+        sql<{ total: number; area: string | null }>`
+          select total::float8 as total, area from orders
           where status <> 'cancelled'
             and created_at >= ${resolved.fromIso}::timestamptz
             and created_at < ${resolved.toIso}::timestamptz`,
         sql<{ total: number; cash: number; qr: number }>`
           select coalesce(sum(amount),0)::float8 as total,
             coalesce(sum(amount) filter (where method='cash'),0)::float8 as cash,
-            coalesce(sum(amount) filter (where method<>'cash'),0)::float8 as qr
+            coalesce(sum(amount) filter (where method in ('qr','transfer')),0)::float8 as qr
           from ledger_entries
           where kind='income' and counts
             and created_at >= ${resolved.fromIso}::timestamptz
@@ -295,6 +294,23 @@ export const staffLedgerSummary = createServerFn({ method: "POST" })
           and (created_at at time zone 'Asia/Bangkok')::date = (now() at time zone 'Asia/Bangkok')::date`,
       ]);
 
+    // Single shared channel classifier: cash + transfer + other === order revenue, exactly.
+    const ordTotals = summarizeOrderTotals(ordRows);
+    const ord = {
+      n: ordRows.length,
+      total: ordTotals.net,
+      cash: ordTotals.cash,
+      qr: ordTotals.transfer,
+      other: ordTotals.other,
+    };
+    const liOther = li.total - li.cash - li.qr;
+    const expenseByCatMap = new Map<string, number>();
+    for (const c of cats) {
+      const label = normalizeCategory(c.cat) || c.cat;
+      expenseByCatMap.set(label, (expenseByCatMap.get(label) ?? 0) + c.amount);
+    }
+    const expenseByCat = [...expenseByCatMap.entries()].map(([cat, amount]) => ({ cat, amount }));
+
     const combinedSeriesRows = [
       ...rawSeriesOrders.map((r) => ({ date: r.d || bangkokDate(), income: r.income, expense: 0 })),
       ...rawSeriesLedger.map((r) => ({ date: r.d || bangkokDate(), income: r.income, expense: r.expense })),
@@ -369,9 +385,9 @@ export const staffLedgerSummary = createServerFn({ method: "POST" })
       incomeByMethod: {
         cash: ord.cash + li.cash,
         qr: ord.qr + li.qr,
-        other: Math.max(0, income - ord.cash - li.cash - ord.qr - li.qr),
+        other: ord.other + liOther,
       },
-      expenseByCat: cats.map((c) => ({ cat: c.cat, amount: c.amount })),
+      expenseByCat,
       days: bucketed.map((b) => ({ date: b.key, label: b.label, income: b.income, expense: b.expense })),
       feed,
       advanceFeed,
@@ -549,7 +565,7 @@ export const staffAddEntry = createServerFn({ method: "POST" })
       token: String(i.token ?? ""),
       kind: i.kind,
       amount,
-      category: String(i.category ?? "").trim().slice(0, 30) || (i.kind === "expense" ? "เบ็ดเตล็ด/อื่นๆ" : "รายรับอื่น"),
+      category: normalizeCategory(String(i.category ?? "").trim().slice(0, 30)) || (i.kind === "expense" ? "เบ็ดเตล็ด/อื่นๆ" : "รายรับอื่น"),
       method,
       note: String(i.note ?? "").trim().slice(0, 120) || null,
       staff: String(i.staffLabel ?? "").trim().slice(0, 40) || null,

@@ -1,5 +1,6 @@
 import { FLAVOR_META, pocketMeta, type ExpensePocket, type FlavorKey } from "./batch-constants.ts";
 import { ensureBatchAndWithdrawalTables } from "./batch.server.ts";
+import { CATEGORY_ALIASES } from "./category-normalization.ts";
 import { resolveMiniIconForName, shortenBillItemName } from "./bill-format.ts";
 import { BRAND_ASSETS } from "./brand-assets.ts";
 import { MENU } from "./catalog.ts";
@@ -135,7 +136,7 @@ export async function queryUnifiedHistoryInDb(
          from ledger_entries
          where ${wCreated}
            and (kind = 'expense' or counts = true)
-           and category <> 'พนักงานเบิก'
+           and category not in (${CATEGORY_ALIASES.draw.map((c) => `'${c}'`).join(", ")})
          order by created_at desc, id desc
          limit ${rowCap}`,
       )

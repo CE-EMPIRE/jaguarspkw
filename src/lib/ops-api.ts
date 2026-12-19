@@ -4,6 +4,8 @@ import { getSql, type Sql } from "./db.ts";
 import { MENU, type MenuCat, type MenuItem } from "./catalog.ts";
 import type { PosMemberSnapshot } from "./loyalty-api.ts";
 import { resolveProductUnitMeta } from "./sales-analysis.ts";
+import { isCategoryGroup } from "./category-normalization.ts";
+import { classifyPaymentChannel, expectedShiftCash } from "./sales-totals.ts";
 import {
   clampInactiveDays,
   normalizeHeatmapRange,
@@ -1591,7 +1593,7 @@ async function computeShiftWindow(sql: Sql, preloadedLastClose?: ShiftPrevCloseS
       : Math.max(0, Math.round(Number(lastClose[0].cash_counted) - Number(lastClose[0].safe_transfer_amount ?? 0)))
     : 0;
 
-  const [orderRows, [stampRow], [drawerRow], cashMoveRows] = await Promise.all([
+  const [orderRows, [stampRow], [drawerRow], expenseRows, cashMoveRows] = await Promise.all([
     sql<{ order_code: string; items_json: string; total: number; status: OrderStatus; area: string | null; at: string }>`
       select order_code, items_json, total, status, area, created_at::text as at
       from orders
@@ -1608,8 +1610,6 @@ async function computeShiftWindow(sql: Sql, preloadedLastClose?: ShiftPrevCloseS
     sql<{
       adj_counter: number;
       cash_led_in: number;
-      cash_exp_out: number;
-      withdraw_counter_out: number;
     }>`
       select
         coalesce((
@@ -1623,27 +1623,21 @@ async function computeShiftWindow(sql: Sql, preloadedLastClose?: ShiftPrevCloseS
           where kind = 'income' and counts and method = 'cash'
             and ((${hasPrevClose}::boolean and created_at > ${sinceAt}::timestamptz)
                  or (not ${hasPrevClose}::boolean and created_at >= ${sinceAt}::timestamptz))
-        ), 0)::float8 as cash_led_in,
-        coalesce((
-          select sum(
-            (case when coalesce(pocket, 'counter_cash') = 'counter_cash' then coalesce(pocket_amount, amount) else 0 end) +
-            (case when pocket2 = 'counter_cash' then coalesce(pocket2_amount, 0) else 0 end)
-          )
-          from ledger_entries
-          where kind = 'expense' and category <> 'พนักงานเบิก'
-            and ((${hasPrevClose}::boolean and created_at > ${sinceAt}::timestamptz)
-                 or (not ${hasPrevClose}::boolean and created_at >= ${sinceAt}::timestamptz))
-        ), 0)::float8 as cash_exp_out,
-        coalesce((
-          select sum(
-            (case when coalesce(pocket, 'counter_cash') = 'counter_cash' then coalesce(pocket_amount, amount) else 0 end) +
-            (case when pocket2 = 'counter_cash' then coalesce(pocket2_amount, 0) else 0 end)
-          )
-          from ledger_entries
-          where kind = 'expense' and category = 'พนักงานเบิก'
-            and ((${hasPrevClose}::boolean and created_at > ${sinceAt}::timestamptz)
-                 or (not ${hasPrevClose}::boolean and created_at >= ${sinceAt}::timestamptz))
-        ), 0)::float8 as withdraw_counter_out`,
+        ), 0)::float8 as cash_led_in`,
+    sql<{
+      amount: number;
+      category: string;
+      pocket: string | null;
+      pocket_amount: number | null;
+      pocket2: string | null;
+      pocket2_amount: number | null;
+    }>`
+      select amount::float8 as amount, category, pocket, pocket_amount::float8 as pocket_amount,
+             pocket2, pocket2_amount::float8 as pocket2_amount
+      from ledger_entries
+      where kind = 'expense'
+        and ((${hasPrevClose}::boolean and created_at > ${sinceAt}::timestamptz)
+             or (not ${hasPrevClose}::boolean and created_at >= ${sinceAt}::timestamptz))`,
     sql<{ kind: string; label: string; amount: number; at: string }>`
       select 'income' as kind, coalesce(note, category) as label, amount::float8 as amount, created_at::text as at
       from ledger_entries
@@ -1652,7 +1646,7 @@ async function computeShiftWindow(sql: Sql, preloadedLastClose?: ShiftPrevCloseS
              or (not ${hasPrevClose}::boolean and created_at >= ${sinceAt}::timestamptz))
       union all
       select
-        case when category = 'พนักงานเบิก' then 'withdrawal' else 'expense' end as kind,
+        case when category in ('พนักงานเบิก', 'draw') then 'withdrawal' else 'expense' end as kind,
         concat(category, case when note is not null then concat(' · ', note) else '' end) as label,
         -((case when coalesce(pocket, 'counter_cash') = 'counter_cash' then coalesce(pocket_amount, amount) else 0 end) +
           (case when pocket2 = 'counter_cash' then coalesce(pocket2_amount, 0) else 0 end))::float8 as amount,
@@ -1690,8 +1684,9 @@ async function computeShiftWindow(sql: Sql, preloadedLastClose?: ShiftPrevCloseS
       continue;
     }
     orderCount++;
-    const area = o.area ?? "";
-    if (area.includes("เงินสด")) {
+    // Single shared channel classifier — same result as Dashboard and Ledger.
+    const channel = classifyPaymentChannel(o.area);
+    if (channel === "cash") {
       posCashSales += o.total;
       cashOrderMoves.push({
         kind: "sale",
@@ -1699,7 +1694,7 @@ async function computeShiftWindow(sql: Sql, preloadedLastClose?: ShiftPrevCloseS
         amount: Math.round(o.total),
         at: o.at,
       });
-    } else if (area.includes("โอน") || area.includes("QR")) {
+    } else if (channel === "transfer") {
       qrTotal += o.total;
     } else {
       deliveryTotal += o.total;
@@ -1742,13 +1737,34 @@ async function computeShiftWindow(sql: Sql, preloadedLastClose?: ShiftPrevCloseS
     }
   }
 
+  // Staff withdrawals (พนักงานเบิก / draw) are split from other cash expenses via
+  // shared category normalization, so both stored spellings reconcile identically.
+  let cashExpOut = 0;
+  let withdrawOut = 0;
+  for (const r of expenseRows) {
+    const counterAmount =
+      ((r.pocket ?? "counter_cash") === "counter_cash" ? (r.pocket_amount ?? r.amount) : 0) +
+      (r.pocket2 === "counter_cash" ? (r.pocket2_amount ?? 0) : 0);
+    if (isCategoryGroup(r.category, "draw")) withdrawOut += counterAmount;
+    else cashExpOut += counterAmount;
+  }
+
   const netFloat = Math.round(prevCloseFloat + (drawerRow?.adj_counter ?? 0));
-  const openingFloat = Math.max(0, netFloat);
+  // Raw opening float and expected cash: negative values stay visible, never clamped away.
+  const openingFloat = netFloat;
   const cashSalesIn = Math.round(posCashSales + (drawerRow?.cash_led_in ?? 0));
-  const cashExpensesOut = Math.round(drawerRow?.cash_exp_out ?? 0);
-  const counterWithdrawalsOut = Math.round(drawerRow?.withdraw_counter_out ?? 0);
-  // Exact Cash Drawer Formula: (Net Float + Cash Sales In) - (Cash Expenses + Counter Cash Withdrawals)
-  const cashExpected = Math.max(0, netFloat + cashSalesIn - (cashExpensesOut + counterWithdrawalsOut));
+  const cashExpensesOut = Math.round(cashExpOut);
+  const counterWithdrawalsOut = Math.round(withdrawOut);
+  // Exact Cash Drawer Formula: opening + cashSales + manualCashIn - cashExpenses - withdrawals
+  const cashExpected = Math.round(
+    expectedShiftCash({
+      openingFloat: netFloat,
+      cashSales: posCashSales,
+      manualCashIn: drawerRow?.cash_led_in ?? 0,
+      cashExpenses: cashExpOut,
+      withdrawals: withdrawOut,
+    }),
+  );
 
   const topItems = Array.from(itemAgg.values())
     .sort((a, b) => b.displayQty - a.displayQty || b.revenue - a.revenue)

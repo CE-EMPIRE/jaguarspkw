@@ -1,6 +1,8 @@
 /** Ledger snapshot + Profit Vault snapshot + entry helpers shared by the Telegram bot (server-only). */
 import type { Sql } from "./db.ts";
 import type { SummaryData, VaultCardData } from "./bot-cards.server.ts";
+import { cashDiscrepancy, classifyPaymentChannel } from "./sales-totals.ts";
+import { isCategoryGroup, normalizeCategory } from "./category-normalization.ts";
 
 export const BOT_CATS = [
   { key: "ice", label: "ค่าน้ำแข็ง", icon: "🧊" },
@@ -38,32 +40,40 @@ export function guessCat(text: string): (typeof BOT_CATS)[number]["key"] | null 
   return rules.find(([re]) => re.test(t))?.[1] ?? null;
 }
 
+const num = (v: unknown): number => {
+  const n = typeof v === "number" ? v : Number(v);
+  return Number.isFinite(n) ? n : 0;
+};
+
 export async function ledgerSnapshot(sql: Sql): Promise<SummaryData> {
-  const [ord] = await sql<{ n: number; total: number }>`
-    select count(*)::int as n, coalesce(sum(total),0)::float8 as total from orders
-    where status <> 'cancelled' and (created_at at time zone 'Asia/Bangkok')::date = (now() at time zone 'Asia/Bangkok')::date`;
   const [pend] = await sql<{ n: number }>`select count(*)::int as n from orders where status in ('received','delivering')`;
-  const [li] = await sql<{ income: number; expense: number; slips: number }>`
+  const [li] = await sql<{ income: number; cashIncome: number; expense: number; slips: number }>`
     select coalesce(sum(amount) filter (where kind='income' and counts),0)::float8 as income,
+           coalesce(sum(amount) filter (where kind='income' and counts and method='cash'),0)::float8 as "cashIncome",
            coalesce(sum(amount) filter (where kind='expense'),0)::float8 as expense,
            count(*) filter (where source in ('slip','telegram') and slip_ref is not null)::int as slips
     from ledger_entries where (created_at at time zone 'Asia/Bangkok')::date = (now() at time zone 'Asia/Bangkok')::date`;
-  const cats = await sql<{ cat: string; amount: number }>`
+  const catRows = await sql<{ cat: string; amount: number }>`
     select category as cat, sum(amount)::float8 as amount from ledger_entries
-    where kind='expense' and (created_at at time zone 'Asia/Bangkok')::date = (now() at time zone 'Asia/Bangkok')::date group by 1 order by 2 desc limit 3`;
+    where kind='expense' and (created_at at time zone 'Asia/Bangkok')::date = (now() at time zone 'Asia/Bangkok')::date group by 1`;
   const series = await sql<{ d: string; income: number }>`
     with d as (select generate_series((now() at time zone 'Asia/Bangkok')::date - 6, (now() at time zone 'Asia/Bangkok')::date, interval '1 day')::date as d)
     select d.d::text as d,
       (coalesce((select sum(total) from orders o where o.status <> 'cancelled' and (o.created_at at time zone 'Asia/Bangkok')::date = d.d),0)
        + coalesce((select sum(amount) from ledger_entries l where l.kind='income' and l.counts and (l.created_at at time zone 'Asia/Bangkok')::date = d.d),0))::float8 as income
     from d order by d.d`;
-  const [cashRow] = await sql<{ cash: number }>`
-    select (coalesce((select sum(total) from orders where status <> 'cancelled' and area ilike '%เงินสด%' and (created_at at time zone 'Asia/Bangkok')::date = (now() at time zone 'Asia/Bangkok')::date),0)
-          + coalesce((select sum(amount) from ledger_entries where kind='income' and counts and method='cash' and (created_at at time zone 'Asia/Bangkok')::date = (now() at time zone 'Asia/Bangkok')::date),0))::float8 as cash`;
-  const todays = await sql<{ items_json: string }>`
-    select items_json from orders where status <> 'cancelled' and (created_at at time zone 'Asia/Bangkok')::date = (now() at time zone 'Asia/Bangkok')::date`;
+  const todays = await sql<{ total: number; area: string | null; items_json: string }>`
+    select total::float8 as total, area, items_json from orders
+    where status <> 'cancelled' and (created_at at time zone 'Asia/Bangkok')::date = (now() at time zone 'Asia/Bangkok')::date`;
+
+  // Single channel classifier for every order; cash + transfer + other === order revenue.
+  let orderRevenue = 0;
+  let cashOrders = 0;
   const agg = new Map<string, { name: string; qty: number; amount: number }>();
   for (const o of todays) {
+    const total = num(o.total);
+    orderRevenue += total;
+    if (classifyPaymentChannel(o.area) === "cash") cashOrders += total;
     try {
       for (const it of JSON.parse(o.items_json) as { name?: string; qty?: number; price?: number }[]) {
         const name = String(it.name ?? "?");
@@ -76,17 +86,32 @@ export async function ledgerSnapshot(sql: Sql): Promise<SummaryData> {
       /* skip malformed */
     }
   }
-  const income = ord.total + li.income;
+
+  // Normalize category spellings (keys vs Thai labels) before ranking top categories.
+  const catAgg = new Map<string, number>();
+  for (const r of catRows) {
+    const label = normalizeCategory(r.cat) || r.cat;
+    catAgg.set(label, (catAgg.get(label) ?? 0) + num(r.amount));
+  }
+  const topCats = [...catAgg.entries()]
+    .map(([cat, amount]) => ({ cat, amount }))
+    .sort((a, b) => b.amount - a.amount)
+    .slice(0, 3);
+
+  const income = orderRevenue + num(li?.income);
+  // Real cash figure, never clamped: cash > income is surfaced as a discrepancy badge.
+  const cash = cashOrders + num(li?.cashIncome);
   return {
-    cash: Math.min(income, cashRow.cash),
+    cash,
+    discrepancy: cashDiscrepancy(income, cash),
     top: [...agg.values()].sort((a, b) => b.amount - a.amount).slice(0, 4),
     income,
-    expense: li.expense,
-    orders: ord.n,
-    pending: pend.n,
-    slips: li.slips,
-    days: series.map((s) => ({ date: s.d, income: s.income })),
-    topCats: cats,
+    expense: num(li?.expense),
+    orders: todays.length,
+    pending: Number(pend?.n ?? 0),
+    slips: Number(li?.slips ?? 0),
+    days: series.map((s) => ({ date: s.d, income: num(s.income) })),
+    topCats,
   };
 }
 
@@ -108,65 +133,139 @@ export async function ensureProfitSweepsTable(sql: Sql) {
   ensuredProfitSweepsSql.add(key);
 }
 
-/** Snapshot of cumulative Profit Vault (net profit, total swept into safe/bank, unswept available, 7-day sweep vs profit). */
-export async function vaultSnapshot(sql: Sql): Promise<VaultCardData> {
-  await ensureProfitSweepsTable(sql);
-  const [stockCountRow] = await sql<{ n: number }>`
-    select count(*)::int as n from stock_levels where cost > 0`;
-  const stockCount = Number(stockCountRow?.n ?? 0);
+export interface OrderRevenueCogsWindow {
+  fromIso?: string | null;
+  toIso?: string | null;
+}
 
-  const [orderAgg] = await sql<{
-    all_order_rev: number;
-    all_cogs: number;
-    daily: unknown;
-  }>`
-    with order_cost as (
+export interface OrderRevenueCogsResult {
+  revenue: number;
+  cogs: number;
+  count: number;
+  /** number of items with a resolvable unit cost (stock + bundle + flower mappings) */
+  trackedCostItems: number;
+  daily: { date: string; revenue: number; cogs: number }[];
+}
+
+/**
+ * Single SQL aggregation for order revenue and COGS (accrual), shared by the
+ * vault snapshot and the staff vault summary so both compute identical numbers.
+ * Unit costs resolve stock_levels plus bundle/flower component mappings exactly
+ * like the storefront, and cancelled orders are always excluded.
+ */
+export async function aggregateOrderRevenueCogs(
+  sql: Sql,
+  window: OrderRevenueCogsWindow = {},
+): Promise<OrderRevenueCogsResult> {
+  const { BUNDLE_COMPONENTS_MAP, FLOWER_POOL_MAP } = await import("./stock.server.ts");
+  const stockRows = await sql<{ item_id: string; cost: number }>`
+    select item_id, cost::float8 as cost from stock_levels where cost > 0`;
+  const costMap = new Map<string, number>(stockRows.map((r) => [r.item_id, num(r.cost)]));
+  const unitCosts = new Map<string, number>(costMap);
+  for (const [itemId, components] of Object.entries(BUNDLE_COMPONENTS_MAP)) {
+    unitCosts.set(
+      itemId,
+      components.reduce((sum, c) => sum + (costMap.get(c.itemId) ?? 0) * c.qty, 0),
+    );
+  }
+  for (const [itemId, flower] of Object.entries(FLOWER_POOL_MAP)) {
+    unitCosts.set(
+      itemId,
+      (costMap.get(flower.poolId) ?? costMap.get(itemId) ?? 0) * flower.gramsPerPack,
+    );
+  }
+  const costRows = [...unitCosts.entries()].map(([item_id, unit_cost]) => ({ item_id, unit_cost }));
+  const fromIso = window.fromIso ?? null;
+  const toIso = window.toIso ?? null;
+
+  const [agg] = await sql<{ revenue: number; cogs: number; count: number; daily: unknown }>`
+    with unit_cost as (
+      select * from jsonb_to_recordset(${JSON.stringify(costRows)}::jsonb) as x(item_id text, unit_cost float8)
+    ),
+    order_cost as (
       select
         o.id,
         o.total::float8 as total,
         (o.created_at at time zone 'Asia/Bangkok')::date::text as bkk_date,
-        coalesce(sum((case when line->>'qty' ~ '^-?\\d+(\\.\\d+)?$' then (line->>'qty')::float8 else 0 end) * coalesce(s.cost, 0)), 0)::float8 as order_cost
+        coalesce(sum(
+          (case when line->>'qty' ~ '^-?\\d+(\\.\\d+)?$' then (line->>'qty')::float8 else 0 end)
+          * coalesce(uc.unit_cost, 0)
+        ), 0)::float8 as order_cost
       from orders o
       left join lateral jsonb_array_elements(
         case when o.items_json ~ '^\\s*\\[' then o.items_json::jsonb else '[]'::jsonb end
       ) as line on true
-      left join stock_levels s on s.item_id = line->>'id' and s.cost > 0
+      left join unit_cost uc on uc.item_id = line->>'id'
       where o.status <> 'cancelled'
+        and (${fromIso}::timestamptz is null or o.created_at >= ${fromIso}::timestamptz)
+        and (${toIso}::timestamptz is null or o.created_at < ${toIso}::timestamptz)
       group by o.id
     ),
     daily as (
-      select bkk_date, sum(total - order_cost)::float8 as net
-      from order_cost
-      group by bkk_date
+      select bkk_date, sum(total)::float8 as revenue, sum(order_cost)::float8 as cogs
+      from order_cost group by bkk_date
     )
     select
-      (select coalesce(sum(total), 0)::float8 from order_cost) as all_order_rev,
-      (select coalesce(sum(order_cost), 0)::float8 from order_cost) as all_cogs,
+      (select coalesce(sum(total), 0)::float8 from order_cost) as revenue,
+      (select coalesce(sum(order_cost), 0)::float8 from order_cost) as cogs,
+      (select count(*)::int from order_cost) as count,
       coalesce(
-        (select json_agg(json_build_object('date', bkk_date, 'net', net) order by bkk_date) from daily),
+        (select json_agg(json_build_object('date', bkk_date, 'revenue', revenue, 'cogs', cogs) order by bkk_date) from daily),
         '[]'::json
       ) as daily`;
 
-  const allOrderRev = Number(orderAgg?.all_order_rev ?? 0);
-  const allCogs = Number(orderAgg?.all_cogs ?? 0);
   const dailyRows = (
-    typeof orderAgg?.daily === "string"
-      ? JSON.parse(orderAgg.daily)
-      : Array.isArray(orderAgg?.daily)
-        ? orderAgg.daily
+    typeof agg?.daily === "string"
+      ? JSON.parse(agg.daily)
+      : Array.isArray(agg?.daily)
+        ? agg.daily
         : []
-  ) as { date: string; net: number }[];
-  const dailyOrderNet = new Map<string, number>(dailyRows.map((r) => [r.date, Number(r.net) || 0]));
+  ) as { date: string; revenue: number; cogs: number }[];
+  return {
+    revenue: num(agg?.revenue),
+    cogs: num(agg?.cogs),
+    count: Number(agg?.count ?? 0),
+    trackedCostItems: unitCosts.size,
+    daily: dailyRows.map((r) => ({ date: r.date, revenue: num(r.revenue), cogs: num(r.cogs) })),
+  };
+}
 
-  const [allLedger] = await sql<{ inc: number; exp_ops: number; exp_stock: number }>`
-    select
-      coalesce(sum(amount) filter (where kind = 'income' and counts), 0)::float8 as inc,
-      coalesce(sum(amount) filter (where kind = 'expense' and category <> 'ค่าของ/สต๊อก'), 0)::float8 as exp_ops,
-      coalesce(sum(amount) filter (where kind = 'expense' and category = 'ค่าของ/สต๊อก'), 0)::float8 as exp_stock
-    from ledger_entries`;
+/** Split expense rows into stock purchases (cash-flow only) vs operating expenses, using shared normalization. */
+export function splitExpenseCategories(rows: { cat: string; amount: number }[]): { stock: number; ops: number } {
+  let stock = 0;
+  let ops = 0;
+  for (const r of rows) {
+    if (isCategoryGroup(r.cat, "stock")) stock += num(r.amount);
+    else ops += num(r.amount);
+  }
+  return { stock, ops };
+}
 
-  const effectiveStockCost = stockCount > 0 ? allCogs + allLedger.exp_stock : allLedger.exp_stock;
-  const netProfit = Math.round(allOrderRev + allLedger.inc - effectiveStockCost - allLedger.exp_ops);
+/** Snapshot of cumulative Profit Vault (net profit, total swept into safe/bank, unswept available, 7-day sweep vs profit). */
+export async function vaultSnapshot(sql: Sql): Promise<VaultCardData> {
+  await ensureProfitSweepsTable(sql);
+
+  // All-time order revenue + COGS in SQL (single source of truth with staffVaultSummary).
+  const orderAgg = await aggregateOrderRevenueCogs(sql);
+  const dailyOrderNet = new Map<string, number>(
+    orderAgg.daily.map((r) => [r.date, r.revenue - r.cogs]),
+  );
+
+  const [allLedgerInc, allExpenseCats] = await Promise.all([
+    sql<{ inc: number }>`
+      select coalesce(sum(amount) filter (where kind = 'income' and counts), 0)::float8 as inc
+      from ledger_entries`,
+    sql<{ cat: string; amount: number }>`
+      select category as cat, sum(amount)::float8 as amount from ledger_entries
+      where kind = 'expense' group by 1`,
+  ]);
+  const allLedger = splitExpenseCategories(allExpenseCats);
+  const otherIncome = num(allLedgerInc[0]?.inc);
+
+  // Accrual net profit: revenue - COGS(sold) - opex. Stock cash purchases are
+  // reported separately and never double-deducted here.
+  const netProfit = Math.round(orderAgg.revenue + otherIncome - orderAgg.cogs - allLedger.ops);
+  const stockPurchases = Math.round(allLedger.stock);
 
   const [sweepTotals] = await sql<{ total: number; bank: number; cash_safe: number; promptpay: number; today: number }>`
     select
@@ -181,38 +280,51 @@ export async function vaultSnapshot(sql: Sql): Promise<VaultCardData> {
     select amount::float8 as amount, destination, channel, staff_label
     from profit_sweeps order by created_at desc limit 4`;
 
-  const last7 = await sql<{ d: string; l_inc: number; l_exp: number; swept: number }>`
-    with d as (
-      select generate_series((now() at time zone 'Asia/Bangkok')::date - 6, (now() at time zone 'Asia/Bangkok')::date, interval '1 day')::date as d
-    )
-    select
-      d.d::text as d,
-      coalesce((select sum(amount) from ledger_entries l where l.kind = 'income' and l.counts and (l.created_at at time zone 'Asia/Bangkok')::date = d.d), 0)::float8 as l_inc,
-      coalesce((select sum(amount) from ledger_entries l where l.kind = 'expense' and (l.created_at at time zone 'Asia/Bangkok')::date = d.d), 0)::float8 as l_exp,
-      coalesce((select sum(amount) from profit_sweeps p where (p.created_at at time zone 'Asia/Bangkok')::date = d.d), 0)::float8 as swept
-    from d order by d.d`;
+  const [last7, sevenDayExpenseCats] = await Promise.all([
+    sql<{ d: string; l_inc: number; swept: number }>`
+      with d as (
+        select generate_series((now() at time zone 'Asia/Bangkok')::date - 6, (now() at time zone 'Asia/Bangkok')::date, interval '1 day')::date as d
+      )
+      select
+        d.d::text as d,
+        coalesce((select sum(amount) from ledger_entries l where l.kind = 'income' and l.counts and (l.created_at at time zone 'Asia/Bangkok')::date = d.d), 0)::float8 as l_inc,
+        coalesce((select sum(amount) from profit_sweeps p where (p.created_at at time zone 'Asia/Bangkok')::date = d.d), 0)::float8 as swept
+      from d order by d.d`,
+    sql<{ d: string; cat: string; amount: number }>`
+      select (created_at at time zone 'Asia/Bangkok')::date::text as d, category as cat, sum(amount)::float8 as amount
+      from ledger_entries
+      where kind = 'expense'
+        and (created_at at time zone 'Asia/Bangkok')::date >= (now() at time zone 'Asia/Bangkok')::date - 6
+      group by 1, 2`,
+  ]);
+  const opsByDay = new Map<string, number>();
+  for (const r of sevenDayExpenseCats) {
+    if (isCategoryGroup(r.cat, "stock")) continue;
+    opsByDay.set(r.d, (opsByDay.get(r.d) ?? 0) + num(r.amount));
+  }
 
-  const sweptTotal = Math.round(sweepTotals.total);
+  const sweptTotal = Math.round(num(sweepTotals?.total));
   return {
     netProfit,
+    stockPurchases,
     sweptTotal,
     unsweptAvailable: netProfit - sweptTotal,
-    sweptToday: Math.round(sweepTotals.today),
+    sweptToday: Math.round(num(sweepTotals?.today)),
     channels: {
-      bank: Math.round(sweepTotals.bank),
-      cash_safe: Math.round(sweepTotals.cash_safe),
-      promptpay: Math.round(sweepTotals.promptpay),
+      bank: Math.round(num(sweepTotals?.bank)),
+      cash_safe: Math.round(num(sweepTotals?.cash_safe)),
+      promptpay: Math.round(num(sweepTotals?.promptpay)),
     },
     recent: recent.map((r) => ({
-      amount: Math.round(r.amount),
+      amount: Math.round(num(r.amount)),
       destination: r.destination,
       channel: r.channel,
       by: r.staff_label,
     })),
     days: last7.map((r) => ({
       date: r.d,
-      netProfit: Math.round((dailyOrderNet.get(r.d) ?? 0) + r.l_inc - r.l_exp),
-      swept: Math.round(r.swept),
+      netProfit: Math.round((dailyOrderNet.get(r.d) ?? 0) + num(r.l_inc) - (opsByDay.get(r.d) ?? 0)),
+      swept: Math.round(num(r.swept)),
     })),
   };
 }
@@ -258,7 +370,7 @@ export async function addEntry(sql: Sql, e: EntryInput) {
   try {
     const r = await sql<{ id: number }>`
       insert into ledger_entries (kind, amount, category, method, note, source, slip_ref, staff_label, pocket, pocket_amount, pocket2, pocket2_amount)
-      values (${e.kind}, ${e.amount}, ${e.category}, ${isSlip ? "transfer" : "cash"}, ${e.note}, 'telegram', ${e.slipRef}, ${e.staff},
+      values (${e.kind}, ${e.amount}, ${normalizeCategory(e.category)}, ${isSlip ? "transfer" : "cash"}, ${e.note}, 'telegram', ${e.slipRef}, ${e.staff},
               ${pocketRes.pocket}, ${pocketRes.pocketAmount}, ${pocketRes.pocket2}, ${pocketRes.pocket2Amount})
       returning id::int as id`;
     return { id: r[0].id, duplicate: false, pocketLabel: pocketRes.label };
