@@ -22,11 +22,11 @@ describe("iconMap semantic resolution", () => {
 
   it("never falls back to bottle-gold for generic or unknown items", () => {
     for (const name of ["ขวด", "1L", "abc XYZ", ""]) {
-      assert.equal(resolveProductIcon(name), POS_ICON_PATHS["bottle-silver"], name);
+      assert.equal(resolveProductIcon(name), POS_ICON_PATHS["product-generic"], name);
       assert.notEqual(resolveProductIcon(name), POS_ICON_PATHS["bottle-gold"], name);
     }
-    assert.equal(resolveProductIcon("ขวด", "ขวด"), POS_ICON_PATHS["bottle-silver"]);
-    assert.equal(resolveProductIcon("ฝาเงิน 1L"), POS_ICON_PATHS["bottle-silver"]);
+    assert.equal(resolveProductIcon("ขวด", "ขวด"), POS_ICON_PATHS["product-generic"]);
+    assert.equal(resolveProductIcon("ฝาเงิน 1L"), POS_ICON_PATHS["product-generic"]);
   });
 
   it("normalizes legacy product names (ฝาเทา -> ฝาเงิน)", () => {

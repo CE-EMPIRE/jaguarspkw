@@ -16,7 +16,8 @@ export type PosIconKey =
   | 'ice-cube'
   | 'glass-tumbler'
   | 'bag-kraft'
-  | 'mixer-syrup';
+  | 'mixer-syrup'
+  | 'product-generic';
 
 export const POS_ICON_PATHS: Record<PosIconKey, string> = {
   'bottle-gold': '/icons/motion_apng_256/bottle-gold.png',
@@ -32,10 +33,11 @@ export const POS_ICON_PATHS: Record<PosIconKey, string> = {
   'wallet-counter': '/icons/motion_apng_256/wallet-counter.png',
   'wallet-gold-reserve': '/icons/motion_apng_256/wallet-gold-reserve.png',
   'wallet-safe': '/icons/motion_apng_256/wallet-safe.png',
-  'ice-cube': '/icons/3d/ice-cube.webp',
-  'glass-tumbler': '/icons/3d/glass-tumbler.webp',
-  'bag-kraft': '/icons/3d/bag-kraft.webp',
-  'mixer-syrup': '/icons/3d/mixer-syrup.webp',
+  'ice-cube': '/icons/minicons/ice-cube.png',
+  'glass-tumbler': '/icons/minicons/clear-glass-tumbler.png',
+  'bag-kraft': '/icons/minicons/kraft-herb-bag.png',
+  'mixer-syrup': '/icons/minicons/bar-mixer-set.png',
+  'product-generic': '/icons/minicons/product-generic-fallback.png',
 };
 
 /**
@@ -73,7 +75,6 @@ export function resolveProductIcon(nameOrNote: string, unit?: string): string {
   if (unit === 'ชุด' || /ชุด|โปร|คอมโบ/.test(s)) {
     return POS_ICON_PATHS['combo-set'];
   }
-  // Neutral fallback: clear bottle with silver cap (unknown / unmapped items,
-  // including น้ำแข็ง/แก้ว/ถุง which have no dedicated icon in the asset packs yet).
-  return POS_ICON_PATHS['bottle-silver'];
+  // Neutral fallback from the 2026 pack manifest (never bottle-gold for unknown items).
+  return POS_ICON_PATHS['product-generic'];
 }

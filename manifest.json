@@ -1,0 +1,55 @@
+{
+  "pack": "JAGUAR-SPK-2026-Complete-UI-FX-MiniIcons-Pack",
+  "version": "2.6.0-2026",
+  "protectedPaths": [
+    "public/brand/menu/*"
+  ],
+  "productNameNormalization": {
+    "ฝาเทา": "ฝาเงิน"
+  },
+  "fallbackIcon": "/icons/minicons/product-generic-fallback.png",
+  "semanticIcons": {
+    "ice": {
+      "path": "/icons/minicons/ice-cube.png",
+      "keywords": [
+        "น้ำแข็ง",
+        "ice",
+        "ก้อนน้ำแข็ง"
+      ]
+    },
+    "glass": {
+      "path": "/icons/minicons/clear-glass-tumbler.png",
+      "keywords": [
+        "แก้ว",
+        "แก้วใส",
+        "tumbler",
+        "cup"
+      ]
+    },
+    "herb-bag": {
+      "path": "/icons/minicons/kraft-herb-bag.png",
+      "keywords": [
+        "สมุนไพร",
+        "ถุงกระดาษ",
+        "ใบ",
+        "herb"
+      ]
+    },
+    "bar-mixer": {
+      "path": "/icons/minicons/bar-mixer-set.png",
+      "keywords": [
+        "มิกเซอร์",
+        "เชคเกอร์",
+        "ไซรัป",
+        "mixer",
+        "syrup"
+      ]
+    },
+    "generic-fallback": {
+      "path": "/icons/minicons/product-generic-fallback.png",
+      "keywords": [
+        "*"
+      ]
+    }
+  }
+}

@@ -1,0 +1,124 @@
+/* JAGUAR SPK — 2026 Spatial Design System (Liquid Glass x Border Beam x Magnetic Caustics) */
+@property --beam-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+:root {
+  --jg-bg: #03060D;
+  --jg-card: #0D1F10;
+  --jg-lime: #A6FF00;
+  --jg-lime-ink: #041208;
+  --jg-emerald: #00A651;
+  --jg-gold: #FFC400;
+  --jg-gold-ink: #170F00;
+  --jg-blue: #0088FF;
+  --jg-coral: #FF5A5F;
+  --jg-ice: #ECF7FF;
+  --jg-slate: #94A3B8;
+  --jg-hairline: rgba(255, 255, 255, 0.14);
+  --jg-spring: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.jg-glass {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.018));
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid var(--jg-hairline);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 24px 64px rgba(0, 0, 0, 0.45);
+}
+
+.jg-beam {
+  position: relative;
+  padding: 1.25px;
+  border-radius: 26px;
+  background: conic-gradient(from var(--beam-angle), transparent 0deg, transparent 250deg, rgba(166,255,0,0.9) 300deg, rgba(255,196,0,0.85) 330deg, transparent 360deg);
+  animation: jg-spin-beam 5.2s linear infinite;
+}
+@keyframes jg-spin-beam { to { --beam-angle: 360deg; } }
+
+/* 6 Button Styles */
+.jg-btn {
+  --mx: 50%; --my: 50%;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 12px 22px;
+  border-radius: 999px;
+  border: 0;
+  cursor: pointer;
+  font-family: 'Kanit', sans-serif;
+  font-weight: 800;
+  overflow: hidden;
+  transition: transform 240ms var(--jg-spring), box-shadow 240ms var(--jg-spring), filter 180ms ease;
+}
+.jg-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(120px circle at var(--mx) var(--my), rgba(255,255,255,0.48), transparent 62%);
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+.jg-btn:hover::before { opacity: 1; }
+.jg-btn:active { transform: scale(0.96); }
+
+.jg-btn-lime {
+  color: var(--jg-lime-ink);
+  background: linear-gradient(160deg, #C9FF5C 0%, #A6FF00 45%, #00A651 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.85), 0 10px 30px rgba(166,255,0,0.28);
+}
+.jg-btn-gold {
+  color: var(--jg-gold-ink);
+  background: linear-gradient(160deg, #FFE066 0%, #FFC400 48%, #B87B00 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.82), 0 10px 30px rgba(255,196,0,0.28);
+}
+.jg-btn-obsidian {
+  color: var(--jg-ice);
+  background: linear-gradient(145deg, rgba(255,255,255,0.14), rgba(255,255,255,0.04));
+  backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid rgba(255,255,255,0.16);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.32), 0 12px 30px rgba(0,0,0,0.42);
+}
+.jg-btn-blue {
+  color: #031120;
+  background: linear-gradient(160deg, #7CE0FF 0%, #0088FF 50%, #004DA8 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.78), 0 10px 28px rgba(0,136,255,0.35);
+}
+.jg-btn-coral {
+  color: #210305;
+  background: linear-gradient(160deg, #FFA3A6 0%, #FF5A5F 50%, #B01C22 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.72), 0 10px 28px rgba(255,90,95,0.34);
+}
+.jg-btn-orbit {
+  color: var(--jg-lime);
+  background: rgba(8, 16, 28, 0.85);
+  border: 1px solid rgba(166,255,0,0.52);
+  box-shadow: 0 0 20px rgba(166,255,0,0.15), inset 0 0 16px rgba(166,255,0,0.08);
+}
+
+/* Safe-area bottom padding so Bottom Nav never overlaps last ticket */
+.jg-safe-scroll-pad {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+
+/* Notched Bill Ticket */
+.jg-ticket {
+  position: relative;
+  border-radius: 16px;
+  border-left: 6px solid var(--jg-lime);
+  background: linear-gradient(135deg, rgba(16, 30, 34, 0.92), rgba(10, 19, 24, 0.92));
+  border-top: 1px solid rgba(166,255,0,0.18);
+  border-right: 1px solid rgba(166,255,0,0.18);
+  border-bottom: 1px solid rgba(166,255,0,0.18);
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jg-beam, .jg-btn { animation: none !important; transition-duration: 0.01ms !important; }
+}
