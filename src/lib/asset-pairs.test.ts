@@ -3,6 +3,7 @@ import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
+import { BRAND_ASSETS } from "./brand-assets.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const ui = (...p: string[]) => path.join(root, "public/assets/ui", ...p);
@@ -16,6 +17,13 @@ describe("asset pair completeness (no orphan images)", () => {
       const pngs = files.filter((f) => f.endsWith(".png")).map((f) => base(f, ".png"));
       for (const b of webps) assert.ok(pngs.includes(b), `${dir}/${b}.webp has no PNG pair`);
       for (const b of pngs) assert.ok(webps.includes(b), `${dir}/${b}.png has no WebP pair`);
+    }
+  });
+
+  it("UI chrome registry uses existing button assets", () => {
+    for (const assetPath of Object.values(BRAND_ASSETS.ui_chrome)) {
+      assert.ok(assetPath.startsWith("/assets/ui/buttons/"), assetPath);
+      assert.ok(existsSync(path.join(root, "public", assetPath)), `missing ${assetPath}`);
     }
   });
 

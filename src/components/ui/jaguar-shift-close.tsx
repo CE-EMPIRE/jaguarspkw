@@ -24,6 +24,7 @@ import { resolveMiniIconForName } from "@/lib/bill-format";
 import { JaguarMiniIcon } from "@/components/ui/jaguar-mini-icon";
 import { OpenUnifiedHistoryButton } from "@/components/ui/open-unified-history-button";
 import { JgCrest } from "@/components/ui/jaguar-decor";
+import { JAGUAR_EMPTY_STATE_ASSETS } from "@/components/ui/JaguarButtonsAndEmptyStates";
 import { fetchStaffShift, getCachedStaffShift, invalidateStaffGroups } from "@/lib/staff-query";
 import { fireActionFx } from "@/lib/action-fx";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -1282,7 +1283,7 @@ export function JaguarShiftClose({
               {!summary?.topItems.length ? (
                 <div className="mt-3 flex flex-col items-center justify-center gap-2 py-3 text-center">
                   <img
-                    src={BRAND_ASSETS.screens_staff.state_shift_done}
+                    src={JAGUAR_EMPTY_STATE_ASSETS.noActiveShift}
                     alt="ยังไม่มีรายการขายหรือปิดกะเรียบร้อยแล้ว"
                     width={96}
                     height={96}
