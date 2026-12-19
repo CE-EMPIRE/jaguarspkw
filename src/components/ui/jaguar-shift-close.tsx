@@ -19,7 +19,9 @@ import { MedallionSectionHeader } from "@/components/ui/medallion-section-header
 import { BadgeIcon, productBadgeIconName } from "@/components/ui/badge-icon";
 import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/lazy-staff-modules";
 import { staffTelegramTest } from "@/lib/admin-api";
-import { BRAND_ASSETS, getModernProductIcon } from "@/lib/brand-assets";
+import { BRAND_ASSETS } from "@/lib/brand-assets";
+import { resolveMiniIconForName } from "@/lib/bill-format";
+import { JaguarMiniIcon } from "@/components/ui/jaguar-mini-icon";
 import { OpenUnifiedHistoryButton } from "@/components/ui/open-unified-history-button";
 import { fetchStaffShift, getCachedStaffShift, invalidateStaffGroups } from "@/lib/staff-query";
 import { fireActionFx } from "@/lib/action-fx";
@@ -1307,18 +1309,12 @@ export function JaguarShiftClose({
                     return (
                       <li key={`${it.id || it.name}`} className="flex items-center justify-between gap-2 py-2">
                         <div className="flex min-w-0 items-center gap-2">
-                          <span className="jg-mini-icon-pod grid size-8 shrink-0 place-items-center rounded-lg border border-white/15 p-0.5">
-                            <img
-                              src={getModernProductIcon(it.id ?? "", it.cat)}
-                              alt=""
-                              aria-hidden="true"
-                              width={24}
-                              height={24}
-                              loading="lazy"
-                              decoding="async"
-                              className="jg-mini-icon-img size-6 shrink-0 object-contain"
-                            />
-                          </span>
+                          <JaguarMiniIcon
+                            name={it.name}
+                            src={resolveMiniIconForName(it.name, it.id ?? "")}
+                            size="chip"
+                            alt=""
+                          />
                           <div className="min-w-0">
                             <p className="truncate text-xs font-bold text-[var(--fy-fg)]">{it.name}</p>
                             <p className="text-[11px] font-semibold text-[var(--fy-fg-m)]">

@@ -1,7 +1,7 @@
 import { MENU } from "./catalog.ts";
 import type { FeedItem } from "./ledger-api.ts";
 import { normalizeJaguarProductName } from "./asset-map.ts";
-import { JAGUAR_MINI_ICON_SHORT_NAMES, resolveJaguarMiniIcon } from "./jaguar-mini-icons.ts";
+import { JAGUAR_MINI_ICONS, JAGUAR_MINI_ICON_SHORT_NAMES, resolveJaguarMiniIcon } from "./jaguar-mini-icons.ts";
 
 /**
  * JAGUAR SPK — Space-Action Hierarchical Bill Formatter
@@ -226,6 +226,21 @@ export function parseStructuredBill(item: FeedItem): StructuredBillView {
   }
 
   // 4. Structured Product Lines
+  const expenseIcon = resolveJaguarMiniIcon(
+    `${item.category ?? ""} ${item.label ?? ""} ${item.sub ?? ""}`,
+    undefined,
+    { context: "bill" },
+  );
+  const expenseFallbackLines: StructuredBillLine[] =
+    item.kind === "expense" && !item.items?.length && expenseIcon !== JAGUAR_MINI_ICONS["product-generic"]
+      ? [{
+          id: item.id == null ? undefined : String(item.id),
+          rawName: item.category || item.label,
+          shortName: shortenBillItemName(item.category || item.label),
+          qty: 1,
+          iconSrc: expenseIcon,
+        }]
+      : [];
   const lines: StructuredBillLine[] =
     item.items && item.items.length > 0
       ? item.items.map((it) => ({
@@ -236,7 +251,9 @@ export function parseStructuredBill(item: FeedItem): StructuredBillView {
           price: typeof it.price === "number" ? it.price : undefined,
           iconSrc: resolveMiniIconForName(it.name, it.id),
         }))
-      : parsedFallbackLines;
+      : parsedFallbackLines.length > 0
+        ? parsedFallbackLines
+        : expenseFallbackLines;
 
   // Deduplicate remarkParts
   const uniqueRemarks = Array.from(new Set(remarkParts)).filter(

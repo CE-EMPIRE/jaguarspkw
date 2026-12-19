@@ -1,3 +1,5 @@
+import { JAGUAR_MINI_ICONS } from "./iconMap.ts";
+
 export const BADGE_ICON_NAMES = [
   // 826.png (1x4)
   "smk-vess-red",
@@ -123,6 +125,9 @@ export const PRODUCT_BADGE_ICON: Record<string, BadgeIconName> = {
 };
 
 export function badgeIconSrc(name: BadgeIconName): string {
+  if (name === "raw-ice") return JAGUAR_MINI_ICONS.ICE_CUBE;
+  if (name === "raw-syrup") return JAGUAR_MINI_ICONS.BAR_MIXER_SET;
+  if (name === "raw-leaf") return JAGUAR_MINI_ICONS.KRAFT_HERB_BAG;
   return `/icons/3d/${name}.webp`;
 }
 

@@ -113,6 +113,7 @@ const JAGUAR_MINI_ICON_IDS: Record<string, JaguarMiniIconKey> = {
   kruengthip: "real-cigarette-pack",
   "texas-blue": "pos-smoke-texas-blue",
   "palm-fresh": "real-ice-palm",
+  "ice-cup": "ice-cube",
   "combo-150": "real-combo-150",
   "pos-trio-mix": "pos-combo-trio",
   "combo-120": "pos-combo-duo",
@@ -123,10 +124,10 @@ function resolveProductKey(nameOrNote: string, unit?: string): JaguarMiniIconKey
   if (unit === "ซอง" || /กรองทิพย์|vess|บุหรี่|ซอง/.test(s)) return "cigarette-pack";
   if (/ฝาแดง/.test(s)) return "bottle-red";
   if (/ฝาไก่/.test(s)) return "bottle-gold";
-  if (/น้ำแข็ง|ไอซ์|ค่าน้ำแข็ง|\bice\b/.test(s)) return "ice-cube";
-  if (/แก้ว|\bglass\b|tumbler/.test(s)) return "glass-tumbler";
+  if (/น้ำแข็ง|ไอซ์|ค่าน้ำแข็ง|กระสอบ|\bice\b/.test(s)) return "ice-cube";
+  if (/แก้ว|\bglass\b|tumbler|\bcup\b/.test(s)) return "glass-tumbler";
   if (/ถุง|\bbag\b|kraft/.test(s)) return "bag-kraft";
-  if (/มิกเซอร์|ไซรัป|syrup|เชคเกอร์|shaker/.test(s)) return "mixer-syrup";
+  if (/มิกเซอร์|ไซรัป|syrup|เชคเกอร์|shaker|อุปกรณ์|หม้อต้ม|jg01|\bmixer\b|\bboil\b/.test(s)) return "mixer-syrup";
   if (unit === "กรัม" || /กรัม|ดอก|กัญชา|สมุนไพร|วัตถุดิบ/.test(s)) return "herb-gram";
   if (unit === "ชุด" || /ชุด|โปร|คอมโบ/.test(s)) return "combo-set";
   return "product-generic";
