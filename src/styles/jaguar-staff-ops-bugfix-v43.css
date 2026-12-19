@@ -1,0 +1,75 @@
+/* ============================================================================
+   JAGUAR SPK v4.3 Pure-3D Staff Ops Bugfix Patch (`jaguarspk-ops.vercel.app/staff`)
+   Strictly locked to @jaguar_spk & @jaguar_spk_ui tokens
+   ============================================================================ */
+
+/* 1. Fix GPU Compositing Bug: NEVER trap mix-blend-mode: screen Optical FX inside isolation: isolate */
+.fy-root,
+.fy-swirl {
+  isolation: auto !important;
+}
+
+/* Disable legacy .fy-root:before background when <JaguarFixedStaffBackdrop /> is mounted */
+.fy-root.fy-dark[data-v43-backdrop="true"]::before {
+  background-image: none !important;
+  background-color: transparent !important;
+}
+
+/* 2. Protected Real Product Photos Guardrail: NEVER allow [data-eye=night/graphite] sepia filter on /brand/menu/* */
+.fy-root[data-eye] img[src*="/brand/menu/"],
+img[data-protected-product="true"] {
+  filter: none !important;
+}
+
+/* Preserve vibrant multi-color 3D semantic clarity (0.1s recognition) on Pure-3D icons */
+.icon-3d-frameless,
+img[src*="/assets/ui/users/"],
+img[src*="/assets/ui/user-style/"] {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.55));
+}
+
+/* 3. Fix T5 WCAG AAA Dark-Ink Contrast on Neon Lime (#A6FF00) & 24K Gold (#FFC400) Buttons */
+.bg-\[\#A6FF00\],
+.fy-pill-btn,
+.led-chip.is-on,
+.led-match.is-on,
+.led-save:not(.is-out) {
+  color: #041208 !important;
+}
+
+.bg-\[\#FFC400\],
+.bg-\[\#F59E0B\] {
+  color: #170F00 !important;
+}
+
+/* 4. Fix Dark-Mode Portal & Category Chip White-Flash Leak (Quick Working Capital Modal, Suspense Loader & bottle/promo_gy chips) */
+html:has(.fy-root.fy-dark) .jspk-dark-portal,
+.fy-root.fy-dark .jspk-dark-surface {
+  --fy-bg: #050816;
+  --fy-card: #0D1F10;
+  --fy-muted: #112615;
+  --fy-fg: #FFFFFF;
+  --fy-fg-m: #94A3B8;
+  --fy-border: rgba(0, 166, 81, 0.32);
+  background-color: #0D1F10 !important;
+  color: #FFFFFF !important;
+  border-color: rgba(166, 255, 0, 0.28) !important;
+}
+
+/* 5. Mobile 390x844 Horizontal Overflow & Scroll Virtualization Performance */
+.fy-root,
+.fy-root main,
+.fy-root section,
+.fy-root article,
+.jspk-flex-safe {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.jspk-virtual-bill-row {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 96px;
+}
