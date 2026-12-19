@@ -687,7 +687,9 @@ export const tier2Tests = [
         runCtx,
         {
           viewport: VIEWPORTS.DESKTOP_1440,
-          allowConsolePatterns: [/401|Unauthorized/i],
+          // ERR_TUNNEL_CONNECTION_FAILED only occurs in sandboxed runners whose
+          // proxy blocks external hosts (e.g. Google Fonts) — not an app error.
+          allowConsolePatterns: [/401|Unauthorized/i, /ERR_TUNNEL_CONNECTION_FAILED/],
           label: "T2-07-auth-boundaries",
         },
         async (page) => {
