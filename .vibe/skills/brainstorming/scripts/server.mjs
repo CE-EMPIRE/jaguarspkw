@@ -1,7 +1,12 @@
-const crypto = require('crypto');
-const http = require('http');
-const fs = require('fs');
-const path = require('path');
+import crypto from 'node:crypto';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import childProcess from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // ========== WebSocket Protocol (RFC 6455) ==========
 
@@ -289,7 +294,7 @@ function companionUrl() {
 
 function browserLauncherForPlatform(url, {
   platform = process.platform,
-  osRelease = require('os').release(),
+  osRelease = os.release(),
   env = process.env
 } = {}) {
   const isWSL = platform === 'linux' && /microsoft/i.test(osRelease);
@@ -534,7 +539,7 @@ function maybeOpenBrowser() {
   if (HOST !== '127.0.0.1' && HOST !== 'localhost') return;
   if (clients.size > 0) return; // the user already opened it
   const url = companionUrl(); // must carry the key or the gate 403s it
-  const cp = require('child_process');
+  const cp = childProcess;
   // Operator-provided launcher: run as given (this env var is trusted operator input).
   if (process.env.BRAINSTORM_OPEN_CMD) {
     try { cp.exec(process.env.BRAINSTORM_OPEN_CMD + ' ' + JSON.stringify(url), () => {}); } catch (e) { /* best effort */ }
@@ -709,11 +714,11 @@ function startServer() {
   server.listen(PORT, HOST, onListen);
 }
 
-if (require.main === module) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   startServer();
 }
 
-module.exports = {
+export {
   computeAcceptKey,
   encodeFrame,
   decodeFrame,
