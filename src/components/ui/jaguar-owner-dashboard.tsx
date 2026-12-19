@@ -215,6 +215,7 @@ type StaffToast = { msg: string; error?: boolean } | null;
 
 export interface JaguarOwnerDashboardProps {
   token: string;
+  role: "owner" | "staff";
   staffName: string;
   onStaffNameChange: (name: string) => void;
   onLogout: () => void;
@@ -602,6 +603,7 @@ function SettingsLogsSubTab({ token }: { token: string }) {
 
 function JaguarOwnerDashboardInner({
   token,
+  role,
   staffName,
   onStaffNameChange,
   onLogout,
@@ -612,7 +614,7 @@ function JaguarOwnerDashboardInner({
   activeView,
   onViewChange,
 }: JaguarOwnerDashboardProps) {
-  const isOwner = token.startsWith("owner.");
+  const isOwner = role === "owner";
   const resolved = resolveStaffView(activeView);
   const canonicalView: OwnerView = resolved.view;
   const route = useMemo(() => consolidateStaffView(activeView), [activeView]);
