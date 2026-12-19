@@ -42,14 +42,18 @@ export function resolveProductIcon(nameOrNote: string, unit?: string): string {
   if (/ฝาแดง/.test(s)) {
     return POS_ICON_PATHS['bottle-red'];
   }
-  if (/ฝาไก่|ขวด|1l/.test(s) || unit === 'ขวด') {
+  // Only the specific "ฝาไก่" variant maps to the gold bottle. Generic "ขวด"/"1L"
+  // and unknown items must never fall back to bottle-gold.
+  if (/ฝาไก่/.test(s)) {
     return POS_ICON_PATHS['bottle-gold'];
   }
-  if (unit === 'กรัม' || /กรัม|ดอก|กัญชา/.test(s)) {
+  if (unit === 'กรัม' || /กรัม|ดอก|กัญชา|สมุนไพร|วัตถุดิบ/.test(s)) {
     return POS_ICON_PATHS['herb-gram'];
   }
   if (unit === 'ชุด' || /ชุด|โปร|คอมโบ/.test(s)) {
     return POS_ICON_PATHS['combo-set'];
   }
+  // Neutral fallback: clear bottle with silver cap (unknown / unmapped items,
+  // including น้ำแข็ง/แก้ว/ถุง which have no dedicated icon in the asset packs yet).
   return POS_ICON_PATHS['bottle-silver'];
 }
