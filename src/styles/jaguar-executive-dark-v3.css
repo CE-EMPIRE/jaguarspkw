@@ -223,6 +223,6 @@
 
 /* Executive canvas on the backoffice shell root (beats legacy .fy-root backgrounds) */
 body .fy-root.jg-app {
-  background-color: var(--jg-canvas);
-  color: var(--jg-text-primary);
+  background-color: var(--jg-canvas, #090D12);
+  color: var(--jg-text-primary, #F1F5F9);
 }
