@@ -637,9 +637,9 @@ export const STAFF_ACTION_SHEET_3_GROUPS = [
     titleTh: "งานขาย & ออเดอร์",
     tone: "emerald" as const,
     items: [
+      { key: "pos-new", labelTh: "เปิดบิล POS", sublabelTh: "ขายด่วน 1 แตะ", icon: "pos-terminal" as const },
       { key: "qr-scan", labelTh: "สแกนสลิป QR", sublabelTh: "ตรวจยอด AI OCR", icon: "qr-slip-scanner" as const },
-      { key: "history-9", labelTh: "ศูนย์รวมประวัติ", sublabelTh: "ครบทั้ง 9 หมวด", icon: "history-9cats" as const },
-      { key: "vip-stamp", labelTh: "สมาชิก VIP", sublabelTh: "ปั๊มแต้ม 10 แถม 1", icon: "vip-crown-card" as const },
+      { key: "check-orders", labelTh: "เช็กออเดอร์", sublabelTh: "คิวออเดอร์สด", icon: "history-9cats" as const },
     ],
   },
   {
@@ -647,9 +647,9 @@ export const STAFF_ACTION_SHEET_3_GROUPS = [
     titleTh: "การเงิน & ปิดกะ",
     tone: "gold" as const,
     items: [
-      { key: "expense", labelTh: "ลงรายจ่าย", sublabelTh: "บันทึกบิลเงินออก", icon: "expense-log" as const },
-      { key: "safe-drawer", labelTh: "ตู้เซฟ / จัดการเก๊ะ", sublabelTh: "ยอดเงินสด & เงินทอน", icon: "safe-vault" as const },
-      { key: "export-summary", labelTh: "ส่งออกสรุป", sublabelTh: "Telegram / ไฟล์ CSV", icon: "export-csv" as const },
+      { key: "shift-close", labelTh: "ปิดกะ / นับเงิน", sublabelTh: "นับเก๊ะ & สรุปกะ", icon: "cash-drawer" as const },
+      { key: "expense", labelTh: "บันทึกค่าใช้จ่าย", sublabelTh: "บันทึกบิลเงินออก", icon: "expense-log" as const },
+      { key: "safe-drawer", labelTh: "ตู้เซฟ / โอนส่ง", sublabelTh: "ยอดเงินสด & เงินทอน", icon: "safe-vault" as const },
     ],
   },
   {
@@ -657,9 +657,9 @@ export const STAFF_ACTION_SHEET_3_GROUPS = [
     titleTh: "สต็อก • สูตรต้ม • ระบบ",
     tone: "purple" as const,
     items: [
-      { key: "stock-count", labelTh: "สต็อก / นับของ", sublabelTh: "เช็กคลัง & คืนขวด 10", icon: "stock-inventory" as const },
+      { key: "stock-count", labelTh: "เช็กสต็อก", sublabelTh: "เช็กคลัง & คืนขวด 10", icon: "stock-inventory" as const },
       { key: "jg01-recipe", labelTh: "สูตรต้ม JG01", sublabelTh: "มาตรฐาน 26–28 ขวด", icon: "jg01-brewing-pot" as const },
-      { key: "shift-lock", labelTh: "ล็อกกะ / ตั้งค่าระบบ", sublabelTh: "PIN 6 หลัก & เสียงเตือน", icon: "shift-lock" as const },
+      { key: "telegram-alert", labelTh: "แจ้งเตือน Telegram", sublabelTh: "สถานะบอท & ส่งสรุป", icon: "telegram-dispatch" as const },
     ],
   },
 ] as const;
