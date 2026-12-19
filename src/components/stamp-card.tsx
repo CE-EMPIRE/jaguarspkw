@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Check, Copy, Crown, Gift, History, Loader2, LogOut, QrCode, RefreshCw, ShoppingBag, Sparkles } from "lucide-react";
+import { JaguarIcon3D } from "@/components/ui/jaguar-icon-3d";
 import { QrNight } from "@/components/qr-night";
 import { MemberAuthForm } from "@/components/member-auth-form";
 import { BadgeIcon } from "@/components/ui/badge-icon";
@@ -350,7 +351,7 @@ export function StampCard({ kind }: { kind: StampKind }) {
                   className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-black/35 px-3 py-2 text-xs font-semibold text-ink/85 transition active:scale-95"
                   id="card-refresh"
                 >
-                  <RefreshCw size={13} className={syncing ? "animate-spin text-em-hi" : ""} /> อัปเดต
+                  <JaguarIcon3D name="data-refresh-sync" size="xs" alt="อัปเดต" className={syncing ? "animate-spin" : ""} /> อัปเดต
                 </button>
                 {canSignOut && (
                   <button

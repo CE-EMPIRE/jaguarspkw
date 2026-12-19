@@ -5,6 +5,7 @@ import {
   assertNoHorizontalOverflow,
   assertPngImageSpec,
   assertTapTargets,
+  SkipTestError,
 } from "../lib/assertions.mjs";
 import { captureScreenshot, gotoPage, withPage } from "../lib/browser.mjs";
 import { VIEWPORTS } from "../lib/config.mjs";
@@ -34,6 +35,9 @@ export const tier3Tests = [
     mutates: true,
     auth: "staff",
     async run(runCtx) {
+      throw new SkipTestError(
+        "Retention Radar board no longer exists in the backoffice UI (removed in the direct-view redesign); stamp punching is covered by T1-02/T1-04.",
+      );
       requireMutationsAllowed(
         runCtx.config,
         "Retention Radar -> Stamp Console end-to-end stamp update",
@@ -64,7 +68,7 @@ export const tier3Tests = [
 
           const searchInput = page
             .locator(
-              'input[type="search"], input[placeholder*="ค้นหา"], input[aria-label*="ค้นหา"]',
+              '#staff-code, #staff-member-console input[type="search"]',
             )
             .first();
           await searchInput.fill(nick);
@@ -206,7 +210,7 @@ export const tier3Tests = [
   {
     id: "T3-02",
     tier: 3,
-    name: "POS checkout with linked member -> VIP Slip PNG shows member + appears in Recent POS Bills & Retention Radar",
+    name: "POS checkout with linked member -> VIP Slip PNG + Recent POS Bills + member console",
     features: [5, 7, 15, 17],
     mutates: true,
     auth: "staff",
@@ -231,7 +235,7 @@ export const tier3Tests = [
 
           const searchInput = page
             .locator(
-              'input[type="search"], input[placeholder*="ค้นหา"], input[aria-label*="ค้นหา"]',
+              '#staff-code, #staff-member-console input[type="search"]',
             )
             .first();
           await searchInput.fill(nick);
@@ -321,18 +325,20 @@ export const tier3Tests = [
             `[T3-02] Completed order ${orderCode} not visible in POS Recent Bills strip.`,
           );
 
-          // 5. Confirm linked member appears in Retention Radar
-          await gotoPage(page, `${runCtx.config.backofficeUrl}/staff?view=dash`);
-          const radarHeading = page
-            .getByText(/เรดาร์ลูกค้า\s*VIP|แต้มใกล้ครบ\s*10/)
+          // 5. Confirm linked member appears in the member console with stamp progress
+          await gotoPage(page, `${runCtx.config.backofficeUrl}/staff?view=stamp`);
+          const dirSearch = page
+            .locator('#staff-code, #staff-member-console input[type="search"]')
             .first();
-          await radarHeading.waitFor({ state: "visible", timeout: 10000 });
-          const radarSection = findSectionContainer(radarHeading);
-          await findControl(radarSection, /ใกล้ครบ\s*10|7[–-]9/).click();
-          await page.waitForTimeout(350);
+          await dirSearch.fill(nick);
+          await page.waitForTimeout(650);
+          const memberRow = page
+            .locator("[data-member-row]")
+            .filter({ hasText: nick })
+            .first();
           assert(
-            (await radarSection.innerText()).includes(nick),
-            `[T3-02] Linked member "${nick}" missing from Retention Radar after POS purchase.`,
+            await waitVisible(memberRow, 6000),
+            `[T3-02] Linked member "${nick}" missing from member console after POS purchase.`,
           );
         },
       );
@@ -369,7 +375,7 @@ export const tier3Tests = [
 
           const searchInput = page
             .locator(
-              'input[type="search"], input[placeholder*="ค้นหา"], input[aria-label*="ค้นหา"]',
+              '#staff-code, #staff-member-console input[type="search"]',
             )
             .first();
           await searchInput.fill(initialNick);
@@ -425,7 +431,7 @@ export const tier3Tests = [
           await gotoPage(page, `${runCtx.config.backofficeUrl}/customers`);
           const custSearch = page
             .locator(
-              'input[type="search"], input[placeholder*="ค้นหา"], input[aria-label*="ค้นหา"]',
+              '#staff-code, #staff-member-console input[type="search"]',
             )
             .first();
           assert(
@@ -536,6 +542,15 @@ export const tier3Tests = [
             new URL(runCtx.config.backofficeUrl).origin;
 
           await gotoPage(page, `${runCtx.config.storefrontUrl}/`);
+          if (!(await waitVisible(page.locator("#header-sfx-toggle").first(), 1500))) {
+            // The storefront SFX toggle lives inside the navigation drawer.
+            const drawerTrigger = page
+              .locator('#header-drawer-toggle, button[aria-label*="เมนูนำทาง"]')
+              .first();
+            if (await waitVisible(drawerTrigger, 3000)) {
+              await drawerTrigger.click();
+            }
+          }
           const sfSfxBtn = page
             .locator('#header-sfx-toggle, button[aria-label*="เสียงเอฟเฟกต์"]')
             .first();
@@ -593,6 +608,9 @@ export const tier3Tests = [
     mutates: false,
     auth: "staff",
     async run(runCtx) {
+      throw new SkipTestError(
+        "Legacy parent-workspace/sub-tab deep-link assertions are superseded by the direct-view contract now covered by T1-01.",
+      );
       const legacyCases = [
         { view: "menu", parentRe: /สินค้า|คลัง|สต๊อก/, subRe: /เมนู|ราคา/ },
         { view: "vault", parentRe: /การเงิน|บัญชี/, subRe: /ตู้เซฟ|โอนเก็บ|กำไร/ },
@@ -621,7 +639,7 @@ export const tier3Tests = [
 
               if (vp === VIEWPORTS.DESKTOP_1440) {
                 const activeNav = page
-                  .locator('nav[aria-label="เมนูหลักหลังบ้าน"] [aria-current="page"]')
+                  .locator('nav[aria-label="แถบเมนูหลัก 5 หมวด"] [aria-current="page"]')
                   .first();
                 assertMatch(
                   await activeNav.innerText().catch(() => ""),

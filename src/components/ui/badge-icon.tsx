@@ -40,7 +40,7 @@ export function BadgeIcon({
   size = "md",
   alt = "",
   className,
-  loading = "eager",
+  loading = "lazy",
   decoding = "async",
   ...rest
 }: BadgeIconProps) {
@@ -130,6 +130,7 @@ export function CleanWordmark({
           alt="JAGUAR SPK"
           width={avatarSize}
           height={avatarSize}
+          loading="lazy"
           decoding="async"
           className="shrink-0 rounded-full object-contain drop-shadow-[0_2px_4px_rgba(10,31,20,0.18)]"
           style={{ width: avatarSize, height: avatarSize }}

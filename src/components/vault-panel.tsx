@@ -12,7 +12,6 @@ import {
   Pencil,
   PiggyBank,
   QrCode,
-  RefreshCw,
   Save,
   ShieldCheck,
   Sparkles,
@@ -21,6 +20,7 @@ import {
   Wallet,
   X,
 } from "lucide-react";
+import { JaguarIcon3D } from "@/components/ui/jaguar-icon-3d";
 import { OpenUnifiedHistoryButton } from "@/components/ui/open-unified-history-button";
 import {
   SWEEP_DESTINATIONS,
@@ -457,7 +457,7 @@ export function StaffVaultPanel({
             id="vault-refresh"
             className="fy-ghost-btn !min-h-[40px] !px-3.5 !text-xs"
           >
-            <RefreshCw size={14} className={loading ? "animate-spin text-[var(--fintech-cobalt)]" : ""} /> รีเฟรช
+            <JaguarIcon3D name="data-refresh-sync" size="xs" alt="รีเฟรช" className={loading ? "animate-spin" : ""} /> รีเฟรช
           </button>
         </div>
       </div>

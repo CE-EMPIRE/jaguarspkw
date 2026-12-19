@@ -170,18 +170,13 @@ export function hasPinAvailable(runCtx, role = "staff") {
 }
 
 const BACKOFFICE_SHELL_SELECTOR = [
-  'nav[aria-label="เมนูหลักหลังบ้าน"]',
-  "#mobile-bottom-nav",
-  "#staff-direct-nav",
-  'nav[aria-label="เมนูจัดการร้าน"]',
-  ".admin-nav-scroll",
-  'a[id^="admin-tab-"]',
+  '[data-backoffice="true"]',
+  "#staff-bottom-tabbar",
   "#pos-register",
   "#staff-pos-panel",
   "#staff-orders-panel",
   "#staff-settings-panel",
   "#staff-stock-panel",
-  "#staff-dash-panel",
   "#staff-ledger-panel",
   "#staff-vault-panel",
   "#staff-shift-panel",
@@ -375,25 +370,37 @@ export async function unlockBackoffice(
  * Logs out of the backoffice through visible UI controls and verifies session cleared.
  */
 export async function logoutBackoffice(page) {
-  const directLogout = page
-    .locator('#staff-logout, button[aria-label="ออกจากระบบ"]')
+  let directLogout = page
+    .locator('#staff-logout-btn, #staff-logout, button[aria-label="ออกจากระบบ"]')
     .first();
 
-  if (await waitVisible(directLogout, 2500)) {
-    await directLogout.click();
-  } else {
-    const mobileMore = page
-      .locator('#mobile-header-more, button[aria-label="เมนูเพิ่มเติม"]')
+  if (!(await waitVisible(directLogout, 2000))) {
+    // Logout lives in the staff menu drawer footer — open it via the เมนู tab
+    // (bottom tabbar on mobile, primary nav on desktop).
+    const menuTab = page
+      .locator(
+        '#staff-bottom-tabbar button:visible, nav[aria-label="แถบเมนูหลัก 5 หมวด"] button:visible',
+      )
+      .filter({ hasText: /เมนู/ })
       .first();
-    assert(
-      await waitVisible(mobileMore, 3500),
-      "[logoutBackoffice] Could not find desktop logout button or mobile more menu.",
-    );
-    await mobileMore.click();
-    const logoutItem = page.getByRole("button", { name: /ออกจากระบบ/ }).first();
-    await logoutItem.waitFor({ state: "visible", timeout: 5000 });
-    await logoutItem.click();
+    if (await waitVisible(menuTab, 3000)) {
+      await menuTab.click();
+      await page
+        .locator("#staff-menu-drawer")
+        .first()
+        .waitFor({ state: "visible", timeout: 4000 })
+        .catch(() => {});
+    }
+    directLogout = page
+      .locator('#staff-logout-btn, #staff-logout, button[aria-label="ออกจากระบบ"]')
+      .first();
   }
+
+  assert(
+    await waitVisible(directLogout, 4000),
+    "[logoutBackoffice] Could not find logout button (header or menu drawer footer).",
+  );
+  await directLogout.click();
 
   await page.locator("#staff-pin").first().waitFor({
     state: "visible",
@@ -533,27 +540,46 @@ export async function readSfxMuted(page) {
  * Clicks the Backoffice header SFX mute toggle (desktop or mobile more popover).
  */
 export async function toggleBackofficeMute(page) {
-  const desktopBtn = page
-    .locator('#owner-sound-toggle, button[aria-label*="เสียง"]')
+  // SFX mute controls only — never the AI voice toggle (aria-label contains ผู้หญิง).
+  const headerToggle = page
+    .locator(
+      'button[aria-label*="เสียงแจ้งเตือนออเดอร์"], #settings-sfx-toggle, button[aria-label*="เสียงเอฟเฟกต์"]',
+    )
     .first();
-  if (await waitVisible(desktopBtn, 2500)) {
-    await desktopBtn.click();
+  if (await waitVisible(headerToggle, 2500)) {
+    await headerToggle.click();
     await page.waitForTimeout(200);
     return;
   }
-  const mobileMore = page
-    .locator('#mobile-header-more, button[aria-label="เมนูเพิ่มเติม"]')
+  const headerSound = page
+    .getByRole("button", { name: /^เสียงเปิด$|^เสียงปิด$/ })
     .first();
+  if (await waitVisible(headerSound, 2000)) {
+    await headerSound.click();
+    await page.waitForTimeout(200);
+    return;
+  }
+  // SFX toggle also lives in the staff menu drawer footer — open it if needed.
+  const menuTab = page
+    .locator(
+      '#staff-bottom-tabbar button:visible, nav[aria-label="แถบเมนูหลัก 5 หมวด"] button:visible',
+    )
+    .filter({ hasText: /เมนู/ })
+    .first();
+  if (await waitVisible(menuTab, 2000)) {
+    await menuTab.click();
+    const drawerToggle = page.locator("#staff-menu-drawer #admin-sfx-toggle").first();
+    if (await waitVisible(drawerToggle, 4000)) {
+      await drawerToggle.click();
+      await page.waitForTimeout(200);
+      return;
+    }
+  }
   assert(
-    await waitVisible(mobileMore, 3500),
-    "[toggleBackofficeMute] Could not find Backoffice mute toggle button.",
+    await waitVisible(headerSound, 3500),
+    "[toggleBackofficeMute] Could not find Backoffice SFX mute toggle button.",
   );
-  await mobileMore.click();
-  const muteItem = page
-    .getByRole("button", { name: /ปิดเสียง|เปิดเสียง|เสียง/ })
-    .first();
-  await muteItem.waitFor({ state: "visible", timeout: 5000 });
-  await muteItem.click();
+  await headerSound.click();
   await page.waitForTimeout(200);
 }
 
@@ -628,10 +654,14 @@ export async function inspectMemberPagination(page) {
   return page.evaluate(() => {
     const bodyText = document.body?.innerText || "";
     const pageMatch = bodyText.match(/หน้า\s*(\d+)\s*\/\s*(\d+)/);
+    // Prefer the member pagination element itself ("หน้า X / Y · N คน") so unrelated
+    // "N รายการ/สมาชิก" text elsewhere on the dashboard cannot corrupt the total.
+    const pagText = document.querySelector("#staff-member-pagination")?.textContent || "";
     const totalMatch =
-      bodyText.match(/ทั้งหมด\s*(\d+)\s*คน/) ||
-      bodyText.match(/(\d+)\s*สมาชิก/) ||
-      bodyText.match(/(\d+)\s*รายการ/);
+      pagText.match(/([\d,]+)\s*คน/) ||
+      bodyText.match(/ทั้งหมด\s*([\d,]+)\s*คน/) ||
+      bodyText.match(/([\d,]+)\s*สมาชิก/) ||
+      bodyText.match(/([\d,]+)\s*รายการ/);
 
     // Locate member rows via semantic attributes or table rows / cards inside member console
     const explicitRows = [
@@ -646,7 +676,9 @@ export async function inspectMemberPagination(page) {
 
     let rows = explicitRows;
     if (rows.length === 0) {
-      const tableRows = [...document.querySelectorAll("table tbody tr")].filter(
+      const tableRows = [
+        ...document.querySelectorAll("#staff-member-console table tbody tr"),
+      ].filter(
         (tr) => {
           const st = window.getComputedStyle(tr);
           const text = (tr.innerText || "").trim();
@@ -663,9 +695,11 @@ export async function inspectMemberPagination(page) {
     }
 
     if (rows.length === 0) {
-      // Fallback: cards containing stamp fraction (X/10) and member actions inside main area
+      // Fallback: cards containing stamp fraction (X/10) inside the member console only
       const candidates = [
-        ...document.querySelectorAll("main li, main article, [role='listitem']"),
+        ...document.querySelectorAll(
+          "#staff-member-console li, #staff-member-console article, #staff-member-console [role='listitem']",
+        ),
       ].filter((el) => {
         const st = window.getComputedStyle(el);
         const text = (el.innerText || "").trim();
@@ -707,7 +741,7 @@ export async function inspectMemberPagination(page) {
       hasPageIndicator: Boolean(pageMatch),
       currentPage: pageMatch ? Number(pageMatch[1]) : null,
       totalPages: pageMatch ? Number(pageMatch[2]) : null,
-      reportedTotal: totalMatch ? Number(totalMatch[1]) : null,
+      reportedTotal: totalMatch ? Number(totalMatch[1].replace(/,/g, "")) : null,
       rowCount: rows.length,
       rowSummaries,
       primaryNames,

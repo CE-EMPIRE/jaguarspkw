@@ -199,7 +199,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                       alt=""
                       width={32}
                       height={32}
-                      loading="eager"
+                      loading="lazy"
                       decoding="async"
                       className="icon-img"
                     />
@@ -250,7 +250,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                 alt=""
                 width={40}
                 height={40}
-                loading="eager"
+                loading="lazy"
                 decoding="async"
                 className="size-10 shrink-0 object-contain drop-shadow-[0_2px_4px_rgb(10_31_20/0.18)]"
               />
@@ -285,7 +285,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                 id="dock-kratom-card"
               >
                 <span className="relative inline-flex items-center justify-center">
-                  <img src="/brand/ui/ic-stamp-coin.webp" alt="" width={32} height={32} loading="eager" decoding="async" className="nav-ic" />
+                  <img src="/brand/ui/ic-stamp-coin.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
                   {kratomPts > 0 && (
                     <span className={`nav-vip-badge ${kratomPts >= STAMP_GOAL ? "is-free" : ""}`} id="dock-stamp-badge">
                       {kratomPts >= STAMP_GOAL ? "ฟรี!" : `${kratomPts}/${STAMP_GOAL}`}
@@ -301,7 +301,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                 id="dock-cannabis"
               >
                 <span className="relative inline-flex items-center justify-center">
-                  <img src="/brand/ui/ic-cannabis-pass.webp" alt="" width={32} height={32} loading="eager" decoding="async" className="nav-ic" />
+                  <img src="/brand/ui/ic-cannabis-pass.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
                   {cannabisPts > 0 && (
                     <span className={`nav-vip-badge ${cannabisPts >= STAMP_GOAL ? "is-free" : ""}`}>
                       {cannabisPts >= STAMP_GOAL ? "ฟรี!" : `${cannabisPts}/${STAMP_GOAL}`}
@@ -315,7 +315,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                 className="nav-link"
                 id="dock-menu"
               >
-                <img src="/brand/ui/ic-menu.webp" alt="" width={32} height={32} loading="eager" decoding="async" className="nav-ic" />
+                <img src="/brand/ui/ic-menu.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
                 <span>เมนูร้าน</span>
               </a>
               <a
@@ -325,7 +325,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                 className="nav-link"
                 id="dock-line"
               >
-                <img src="/brand/ui/ic-line-3d.webp" alt="" width={32} height={32} loading="eager" decoding="async" className="nav-ic" />
+                <img src="/brand/ui/ic-line-3d.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
                 <span>LINE</span>
               </a>
             </nav>
@@ -344,7 +344,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                 className={`nav-link ${onHome && !menuOn ? "is-on" : ""}`}
                 id="dock-home"
               >
-                <img src="/brand/ui/ic-home.webp" alt="" width={32} height={32} loading="eager" decoding="async" className="nav-ic" />
+                <img src="/brand/ui/ic-home.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
                 <span>หน้าแรก</span>
               </Link>
               <Link
@@ -354,7 +354,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                 className={`nav-link ${menuOn ? "is-on" : ""}`}
                 id="dock-menu"
               >
-                <img src="/brand/ui/ic-menu.webp" alt="" width={32} height={32} loading="eager" decoding="async" className="nav-ic" />
+                <img src="/brand/ui/ic-menu.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
                 <span>เมนู</span>
               </Link>
               <Link
@@ -364,7 +364,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                 id="dock-kratom-card"
               >
                 <span className="relative inline-flex items-center justify-center">
-                  <img src="/brand/ui/ic-stamp-coin.webp" alt="" width={32} height={32} loading="eager" decoding="async" className="nav-ic" />
+                  <img src="/brand/ui/ic-stamp-coin.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
                   {kratomPts > 0 && (
                     <span className={`nav-vip-badge ${kratomPts >= STAMP_GOAL ? "is-free" : ""}`} id="dock-stamp-badge">
                       {kratomPts >= STAMP_GOAL ? "ฟรี!" : `${kratomPts}/${STAMP_GOAL}`}
@@ -380,7 +380,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                 id="dock-cannabis"
               >
                 <span className="relative inline-flex items-center justify-center">
-                  <img src="/brand/ui/ic-cannabis-pass.webp" alt="" width={32} height={32} loading="eager" decoding="async" className="nav-ic" />
+                  <img src="/brand/ui/ic-cannabis-pass.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
                   {cannabisPts > 0 && (
                     <span className={`nav-vip-badge ${cannabisPts >= STAMP_GOAL ? "is-free" : ""}`}>
                       {cannabisPts >= STAMP_GOAL ? "ฟรี!" : `${cannabisPts}/${STAMP_GOAL}`}
@@ -396,7 +396,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                 className="nav-link"
                 id="dock-line"
               >
-                <img src="/brand/ui/ic-line-3d.webp" alt="" width={32} height={32} loading="eager" decoding="async" className="nav-ic" />
+                <img src="/brand/ui/ic-line-3d.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
                 <span>LINE</span>
               </a>
             </nav>
@@ -501,7 +501,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                             : "border-transparent text-[#0A1F14] hover:border-[#00A651]/25 hover:bg-[#F2F8F4]"
                         }`}
                       >
-                        <img src="/brand/ui/ic-home.webp" alt="" width={24} height={24} className="size-6 object-contain" />
+                        <img src="/brand/ui/ic-home.webp" alt="" width={24} height={24} loading="lazy" decoding="async" className="size-6 object-contain" />
                         <span>หน้าแรกหน้าร้าน</span>
                       </Link>
                       <Link
@@ -514,7 +514,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                             : "border-transparent text-[#0A1F14] hover:border-[#00A651]/25 hover:bg-[#F2F8F4]"
                         }`}
                       >
-                        <img src="/brand/ui/ic-menu.webp" alt="" width={24} height={24} className="size-6 object-contain" />
+                        <img src="/brand/ui/ic-menu.webp" alt="" width={24} height={24} loading="lazy" decoding="async" className="size-6 object-contain" />
                         <span>รายการสินค้าทั้งหมด (18 เมนู)</span>
                       </Link>
                       <Link
@@ -575,7 +575,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                         className="flex min-h-[44px] items-center justify-between gap-3 rounded-xl border border-transparent px-3 text-xs font-bold text-[#0A1F14] no-underline transition hover:border-[#00A651]/25 hover:bg-[#F2F8F4] active:scale-[0.985]"
                       >
                         <span className="inline-flex items-center gap-3">
-                          <img src="/brand/ui/ic-line-3d.webp" alt="" width={24} height={24} className="size-6 object-contain" />
+                          <img src="/brand/ui/ic-line-3d.webp" alt="" width={24} height={24} loading="lazy" decoding="async" className="size-6 object-contain" />
                           <span>ทักแชท LINE หน้าร้าน</span>
                         </span>
                         <span className="font-mono text-[11px] font-bold text-[#007A3D]">{LINE_ID}</span>
