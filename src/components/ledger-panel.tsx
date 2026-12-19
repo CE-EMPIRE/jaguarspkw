@@ -1072,19 +1072,14 @@ export function StaffLedgerPanel({
               <AnimatedMoney value={pockets.advance.pendingReimburse} />
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
-              {(() => {
-                const all = pockets.advance.byPayer ?? [];
-                const withPending = all.filter((p) => p.pending > 0);
-                const shown = withPending.length > 0 ? withPending : all.slice(0, 2);
-                return shown.map((p) => {
-                  const st = advancePayerStyle(p.payer);
-                  return (
-                    <span key={p.payer} className={`rounded-full border px-2 py-0.5 font-sans tabular-nums text-[10px] font-extrabold ${st.badgeCls}`}>
-                      {p.payer}: {baht(p.pending)}
-                    </span>
-                  );
-                });
-              })()}
+              {(pockets.advance.byPayer ?? []).slice(0, 2).map((p) => {
+                const st = advancePayerStyle(p.payer);
+                return (
+                  <span key={p.payer} className={`rounded-full border px-2 py-0.5 font-sans tabular-nums text-[10px] font-extrabold ${st.badgeCls}`}>
+                    {p.payer}: {baht(p.pending)}
+                  </span>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -1387,7 +1382,6 @@ export function StaffLedgerPanel({
                           unlockSfx();
                           playSfx("filter");
                           setExCat(c.id);
-                          setActiveMixer(null);
                         }}
                         className={`relative flex min-h-[70px] flex-col items-center justify-center gap-1.5 rounded-2xl border p-2 text-center transition active:scale-95 ${
                           active
@@ -1408,14 +1402,13 @@ export function StaffLedgerPanel({
                   })}
                 </div>
 
-                {/* 1-Tap Preset Bar — filtered by the actually selected expense category */}
-                {MIXER_PRESETS.some((mp) => mp.category === exCat) && (
+                {/* 1-Tap Mixer & Ice Preset Bar */}
                 <div className="mt-3.5 rounded-2xl border border-[#FFC400]/30 bg-[#07100B] p-3">
                   <p className="mb-2 text-[11px] font-extrabold text-[#FFC400]">
-                    ปุ่มด่วน {exCat} (กดเลือกจำนวน จ่ายทันที):
+                    ปุ่มด่วนมิกเซอร์ &amp; น้ำแข็ง (กดเลือกจำนวน จ่ายทันที):
                   </p>
                   <div className="flex flex-wrap gap-1.5">
-                    {MIXER_PRESETS.filter((mp) => mp.category === exCat).map((mp) => {
+                    {MIXER_PRESETS.map((mp) => {
                       const on = activeMixer === mp.key;
                       return (
                         <button
@@ -1443,7 +1436,7 @@ export function StaffLedgerPanel({
                   </div>
                   {activeMixer &&
                     (() => {
-                      const mp = MIXER_PRESETS.find((x) => x.key === activeMixer && x.category === exCat);
+                      const mp = MIXER_PRESETS.find((x) => x.key === activeMixer);
                       if (!mp) return null;
                       return (
                         <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-white/10 pt-2.5">
@@ -1464,7 +1457,6 @@ export function StaffLedgerPanel({
                       );
                     })()}
                 </div>
-                )}
 
                 <form
                   className="mt-3.5 grid gap-3"

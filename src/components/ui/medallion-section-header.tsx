@@ -142,11 +142,11 @@ export function MedallionSectionHeader({
               </span>
             )}
           </div>
-          <h1 className="mt-0.5 font-display text-sm font-extrabold tracking-tight text-[var(--fy-fg)] sm:text-base">
+          <h1 className="mt-0.5 truncate font-display text-sm font-extrabold tracking-tight text-[var(--fy-fg)] sm:text-base">
             {title}
           </h1>
           {subtitle && !isCollapsed && (
-            <p className="text-[11px] font-medium text-[var(--fy-fg-m)]">{subtitle}</p>
+            <p className="truncate text-[11px] font-medium text-[var(--fy-fg-m)]">{subtitle}</p>
           )}
         </div>
       </div>

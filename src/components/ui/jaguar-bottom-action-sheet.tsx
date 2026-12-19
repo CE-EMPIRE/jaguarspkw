@@ -98,7 +98,7 @@ export default function JaguarBottomActionSheet({
       {open && (
         <div
           key="jg-sheet-wrap"
-          className={`jg-sheet-wrap ${light ? "" : "fy-dark"}`}
+          className="jg-sheet-wrap"
           id={id}
           role="dialog"
           aria-modal="true"

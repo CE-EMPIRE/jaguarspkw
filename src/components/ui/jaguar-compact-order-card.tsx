@@ -3,12 +3,10 @@
 import React from "react";
 import { normalizeJaguarProductName } from "../../lib/asset-map";
 import { JaguarIcon3D } from "./jaguar-icon-3d";
-import { JaguarMiniIcon } from "./jaguar-mini-icon";
 
 export interface JaguarCompactOrderItem {
   name: string;
   qty: number;
-  image?: string | null;
 }
 
 export interface JaguarCompactOrderCardProps {
@@ -44,6 +42,10 @@ export function JaguarCompactOrderCard({
       : paymentMethod === "qr"
         ? { label: "โอน QR", cls: "border-[#0088FF]/35 bg-[#0088FF]/15 text-[#38BDF8]", icon: "promptpay-qr-mobile" as const }
         : { label: "อื่นๆ/โควตา", cls: "border-[#FFC400]/35 bg-[#FFC400]/15 text-[#FFC400]", icon: "vip-crown-card" as const };
+
+  const summaryLine = items
+    .map((it) => `${normalizeJaguarProductName(it.name)} ×${it.qty}`)
+    .join(" · ");
 
   return (
     <div
@@ -94,20 +96,10 @@ export function JaguarCompactOrderCard({
         </div>
       </div>
 
-      {items.length > 0 && (
-        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11.5px] text-white/65">
-          {items.map((it, index) => (
-            <span key={`${it.name}-${index}`} className="inline-flex min-w-0 items-center gap-1">
-              <JaguarMiniIcon
-                name={it.name}
-                productPhotoUrl={it.image}
-                size="chip"
-                alt={normalizeJaguarProductName(it.name)}
-              />
-              <span className="truncate">{normalizeJaguarProductName(it.name)} ×{it.qty}</span>
-            </span>
-          ))}
-        </div>
+      {summaryLine && (
+        <p className="mt-1 line-clamp-1 text-[11.5px] text-white/65">
+          {summaryLine}
+        </p>
       )}
     </div>
   );

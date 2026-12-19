@@ -82,10 +82,7 @@ export function JaguarIcon3D({
 }: JaguarIcon3DProps) {
   const resolved = resolveJaguarIcon(name, basePath);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
   const imgFailed = failedSrc === resolved.webpSrc;
-  const currentSrc = imgFailed ? SEMANTIC_FALLBACK_SRC[resolved.fallbackGlyph] : resolved.webpSrc;
-  const showSkeleton = variant === "frameless" && loadedSrc !== currentSrc;
 
   const px = typeof size === "number" ? size : ICON_SIZE_PX[size];
   const tone = toneOverride ? JAGUAR_TONE_STYLES[toneOverride] : resolved.toneStyle;
@@ -118,20 +115,20 @@ export function JaguarIcon3D({
         : "bg-transparent border-0";
 
   const dropGlowStyle: React.CSSProperties =
-    glow || active
+    glow || active || variant === "fab-orb"
       ? {
-          filter: `drop-shadow(0 4px ${active ? 14 : 8}px ${tone.glowRgba})`,
+          filter: `drop-shadow(0 4px ${active || variant === "fab-orb" ? 14 : 8}px ${tone.glowRgba})`,
         }
       : {};
 
   return (
     <span
-      className={`inline-flex shrink-0 select-none items-center justify-center ${variantClasses} ${appliedMotionClass} ${showSkeleton ? "jg-icon-skeleton" : ""} ${className}`.trim()}
+      className={`inline-flex shrink-0 select-none items-center justify-center ${variantClasses} ${appliedMotionClass} ${className}`.trim()}
       style={{
         width: outerPx,
         height: outerPx,
         ...(variant === "fab-orb"
-          ? { boxShadow: "0 8px 26px rgba(0,0,0,0.45), inset 0 1px 1px rgba(255,255,255,0.35)" }
+          ? { boxShadow: `0 8px 26px ${tone.glowRgba}, inset 0 1px 1px rgba(255,255,255,0.35)` }
           : undefined),
         ...style,
       }}
@@ -139,29 +136,36 @@ export function JaguarIcon3D({
       data-jaguar-tone={toneOverride ?? resolved.tone}
       {...rest}
     >
-      <img
-        src={currentSrc}
-        alt={accessibleAlt}
-        width={px}
-        height={px}
-        loading={priority || variant === "fab-orb" ? "eager" : "lazy"}
-        decoding="async"
-        draggable={false}
-        onLoad={() => setLoadedSrc(currentSrc)}
-        onError={() => {
-          if (!imgFailed) setFailedSrc(resolved.webpSrc);
-          else setLoadedSrc(currentSrc);
-        }}
-        ref={(el) => {
-          if (el?.complete && el.naturalWidth > 0) setLoadedSrc(currentSrc);
-        }}
-        className="pointer-events-none object-contain"
-        style={{
-          width: px,
-          height: px,
-          ...dropGlowStyle,
-        }}
-      />
+      {!imgFailed ? (
+        <img
+          src={resolved.webpSrc}
+          alt={accessibleAlt}
+          width={px}
+          height={px}
+          loading={priority || variant === "fab-orb" ? "eager" : "lazy"}
+          decoding="async"
+          draggable={false}
+          onError={() => setFailedSrc(resolved.webpSrc)}
+          className="pointer-events-none object-contain"
+          style={{
+            width: px,
+            height: px,
+            ...dropGlowStyle,
+          }}
+        />
+      ) : (
+        <img
+          src={SEMANTIC_FALLBACK_SRC[resolved.fallbackGlyph]}
+          alt={accessibleAlt}
+          width={px}
+          height={px}
+          loading={priority || variant === "fab-orb" ? "eager" : "lazy"}
+          decoding="async"
+          draggable={false}
+          className="pointer-events-none object-contain"
+          style={{ width: px, height: px, ...dropGlowStyle }}
+        />
+      )}
     </span>
   );
 }

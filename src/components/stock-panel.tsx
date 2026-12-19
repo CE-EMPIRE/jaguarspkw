@@ -40,9 +40,7 @@ import { BrandStatusBadge } from "@/components/ui/brand-locked-assets";
 import { OpenUnifiedHistoryButton } from "@/components/ui/open-unified-history-button";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import { announceVoice } from "@/lib/voice";
-import { BRAND_ASSETS } from "@/lib/brand-assets";
-import { resolveMiniIconForName } from "@/lib/bill-format";
-import { JaguarMiniIcon } from "@/components/ui/jaguar-mini-icon";
+import { BRAND_ASSETS, getModernProductIcon } from "@/lib/brand-assets";
 import { PRODUCT_CAT_COLORS } from "@/lib/domain-colors";
 
 type Toast = { msg: string; error?: boolean } | null;
@@ -164,7 +162,6 @@ const MOVE_META: Record<
 
 const CAT_LABELS: Record<string, string> = {
   bottle: "น้ำสมุนไพร 1 ลิตร",
-  promo_gy: "โปรเขียว-เหลือง",
   flower: "ดอกกัญชา (กรัม G)",
   smoke: "บุหรี่ซอง",
   addon: "มิกเซอร์ & เสริม",
@@ -276,7 +273,7 @@ export function StaffStockPanel({
         prev ? { ...prev, items: prev.items.filter((row) => row.id !== it.id) } : prev,
       );
       shop.optimisticDeleteMenu(it.id, false);
-      setToast({ msg: `ลบเมนู "${it.name}" ออกจากรายการขายและสต๊อกแล้ว (กู้คืนได้ในหน้าจัดการเมนู)` });
+      setToast({ msg: `ลบเมนู "${it.name}" ออกจากรายการขายและสต็อกแล้ว (กู้คืนได้ในหน้าจัดการเมนู)` });
 
       try {
         await staffDeleteMenuItem({ data: { token, id: it.id, permanent: false } });
@@ -707,7 +704,7 @@ export function StaffStockPanel({
                       className="jg-clean-btn !min-h-[36px] !px-3 !text-xs"
                     >
                       <BadgeIcon name="ui-unlock" size="2xs" />
-                      <span>ปลดล็อกแก้ไขสต๊อก</span>
+                      <span>ปลดล็อกแก้ไขสต็อก</span>
                     </button>
                   )}
                 </div>
@@ -1014,12 +1011,15 @@ export function StaffStockPanel({
                   const it = row.original;
                   return (
                     <div className="flex items-center gap-2.5">
-                      <JaguarMiniIcon
-                        name={it.name}
-                        src={resolveMiniIconForName(it.name, it.id)}
-                        productPhotoUrl={it.image.startsWith("/brand/menu/") || it.image.startsWith("/brand/menu-v2/") ? it.image : undefined}
-                        size="nav"
-                        alt={it.name}
+                      <img
+                        src={getModernProductIcon(it.id, it.cat)}
+                        alt=""
+                        aria-hidden="true"
+                        width={32}
+                        height={32}
+                        loading="lazy"
+                        decoding="async"
+                        className="size-8 shrink-0 object-contain"
                       />
                       <div>
                         <p className="font-display text-xs font-extrabold text-[var(--fy-fg)]">{it.name}</p>
@@ -1141,7 +1141,7 @@ export function StaffStockPanel({
                         decoding="async"
                         className="size-3.5 shrink-0 object-contain"
                       />
-                      <span>เติมสต๊อก</span>
+                      <span>เติมสต็อก</span>
                     </button>
                   );
                 },
@@ -1198,13 +1198,17 @@ export function StaffStockPanel({
                 />
                 {/* Top Info Row with Modern Product PNG */}
                 <div className="flex items-start gap-3">
-                  <JaguarMiniIcon
-                    name={it.name}
-                    src={resolveMiniIconForName(it.name, it.id)}
-                    productPhotoUrl={it.image.startsWith("/brand/menu/") || it.image.startsWith("/brand/menu-v2/") ? it.image : undefined}
-                    size="thumb"
-                    alt={it.name}
-                  />
+                  <div className="grid size-14 shrink-0 place-items-center rounded-2xl border border-[var(--fy-border)] bg-[#111D16] p-1.5">
+                    <img
+                      src={getModernProductIcon(it.id, it.cat)}
+                      alt={it.name}
+                      width={44}
+                      height={44}
+                      loading="lazy"
+                      decoding="async"
+                      className="size-11 object-contain"
+                    />
+                  </div>
 
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -1229,7 +1233,7 @@ export function StaffStockPanel({
                       {state === "out" ? (
                         <BrandStatusBadge kind="out-stock" size="xs" />
                       ) : state === "low" ? (
-                        <BrandStatusBadge kind="low-stock" size="xs" alt={`สต๊อกใกล้หมด (≤${it.low})`} />
+                        <BrandStatusBadge kind="low-stock" size="xs" alt={`สต็อกใกล้หมด (≤${it.low})`} />
                       ) : state === "ok" ? (
                         <BrandStatusBadge kind="ready" size="xs" />
                       ) : (
@@ -1253,8 +1257,10 @@ export function StaffStockPanel({
                         </span>
                       ) : null}
                     </p>
-                    {it.noteTh && (
-                      <p className="mt-0.5 text-[10px] font-semibold text-[#FFC400]">{it.noteTh}</p>
+                    {isSharedAlias && (
+                      <p className="mt-0.5 text-[10px] font-semibold text-[#FFC400]">
+                        คลังกรัมรวมกับ ซุปเปอร์บูฟ 1G (พร้อมขาย {availablePacks} แพ็ก 3G)
+                      </p>
                     )}
                   </div>
 
@@ -1307,7 +1313,7 @@ export function StaffStockPanel({
                   )}
                 </div>
 
-                {/* 3 Modern Flat Pill Buttons: เติมสต๊อก (ic-restock), เช็กนับจริง (ic-stock-audit), ตัดเสีย (ic-waste-damage) */}
+                {/* 3 Modern Flat Pill Buttons: เติมสต็อก (ic-restock), เช็กนับจริง (ic-stock-audit), ตัดเสีย (ic-waste-damage) */}
                 {!canEdit ? (
                   <div className="flex items-center justify-between rounded-xl border border-[var(--fy-border)] bg-[#111D16] px-3 py-2 text-[11px] text-[#94A3B8]">
                     <span className="inline-flex items-center gap-1.5 font-semibold">
@@ -1411,7 +1417,7 @@ export function StaffStockPanel({
                         decoding="async"
                         className="size-4 shrink-0 object-contain"
                       />
-                      <span className="truncate">เติมสต๊อก</span>
+                      <span className="truncate">เติมสต็อก</span>
                     </button>
 
                     <button
@@ -1900,7 +1906,7 @@ export function StaffStockPanel({
             <div>
               <p className="text-sm font-extrabold text-white">คำนวณหม้อต้ม &amp; ต้นทุน (แยกหน้าเฉพาะแล้ว)</p>
               <p className="text-xs text-[#94A3B8]">
-                คำนวณต้นทุนต่อขวด วางแผนผลิต และนำเข้าสต๊อกขวดอัตโนมัติได้ที่เมนูคำนวณหม้อต้ม
+                คำนวณต้นทุนต่อขวด วางแผนผลิต และนำเข้าสต็อกขวดอัตโนมัติได้ที่เมนูคำนวณหม้อต้ม
               </p>
             </div>
           </div>

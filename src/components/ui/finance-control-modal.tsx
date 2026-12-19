@@ -356,7 +356,7 @@ export function FinanceControlModal({
 
   return createPortal(
     <div
-      className="fy-dark jspk-dark-portal fixed inset-0 z-50 flex items-end justify-center bg-[var(--jg-canvas)]/70 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+      className="fy-dark jspk-dark-portal fixed inset-0 z-50 flex items-end justify-center bg-[#050816]/70 p-0 backdrop-blur-xs sm:items-center sm:p-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -364,18 +364,18 @@ export function FinanceControlModal({
       id="finance-control-modal"
     >
       <div
-        className="jspk-dark-surface flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-[var(--jg-border)] bg-[var(--jg-card)] text-[var(--jg-text-primary)] shadow-2xl sm:rounded-3xl"
+        className="jspk-dark-surface flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-[#A6FF00]/25 bg-[#0D1F10] text-[#E0F4FF] shadow-2xl sm:rounded-3xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between gap-2 border-b border-[var(--jg-border)] bg-[var(--jg-canvas)] px-4 py-3.5">
+        <div className="flex items-center justify-between gap-2 border-b border-[#A6FF00]/15 bg-[#050816] px-4 py-3.5">
           <div className="flex items-center gap-2.5">
             <BadgeIcon name="fin-setup" size="md" />
             <div>
-              <h2 className="text-sm font-black text-[var(--jg-text-primary)]">
+              <h2 className="text-sm font-black text-[#E0F4FF]">
                 จัดการการเงินครบวงจร (เซฟ · สำรองทุน · แคชเชียร์)
               </h2>
-              <p className="text-[11px] font-medium text-[var(--fy-fg-m)]">
+              <p className="text-[11px] font-medium text-slate-600">
                 แก้ไขยอดจริง ตั้งต้นระบบ เติม–ถอน และโยกเงินระหว่างกองได้เองทันทีในหลังบ้าน
               </p>
             </div>
@@ -403,21 +403,21 @@ export function FinanceControlModal({
 
         {/* Live 3-Pocket Summary Strip */}
         {pockets && (
-          <div className="grid grid-cols-3 gap-2 border-b border-[var(--jg-pos-emerald)] bg-[var(--fy-card)] px-4 py-2.5">
+          <div className="grid grid-cols-3 gap-2 border-b border-emerald-600/15 bg-white px-4 py-2.5">
             <button
               type="button"
               onClick={() => switchTab("safe")}
               className={`rounded-xl border px-2.5 py-2 text-left transition ${
                 tab === "safe"
-                  ? "border-[var(--jg-safe-gold)] bg-[var(--jg-safe-gold-muted)]-50/90"
-                  : "border-[var(--fy-border)] bg-[var(--fy-muted)] hover:border-[var(--jg-safe-gold)]"
+                  ? "border-amber-500 bg-amber-50/90"
+                  : "border-slate-200 bg-[#F6FAF7] hover:border-amber-400"
               }`}
             >
-              <span className="flex items-center gap-1 text-[10px] font-extrabold text-[var(--jg-safe-gold)]">
+              <span className="flex items-center gap-1 text-[10px] font-extrabold text-amber-800">
                 <BadgeIcon name="fin-safe-edit" size="2xs" />
                 <span>เงินในเซฟ</span>
               </span>
-              <b className="mt-0.5 block font-sans tabular-nums text-sm font-black text-[var(--jg-safe-gold)] sm:text-base" data-testid="modal-safe-balance">
+              <b className="mt-0.5 block font-sans tabular-nums text-sm font-black text-amber-900 sm:text-base" data-testid="modal-safe-balance">
                 {baht(pockets.safe?.available ?? 0)}
               </b>
             </button>
@@ -427,15 +427,15 @@ export function FinanceControlModal({
               onClick={() => switchTab("reserve")}
               className={`rounded-xl border px-2.5 py-2 text-left transition ${
                 tab === "reserve"
-                  ? "border-[var(--jg-pos-emerald)] bg-[var(--fy-surface-2)]"
-                  : "border-[var(--fy-border)] bg-[var(--fy-muted)] hover:border-[var(--jg-pos-emerald)]"
+                  ? "border-[#00A651] bg-[#E8F8EE]"
+                  : "border-slate-200 bg-[#F6FAF7] hover:border-emerald-400"
               }`}
             >
-              <span className="flex items-center gap-1 text-[10px] font-extrabold text-[var(--jg-pos-emerald)]">
+              <span className="flex items-center gap-1 text-[10px] font-extrabold text-emerald-800">
                 <BadgeIcon name="fin-reserve" size="2xs" />
                 <span>สำรองทุน / โอน</span>
               </span>
-              <b className="mt-0.5 block font-sans tabular-nums text-sm font-black text-[var(--jg-pos-emerald)] sm:text-base" data-testid="modal-reserve-balance">
+              <b className="mt-0.5 block font-sans tabular-nums text-sm font-black text-[#00A651] sm:text-base" data-testid="modal-reserve-balance">
                 {baht(pockets.workingCapital.available)}
               </b>
             </button>
@@ -445,15 +445,15 @@ export function FinanceControlModal({
               onClick={() => switchTab("cashier")}
               className={`rounded-xl border px-2.5 py-2 text-left transition ${
                 tab === "cashier"
-                  ? "border-[var(--jg-qr-blue)] bg-[var(--jg-qr-blue-muted)]-50"
-                  : "border-[var(--fy-border)] bg-[var(--fy-muted)] hover:border-[var(--jg-qr-blue)]"
+                  ? "border-sky-500 bg-sky-50"
+                  : "border-slate-200 bg-[#F6FAF7] hover:border-sky-400"
               }`}
             >
-              <span className="flex items-center gap-1 text-[10px] font-extrabold text-[var(--jg-qr-blue)]">
+              <span className="flex items-center gap-1 text-[10px] font-extrabold text-sky-800">
                 <BadgeIcon name="fin-cashier" size="2xs" />
                 <span>แคชเชียร์หน้าเก๊ะ</span>
               </span>
-              <b className="mt-0.5 block font-sans tabular-nums text-sm font-black text-[var(--jg-qr-blue)] sm:text-base" data-testid="modal-cashier-balance">
+              <b className="mt-0.5 block font-sans tabular-nums text-sm font-black text-sky-900 sm:text-base" data-testid="modal-cashier-balance">
                 {baht(pockets.counterCash.available)}
               </b>
             </button>
@@ -461,7 +461,7 @@ export function FinanceControlModal({
         )}
 
         {/* 5 Action Tabs */}
-        <div className="flex flex-wrap gap-1.5 border-b border-[var(--fy-border)] bg-[var(--fy-muted)] px-4 py-2">
+        <div className="flex flex-wrap gap-1.5 border-b border-slate-200 bg-[#F6FAF7] px-4 py-2">
           {TABS.map((t) => {
             const active = tab === t.key;
             return (
@@ -471,8 +471,8 @@ export function FinanceControlModal({
                 onClick={() => switchTab(t.key)}
                 className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3 text-xs font-extrabold transition active:scale-95 ${
                   active
-                    ? "border-[var(--jg-pos-emerald)] bg-[var(--jg-pos-emerald)] text-[var(--fy-fg)] shadow-xs"
-                    : "border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg-m)] hover:border-[var(--jg-pos-emerald)]"
+                    ? "border-[#00A651] bg-[#A6FF00] text-[#0A1F14] shadow-xs"
+                    : "border-slate-200 bg-white text-slate-700 hover:border-emerald-500/40"
                 }`}
               >
                 <BadgeIcon name={t.icon} size="2xs" />
@@ -485,28 +485,28 @@ export function FinanceControlModal({
         {/* Body */}
         <div className="grid gap-3.5 overflow-y-auto p-4">
           {err && (
-            <div className="rounded-xl border border-[var(--jg-danger-coral)] bg-[var(--jg-danger-coral-muted)]-50 px-3.5 py-2.5 text-xs font-bold text-[var(--jg-danger-coral)]">
+            <div className="rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs font-bold text-rose-800">
               {err}
             </div>
           )}
 
           {loading && !pockets ? (
-            <div className="flex items-center justify-center py-10 text-[var(--fy-fg-m)]">
+            <div className="flex items-center justify-center py-10 text-slate-500">
               <Loader2 className="animate-spin" />
             </div>
           ) : (tab === "safe" || tab === "reserve" || tab === "cashier") && pockets ? (
             <>
-              <form onSubmit={submitSinglePocket} className="grid gap-3 rounded-2xl border border-[var(--jg-pos-emerald)] bg-[var(--fy-muted)] p-4">
+              <form onSubmit={submitSinglePocket} className="grid gap-3 rounded-2xl border border-emerald-600/20 bg-[#F6FAF7] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <BadgeIcon name={POCKET_NAMES[activeManagedPocket].icon} size="sm" />
                     <div>
-                      <h3 className="text-sm font-black text-[var(--fy-fg)]">
+                      <h3 className="text-sm font-black text-[#0A1F14]">
                         {POCKET_NAMES[activeManagedPocket].label}
                       </h3>
-                      <p className="text-xs font-semibold text-[var(--fy-fg-m)]">
+                      <p className="text-xs font-semibold text-slate-600">
                         ยอดคงเหลือในระบบตอนนี้:{" "}
-                        <b className="font-sans tabular-nums text-[var(--jg-pos-emerald)]">{baht(currentAvail)}</b>
+                        <b className="font-sans tabular-nums text-[#00A651]">{baht(currentAvail)}</b>
                       </p>
                     </div>
                   </div>
@@ -522,8 +522,8 @@ export function FinanceControlModal({
                     }}
                     className={`inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border px-2 text-xs font-black transition ${
                       mode === "exact"
-                        ? "border-[var(--jg-pos-emerald)] bg-[var(--jg-pos-emerald)] text-[var(--fy-fg)]"
-                        : "border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg-m)]"
+                        ? "border-[#00A651] bg-[#A6FF00] text-[#0A1F14]"
+                        : "border-slate-200 bg-white text-slate-700"
                     }`}
                   >
                     <BadgeIcon name="fin-safe-edit" size="2xs" />
@@ -537,8 +537,8 @@ export function FinanceControlModal({
                     }}
                     className={`inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border px-2 text-xs font-black transition ${
                       mode === "in"
-                        ? "border-[var(--jg-pos-emerald)] bg-[var(--jg-pos-emerald)] text-white"
-                        : "border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg-m)]"
+                        ? "border-[#00A651] bg-[#00A651] text-white"
+                        : "border-slate-200 bg-white text-slate-700"
                     }`}
                   >
                     <BadgeIcon name="fin-safe-in" size="2xs" />
@@ -552,8 +552,8 @@ export function FinanceControlModal({
                     }}
                     className={`inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border px-2 text-xs font-black transition ${
                       mode === "out"
-                        ? "border-[var(--jg-danger-coral)] bg-[var(--jg-danger-coral-muted)]-600 text-white"
-                        : "border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg-m)]"
+                        ? "border-rose-600 bg-rose-600 text-white"
+                        : "border-slate-200 bg-white text-slate-700"
                     }`}
                   >
                     <BadgeIcon name="fin-safe-out" size="2xs" />
@@ -563,7 +563,7 @@ export function FinanceControlModal({
 
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   <label className="grid gap-1">
-                    <span className="text-xs font-extrabold text-[var(--fy-fg-m)]">
+                    <span className="text-xs font-extrabold text-slate-700">
                       {mode === "exact"
                         ? `ยอดเงินจริงที่ต้องการตั้งใน${POCKET_NAMES[activeManagedPocket].label} (฿)`
                         : mode === "in"
@@ -578,30 +578,30 @@ export function FinanceControlModal({
                       onChange={(e) => setAmountStr(e.target.value)}
                       placeholder="กรอกจำนวนเงิน (฿)"
                       data-testid="finance-amount-input"
-                      className="min-h-[46px] rounded-xl border-2 border-[var(--jg-pos-emerald)] bg-[var(--fy-card)] px-3.5 font-mono text-base font-black text-[var(--fy-fg)]"
+                      className="min-h-[46px] rounded-xl border-2 border-emerald-600/40 bg-white px-3.5 font-mono text-base font-black text-[#0A1F14]"
                     />
                   </label>
                   <label className="grid gap-1">
-                    <span className="text-xs font-extrabold text-[var(--fy-fg-m)]">หมายเหตุบันทึกประวัติ</span>
+                    <span className="text-xs font-extrabold text-slate-700">หมายเหตุบันทึกประวัติ</span>
                     <input
                       type="text"
                       value={noteStr}
                       onChange={(e) => setNoteStr(e.target.value)}
                       placeholder="เช่น นับเซฟจริง / เติมเงินทอน / ดึงเงินสดฝากธนาคาร"
-                      className="min-h-[46px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3.5 text-base sm:text-xs font-bold text-[var(--fy-fg)]"
+                      className="min-h-[46px] rounded-xl border border-slate-300 bg-white px-3.5 text-base sm:text-xs font-bold text-[#0A1F14]"
                     />
                   </label>
                 </div>
 
                 {/* Quick Amount Chips */}
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[11px] font-bold text-[var(--fy-fg-m)]">เลือกเร็ว:</span>
+                  <span className="text-[11px] font-bold text-slate-500">เลือกเร็ว:</span>
                   {[200, 500, 1000, 2000, 5000, 10000].map((v) => (
                     <button
                       key={v}
                       type="button"
                       onClick={() => setAmountStr(String(v))}
-                      className="rounded-lg border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 py-1 font-sans tabular-nums text-xs font-bold text-[var(--fy-fg-m)] hover:border-[var(--jg-pos-emerald)]"
+                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-sans tabular-nums text-xs font-bold text-slate-700 hover:border-emerald-500"
                     >
                       ฿{v.toLocaleString("th-TH")}
                     </button>
@@ -612,7 +612,7 @@ export function FinanceControlModal({
                   type="submit"
                   disabled={busy}
                   data-testid="finance-save-btn"
-                  className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--jg-pos-emerald)] bg-[var(--jg-pos-emerald)] px-4 text-sm font-black text-[var(--fy-fg)] shadow-xs transition hover:brightness-105 active:scale-[0.99] disabled:opacity-50"
+                  className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl border border-[#00A651] bg-[#A6FF00] px-4 text-sm font-black text-[#0A1F14] shadow-xs transition hover:brightness-105 active:scale-[0.99] disabled:opacity-50"
                 >
                   {busy ? <Loader2 size={16} className="animate-spin" /> : <BadgeIcon name="ui-verify" size="xs" />}
                   <span>
@@ -627,11 +627,11 @@ export function FinanceControlModal({
 
               {/* Extra Per-Pocket Self-Service Settings */}
               {tab === "cashier" && (
-                <div className="grid gap-2.5 rounded-2xl border border-[var(--jg-qr-blue)] bg-[var(--jg-qr-blue-muted)]-50/60 p-3.5">
+                <div className="grid gap-2.5 rounded-2xl border border-sky-200 bg-sky-50/60 p-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h4 className="text-xs font-black text-[var(--jg-qr-blue)]">เงินทอนตั้งต้นมาตรฐานประจำกะ</h4>
-                      <p className="text-[11px] text-[var(--fy-fg-m)]">
+                      <h4 className="text-xs font-black text-sky-950">เงินทอนตั้งต้นมาตรฐานประจำกะ</h4>
+                      <p className="text-[11px] text-slate-600">
                         ระบบจะใช้ค่านี้เป็นยอดเงินทอนตั้งต้นมาตรฐานตอนกดตัดยอดปิดกะรอบถัดไป
                       </p>
                     </div>
@@ -646,8 +646,8 @@ export function FinanceControlModal({
                           }}
                           className={`min-h-[34px] rounded-lg border px-2.5 font-sans tabular-nums text-xs font-black ${
                             Number(defaultFloatStr) === f
-                              ? "border-[var(--jg-qr-blue)] bg-[var(--jg-qr-blue-muted)]-600 text-white"
-                              : "border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg-m)]"
+                              ? "border-sky-600 bg-sky-600 text-white"
+                              : "border-slate-300 bg-white text-slate-700"
                           }`}
                         >
                           ฿{f}
@@ -661,13 +661,13 @@ export function FinanceControlModal({
                       min={0}
                       value={defaultFloatStr}
                       onChange={(e) => setDefaultFloatStr(e.target.value)}
-                      className="min-h-[40px] flex-1 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 font-sans tabular-nums text-base sm:text-xs font-black text-[var(--fy-fg)]"
+                      className="min-h-[40px] flex-1 rounded-xl border border-slate-300 bg-white px-3 font-sans tabular-nums text-base sm:text-xs font-black text-[#0A1F14]"
                     />
                     <button
                       type="button"
                       disabled={busy}
                       onClick={() => void submitSaveRule({ defaultOpeningFloat: Number(defaultFloatStr) || 0 })}
-                      className="min-h-[40px] rounded-xl bg-[var(--jg-qr-blue-muted)]-600 px-3.5 text-xs font-black text-white"
+                      className="min-h-[40px] rounded-xl bg-sky-600 px-3.5 text-xs font-black text-white"
                     >
                       บันทึกค่าเงินทอน
                     </button>
@@ -676,8 +676,8 @@ export function FinanceControlModal({
               )}
 
               {tab === "reserve" && (
-                <div className="grid gap-2.5 rounded-2xl border border-[var(--jg-pos-emerald)] bg-[var(--jg-pos-emerald-muted)]-50/50 p-3.5">
-                  <h4 className="text-xs font-black text-[var(--jg-pos-emerald)]">
+                <div className="grid gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/50 p-3.5">
+                  <h4 className="text-xs font-black text-emerald-950">
                     ตั้งค่าสำรองทุน &amp; เวลาเริ่มนับยอดโอนลูกค้า
                   </h4>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -688,13 +688,13 @@ export function FinanceControlModal({
                         value={reserveTargetStr}
                         onChange={(e) => setReserveTargetStr(e.target.value)}
                         placeholder="เป้าหมายสำรองทุน (฿)"
-                        className="min-h-[40px] flex-1 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 font-sans tabular-nums text-base sm:text-xs font-black text-[var(--fy-fg)]"
+                        className="min-h-[40px] flex-1 rounded-xl border border-slate-300 bg-white px-3 font-sans tabular-nums text-base sm:text-xs font-black text-[#0A1F14]"
                       />
                       <button
                         type="button"
                         disabled={busy}
                         onClick={() => void submitSaveRule({ reserveTarget: Number(reserveTargetStr) || 0 })}
-                        className="min-h-[40px] rounded-xl bg-[var(--jg-pos-emerald)] px-3 text-xs font-black text-white"
+                        className="min-h-[40px] rounded-xl bg-[#00A651] px-3 text-xs font-black text-white"
                       >
                         ตั้งเป้าสำรองทุน
                       </button>
@@ -704,7 +704,7 @@ export function FinanceControlModal({
                         type="date"
                         value={transferDateStr}
                         onChange={(e) => setTransferDateStr(e.target.value)}
-                        className="min-h-[40px] flex-1 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 text-base sm:text-xs font-bold text-[var(--fy-fg)]"
+                        className="min-h-[40px] flex-1 rounded-xl border border-slate-300 bg-white px-2.5 text-base sm:text-xs font-bold text-[#0A1F14]"
                       />
                       <button
                         type="button"
@@ -714,7 +714,7 @@ export function FinanceControlModal({
                             transferSince: transferDateStr || new Date().toISOString(),
                           })
                         }
-                        className="min-h-[40px] rounded-xl border border-[var(--jg-pos-emerald)] bg-[var(--fy-card)] px-3 text-xs font-black text-[var(--jg-pos-emerald)]"
+                        className="min-h-[40px] rounded-xl border border-emerald-600 bg-white px-3 text-xs font-black text-emerald-800"
                       >
                         {transferDateStr ? "ตั้งวันเริ่มนับ" : "เริ่มนับโอนตอนนี้"}
                       </button>
@@ -724,12 +724,12 @@ export function FinanceControlModal({
               )}
             </>
           ) : tab === "transfer" && pockets ? (
-            <form onSubmit={submitTransfer} className="grid gap-3 rounded-2xl border border-[var(--jg-pos-emerald)] bg-[var(--fy-muted)] p-4">
+            <form onSubmit={submitTransfer} className="grid gap-3 rounded-2xl border border-emerald-600/20 bg-[#F6FAF7] p-4">
               <div className="flex items-center gap-2">
                 <BadgeIcon name="fin-transfer" size="sm" />
                 <div>
-                  <h3 className="text-sm font-black text-[var(--fy-fg)]">โยกเงินระหว่าง แคชเชียร์ ↔ สำรองทุน ↔ ตู้เซฟ</h3>
-                  <p className="text-xs text-[var(--fy-fg-m)]">
+                  <h3 className="text-sm font-black text-[#0A1F14]">โยกเงินระหว่าง แคชเชียร์ ↔ สำรองทุน ↔ ตู้เซฟ</h3>
+                  <p className="text-xs text-slate-600">
                     ตัดยอดจากกองต้นทางและบวกเข้ากองปลายทางพร้อมบันทึกประวัติให้อัตโนมัติทันที
                   </p>
                 </div>
@@ -752,8 +752,8 @@ export function FinanceControlModal({
                     }}
                     className={`rounded-full border px-3 py-1.5 text-xs font-extrabold transition ${
                       fromPocket === p.from && toPocket === p.to
-                        ? "border-[var(--jg-pos-emerald)] bg-[var(--jg-pos-emerald)] text-[var(--fy-fg)]"
-                        : "border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg-m)]"
+                        ? "border-[#00A651] bg-[#A6FF00] text-[#0A1F14]"
+                        : "border-slate-200 bg-white text-slate-700"
                     }`}
                   >
                     {p.label}
@@ -763,11 +763,11 @@ export function FinanceControlModal({
 
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <label className="grid gap-1">
-                  <span className="text-xs font-extrabold text-[var(--fy-fg-m)]">โยกออกจาก (ต้นทาง)</span>
+                  <span className="text-xs font-extrabold text-slate-700">โยกออกจาก (ต้นทาง)</span>
                   <select
                     value={fromPocket}
                     onChange={(e) => setFromPocket(e.target.value as ManagedPocket)}
-                    className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 text-base sm:text-xs font-bold text-[var(--fy-fg)]"
+                    className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-base sm:text-xs font-bold text-[#0A1F14]"
                   >
                     <option value="counter_cash">แคชเชียร์หน้าเก๊ะ ({baht(pockets.counterCash.available)})</option>
                     <option value="working_capital">สำรองทุน / พักทุน ({baht(pockets.workingCapital.available)})</option>
@@ -776,11 +776,11 @@ export function FinanceControlModal({
                 </label>
 
                 <label className="grid gap-1">
-                  <span className="text-xs font-extrabold text-[var(--fy-fg-m)]">เข้ากอง (ปลายทาง)</span>
+                  <span className="text-xs font-extrabold text-slate-700">เข้ากอง (ปลายทาง)</span>
                   <select
                     value={toPocket}
                     onChange={(e) => setToPocket(e.target.value as ManagedPocket)}
-                    className="min-h-[44px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 text-base sm:text-xs font-bold text-[var(--fy-fg)]"
+                    className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-base sm:text-xs font-bold text-[#0A1F14]"
                   >
                     <option value="safe">ตู้เซฟเจ้าของ ({baht(pockets.safe?.available ?? 0)})</option>
                     <option value="working_capital">สำรองทุน / พักทุน ({baht(pockets.workingCapital.available)})</option>
@@ -796,41 +796,41 @@ export function FinanceControlModal({
                   value={transferAmtStr}
                   onChange={(e) => setTransferAmtStr(e.target.value)}
                   placeholder="จำนวนเงินที่โยก (฿)"
-                  className="min-h-[46px] rounded-xl border-2 border-[var(--jg-pos-emerald)] bg-[var(--fy-card)] px-3.5 font-sans tabular-nums text-base font-black text-[var(--fy-fg)]"
+                  className="min-h-[46px] rounded-xl border-2 border-emerald-600/40 bg-white px-3.5 font-sans tabular-nums text-base font-black text-[#0A1F14]"
                 />
                 <input
                   type="text"
                   value={transferNote}
                   onChange={(e) => setTransferNote(e.target.value)}
                   placeholder="หมายเหตุ (เช่น ดึงเงินสดระหว่างวันเข้าเซฟ)"
-                  className="min-h-[46px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3.5 text-base sm:text-xs font-bold text-[var(--fy-fg)]"
+                  className="min-h-[46px] rounded-xl border border-slate-300 bg-white px-3.5 text-base sm:text-xs font-bold text-[#0A1F14]"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={busy}
-                className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--jg-pos-emerald)] bg-[var(--jg-pos-emerald)] px-4 text-sm font-black text-[var(--fy-fg)] transition hover:brightness-105"
+                className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl border border-[#00A651] bg-[#A6FF00] px-4 text-sm font-black text-[#0A1F14] transition hover:brightness-105"
               >
                 {busy ? <Loader2 size={16} className="animate-spin" /> : <BadgeIcon name="fin-transfer" size="xs" />}
                 <span>ยืนยันโยกเงินระหว่างกอง</span>
               </button>
             </form>
           ) : tab === "setup" ? (
-            <form onSubmit={submitFullSetup} className="grid gap-3 rounded-2xl border border-[var(--jg-pos-emerald)] bg-[var(--fy-muted)] p-4">
+            <form onSubmit={submitFullSetup} className="grid gap-3 rounded-2xl border border-emerald-600/20 bg-[#F6FAF7] p-4">
               <div className="flex items-center gap-2">
                 <BadgeIcon name="fin-setup" size="sm" />
                 <div>
-                  <h3 className="text-sm font-black text-[var(--fy-fg)]">ตั้งต้นระบบการเงินทั้ง 3 กองในคลิกเดียว</h3>
-                  <p className="text-xs text-[var(--fy-fg-m)]">
+                  <h3 className="text-sm font-black text-[#0A1F14]">ตั้งต้นระบบการเงินทั้ง 3 กองในคลิกเดียว</h3>
+                  <p className="text-xs text-slate-600">
                     กำหนดยอดเงินจริงในเซฟ ยอดสำรองทุน และเงินสดในเก๊ะแคชเชียร์ได้เองทุกเมื่อ ไม่ต้องพึ่งโปรแกรมเมอร์
                   </p>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                <label className="grid min-w-0 gap-1 rounded-xl border border-[var(--jg-safe-gold)] bg-[var(--fy-card)] p-2.5">
-                  <span className="flex items-center gap-1 text-[11px] font-extrabold text-[var(--jg-safe-gold)]">
+                <label className="grid min-w-0 gap-1 rounded-xl border border-amber-300 bg-white p-2.5">
+                  <span className="flex items-center gap-1 text-[11px] font-extrabold text-amber-800">
                     <BadgeIcon name="fin-safe-edit" size="2xs" />
                     <span>1. ยอดเงินในเซฟ (฿)</span>
                   </span>
@@ -839,12 +839,12 @@ export function FinanceControlModal({
                     min={0}
                     value={setupSafeStr}
                     onChange={(e) => setSetupSafeStr(e.target.value)}
-                    className="min-h-[42px] w-full min-w-0 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2.5 font-mono text-base font-black text-[var(--fy-fg)]"
+                    className="min-h-[42px] w-full min-w-0 rounded-lg border border-slate-300 bg-[#F6FAF7] px-2.5 font-mono text-base font-black text-[#0A1F14]"
                   />
                 </label>
 
-                <label className="grid min-w-0 gap-1 rounded-xl border border-[var(--jg-pos-emerald)] bg-[var(--fy-card)] p-2.5">
-                  <span className="flex items-center gap-1 text-[11px] font-extrabold text-[var(--jg-pos-emerald)]">
+                <label className="grid min-w-0 gap-1 rounded-xl border border-emerald-300 bg-white p-2.5">
+                  <span className="flex items-center gap-1 text-[11px] font-extrabold text-emerald-800">
                     <BadgeIcon name="fin-reserve" size="2xs" />
                     <span>2. ยอดสำรองทุน (฿)</span>
                   </span>
@@ -853,12 +853,12 @@ export function FinanceControlModal({
                     min={0}
                     value={setupReserveStr}
                     onChange={(e) => setSetupReserveStr(e.target.value)}
-                    className="min-h-[42px] w-full min-w-0 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2.5 font-mono text-base font-black text-[var(--fy-fg)]"
+                    className="min-h-[42px] w-full min-w-0 rounded-lg border border-slate-300 bg-[#F6FAF7] px-2.5 font-mono text-base font-black text-[#0A1F14]"
                   />
                 </label>
 
-                <label className="grid min-w-0 gap-1 rounded-xl border border-[var(--jg-qr-blue)] bg-[var(--fy-card)] p-2.5">
-                  <span className="flex items-center gap-1 text-[11px] font-extrabold text-[var(--jg-qr-blue)]">
+                <label className="grid min-w-0 gap-1 rounded-xl border border-sky-300 bg-white p-2.5">
+                  <span className="flex items-center gap-1 text-[11px] font-extrabold text-sky-800">
                     <BadgeIcon name="fin-cashier" size="2xs" />
                     <span>3. เงินสดแคชเชียร์ (฿)</span>
                   </span>
@@ -867,35 +867,35 @@ export function FinanceControlModal({
                     min={0}
                     value={setupCashierStr}
                     onChange={(e) => setSetupCashierStr(e.target.value)}
-                    className="min-h-[42px] w-full min-w-0 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2.5 font-mono text-base font-black text-[var(--fy-fg)]"
+                    className="min-h-[42px] w-full min-w-0 rounded-lg border border-slate-300 bg-[#F6FAF7] px-2.5 font-mono text-base font-black text-[#0A1F14]"
                   />
                 </label>
               </div>
 
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <label className="grid gap-1">
-                  <span className="text-xs font-extrabold text-[var(--fy-fg-m)]">เงินทอนตั้งต้นมาตรฐานต่อกะ (฿)</span>
+                  <span className="text-xs font-extrabold text-slate-700">เงินทอนตั้งต้นมาตรฐานต่อกะ (฿)</span>
                   <input
                     type="number"
                     min={0}
                     value={setupFloatStr}
                     onChange={(e) => setSetupFloatStr(e.target.value)}
-                    className="min-h-[42px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 font-mono text-base sm:text-xs font-black text-[var(--fy-fg)]"
+                    className="min-h-[42px] rounded-xl border border-slate-300 bg-white px-3 font-mono text-base sm:text-xs font-black text-[#0A1F14]"
                   />
                 </label>
                 <label className="grid gap-1">
-                  <span className="text-xs font-extrabold text-[var(--fy-fg-m)]">เป้าหมายสำรองทุนหมุนเวียน (฿)</span>
+                  <span className="text-xs font-extrabold text-slate-700">เป้าหมายสำรองทุนหมุนเวียน (฿)</span>
                   <input
                     type="number"
                     min={0}
                     value={setupTargetStr}
                     onChange={(e) => setSetupTargetStr(e.target.value)}
-                    className="min-h-[42px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 font-mono text-base sm:text-xs font-black text-[var(--fy-fg)]"
+                    className="min-h-[42px] rounded-xl border border-slate-300 bg-white px-3 font-mono text-base sm:text-xs font-black text-[#0A1F14]"
                   />
                 </label>
               </div>
 
-              <label className="flex items-center gap-2 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 py-2 text-xs font-bold text-[var(--fy-fg-m)]">
+              <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700">
                 <input
                   type="checkbox"
                   checked={resetTransferNow}
@@ -906,7 +906,7 @@ export function FinanceControlModal({
               </label>
 
               {isOwner && (
-                <label className="flex items-center gap-2 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 py-2 text-xs font-bold text-[var(--fy-fg-m)]">
+                <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700">
                   <input
                     type="checkbox"
                     checked={staffPerm}
@@ -920,7 +920,7 @@ export function FinanceControlModal({
               <button
                 type="submit"
                 disabled={busy}
-                className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--jg-pos-emerald)] bg-[var(--jg-pos-emerald)] px-4 text-sm font-black text-[var(--fy-fg)] shadow-xs transition hover:brightness-105"
+                className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl border border-[#00A651] bg-[#A6FF00] px-4 text-sm font-black text-[#0A1F14] shadow-xs transition hover:brightness-105"
               >
                 {busy ? <Loader2 size={16} className="animate-spin" /> : <BadgeIcon name="fin-setup" size="xs" />}
                 <span>บันทึกตั้งต้นระบบการเงินทั้งหมด</span>
@@ -930,8 +930,8 @@ export function FinanceControlModal({
 
           {/* Recent Financial Adjustments Audit Log */}
           {pockets?.recentAdjustments && pockets.recentAdjustments.length > 0 && (
-            <div className="rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-3.5">
-              <h4 className="mb-2 text-xs font-black text-[var(--fy-fg)]">
+            <div className="rounded-2xl border border-slate-200 bg-white p-3.5">
+              <h4 className="mb-2 text-xs font-black text-[#0A1F14]">
                 ประวัติการปรับยอด เซฟ · สำรองทุน · แคชเชียร์ ล่าสุด
               </h4>
               <ul className="grid max-h-40 gap-1.5 overflow-y-auto pr-1">
@@ -945,20 +945,20 @@ export function FinanceControlModal({
                   return (
                     <li
                       key={a.id}
-                      className="flex items-center justify-between gap-2 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3 py-1.5 text-xs"
+                      className="flex items-center justify-between gap-2 rounded-xl border border-slate-100 bg-[#F6FAF7] px-3 py-1.5 text-xs"
                     >
                       <div className="flex min-w-0 items-center gap-2">
                         <BadgeIcon name={pMeta.icon} size="2xs" />
                         <div className="min-w-0">
-                          <p className="truncate font-bold text-[var(--fy-fg)]">{a.note || pMeta.label}</p>
-                          <p className="truncate text-[10px] text-[var(--fy-fg-m)]">
+                          <p className="truncate font-bold text-[#0A1F14]">{a.note || pMeta.label}</p>
+                          <p className="truncate text-[10px] text-slate-500">
                             {pMeta.label} · {a.staffLabel || "หน้าร้าน"} · {fmtTime(a.at)}
                           </p>
                         </div>
                       </div>
                       <span
                         className={`shrink-0 font-sans tabular-nums text-xs font-black ${
-                          a.delta >= 0 ? "text-[var(--jg-pos-emerald)]" : "text-[var(--jg-danger-coral)]"
+                          a.delta >= 0 ? "text-[#00A651]" : "text-rose-600"
                         }`}
                       >
                         {a.delta >= 0 ? "+" : "−"}

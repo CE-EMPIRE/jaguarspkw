@@ -25,6 +25,8 @@ import { prefetchStaffTab } from "@/lib/staff-query";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import { announceVoice, preloadHotVoices, useVoiceAnnouncer } from "@/lib/voice";
 import type { LegacyOwnerView, OwnerView } from "@/lib/staff-views";
+import "@/styles/backoffice-cyber.css";
+import "@/styles/jaguar-staff-ops-bugfix-v43.css";
 
 // Sheet + channel grid carry the motion runtime — load only when the menu first opens.
 const JaguarStaffMenuSheet = lazy(() => import("@/components/ui/jaguar-staff-menu-sheet"));
@@ -32,7 +34,7 @@ const JaguarCenterFabNavbar = lazy(() =>
   import("@/components/ui/jaguar-center-fab-navbar").then((m) => ({ default: m.JaguarCenterFabNavbar })),
 );
 
-export type BottomBarTabId = "dash" | "pos" | "orders" | "shift" | "menu" | "ledger" | "stock";
+export type BottomBarTabId = "dash" | "pos" | "orders" | "shift" | "menu";
 
 export interface StaffBottomTabMeta {
   id: BottomBarTabId;
@@ -51,11 +53,11 @@ export const PRIMARY_5_NAV: readonly StaffBottomTabMeta[] = [
     targetView: "dash",
   },
   {
-    id: "ledger",
-    label: "ลงรายจ่าย",
-    short: "ลงรายจ่าย",
-    icon: BRAND_ASSETS.ops_modern.expense_out,
-    targetView: "ledger",
+    id: "orders",
+    label: "ออเดอร์",
+    short: "ออเดอร์",
+    icon: BRAND_ASSETS.ops_modern.orders_list,
+    targetView: "orders",
   },
   {
     id: "pos",
@@ -65,11 +67,11 @@ export const PRIMARY_5_NAV: readonly StaffBottomTabMeta[] = [
     targetView: "pos",
   },
   {
-    id: "stock",
-    label: "คลังสต๊อก",
-    short: "คลังสต๊อก",
-    icon: BRAND_ASSETS.ops_modern.stock_crate,
-    targetView: "stock",
+    id: "shift",
+    label: "ปิดกะ/เงิน",
+    short: "ปิดกะ/เงิน",
+    icon: BRAND_ASSETS.ops_modern.shift_safe,
+    targetView: "shift",
   },
   {
     id: "menu",
@@ -126,38 +128,10 @@ export function StaffCyberDivider({ className = "" }: { className?: string }) {
 
 function resolveActiveBottomTab(view: LegacyOwnerView): BottomBarTabId {
   if (view === "dash") return "dash";
-  if (view === "ledger" || view === "vault") return "ledger";
-  if (view === "pos" || view === "perks" || view === "staffbuy" || view === "orders") return "pos";
-  if (view === "stock" || view === "boil" || view === "menu") return "stock";
+  if (view === "pos" || view === "perks" || view === "staffbuy") return "pos";
+  if (view === "orders") return "orders";
   if (view === "shift") return "shift";
   return "menu";
-}
-
-/** Maps the active view onto the 5 mobile bottom-nav slots (overview | ledger | pos | stock | menu). */
-function resolveMobileNavKey(view: LegacyOwnerView): string {
-  switch (view) {
-    case "dash":
-      return "overview";
-    case "ledger":
-    case "vault":
-      return "ledger";
-    case "pos":
-    case "perks":
-    case "staffbuy":
-    case "orders":
-      return "pos";
-    case "stock":
-    case "boil":
-    case "menu":
-      return "stock";
-    case "stamp":
-    case "bot":
-    case "settings":
-    case "logs":
-      return "menu";
-    default:
-      return "";
-  }
 }
 
 interface SmartLandmark {
@@ -198,7 +172,7 @@ export function StaffLayout({
   }, [drawerOpen]);
   const [compactHeader, setCompactHeader] = useState(false);
   const [landmarks, setLandmarks] = useState<SmartLandmark[]>([]);
-  const { speakingText } = useVoiceAnnouncer();
+  const { speakingText, voiceMuted, toggleVoice } = useVoiceAnnouncer();
   const activeBottomTab = drawerOpen ? "menu" : resolveActiveBottomTab(activeView);
   const isDark = theme === "dark";
   const isWriteOn = writeEnabled ?? (isOwner || shiftRunning);
@@ -332,8 +306,8 @@ export function StaffLayout({
   );
 
   const badgeForTab = (id: BottomBarTabId): number => {
-    if (id === "pos") return activeOrders;
-    if (id === "stock") return lowStockCount;
+    if (id === "orders") return activeOrders;
+    if (id === "menu") return lowStockCount;
     return 0;
   };
 
@@ -348,8 +322,8 @@ export function StaffLayout({
       <header
         className={`sticky top-0 z-30 border-b backdrop-blur-md transition-all duration-150 ${
           isDark
-            ? "border-[var(--jg-border)] bg-[var(--jg-shell)] text-[var(--jg-text-primary)]"
-            : "border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg)]"
+            ? "border-white/10 bg-[#0B1114]/88 text-[#F1F6F4]"
+            : "border-[#0B1114]/10 bg-[#F6FAF7]/86 text-[#0B1114]"
         }`}
       >
         {activeChannel && (
@@ -428,21 +402,18 @@ export function StaffLayout({
             </span>
 
             {isWriteOn ? (
-              <span className={syncState === "sync-error" ? "inline-flex" : "hidden sm:inline-flex"}>
-                <StatusPill
-                  status={syncState}
-                  id="staff-live-pill"
-                  onClick={
-                    syncState === "sync-error"
-                      ? () => void queryClient.invalidateQueries()
-                      : undefined
-                  }
-                />
-              </span>
+              <StatusPill
+                status={syncState}
+                id="staff-live-pill"
+                className={syncState === "sync-error" ? "inline-flex" : "hidden sm:inline-flex"}
+                onClick={
+                  syncState === "sync-error"
+                    ? () => void queryClient.invalidateQueries()
+                    : undefined
+                }
+              />
             ) : (
-              <span className="hidden sm:inline-flex">
-                <StatusPill status="pin" label="READ ONLY" id="staff-live-pill" />
-              </span>
+              <StatusPill status="pin" label="READ ONLY" id="staff-live-pill" className="hidden sm:inline-flex" />
             )}
           </div>
 
@@ -528,6 +499,28 @@ export function StaffLayout({
               <CyberSparkleGif size={12} className="hidden sm:block" />
             </button>
 
+            <button
+              type="button"
+              id="staff-voice-toggle-btn"
+              onClick={toggleVoice}
+              title={
+                voiceMuted
+                  ? "เสียงผู้หญิงแจ้งเตือนปิดอยู่ (แตะเพื่อเปิด)"
+                  : "เสียงผู้หญิงแจ้งเตือนเปิดอยู่ (แตะเพื่อปิด)"
+              }
+              aria-label={voiceMuted ? "เปิดเสียงผู้หญิงแจ้งเตือน" : "ปิดเสียงผู้หญิงแจ้งเตือน"}
+              className={`jg-action-spring inline-flex min-h-8 items-center gap-1 rounded-xl border px-1.5 py-1 text-[11px] font-extrabold sm:min-h-8.5 sm:px-2 ${
+                voiceMuted
+                  ? "border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg-m)] opacity-75"
+                  : speakingText
+                    ? "jg-voice-live-pill text-[#00E676]"
+                    : "border-[#00E676]/45 bg-[#00E676]/12 text-[#00E676]"
+              }`}
+            >
+              <JaguarIcon3D name="sound-alert-toggle" size="xs" alt="เสียง" className={voiceMuted ? "opacity-45 grayscale" : ""} />
+              <span className="hidden 2xl:inline">{voiceMuted ? "ปิดเสียงพูด" : "เสียงพูด AI"}</span>
+            </button>
+
             {onRefresh && (
               <button
                 type="button"
@@ -561,7 +554,7 @@ export function StaffLayout({
                   <span className="jg-gif-eq-bar jg-gif-eq-bar-2 h-2.5 w-[2.5px] rounded-full bg-[#A6FF00]" />
                   <span className="jg-gif-eq-bar jg-gif-eq-bar-3 h-3.5 w-[2.5px] rounded-full bg-[#00D4FF]" />
                 </span>
-                <span>เสียงแจ้งเตือน: “{speakingText}”</span>
+                <span className="truncate">เสียงแจ้งเตือน: “{speakingText}”</span>
               </div>
               <button
                 type="button"
@@ -625,7 +618,7 @@ export function StaffLayout({
         <Suspense fallback={null}>
           <JaguarCenterFabNavbar
             mode="staff"
-            activeKey={drawerOpen ? "menu" : resolveMobileNavKey(activeView)}
+            activeKey={activeBottomTab === "dash" ? "overview" : activeBottomTab}
             orderBadgeCount={activeOrders}
             onOpenActionSheet={() => {
               unlockSfx();
@@ -634,15 +627,7 @@ export function StaffLayout({
             }}
             onSelectTab={(slot) => {
               const view: LegacyOwnerView | null =
-                slot.key === "overview"
-                  ? "dash"
-                  : slot.key === "ledger"
-                    ? "ledger"
-                    : slot.key === "pos"
-                      ? "pos"
-                      : slot.key === "stock"
-                        ? "stock"
-                        : null;
+                slot.key === "overview" ? "dash" : slot.key === "orders" ? "orders" : slot.key === "pos" ? "pos" : slot.key === "shift" ? "shift" : null;
               if (view) handleSelect(view);
             }}
           />

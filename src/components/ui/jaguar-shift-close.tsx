@@ -19,12 +19,8 @@ import { MedallionSectionHeader } from "@/components/ui/medallion-section-header
 import { BadgeIcon, productBadgeIconName } from "@/components/ui/badge-icon";
 import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/lazy-staff-modules";
 import { staffTelegramTest } from "@/lib/admin-api";
-import { BRAND_ASSETS } from "@/lib/brand-assets";
-import { resolveMiniIconForName } from "@/lib/bill-format";
-import { JaguarMiniIcon } from "@/components/ui/jaguar-mini-icon";
+import { BRAND_ASSETS, getModernProductIcon } from "@/lib/brand-assets";
 import { OpenUnifiedHistoryButton } from "@/components/ui/open-unified-history-button";
-import { JgCrest } from "@/components/ui/jaguar-decor";
-import { JAGUAR_EMPTY_STATE_ASSETS } from "@/components/ui/JaguarButtonsAndEmptyStates";
 import { fetchStaffShift, getCachedStaffShift, invalidateStaffGroups } from "@/lib/staff-query";
 import { fireActionFx } from "@/lib/action-fx";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -505,7 +501,6 @@ export function JaguarShiftClose({
         subtitle={`นับยอดตั้งแต่ ${summary ? fmtDateTime(summary.sinceAt) : "—"} · ${summary?.orderCount ?? 0} บิลหน้าร้าน${summary && summary.cancelledCount > 0 ? ` (ยกเลิก ${summary.cancelledCount})` : ""}`}
         actions={
           <>
-            <JgCrest className="hidden sm:block" />
             <button
               type="button"
               id="shift-open-finance-cashier"
@@ -711,32 +706,43 @@ export function JaguarShiftClose({
         data-smart-section="นับเงินสด & ปิดกะ"
         className="grid min-w-0 grid-cols-1 gap-3.5 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-3.5 sm:p-4"
       >
-        {/* 4-Step Shift Close SOP */}
+        {/* 3-Step Guided Live Progress Strip */}
         <div
-          className="grid grid-cols-2 gap-2 rounded-xl border border-[var(--jg-border)] bg-[var(--jg-shell)] p-2.5 sm:grid-cols-4"
+          className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2.5 py-2 text-[11px] font-extrabold"
           id="shift-step-guide"
           aria-label="ลำดับขั้นตอนการปิดกะ"
         >
-          {([
-            { no: "01", label: "นับเงินสด", icon: "ui-cash", color: "var(--jg-pos-emerald)" },
-            { no: "02", label: "หักรายจ่าย/ค่าน้ำแข็ง", icon: "raw-ice", color: "var(--jg-danger-coral)" },
-            { no: "03", label: "ตรวจ QR", icon: "ui-qr-scan", color: "var(--jg-qr-blue)" },
-            { no: "04", label: "นำส่งตู้เซฟ", icon: "exp-safe", color: "var(--jg-safe-gold)" },
-          ] as const).map((step) => (
-            <div
-              key={step.no}
-              className="jg-card jg-card--compact border-l-[3px]"
-              style={{ borderLeftColor: step.color }}
-            >
-              <div className="flex items-center gap-2">
-                <BadgeIcon name={step.icon} size="sm" />
-                <div className="min-w-0">
-                  <span className="jg-num block text-[10px] font-bold" style={{ color: step.color }}>{step.no}</span>
-                  <p className="truncate font-sans text-[10px] font-semibold text-[var(--jg-text-secondary)]">{step.label}</p>
-                </div>
-              </div>
-            </div>
-          ))}
+          <span
+            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 ${
+              !cashTouched
+                ? "jg-step-pill-active border-[#A6FF00] bg-[#A6FF00] text-[#050816]"
+                : "border-emerald-500/45 bg-emerald-500/14 text-emerald-400"
+            }`}
+          >
+            <span>1. นับเงินสดจริง</span>
+          </span>
+          <span className="jg-step-arrow-bob text-[#00D4FF]">➜</span>
+          <span
+            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 ${
+              cashTouched && !safeTouched
+                ? "jg-step-pill-active border-[#FFC400] bg-[#FFC400] text-[#050816]"
+                : safeTouched
+                  ? "border-amber-400/45 bg-amber-500/14 text-amber-300"
+                  : "border-[var(--fy-border)] text-[var(--fy-fg-m)]"
+            }`}
+          >
+            <span>2. ตัดยอดเข้าเซฟ</span>
+          </span>
+          <span className="jg-step-arrow-bob text-[#00E676]">➜</span>
+          <span
+            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 ${
+              cashTouched && safeTouched
+                ? "jg-step-pill-active border-[#00E676] bg-[#00E676] text-[#050816]"
+                : "border-[var(--fy-border)] text-[var(--fy-fg-m)]"
+            }`}
+          >
+            <span>3. ยืนยันปิดกะ</span>
+          </span>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--fy-border)] pb-2.5">
@@ -1030,7 +1036,7 @@ export function JaguarShiftClose({
               id="shift-close-submit"
               type="submit"
               disabled={busy}
-              className="jg-btn jg-btn--gold min-h-[46px] rounded-xl px-5 text-xs active:translate-y-px disabled:opacity-45 sm:text-sm"
+              className="jg-staff-btn-gold-cyber jg-step-cta-beacon min-h-[46px] px-5 text-xs disabled:opacity-45 sm:text-sm"
             >
               {busy ? (
                 <Loader2 size={16} className="animate-spin" />
@@ -1154,7 +1160,7 @@ export function JaguarShiftClose({
                 <div>
                   <p className="text-xs font-extrabold text-[var(--fy-fg)]">ที่มาเงินสดในเคาน์เตอร์ (สูตรกระทบยอด)</p>
                   <p className="text-[11px] text-[var(--fy-fg-m)]">
-                    (ยอดเปิดเก๊ะ + ขายสด POS + รายรับสดอื่น) − (รายจ่ายเงินสด + เบิกเงินสดเคาน์เตอร์)
+                    (ยอดเปิดเก๊ะ + รับเงินสด POS) − (รายจ่ายเงินสด + เบิกเงินสดเคาน์เตอร์)
                   </p>
                 </div>
                 <button
@@ -1172,7 +1178,7 @@ export function JaguarShiftClose({
                 </button>
               </div>
 
-              <div className={`mt-2.5 grid grid-cols-2 gap-2 ${sales.otherCashIn > 0 ? "sm:grid-cols-6" : "sm:grid-cols-5"}`}>
+              <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-5">
                 <div className="rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] p-2">
                   <span className="text-[10px] font-semibold text-[var(--fy-fg-m)]">เปิดเก๊ะ</span>
                   <p className="mt-0.5 font-sans tabular-nums text-sm font-extrabold text-[var(--fy-fg)]">
@@ -1180,19 +1186,11 @@ export function JaguarShiftClose({
                   </p>
                 </div>
                 <div className="rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] p-2">
-                  <span className="text-[10px] font-semibold text-[var(--fy-fg-m)]">+ ขายสด POS</span>
+                  <span className="text-[10px] font-semibold text-[var(--fy-fg-m)]">+ รับสด POS</span>
                   <p className="mt-0.5 font-sans tabular-nums text-sm font-extrabold text-[var(--jg-emerald)]">
-                    +฿{sales.posCash.toLocaleString("th-TH")}
+                    +฿{activeCashIn.toLocaleString("th-TH")}
                   </p>
                 </div>
-                {sales.otherCashIn > 0 && (
-                  <div className="rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] p-2">
-                    <span className="text-[10px] font-semibold text-[var(--fy-fg-m)]">+ รายรับสดอื่น (ไม่ใช่ยอดขาย)</span>
-                    <p className="mt-0.5 font-sans tabular-nums text-sm font-extrabold text-[#38BDF8]">
-                      +฿{sales.otherCashIn.toLocaleString("th-TH")}
-                    </p>
-                  </div>
-                )}
                 <div className="rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] p-2">
                   <span className="text-[10px] font-semibold text-[var(--fy-fg-m)]">− รายจ่ายสด</span>
                   <p className="mt-0.5 font-sans tabular-nums text-sm font-extrabold text-[var(--jg-crimson)]">
@@ -1291,7 +1289,7 @@ export function JaguarShiftClose({
               {!summary?.topItems.length ? (
                 <div className="mt-3 flex flex-col items-center justify-center gap-2 py-3 text-center">
                   <img
-                    src={JAGUAR_EMPTY_STATE_ASSETS.noActiveShift}
+                    src={BRAND_ASSETS.screens_staff.state_shift_done}
                     alt="ยังไม่มีรายการขายหรือปิดกะเรียบร้อยแล้ว"
                     width={96}
                     height={96}
@@ -1309,12 +1307,18 @@ export function JaguarShiftClose({
                     return (
                       <li key={`${it.id || it.name}`} className="flex items-center justify-between gap-2 py-2">
                         <div className="flex min-w-0 items-center gap-2">
-                          <JaguarMiniIcon
-                            name={it.name}
-                            src={resolveMiniIconForName(it.name, it.id ?? "")}
-                            size="chip"
-                            alt=""
-                          />
+                          <span className="jg-mini-icon-pod grid size-8 shrink-0 place-items-center rounded-lg border border-white/15 p-0.5">
+                            <img
+                              src={getModernProductIcon(it.id ?? "", it.cat)}
+                              alt=""
+                              aria-hidden="true"
+                              width={24}
+                              height={24}
+                              loading="lazy"
+                              decoding="async"
+                              className="jg-mini-icon-img size-6 shrink-0 object-contain"
+                            />
+                          </span>
                           <div className="min-w-0">
                             <p className="truncate text-xs font-bold text-[var(--fy-fg)]">{it.name}</p>
                             <p className="text-[11px] font-semibold text-[var(--fy-fg-m)]">
