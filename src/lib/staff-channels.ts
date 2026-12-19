@@ -8,6 +8,8 @@
 import { BRAND_ASSETS } from "./brand-assets";
 import type { LegacyOwnerView } from "./staff-views";
 
+const master = BRAND_ASSETS.master_3d;
+
 export type StaffChannelId = "pos" | "ocr" | "vault" | "expense" | "boil" | "history";
 
 export interface StaffChannel {
@@ -32,7 +34,7 @@ export const STAFF_CHANNELS: readonly StaffChannel[] = [
     label: "POS ขาย",
     hint: "ขาย · ปั๊มแต้ม",
     color: "#A6FF00",
-    icon: BRAND_ASSETS.real_icons.mini.bottle_red,
+    icon: master.pos_terminal,
     targetView: "pos",
   },
   {
@@ -40,7 +42,7 @@ export const STAFF_CHANNELS: readonly StaffChannel[] = [
     label: "สแกนสลิป",
     hint: "AI OCR ยอดโอน",
     color: "#00D4FF",
-    icon: BRAND_ASSETS.real_icons.mini.qr_scan_phone,
+    icon: master.scan_gun,
     targetView: "ledger",
     postEvent: "jg-open-slip-ocr",
   },
@@ -49,7 +51,7 @@ export const STAFF_CHANNELS: readonly StaffChannel[] = [
     label: "ตู้เซฟ",
     hint: "ฝาก · ถอนเงิน",
     color: "#FFC400",
-    icon: BRAND_ASSETS.ops_modern.shift_safe,
+    icon: master.safe_dial,
     targetView: "vault",
   },
   {
@@ -66,7 +68,7 @@ export const STAFF_CHANNELS: readonly StaffChannel[] = [
     label: "ต้ม/ผลิต",
     hint: "บันทึกหม้อ JG01",
     color: "#FF9F1C",
-    icon: BRAND_ASSETS.real_icons.mini.brew_pot,
+    icon: master.brew_pot,
     targetView: "boil",
   },
   {
