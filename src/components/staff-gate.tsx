@@ -40,6 +40,8 @@ export type StaffPinStatus = {
   configured: boolean;
   previewPin: string | null;
   session: StaffSession | null;
+  /** True when neither the API nor the fallback could be reached (network down). */
+  unreachable?: boolean;
 };
 
 let cachedPinMode: { configured: boolean; previewPin: string | null; at: number } | null = null;
@@ -66,6 +68,7 @@ export function fetchStaffPinStatus(
   const p = (async (): Promise<StaffPinStatus> => {
     try {
       const res = await fetch("/api/staff-pin", { credentials: "include" });
+      if (!res.ok) throw new Error(`staff-pin HTTP ${res.status}`);
       const data = (await res.json()) as {
         configured?: boolean;
         previewPin?: string | null;
@@ -98,7 +101,7 @@ export function fetchStaffPinStatus(
           /* fall through */
         }
       }
-      return { configured: false, previewPin: null, session: readStaffSession() };
+      return { configured: false, previewPin: null, session: readStaffSession(), unreachable: true };
     }
   })().finally(() => {
     if (inflightPinStatus === p) inflightPinStatus = null;
@@ -293,6 +296,8 @@ export function StaffGate({
   const [state, setState] = useState<"loading" | "locked" | "open">("loading");
   const [mode, setMode] = useState<{ previewPin: string | null; configured: boolean } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [retryNonce, setRetryNonce] = useState(0);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isStaffPath = isBackofficePath(pathname);
   const getModeRef = useRef(getMode);
@@ -327,8 +332,10 @@ export function StaffGate({
       setMode({ configured: status.configured, previewPin: status.previewPin });
       if (status.session) {
         setState("open");
+        setLoadError(false);
       } else if (!local) {
         setState("locked");
+        setLoadError(Boolean(status.unreachable));
         readNotice();
       }
     };
@@ -347,7 +354,7 @@ export function StaffGate({
       window.removeEventListener(STAFF_EVENT, checkLocal);
       window.removeEventListener("focus", checkLocal);
     };
-  }, [isStaffPath]);
+  }, [isStaffPath, retryNonce]);
 
   if (state === "open" || !isStaffPath) return <>{children}</>;
   return (
@@ -374,6 +381,29 @@ export function StaffGate({
       {state === "loading" || !mode ? (
         <div className="mt-8 text-[#00E676]">
           <Loader2 className="animate-spin" />
+        </div>
+      ) : loadError ? (
+        <div
+          id="staff-offline"
+          role="alert"
+          className="mx-auto mt-6 w-full max-w-sm rounded-[24px] border border-white/15 bg-[#131C20] p-6 text-center"
+        >
+          <p className="font-display text-lg font-bold text-white">เชื่อมต่อเซิร์ฟเวอร์ไม่ได้</p>
+          <p className="mt-2 text-sm text-[#9AB0A8]">
+            ตรวจสอบการเชื่อมต่อ แล้วลองใหม่อีกครั้ง (session ที่ยังใช้งานได้จะไม่ถูกล็อกออก)
+          </p>
+          <button
+            type="button"
+            id="staff-retry"
+            className="mt-4 min-h-11 w-full rounded-xl border border-[#A6FF00]/55 bg-[#A6FF00] px-4 text-sm font-extrabold text-[#050816] transition active:scale-95"
+            onClick={() => {
+              setLoadError(false);
+              setState("loading");
+              setRetryNonce((n) => n + 1);
+            }}
+          >
+            ลองใหม่อีกครั้ง
+          </button>
         </div>
       ) : !mode.configured ? (
         <p id="staff-off" className="mt-6 text-sm font-medium text-[#9AB0A8]">ยังไม่ได้ตั้งรหัส PIN ในระบบ</p>
