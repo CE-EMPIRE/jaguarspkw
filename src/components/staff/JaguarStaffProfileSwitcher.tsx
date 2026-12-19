@@ -37,7 +37,7 @@ export const JAGUAR_STAFF_PROFILES: readonly StaffProfileSpec[] = [
   {
     id: "not't",
     nickname: "not't",
-    roleTh: "คลังสต๊อก & หม้อต้ม JG01",
+    roleTh: "คลังสต็อก & หม้อต้ม JG01",
     accentHex: "#A855F7",
     avatarWebp: "/assets/ui/users/user-staff-nott-stock.webp",
     avatarPng: "/assets/ui/users/user-staff-nott-stock.png",

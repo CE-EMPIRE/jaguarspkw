@@ -35,7 +35,7 @@ interface FxVisualSpec {
 
 const FX_SPECS: Record<JaguarActionFxKind, FxVisualSpec> = {
   posCheckout: {
-    defaultLabel: "ชำระเงิน POS สำเร็จ · ตัดสต๊อกแล้ว",
+    defaultLabel: "ชำระเงิน POS สำเร็จ · ตัดสต็อกแล้ว",
     accent: "#A6FF00",
     icon3d: "/assets/ui/user-style/staff-pos/pos-terminal-emerald-gold.webp",
     opticalOverlay: "/assets/fx/fx-emerald-plasma-ring.webp",
@@ -89,7 +89,7 @@ const FX_SPECS: Record<JaguarActionFxKind, FxVisualSpec> = {
     opticalOverlay: "/assets/fx/fx-coral-alert-pulse.webp",
   },
   lowStock: {
-    defaultLabel: "แจ้งเตือนสต๊อกใกล้หมด (<= 3 ชิ้น)",
+    defaultLabel: "แจ้งเตือนสต็อกใกล้หมด (<= 3 ชิ้น)",
     accent: "#FF453A",
     icon3d: "/assets/ui/user-style/fintech-ops/ops-stock-pallet-purple.webp",
     opticalOverlay: "/assets/fx/fx-coral-alert-pulse.webp",

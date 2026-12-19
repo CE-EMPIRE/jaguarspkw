@@ -1,5 +1,4 @@
 import { useMemo, useRef, useState, type FormEvent } from "react";
-import { BillChannelIcon } from "@/components/ui/bill-channel-icon";
 import {
   Banknote,
   CheckCircle2,
@@ -26,22 +25,16 @@ import { EXPENSE_CATS, type FeedItem } from "@/lib/ledger-api";
 import { ADVANCE_PAYERS, EXPENSE_POCKETS, advancePayerStyle, type ExpensePocket } from "@/lib/batch-constants";
 import {
   parseStructuredBill,
-  fmtBillClock,
-  fmtBillDayKey,
-  computeDailyBillSeq,
   type BillPaymentGroup,
   type StructuredBillView,
 } from "@/lib/bill-format";
-import { BILL_HISTORY_GROUPS, classifyBillHistoryRow, type BillHistoryGroupId } from "@/lib/bill-history-groups";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import { ThaiCashBreakdownStrip } from "@/components/ui/thai-cash";
 import { JaguarDataTable } from "@/components/ui/lazy-staff-modules";
-import { BadgeIcon, type BadgeIconName } from "@/components/ui/badge-icon";
-import { BillHistoryGroupedList } from "@/components/ui/bill-history-grouped-list";
-import { JaguarMiniIcon } from "@/components/ui/jaguar-mini-icon";
+import { BadgeIcon } from "@/components/ui/badge-icon";
 
-export type TxFilter = "all" | BillHistoryGroupId;
-export type TxViewMode = "grouped" | "timeline" | "table";
+export type TxFilter = "all" | "cash" | "qr" | "income" | "expense" | "slip";
+export type TxViewMode = "timeline" | "table";
 
 export interface TxEditPayload {
   item: FeedItem;
@@ -88,38 +81,50 @@ function getPaymentTheme(group: BillPaymentGroup): PaymentVisualTheme {
     return {
       group: "cash",
       shortLabel: "เงินสด",
-      leftBarCls: "bg-[#16A36A]",
-      cardBorderCls: "border-[#16A36A]/28 hover:border-[#16A36A]/60",
-      bandCls: "border-[#16A36A]/35 bg-[#16A36A]/10",
-      iconBoxCls: "border-[#16A36A]/50 bg-[#16A36A]/20 text-[#16A36A]",
-      pillCls: "border-[#16A36A]/45 bg-[#16A36A]/18 text-[#16A36A]",
-      amountWellCls: "border-[#16A36A]/40 bg-[#16A36A]/10",
-      amountTextCls: "text-[#16A36A]",
+      leftBarCls: "bg-gradient-to-b from-[#00E676] via-[#10B981] to-[#A6FF00]",
+      cardBorderCls: "border-emerald-500/28 hover:border-emerald-400/60",
+      bandCls:
+        "border-emerald-500/35 bg-gradient-to-r from-emerald-500/16 via-emerald-500/8 to-transparent",
+      iconBoxCls:
+        "border-emerald-400/50 bg-emerald-500/20 text-emerald-600 dark:text-[#00E676]",
+      pillCls:
+        "border-emerald-500/45 bg-emerald-500/18 text-emerald-800 dark:text-[#A6FF00]",
+      amountWellCls:
+        "border-emerald-500/40 bg-emerald-950/75 dark:bg-[#04120B]",
+      amountTextCls: "text-emerald-300 dark:text-[#A6FF00]",
     };
   }
   if (group === "transfer") {
     return {
       group: "transfer",
       shortLabel: "เงินโอน",
-      leftBarCls: "bg-[#38BDF8]",
-      cardBorderCls: "border-[#38BDF8]/30 hover:border-[#38BDF8]/60",
-      bandCls: "border-[#38BDF8]/35 bg-[#38BDF8]/10",
-      iconBoxCls: "border-[#38BDF8]/50 bg-[#38BDF8]/20 text-[#38BDF8]",
-      pillCls: "border-[#38BDF8]/50 bg-[#38BDF8]/18 text-[#38BDF8]",
-      amountWellCls: "border-[#38BDF8]/45 bg-[#38BDF8]/10",
-      amountTextCls: "text-[#38BDF8]",
+      leftBarCls: "bg-gradient-to-b from-[#00D4FF] via-[#38BDF8] to-[#818CF8]",
+      cardBorderCls: "border-sky-500/30 hover:border-sky-400/60",
+      bandCls:
+        "border-sky-500/38 bg-gradient-to-r from-sky-500/18 via-cyan-500/8 to-transparent",
+      iconBoxCls:
+        "border-sky-400/50 bg-sky-500/20 text-sky-600 dark:text-[#00D4FF]",
+      pillCls:
+        "border-sky-400/50 bg-sky-500/18 text-sky-800 dark:text-[#7DD3FC]",
+      amountWellCls:
+        "border-sky-400/45 bg-sky-950/80 dark:bg-[#040D17]",
+      amountTextCls: "text-sky-200 dark:text-[#38BDF8]",
     };
   }
   return {
     group: "expense",
     shortLabel: "รายจ่าย",
-    leftBarCls: "bg-[#EF4444]",
-    cardBorderCls: "border-[#EF4444]/28 hover:border-[#EF4444]/55",
-    bandCls: "border-[#EF4444]/35 bg-[#EF4444]/10",
-    iconBoxCls: "border-[#EF4444]/50 bg-[#EF4444]/20 text-[#EF4444]",
-    pillCls: "border-[#EF4444]/45 bg-[#EF4444]/16 text-[#EF4444]",
-    amountWellCls: "border-[#EF4444]/40 bg-[#EF4444]/10",
-    amountTextCls: "text-[#EF4444]",
+    leftBarCls: "bg-gradient-to-b from-[#FF3B5C] via-rose-500 to-orange-400",
+    cardBorderCls: "border-rose-500/28 hover:border-rose-400/55",
+    bandCls:
+      "border-rose-500/35 bg-gradient-to-r from-rose-500/16 via-rose-500/7 to-transparent",
+    iconBoxCls:
+      "border-rose-400/50 bg-rose-500/20 text-rose-600 dark:text-[#FF5C77]",
+    pillCls:
+      "border-rose-400/45 bg-rose-500/16 text-rose-800 dark:text-rose-200",
+    amountWellCls:
+      "border-rose-500/40 bg-rose-950/80 dark:bg-[#16060B]",
+    amountTextCls: "text-rose-200 dark:text-[#FF6B86]",
   };
 }
 
@@ -136,6 +141,26 @@ function fmtDayLabel(iso: string): string {
     }).format(d);
     if (bkkNow === bkkItem) return `วันนี้ · ${full}`;
     return full;
+  } catch {
+    return iso.slice(0, 10);
+  }
+}
+
+function fmtClockShort(iso: string): string {
+  try {
+    return new Intl.DateTimeFormat("th-TH", {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "Asia/Bangkok",
+    }).format(new Date(iso));
+  } catch {
+    return iso.slice(11, 16);
+  }
+}
+
+function fmtDayKey(iso: string): string {
+  try {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date(iso));
   } catch {
     return iso.slice(0, 10);
   }
@@ -186,7 +211,7 @@ export function TransactionHistoryList({
   emptyText?: string;
 }) {
   const [filter, setFilter] = useState<TxFilter>("all");
-  const [viewMode, setViewMode] = useState<TxViewMode>("grouped");
+  const [viewMode, setViewMode] = useState<TxViewMode>("timeline");
   const [q, setQ] = useState("");
   const [showNotesOnAll, setShowNotesOnAll] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -253,7 +278,20 @@ export function TransactionHistoryList({
 
   // Pre-parse every item once & assign stable chronological per-day sequence number ("รายการที่ #1..#N")
   const parsedAll = useMemo<EnrichedRow[]>(() => {
-    const seqByKey = computeDailyBillSeq(items, (it) => it.key, (it) => it.at);
+    const byDayCount = new Map<string, FeedItem[]>();
+    for (const it of items) {
+      const dk = fmtDayKey(it.at);
+      const arr = byDayCount.get(dk);
+      if (arr) arr.push(it);
+      else byDayCount.set(dk, [it]);
+    }
+    const seqByKey = new Map<string, number>();
+    for (const [, dayItems] of byDayCount) {
+      const asc = [...dayItems].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+      asc.forEach((it, idx) => {
+        seqByKey.set(it.key, idx + 1);
+      });
+    }
     return items.map((item) => ({
       item,
       bill: parseStructuredBill(item),
@@ -261,25 +299,30 @@ export function TransactionHistoryList({
     }));
   }, [items]);
 
-  const groupCounts = useMemo(() => {
-    const counts: Record<BillHistoryGroupId, number> = {
-      cash: 0,
-      qr: 0,
-      beverage: 0,
-      expense: 0,
-      shift: 0,
-      stock_boil: 0,
-    };
+  const counts = useMemo(() => {
+    let inc = 0;
+    let exp = 0;
+    let cash = 0;
+    let qr = 0;
+    let slip = 0;
     for (const row of parsedAll) {
-      counts[classifyBillHistoryRow(row.item, row.bill)] += 1;
+      if (row.item.kind === "income") inc++;
+      if (row.item.kind === "expense") exp++;
+      if (row.bill.paymentGroup === "cash") cash++;
+      if (row.bill.paymentGroup === "transfer") qr++;
+      if (row.item.src === "slip") slip++;
     }
-    return counts;
+    return { all: parsedAll.length, income: inc, expense: exp, cash, qr, slip };
   }, [parsedAll]);
 
   const filtered = useMemo<EnrichedRow[]>(() => {
     const query = q.trim().toLowerCase();
     return parsedAll.filter(({ item, bill, seqNo }) => {
-      if (filter !== "all" && classifyBillHistoryRow(item, bill) !== filter) return false;
+      if (filter === "income" && item.kind !== "income") return false;
+      if (filter === "expense" && item.kind !== "expense") return false;
+      if (filter === "cash" && bill.paymentGroup !== "cash") return false;
+      if (filter === "qr" && bill.paymentGroup !== "transfer") return false;
+      if (filter === "slip" && item.src !== "slip") return false;
       if (!query) return true;
       return `#${seqNo} ${item.label} ${item.sub} ${bill.actorName} ${bill.memberName ?? ""} ${item.amount}`
         .toLowerCase()
@@ -301,7 +344,7 @@ export function TransactionHistoryList({
       }
     >();
     for (const row of filtered) {
-      const key = fmtBillDayKey(row.item.at);
+      const key = fmtDayKey(row.item.at);
       let g = map.get(key);
       if (!g) {
         g = {
@@ -326,22 +369,47 @@ export function TransactionHistoryList({
     return Array.from(map.values());
   }, [filtered]);
 
-  // Filter chips: ทั้งหมด + the six blueprint categories (single source: BILL_HISTORY_GROUPS)
+  // Concise, short filter chips with distinct mini-icons
   const FILTERS: {
     id: TxFilter;
     label: string;
     count: number;
-    color?: string;
-    icon?: BadgeIconName;
+    activeCls: string;
+    idleCls: string;
+    renderIcon: () => React.ReactNode;
   }[] = [
-    { id: "all", label: "ทั้งหมด", count: parsedAll.length, color: "var(--jg-system-silver)" },
-    ...BILL_HISTORY_GROUPS.map((g) => ({
-      id: g.id as TxFilter,
-      label: g.shortTitle,
-      count: groupCounts[g.id],
-      color: g.color,
-      icon: g.icon,
-    })),
+    {
+      id: "all",
+      label: "ทั้งหมด",
+      count: counts.all,
+      activeCls: "border-[#A6FF00] bg-[#A6FF00] text-[#050816]",
+      idleCls: "border-[var(--fy-border)] bg-[var(--fy-surface-2)] text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]",
+      renderIcon: () => <ReceiptText size={13} />,
+    },
+    {
+      id: "cash",
+      label: "เงินสด",
+      count: counts.cash,
+      activeCls: "border-[#00E676] bg-[#00E676] text-[#05120A]",
+      idleCls: "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300",
+      renderIcon: () => <MoneyBagMiniIcon size={14} />,
+    },
+    {
+      id: "qr",
+      label: "โอน QR",
+      count: counts.qr,
+      activeCls: "border-[#00D4FF] bg-[#00D4FF] text-[#041019]",
+      idleCls: "border-sky-500/30 bg-sky-500/10 text-sky-600 dark:text-sky-300",
+      renderIcon: () => <Landmark size={13} />,
+    },
+    {
+      id: "expense",
+      label: "รายจ่าย",
+      count: counts.expense,
+      activeCls: "border-[#FF3B5C] bg-[#FF3B5C] text-white",
+      idleCls: "border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-300",
+      renderIcon: () => <Wallet size={13} />,
+    },
   ];
 
   // TanStack Data Table Columns (compact & airy)
@@ -358,7 +426,7 @@ export function TransactionHistoryList({
               #{row.original.seqNo}
             </span>
             <span className="mt-0.5 block font-sans tabular-nums text-[10.5px] text-[var(--fy-fg-m)]">
-              {fmtBillClock(row.original.item.at)} น.
+              {fmtClockShort(row.original.item.at)} น.
             </span>
           </div>
         ),
@@ -384,7 +452,13 @@ export function TransactionHistoryList({
           const th = getPaymentTheme(row.original.bill.paymentGroup);
           return (
             <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold ${th.pillCls}`}>
-              <BillChannelIcon group={row.original.bill.paymentGroup} size="chip" className="shrink-0" />
+              {th.group === "cash" ? (
+                <MoneyBagMiniIcon size={12} />
+              ) : th.group === "transfer" ? (
+                <Landmark size={12} />
+              ) : (
+                <Wallet size={12} />
+              )}
               {row.original.bill.paymentLabel}
             </span>
           );
@@ -411,7 +485,17 @@ export function TransactionHistoryList({
                   key={`${ln.shortName}-${idx}`}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2 py-0.5 text-xs font-bold text-[var(--fy-fg)]"
                 >
-                  <JaguarMiniIcon name={ln.rawName} src={ln.iconSrc} size="chip" alt="" />
+                  <span className="jg-mini-icon-pod grid size-5.5 shrink-0 place-items-center rounded-md border border-white/15 p-0.5">
+                    <img
+                      src={ln.iconSrc}
+                      alt=""
+                      width={18}
+                      height={18}
+                      loading="lazy"
+                      decoding="async"
+                      className="jg-mini-icon-img size-4 object-contain"
+                    />
+                  </span>
                   <span>{ln.shortName}</span>
                   <span className="font-mono text-[11px] text-[#FFC400]">×{ln.qty}</span>
                 </span>
@@ -482,7 +566,9 @@ export function TransactionHistoryList({
       {/* Top Bar: Compact Title + View Switcher + Collapse Toggle */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <BadgeIcon name="ui-ledger" size="sm" />
+          <div className="jg-mini-icon-pod jg-3d-tile grid size-8.5 shrink-0 place-items-center rounded-xl border border-[#00E676]/40 bg-[#00E676]/14 text-[#00E676]">
+            <ReceiptText size={16} />
+          </div>
           <div>
             <div className="flex items-center gap-1.5">
               <h2 className="font-display text-sm font-extrabold tracking-tight text-[var(--fy-fg)] sm:text-base">
@@ -507,28 +593,12 @@ export function TransactionHistoryList({
                   onClick={() => {
                     unlockSfx();
                     playSfx("tap");
-                    setViewMode("grouped");
-                  }}
-                  id="tx-view-grouped"
-                  className={`inline-flex min-h-7.5 items-center gap-1 rounded-lg px-2.5 text-[11px] font-extrabold transition ${
-                    viewMode === "grouped"
-                      ? "bg-[var(--jg-card-elevated)] text-[var(--jg-text-primary)]"
-                      : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
-                  }`}
-                >
-                  จัดกลุ่มหัวข้อ
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    unlockSfx();
-                    playSfx("tap");
                     setViewMode("timeline");
                   }}
                   id="tx-view-timeline"
                   className={`inline-flex min-h-7.5 items-center gap-1 rounded-lg px-2.5 text-[11px] font-extrabold transition ${
                     viewMode === "timeline"
-                      ? "bg-[var(--jg-card-elevated)] text-[var(--jg-text-primary)]"
+                      ? "bg-[#A6FF00] text-[#050816]"
                       : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
                   }`}
                 >
@@ -544,7 +614,7 @@ export function TransactionHistoryList({
                   id="tx-view-table"
                   className={`inline-flex min-h-7.5 items-center gap-1 rounded-lg px-2.5 text-[11px] font-extrabold transition ${
                     viewMode === "table"
-                      ? "bg-[var(--jg-card-elevated)] text-[var(--jg-text-primary)]"
+                      ? "bg-[#A6FF00] text-[#050816]"
                       : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
                   }`}
                 >
@@ -642,22 +712,11 @@ export function TransactionHistoryList({
                       setFilter(f.id);
                     }}
                     id={`tx-filter-${f.id}`}
-                    style={
-                      on && f.color
-                        ? {
-                            borderColor: f.color,
-                            color: f.color,
-                            backgroundColor: `color-mix(in srgb, ${f.color} 14%, transparent)`,
-                          }
-                        : undefined
-                    }
                     className={`jg-action-spring inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-extrabold ${
-                      on
-                        ? ""
-                        : "border-[var(--fy-border)] bg-[var(--fy-surface-2)] text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
+                      on ? f.activeCls : f.idleCls
                     }`}
                   >
-                    {f.icon ? <BadgeIcon name={f.icon} size="xs" /> : <ReceiptText size={13} />}
+                    {f.renderIcon()}
                     <span>{f.label}</span>
                     <span
                       className={`rounded-full px-1.5 font-mono text-[10px] font-black tabular-nums ${
@@ -684,16 +743,6 @@ export function TransactionHistoryList({
                 emptyText={emptyText}
               />
             </div>
-          ) : viewMode === "grouped" ? (
-            <BillHistoryGroupedList
-              rows={filtered}
-              canEdit={canEdit}
-              emptyText={emptyText}
-              onEditRow={(row) => {
-                setViewMode("timeline");
-                openEditor(row.item);
-              }}
-            />
           ) : groupedByDay.length === 0 ? (
             <div className="mt-3 flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[var(--fy-border)] bg-[var(--fy-surface-2)] py-8 text-center text-xs text-[var(--fy-fg-m)]">
               <img
@@ -771,7 +820,7 @@ export function TransactionHistoryList({
                             </div>
                             <span className="inline-flex shrink-0 items-center gap-1 font-sans text-[10.5px] font-semibold tabular-nums text-[#a3b4ae]">
                               <Clock size={10} />
-                              {fmtBillClock(item.at)} น.
+                              {fmtClockShort(item.at)} น.
                             </span>
                           </div>
 
@@ -873,7 +922,17 @@ export function TransactionHistoryList({
                                     className="flex items-center justify-between gap-2 text-xs"
                                   >
                                     <div className="flex min-w-0 items-center gap-2">
-                                      <JaguarMiniIcon name={ln.rawName} src={ln.iconSrc} size="nav" alt="" />
+                                      <span className="grid size-7 shrink-0 place-items-center rounded-lg border border-white/12 bg-white/5">
+                                        <img
+                                          src={ln.iconSrc}
+                                          alt=""
+                                          width={22}
+                                          height={22}
+                                          loading="lazy"
+                                          decoding="async"
+                                          className="jg-mini-icon-img size-5.5 shrink-0 object-contain"
+                                        />
+                                      </span>
                                       <span className="truncate font-semibold text-[#f1f6f4]">{ln.shortName}</span>
                                     </div>
                                     <div className="flex shrink-0 items-center gap-1.5 font-sans tabular-nums">

@@ -2,6 +2,9 @@
  * JAGUAR SPK — Owner & Staff Command Dashboard
  * Direct 1-tap 11-workspace command center wired directly to Postgres & server functions.
  */
+import "@/styles/backoffice-fy.css";
+import "@/styles/backoffice-eye.css";
+import "@/styles/backoffice-cyber.css";
 import {
   lazy,
   memo,
@@ -61,9 +64,8 @@ import {
 } from "@/components/staff/StaffLucide3DBridge";
 import { JaguarIcon3D } from "@/components/ui/jaguar-icon-3d";
 import { MoneyBagMiniIcon } from "@/components/ui/transaction-history";
-import { resolveMiniIconForName, shortenBillItemName, computeDailyBillSeq } from "@/lib/bill-format";
-import { MENU } from "@/lib/catalog";
-import { QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { resolveMiniIconForName, shortenBillItemName } from "@/lib/bill-format";
+import { QueryClientProvider } from "@tanstack/react-query";
 import {
   staffUpdateOrder,
   staffUpdateOrderStatus,
@@ -93,7 +95,7 @@ import { SFX_CATALOG, playSfx, unlockSfx, useSfxMuted } from "@/lib/sfx";
 import { VOICE_PREVIEW_LIST, announceVoice, useVoiceAnnouncer } from "@/lib/voice";
 import { formatDateTime, formatNumber, relativeTime } from "@/components/admin/admin-ui";
 import { StaffLayout } from "@/components/staff-layout";
-import { JaguarStaffActionFxStage } from "@/components/staff/JaguarStaffActionFxStage";
+import { JaguarFixedStaffBackdrop, JaguarStaffActionFxStage } from "@/components/staff/JaguarStaffActionFxStage";
 import { JaguarSafeSparklineCard } from "@/components/ui/JaguarSafeSparklineCard";
 import { MedallionSectionHeader } from "@/components/ui/medallion-section-header";
 import { BrandPngButton, BrandStatusBadge } from "@/components/ui/brand-locked-assets";
@@ -101,9 +103,9 @@ import { BadgeIcon, badgeIconSrc, productBadgeIconName, type BadgeIconName } fro
 import { QuickWorkingCapitalDrawer } from "@/components/ui/quick-working-capital-drawer";
 import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/lazy-staff-modules";
 import type { PocketBalances } from "@/lib/batch-constants";
+import { MENU } from "@/lib/catalog";
 import { ORDER_FILTER_COLORS } from "@/lib/domain-colors";
 import { classifyOrderPayment, summarizeOrderTotals } from "@/lib/sales-totals";
-import { staffSalesAnalysis } from "@/lib/analysis-api";
 import {
   fetchStaffDashboard,
   fetchStaffOrders,
@@ -117,20 +119,23 @@ import {
   staffQueryClient,
 } from "@/lib/staff-query";
 import { JaguarOwnerExecutive } from "@/components/ui/jaguar-owner-executive";
-import { JgHeroBanner } from "@/components/ui/jaguar-decor";
-import { JaguarMiniIcon } from "@/components/ui/jaguar-mini-icon";
 import { OpenUnifiedHistoryButton } from "@/components/ui/open-unified-history-button";
-import { BRAND_ASSETS } from "@/lib/brand-assets";
+import { BRAND_ASSETS, getModernProductIcon } from "@/lib/brand-assets";
 import { STAFF_NAVIGATE_VIEW_EVENT } from "@/lib/history-hub";
 import { staffVaultSummary } from "@/lib/vault-api";
 import {
   BillTicketList,
   KpiBentoGrid,
   QuickActionsRow,
-  SalesBreakdownDonut,
   ShiftCashReconcile,
   StaffAlertStrip,
 } from "@/components/staff/staff-finance-widgets";
+
+function getProductMiniImage(id: string, name: string): string | null {
+  const byId = MENU.find((m) => m.id === id);
+  const resolved = byId ?? MENU.find((m) => m.name === name || name.includes(m.name));
+  return getModernProductIcon(resolved?.id ?? id, resolved?.cat);
+}
 
 const preloadBackofficeChunks = () =>
   Promise.allSettled([
@@ -212,7 +217,6 @@ type StaffToast = { msg: string; error?: boolean } | null;
 
 export interface JaguarOwnerDashboardProps {
   token: string;
-  role: "owner" | "staff";
   staffName: string;
   onStaffNameChange: (name: string) => void;
   onLogout: () => void;
@@ -600,7 +604,6 @@ function SettingsLogsSubTab({ token }: { token: string }) {
 
 function JaguarOwnerDashboardInner({
   token,
-  role,
   staffName,
   onStaffNameChange,
   onLogout,
@@ -611,7 +614,7 @@ function JaguarOwnerDashboardInner({
   activeView,
   onViewChange,
 }: JaguarOwnerDashboardProps) {
-  const isOwner = role === "owner";
+  const isOwner = token.startsWith("owner.");
   const resolved = resolveStaffView(activeView);
   const canonicalView: OwnerView = resolved.view;
   const route = useMemo(() => consolidateStaffView(activeView), [activeView]);
@@ -743,13 +746,26 @@ function JaguarOwnerDashboardInner({
   const [lowStockCount, setLowStockCount] = useState<number>(
     () => getCachedStaffStock()?.items.filter((i) => i.qty <= i.low).length ?? 0,
   );
-  const [stockSkuCount, setStockSkuCount] = useState<number>(
-    () => getCachedStaffStock()?.items.length ?? MENU.length,
-  );
   const [quickWcOpen, setQuickWcOpen] = useState(false);
   const [vaultSummary, setVaultSummary] = useState<Awaited<ReturnType<typeof staffVaultSummary>> | null>(null);
   const [shiftSummary, setShiftSummary] = useState<Awaited<ReturnType<typeof fetchStaffShift>> | null>(null);
 
+  useEffect(() => {
+    let active = true;
+    void staffVaultSummary({ data: { token, range: "all" } })
+      .then((r) => {
+        if (active) setVaultSummary(r);
+      })
+      .catch(() => {});
+    void fetchStaffShift(token)
+      .then((r) => {
+        if (active) setShiftSummary(r);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [token]);
   const [loading, setLoading] = useState(false);
   const [busyCode, setBusyCode] = useState<string | null>(null);
   const [editingOrder, setEditingOrder] = useState<{
@@ -783,7 +799,6 @@ function JaguarOwnerDashboardInner({
         if (stockSnap?.items) {
           const lowCnt = stockSnap.items.filter((i) => i.qty <= i.low).length;
           setLowStockCount((prev) => (prev === lowCnt ? prev : lowCnt));
-          setStockSkuCount((prev) => (prev === stockSnap.items.length ? prev : stockSnap.items.length));
         }
         const pktSnap = staffQueryClient.getQueryData<{ pockets?: PocketBalances }>(STAFF_QUERY_KEYS.pockets());
         if (pktSnap?.pockets) {
@@ -805,12 +820,10 @@ function JaguarOwnerDashboardInner({
       inFlightRef.current = true;
       if (!silent) setLoading(true);
       try {
-        const [d, o, pkt, shift, vault] = await Promise.all([
+        const [d, o, pkt] = await Promise.all([
           fetchStaffDashboard(token, force),
           fetchStaffOrders(token, force),
           fetchStaffPockets(token, force).catch(() => null),
-          fetchStaffShift(token, force).catch(() => null),
-          staffVaultSummary({ data: { token, range: "all" } }).catch(() => null),
         ]);
         if (seq !== reqSeqRef.current) return;
         lastFetchRef.current = Date.now();
@@ -831,14 +844,6 @@ function JaguarOwnerDashboardInner({
         if (pkt?.pockets) {
           const pktSig = JSON.stringify(pkt.pockets);
           setQuickPockets((prev) => (prev && JSON.stringify(prev) === pktSig ? prev : pkt.pockets));
-        }
-        if (shift) {
-          const shiftSig = JSON.stringify(shift);
-          setShiftSummary((prev) => (prev && JSON.stringify(prev) === shiftSig ? prev : shift));
-        }
-        if (vault) {
-          const vaultSig = JSON.stringify(vault);
-          setVaultSummary((prev) => (prev && JSON.stringify(prev) === vaultSig ? prev : vault));
         }
         const ordersSig = JSON.stringify(o);
         setOrders((prev) => (JSON.stringify(prev) === ordersSig ? prev : o));
@@ -949,32 +954,13 @@ function JaguarOwnerDashboardInner({
     );
   }, [orders, deferredSearch]);
 
-  const sales24hQuery = useQuery({
-    queryKey: STAFF_QUERY_KEYS.salesAnalysis(),
-    queryFn: () => staffSalesAnalysis({ data: { token, period: "daily" } }),
-    enabled: Boolean(token),
-    staleTime: 15_000,
-  });
-  const sales24h = sales24hQuery.data?.analysis;
-  const vaultTodayQuery = useQuery({
-    queryKey: STAFF_QUERY_KEYS.vault({ range: "today", preset: null, from: null, to: null }),
-    queryFn: () => staffVaultSummary({ data: { token, range: "today" } }),
-    enabled: Boolean(token),
-    staleTime: 15_000,
-  });
-  const vaultToday = vaultTodayQuery.data;
+  const salesTotals = useMemo(() => summarizeOrderTotals(orders), [orders]);
   const recentBills = useMemo(
     () =>
       orders
         .filter((o) => o.status !== "cancelled")
         .slice(0, 8)
-        .map((o) => ({
-          code: o.orderCode,
-          total: o.total,
-          area: o.area,
-          at: o.createdAt,
-          items: o.items.map((i) => ({ name: i.name, qty: i.qty })),
-        })),
+        .map((o) => ({ code: o.orderCode, total: o.total, area: o.area, at: o.createdAt })),
     [orders],
   );
   const staffAlertItems = useMemo(() => {
@@ -1012,6 +998,7 @@ function JaguarOwnerDashboardInner({
       data-v43-backdrop={theme === "dark" ? "true" : undefined}
       id="owner-dashboard"
     >
+      <JaguarFixedStaffBackdrop activeView={activeView} theme={theme} />
       <JaguarStaffActionFxStage />
       <StaffLayout
         isOwner={isOwner}
@@ -1040,53 +1027,37 @@ function JaguarOwnerDashboardInner({
         onOpenQuickWorkingCapital={() => setQuickWcOpen(true)}
         onLogout={onLogout}
       >
-        {/* Finance overview: hero → alert strip → KPI 2×2 → quick actions → sales donut → reconciliation → bill tickets */}
+        {/* Mobile-only finance overview: alert strip → Bento KPI → quick actions → shift reconcile → bill tickets */}
         {resolved.view === "dash" && (
-          <div id="staff-mobile-finance-overview" className="mb-4 flex flex-col gap-3">
-            <JgHeroBanner>
-              <div className="flex min-h-[104px] flex-wrap items-center justify-between gap-3 px-4 py-4">
-                <div>
-                  <p className="jg-heading text-lg font-bold text-[var(--jg-text-primary)]">JAGUAR SPK · ภาพรวมร้าน</p>
-                  <p className="mt-1 font-sans text-xs text-[var(--jg-text-secondary)]">แผงควบคุมพนักงาน · เปิดตลอด 24 ชม.</p>
-                </div>
-                <span className="jg-pill jg-pill--emerald">LIVE 24 ชม.</span>
-              </div>
-            </JgHeroBanner>
+          <div id="staff-mobile-finance-overview" className="mb-4 flex flex-col gap-3 md:hidden">
             <StaffAlertStrip items={staffAlertItems} />
             <KpiBentoGrid
               cards={[
                 {
                   id: "sales",
                   title: "ยอดขายรวม",
-                  valueThb: sales24h?.totalRevenue ?? dash?.todayRevenue ?? 0,
-                  periodLabel: "24 ชม.",
+                  valueThb: salesTotals.net,
+                  periodLabel: "สะสม",
                   tone: "lime",
-                  channelBar: sales24h
-                    ? {
-                        cash: sales24h.channels.cash.revenue,
-                        transfer: sales24h.channels.qr.revenue,
-                        other: sales24h.channels.delivery.revenue,
-                        total: sales24h.totalRevenue,
-                      }
-                    : undefined,
-                  footer: sales24h
-                    ? `${sales24h.orderCount} บิล · เฉลี่ย/บิล ฿${Math.round(sales24h.avgBill).toLocaleString("th-TH")}`
-                    : "24 ชม.",
+                  channelBar: {
+                    cash: salesTotals.cash,
+                    transfer: salesTotals.transfer,
+                    other: salesTotals.other,
+                    total: salesTotals.net,
+                  },
+                  footer: `${salesTotals.count} บิล`,
                 },
                 {
                   id: "profit",
-                  title: "กำไรสุทธิวันนี้",
-                  valueThb: vaultToday?.period.netProfit ?? null,
-                  periodLabel: "วันนี้",
+                  title: "กำไรสุทธิ",
+                  valueThb: vaultSummary?.allTime.netProfit ?? null,
+                  periodLabel: "สะสม",
                   tone: "gold",
                   description: "หัก COGS + ค่าใช้จ่ายดำเนินงาน",
-                  footer: vaultSummary
-                    ? `สะสมทั้งหมด ฿${Math.round(vaultSummary.allTime.netProfit).toLocaleString("th-TH")}`
-                    : undefined,
                 },
                 {
                   id: "counter-cash",
-                  title: "เงินสดในลิ้นชัก",
+                  title: "เงินสดเก๊ะ / ทุนหมุนเวียน",
                   valueThb: quickPockets?.counterCash.available ?? null,
                   periodLabel: "กะปัจจุบัน",
                   tone: "sky",
@@ -1098,30 +1069,15 @@ function JaguarOwnerDashboardInner({
                 },
                 {
                   id: "safe",
-                  title: "ยอดเงินในตู้เซฟ",
+                  title: "ตู้เซฟ",
                   valueThb: quickPockets?.safe?.available ?? null,
                   periodLabel: "สะสม",
                   tone: "emerald",
+                  sparklinePoints: (dash?.weeklyBars ?? []).map((bar) => bar.revenue),
                 },
               ]}
             />
             <QuickActionsRow onNavigate={(v) => onViewChange(v)} />
-            <SalesBreakdownDonut
-              data={
-                sales24h
-                  ? {
-                      total: sales24h.totalRevenue,
-                      orderCount: sales24h.orderCount,
-                      avgBill: sales24h.avgBill,
-                      channels: {
-                        cash: sales24h.channels.cash.revenue,
-                        qr: sales24h.channels.qr.revenue,
-                        delivery: sales24h.channels.delivery.revenue,
-                      },
-                    }
-                  : null
-              }
-            />
             {shiftSummary && (
               <ShiftCashReconcile
                 openingFloat={shiftSummary.openingFloat}
@@ -1194,7 +1150,6 @@ function JaguarOwnerDashboardInner({
                 aria-hidden={!(!route.drawerView && route.primaryTab === "dash")}
                 data-keepalive-tab="dash"
               >
-                <div className="hidden md:block">
                 <KeepAliveFreeze
                   active={!route.drawerView && route.primaryTab === "dash"}
                   deps={[isOwner, theme, dash, orders, completionPct, maxBar, quickPockets, token, staffName]}
@@ -1249,7 +1204,6 @@ function JaguarOwnerDashboardInner({
                     }
                   />
                 </KeepAliveFreeze>
-                </div>
               </div>
             )}
 
@@ -1631,7 +1585,28 @@ function JaguarOwnerDashboardInner({
                       </div>
                     ) : (
                       (() => {
-                        const seqByCode = computeDailyBillSeq(orders, (o) => o.orderCode, (o) => o.createdAt);
+                        const seqByCode = new Map<string, number>();
+                        const byDay = new Map<string, OrderView[]>();
+                        for (const ord of orders) {
+                          let dayKey = ord.createdAt.slice(0, 10);
+                          try {
+                            dayKey = new Intl.DateTimeFormat("en-CA", {
+                              timeZone: "Asia/Bangkok",
+                              year: "numeric",
+                              month: "2-digit",
+                              day: "2-digit",
+                            }).format(new Date(ord.createdAt));
+                          } catch {
+                            // fallback ISO slice
+                          }
+                          const arr = byDay.get(dayKey);
+                          if (arr) arr.push(ord);
+                          else byDay.set(dayKey, [ord]);
+                        }
+                        for (const [, arr] of byDay) {
+                          const asc = [...arr].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+                          asc.forEach((ord, idx) => seqByCode.set(ord.orderCode, idx + 1));
+                        }
 
                         const visibleList = filteredOrders.filter((o) => {
                           const ch = classifyOrderPayment(o.area);
@@ -1886,7 +1861,8 @@ function JaguarOwnerDashboardInner({
                                       </div>
                                       <div className="divide-y divide-[var(--fy-border)]/60">
                                         {o.items.map((it, itemIdx) => {
-                                          const miniImg = resolveMiniIconForName(it.name, it.id);
+                                          const miniImg =
+                                            getProductMiniImage(it.id, it.name) || resolveMiniIconForName(it.name, it.id);
                                           const shortName = shortenBillItemName(it.name, it.id);
                                           return (
                                             <div
@@ -1894,7 +1870,19 @@ function JaguarOwnerDashboardInner({
                                               className="flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs"
                                             >
                                               <span className="flex min-w-0 items-center gap-2 font-bold text-[var(--fy-fg)]">
-                                                <JaguarMiniIcon name={it.name} src={miniImg} size="chip" alt="" />
+                                                {miniImg && (
+                                                  <span className="jg-mini-icon-pod grid size-7 shrink-0 place-items-center rounded-lg border border-white/15 p-0.5">
+                                                    <img
+                                                      src={miniImg}
+                                                      alt=""
+                                                      width={24}
+                                                      height={24}
+                                                      loading="lazy"
+                                                      decoding="async"
+                                                      className="jg-mini-icon-img size-5.5 shrink-0 object-contain"
+                                                    />
+                                                  </span>
+                                                )}
                                                 <span className="truncate">{shortName}</span>
                                               </span>
                                               <div className="flex shrink-0 items-center gap-1.5">
@@ -2215,7 +2203,7 @@ function JaguarOwnerDashboardInner({
               </div>
             )}
 
-            {/* TAB 4: คลัง (สต๊อก | หม้อต้ม | ราคา & เมนู) */}
+            {/* TAB 4: คลัง (สต็อก 18 SKU | หม้อต้ม | ราคา & เมนู) */}
             {mountedTabs.has("stock") && (
               <div
                 className={!route.drawerView && route.primaryTab === "stock" ? "grid min-w-0 grid-cols-1 gap-4" : "hidden"}
@@ -2229,7 +2217,7 @@ function JaguarOwnerDashboardInner({
                     onHover={(sub) => prefetchStaffTab(sub, token)}
                     onChange={(sub) => onViewChange(sub)}
                     options={[
-                      { id: "stock", label: `สต๊อก ${stockSkuCount} SKU`, icon: "ui-box-in", badge: lowStockCount },
+                      { id: "stock", label: "สต็อก 18 SKU", icon: "ui-box-in", badge: lowStockCount },
                       { id: "boil", label: "หม้อต้ม", icon: "pot-boil" },
                       { id: "menu", label: "ราคา & เมนู", icon: "pro-cat-gy" },
                     ]}
@@ -2241,9 +2229,9 @@ function JaguarOwnerDashboardInner({
                     <MedallionSectionHeader
                       domain="ops"
                       icon={BRAND_ASSETS.ops_modern.stock_crate}
-                      title={`คลังสต๊อก (${stockSkuCount} SKU)`}
-                      subtitle="JAGUAR SPK · ผูกสต๊อกครบ 100% ตัดกรัมกัญชาและเซตโปรเขียว-เหลืองอัตโนมัติ"
-                      badge={`สต๊อกสด ${stockSkuCount} SKU`}
+                      title="คลังสต็อก (18 SKU)"
+                      subtitle="JAGUAR SPK · ผูกสต็อกครบ 100% ตัดกรัมกัญชาและเซตโปรเขียว-เหลืองอัตโนมัติ"
+                      badge="สต็อกสด 18 SKU"
                     />
                     <StaffStockPanel
                       token={token}
@@ -2265,7 +2253,7 @@ function JaguarOwnerDashboardInner({
                       domain="production"
                       icon={BRAND_ASSETS.ops_modern.herbal_boiler}
                       title="คำนวณหม้อต้ม & ต้นทุน"
-                      subtitle="JAGUAR SPK · คำนวณต้นทุนต่อขวด วางแผนผลิต และนำเข้าสต๊อกอัตโนมัติ"
+                      subtitle="JAGUAR SPK · คำนวณต้นทุนต่อขวด วางแผนผลิต และนำเข้าสต็อกอัตโนมัติ"
                       badge="หม้อต้ม 1L"
                     />
                     <StaffBoilPanel

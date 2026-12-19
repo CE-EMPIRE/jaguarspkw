@@ -9,7 +9,7 @@ export type { LucideIcon } from "lucide-react";
  * - staff.tsx / staff-layout.tsx (24 flat SVGs)
  * - transaction-history.tsx (18 flat SVGs)
  * - status-pill.tsx (4 flat SVGs)
- * - lazy-staff-modules.tsx (3 flat SVGs + coin-1.svg)
+ * - lazy-staff-modules.tsx (3 flat SVGs + coin-1.png)
  * - medallion-section-header.tsx (2 flat SVGs)
  * - brand-locked-assets.tsx (1 flat LoaderCircle SVG)
  * - open-unified-history-button.tsx (1 flat SVG)

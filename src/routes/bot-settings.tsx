@@ -906,7 +906,7 @@ export function BotSettingsWorkspace({
                   {
                     kind: "stock_card" as const,
                     label: "ส่งการ์ดเช็กสต๊อก",
-                    sub: "เช็กสต๊อกทุก SKU & ของใกล้หมด",
+                    sub: "18 SKU & ของใกล้หมด",
                     icon: BRAND_ASSETS.ops_modern.stock_crate,
                     border: "border-amber-400/45 hover:border-amber-400",
                   },

@@ -671,7 +671,7 @@ export function BatchBoilCard({
               className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full border border-[#A6FF00] bg-[#A6FF00] px-4 text-xs font-extrabold text-[#050816] transition hover:brightness-105 active:scale-95 disabled:opacity-45"
             >
               {busy ? <Loader2 size={16} className="animate-spin" /> : <BadgeIcon name="pot-boil" size="xs" />}
-              <span>บันทึกหม้อต้ม &amp; นำเข้าสต๊อก (+{bottlesYield} ขวด)</span>
+              <span>บันทึกหม้อต้ม &amp; นำเข้าสต็อก (+{bottlesYield} ขวด)</span>
             </button>
           </div>
         </div>

@@ -254,7 +254,7 @@ html:has(.fy-root:not(.fy-dark)) {
   border-radius: 9999px;
   border: 1px solid rgba(0, 230, 118, 0.58);
   background:
-    url("/assets/ui/buttons/btn-primary-cyber.webp") center / 100% 100% no-repeat,
+    url("/assets/ui-chrome/btn-primary-cyber.png") center / 100% 100% no-repeat,
     linear-gradient(135deg, #00c853 0%, #0d3620 55%, #071f12 100%);
   color: #ffffff !important;
   font-weight: 900;
@@ -280,7 +280,7 @@ html:has(.fy-root:not(.fy-dark)) {
   border-radius: 9999px;
   border: 1px solid rgba(255, 196, 0, 0.62);
   background:
-    url("/assets/ui/buttons/btn-gold-cyber.webp") center / 100% 100% no-repeat,
+    url("/assets/ui-chrome/btn-gold-cyber.png") center / 100% 100% no-repeat,
     linear-gradient(135deg, #5c3d08 0%, #2a1b04 100%);
   color: #fffbeb !important;
   font-weight: 900;
@@ -306,7 +306,7 @@ html:has(.fy-root:not(.fy-dark)) {
   border-radius: 9999px;
   border: 1px solid rgba(255, 59, 92, 0.62);
   background:
-    url("/assets/ui/buttons/btn-danger-cyber.webp") center / 100% 100% no-repeat,
+    url("/assets/ui-chrome/btn-danger-cyber.png") center / 100% 100% no-repeat,
     linear-gradient(135deg, #640722 0%, #26020c 100%);
   color: #fff1f2 !important;
   font-weight: 900;

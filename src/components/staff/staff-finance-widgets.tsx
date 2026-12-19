@@ -1,45 +1,33 @@
+import React from "react";
 import { classifyOrderPayment } from "@/lib/sales-totals";
-import { fmtBillClock } from "@/lib/bill-format";
-import { BillChannelIcon } from "@/components/ui/bill-channel-icon";
-import { TriangleAlert } from "@/components/staff/StaffLucide3DBridge";
-import {
-  JgButton,
-  JgCard,
-  JgKpiTile,
-  JgPill,
-  JgSectionHeader,
-  type JgTone,
-} from "@/components/ui/jaguar-executive";
 
 const baht = (n: number): string => `฿${Math.round(n).toLocaleString("th-TH")}`;
 
 const CHANNEL_COLORS = {
-  cash: "var(--jg-pos-emerald)",
-  transfer: "var(--jg-qr-blue)",
-  other: "var(--jg-amber-tea)",
+  cash: "#A6FF00",
+  transfer: "#0088FF",
+  other: "#F59E0B",
 } as const;
 
+/** Conditional alert strip: renders nothing when there is no problem to report. */
 export function StaffAlertStrip({ items }: { items: { severity: "error" | "warn"; text: string }[] }) {
   if (items.length === 0) return null;
   return (
     <div id="staff-discrepancy-alert" role="alert" className="flex flex-col gap-1.5">
-      {items.map((item, i) => {
-        const error = item.severity === "error";
-        return (
-          <div
-            key={i}
-            className="jg-card jg-card--compact flex items-center gap-2 text-xs font-semibold"
-            style={{
-              borderColor: error ? "var(--jg-danger-coral)" : "var(--jg-amber-tea)",
-              color: error ? "var(--jg-danger-coral)" : "var(--jg-amber-tea)",
-              backgroundColor: error ? "var(--jg-danger-coral-muted)" : "var(--jg-amber-tea-muted)",
-            }}
-          >
-            <TriangleAlert size={16} />
-            <span>{item.text}</span>
-          </div>
-        );
-      })}
+      {items.map((item, i) => (
+        <div
+          key={i}
+          className="flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold"
+          style={{
+            borderColor: item.severity === "error" ? "#FF453A" : "#F59E0B",
+            color: item.severity === "error" ? "#FF453A" : "#F59E0B",
+            backgroundColor: item.severity === "error" ? "rgba(255,69,58,.08)" : "rgba(245,158,11,.08)",
+          }}
+        >
+          <span aria-hidden="true">⚠️</span>
+          <span>{item.text}</span>
+        </div>
+      ))}
     </div>
   );
 }
@@ -48,6 +36,7 @@ export interface KpiBentoCard {
   id: string;
   title: string;
   valueThb: number | null;
+  /** Timeframe label matching the real data: วันนี้ / 7 วัน / สะสม / กะปัจจุบัน */
   periodLabel: string;
   description?: string;
   footer?: string;
@@ -56,11 +45,11 @@ export interface KpiBentoCard {
   sparklinePoints?: number[];
 }
 
-const KPI_TONES: Record<NonNullable<KpiBentoCard["tone"]>, JgTone> = {
-  lime: "emerald",
-  gold: "gold",
-  sky: "blue",
-  emerald: "emerald",
+const TONE_BORDER: Record<NonNullable<KpiBentoCard["tone"]>, string> = {
+  lime: "#A6FF00",
+  gold: "#FFC400",
+  sky: "#0088FF",
+  emerald: "#00A651",
 };
 
 function MiniSparkline({ points }: { points: number[] }) {
@@ -77,40 +66,41 @@ function MiniSparkline({ points }: { points: number[] }) {
   const d = coords.map(([x, y], i) => `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
   return (
     <svg viewBox={`0 0 ${w} ${h}`} className="mt-2 h-9 w-full" aria-hidden="true">
-      <path
-        d={d}
-        fill="none"
-        stroke="var(--jg-pos-emerald)"
-        strokeWidth="2"
-        strokeLinejoin="round"
-        strokeLinecap="round"
-      />
+      <path d={d} fill="none" stroke="#A6FF00" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
     </svg>
   );
 }
 
+/** 2×2 Bento KPI grid. Every card carries a period label that matches its real data. */
 export function KpiBentoGrid({ cards }: { cards: KpiBentoCard[] }) {
   return (
     <div id="staff-kpi-bento" className="grid grid-cols-2 gap-2.5">
       {cards.map((card) => {
+        const tone = TONE_BORDER[card.tone ?? "lime"];
         const barTotal = card.channelBar?.total ?? 0;
         return (
-          <JgKpiTile
+          <section
             key={card.id}
+            className="jg-glass relative overflow-hidden rounded-2xl p-3"
+            style={{ borderColor: `${tone}55` }}
             aria-label={card.title}
-            title={card.title}
-            value={card.valueThb == null ? "—" : baht(card.valueThb)}
-            period={card.periodLabel}
-            tone={KPI_TONES[card.tone ?? "lime"]}
           >
+            <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[2px]" style={{ background: tone }} />
+            <div className="flex items-start justify-between gap-1">
+              <p className="font-sans text-xs font-semibold text-[var(--fy-fg-m)]">{card.title}</p>
+              <span className="shrink-0 rounded-full bg-white/5 px-1.5 py-0.5 font-sans text-[10px] font-medium text-[var(--fy-fg-m)]">
+                {card.periodLabel}
+              </span>
+            </div>
+            <p className="mt-1.5 truncate font-mono text-xl font-bold tabular-nums" style={{ color: tone }}>
+              {card.valueThb == null ? "—" : baht(card.valueThb)}
+            </p>
             {card.description && (
-              <p className="mt-1 font-sans text-[10px] leading-snug text-[var(--jg-text-secondary)]">
-                {card.description}
-              </p>
+              <p className="mt-1 font-sans text-[10px] leading-snug text-[var(--fy-fg-m)]">{card.description}</p>
             )}
             {card.channelBar && barTotal > 0 && (
               <div className="mt-2">
-                <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-[var(--jg-border)]">
+                <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-white/10">
                   {(["cash", "transfer", "other"] as const).map((ch) => {
                     const part = card.channelBar![ch];
                     if (part <= 0) return null;
@@ -122,7 +112,7 @@ export function KpiBentoGrid({ cards }: { cards: KpiBentoCard[] }) {
                     );
                   })}
                 </div>
-                <div className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 font-sans text-[10px] text-[var(--jg-text-secondary)]">
+                <div className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 font-sans text-[10px] text-[var(--fy-fg-m)]">
                   {(["cash", "transfer", "other"] as const).map((ch) => (
                     <span key={ch} className="inline-flex items-center gap-1">
                       <span className="size-1.5 rounded-full" style={{ backgroundColor: CHANNEL_COLORS[ch] }} />
@@ -134,128 +124,38 @@ export function KpiBentoGrid({ cards }: { cards: KpiBentoCard[] }) {
             )}
             {card.sparklinePoints && <MiniSparkline points={card.sparklinePoints} />}
             {card.footer && (
-              <p className="mt-1.5 font-sans text-[10px] leading-snug text-[var(--jg-text-secondary)]">{card.footer}</p>
+              <p className="mt-1.5 truncate font-sans text-[10px] text-[var(--fy-fg-m)]">{card.footer}</p>
             )}
-          </JgKpiTile>
+          </section>
         );
       })}
     </div>
   );
 }
 
-export interface SalesBreakdownData {
-  total: number;
-  orderCount: number;
-  avgBill: number;
-  channels: { cash: number; qr: number; delivery: number };
-}
-
-const BREAKDOWN_CHANNELS = [
-  { key: "cash", label: "เงินสด", color: "var(--jg-pos-emerald)" },
-  { key: "qr", label: "โอน QR", color: "var(--jg-qr-blue)" },
-  { key: "delivery", label: "เดลิเวอรี่", color: "var(--jg-amber-tea)" },
-] as const;
-
-export function SalesBreakdownDonut({ data }: { data: SalesBreakdownData | null }) {
-  const total = data?.total ?? 0;
-  const parts = data
-    ? BREAKDOWN_CHANNELS.map((c) => ({ ...c, value: Math.max(0, data.channels[c.key]) }))
-    : [];
-  const sum = parts.reduce((acc, p) => acc + p.value, 0);
-  let offset = 0;
-  return (
-    <JgCard id="staff-sales-breakdown" className="jg-card--compact" aria-label="สรุปสัดส่วนรายรับ">
-      <JgSectionHeader
-        title="สรุปสัดส่วนรายรับ (Sales Breakdown)"
-        action={<JgPill tone="slate">24 ชม.</JgPill>}
-      />
-      {!data || sum <= 0 ? (
-        <p className="py-4 text-center font-sans text-xs text-[var(--jg-text-secondary)]">
-          ยังไม่มีข้อมูลยอดขายในช่วงนี้
-        </p>
-      ) : (
-        <>
-          <div className="flex items-center gap-4">
-            <div className="relative size-28 shrink-0">
-              <svg viewBox="0 0 42 42" className="size-full -rotate-90" aria-hidden="true">
-                <circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--jg-border)" strokeWidth="6" />
-                {parts.map((p) => {
-                  const pct = (p.value / sum) * 100;
-                  const dash = `${pct} ${100 - pct}`;
-                  const dashoffset = 100 - offset;
-                  offset += pct;
-                  if (pct <= 0) return null;
-                  return (
-                    <circle
-                      key={p.key}
-                      cx="21"
-                      cy="21"
-                      r="15.9155"
-                      fill="none"
-                      stroke={p.color}
-                      strokeWidth="6"
-                      strokeDasharray={dash}
-                      strokeDashoffset={dashoffset}
-                    />
-                  );
-                })}
-              </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="jg-num text-sm font-bold text-[var(--jg-text-primary)]">{baht(total)}</span>
-                <span className="font-sans text-[9px] text-[var(--jg-text-secondary)]">ยอดขายรวม</span>
-              </div>
-            </div>
-            <ul className="flex min-w-0 flex-1 flex-col gap-1.5">
-              {parts.map((p) => {
-                const pct = sum > 0 ? Math.round((p.value / sum) * 100) : 0;
-                return (
-                  <li key={p.key} className="flex items-center justify-between gap-2 text-[11px]">
-                    <span className="flex min-w-0 items-center gap-1.5">
-                      <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: p.color }} />
-                      <span className="truncate font-sans text-[var(--jg-text-secondary)]">{p.label}</span>
-                    </span>
-                    <span className="jg-num shrink-0 font-bold text-[var(--jg-text-primary)]">
-                      {baht(p.value)} <span className="font-sans font-normal text-[var(--jg-text-secondary)]">({pct}%)</span>
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-          <p className="mt-2 border-t border-[var(--jg-border)] pt-2 text-right font-sans text-[11px] text-[var(--jg-text-secondary)]">
-            บิลทั้งหมด <span className="jg-num font-bold text-[var(--jg-text-primary)]">{data.orderCount}</span> บิล
-            <span className="mx-1.5">•</span>
-            เฉลี่ย/บิล <span className="jg-num font-bold text-[var(--jg-text-primary)]">{baht(data.avgBill)}</span>
-          </p>
-        </>
-      )}
-    </JgCard>
-  );
-}
-
+/** Thumb-friendly quick actions: 4 short labels, never truncated. */
 export function QuickActionsRow({
   onNavigate,
 }: {
   onNavigate: (view: "pos" | "ledger" | "stock" | "shift") => void;
 }) {
-  const actions: { view: "pos" | "ledger" | "stock" | "shift"; label: string; accent: string; accentText: string }[] = [
-    { view: "pos", label: "ขาย/POS", accent: "var(--jg-pos-emerald)", accentText: "#34D399" },
-    { view: "ledger", label: "ลงจ่าย (รายจ่าย)", accent: "var(--jg-danger-coral)", accentText: "#F87171" },
-    { view: "stock", label: "ซื้อของ / สต๊อก", accent: "#A855F7", accentText: "#C084FC" },
-    { view: "shift", label: "ปิดกะ / สรุป", accent: "var(--jg-safe-gold)", accentText: "#E0B85A" },
+  const actions = [
+    { view: "pos" as const, label: "ขาย/POS", variant: "jg-btn-lime" },
+    { view: "ledger" as const, label: "ลงจ่าย", variant: "jg-btn-gold" },
+    { view: "stock" as const, label: "ซื้อของ", variant: "jg-btn-orbit" },
+    { view: "shift" as const, label: "ปิดกะ", variant: "jg-btn-blue" },
   ];
   return (
     <div id="staff-quick-actions" className="grid grid-cols-4 gap-2">
       {actions.map((a) => (
-        <JgButton
+        <button
           key={a.view}
-          tone="ghost"
+          type="button"
           onClick={() => onNavigate(a.view)}
-          style={{ borderColor: a.accent, color: a.accentText }}
-          className="jg-btn--compact min-h-12 whitespace-normal px-1 text-center text-[11px] font-bold leading-snug"
+          className={`jg-btn ${a.variant} whitespace-nowrap rounded-xl px-1 py-2.5 text-xs`}
         >
           {a.label}
-        </JgButton>
+        </button>
       ))}
     </div>
   );
@@ -266,26 +166,26 @@ export interface BillTicketItem {
   total: number;
   area?: string | null;
   at?: string;
-  items?: { name: string; qty: number }[];
 }
 
 const CHANNEL_LABEL = { cash: "เงินสด", transfer: "โอน", other: "อื่นๆ" } as const;
 
+/** Recent bills as notched tickets; channel icon colors match the KPI channel bar. */
 export function BillTicketList({ bills, onViewAll }: { bills: BillTicketItem[]; onViewAll: () => void }) {
   return (
     <section id="staff-bill-ticket-list" aria-label="บิลล่าสุด">
-      <JgSectionHeader
-        title="บิลล่าสุด"
-        action={
-          <JgButton tone="ghost" onClick={onViewAll} className="jg-btn--compact min-h-8 px-2 text-xs">
-            ดูทั้งหมด
-          </JgButton>
-        }
-      />
+      <div className="mb-2 flex items-center justify-between">
+        <h3 className="font-sans text-sm font-semibold text-[var(--fy-fg)]">บิลล่าสุด</h3>
+        <button
+          type="button"
+          onClick={onViewAll}
+          className="whitespace-nowrap font-sans text-xs font-semibold text-[#A6FF00]"
+        >
+          ดูทั้งหมด
+        </button>
+      </div>
       {bills.length === 0 ? (
-        <JgCard className="jg-card--compact text-center font-sans text-xs text-[var(--jg-text-secondary)]">
-          ยังไม่มีบิล
-        </JgCard>
+        <p className="fy-card rounded-2xl p-4 text-center font-sans text-xs text-[var(--fy-fg-m)]">ยังไม่มีบิล</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {bills.map((bill) => {
@@ -293,24 +193,20 @@ export function BillTicketList({ bills, onViewAll }: { bills: BillTicketItem[]; 
             return (
               <li
                 key={bill.code}
-                data-payment={channel}
-                aria-label={`${bill.code} · ${CHANNEL_LABEL[channel]} · ${baht(bill.total)}`}
-                className="jg-ticket flex items-center justify-between gap-2 py-2.5 pr-3 pl-4"
+                className="jg-ticket flex items-center justify-between gap-2 px-3 py-2.5"
               >
                 <div className="flex min-w-0 items-center gap-2">
-                  <BillChannelIcon area={bill.area} size="chip" className="shrink-0" />
+                  <span
+                    className="size-2 shrink-0 rounded-full"
+                    style={{ backgroundColor: CHANNEL_COLORS[channel] }}
+                    aria-label={CHANNEL_LABEL[channel]}
+                  />
                   <div className="min-w-0">
-                    <p className="jg-num truncate text-xs font-bold">{bill.code}</p>
-                    <p className="truncate font-sans text-[10px] text-[var(--jg-text-secondary)]">
-                      {bill.at ? `${fmtBillClock(bill.at)} · ` : ""}
-                      {CHANNEL_LABEL[channel]}
-                      {bill.items && bill.items.length > 0
-                        ? ` · ${bill.items.map((i) => `${i.name} ×${i.qty}`).join(", ")}`
-                        : ""}
-                    </p>
+                    <p className="truncate font-mono text-xs font-bold tabular-nums">{bill.code}</p>
+                    <p className="font-sans text-[10px] text-[var(--fy-fg-m)]">{CHANNEL_LABEL[channel]}</p>
                   </div>
                 </div>
-                <p className="jg-num shrink-0 text-sm font-bold">{baht(bill.total)}</p>
+                <p className="shrink-0 font-mono text-sm font-bold tabular-nums">{baht(bill.total)}</p>
               </li>
             );
           })}
@@ -325,60 +221,51 @@ export interface ShiftCashReconcileProps {
   cashSalesIn: number;
   cashExpensesOut: number;
   counterWithdrawalsOut: number;
+  /** expected cash computed by the server */
   cashExpected: number;
 }
 
+/**
+ * closingCash = openingCash + cashSales + manualCashIn(included in cashSalesIn)
+ *               - cashExpenses - withdrawals
+ * Compares the shared equation against the server value and flags any mismatch.
+ */
 export function ShiftCashReconcile(p: ShiftCashReconcileProps) {
-  const expected = p.openingFloat + p.cashSalesIn - p.cashExpensesOut - p.counterWithdrawalsOut;
+  const expected =
+    p.openingFloat + p.cashSalesIn - p.cashExpensesOut - p.counterWithdrawalsOut;
   const discrepancy = Math.round(expected - p.cashExpected);
-  const matched = discrepancy === 0;
-  const equation: [string, string][] = [
-    ["เงินทอนเริ่มต้น", baht(p.openingFloat)],
-    ["+ รับเงินสด", baht(p.cashSalesIn)],
-    ["− รายจ่าย", baht(p.cashExpensesOut)],
-    ["− เบิกเคาน์เตอร์", baht(p.counterWithdrawalsOut)],
+  const rows: [string, string][] = [
+    ["ยอดเปิดเก๊ะ", baht(p.openingFloat)],
+    ["+ รับเงินสดหน้าร้าน", baht(p.cashSalesIn)],
+    ["- รายจ่ายเงินสด", baht(p.cashExpensesOut)],
+    ["- เบิกเงินสดเคาน์เตอร์", baht(p.counterWithdrawalsOut)],
   ];
   return (
-    <JgCard id="staff-shift-cash-reconcile" className="jg-card--compact" aria-label="กระทบยอดเงินสดปิดกะ">
-      <JgSectionHeader
-        title="ตรวจสอบสถานะการเงิน (Reconciliation)"
-        action={
-          <JgPill tone={matched ? "emerald" : "coral"}>{matched ? "ตรงระบบ" : "ไม่ตรง"}</JgPill>
-        }
-      />
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        {equation.map(([label, value]) => (
-          <span key={label} className="inline-flex items-baseline gap-1 font-sans text-[11px]">
-            <span className="text-[var(--jg-text-secondary)]">{label}</span>
-            <span className="jg-num font-bold text-[var(--jg-text-primary)]">{value}</span>
-          </span>
-        ))}
-        <span className="inline-flex items-baseline gap-1 font-sans text-[11px]">
-          <span className="font-bold">=</span>
-          <span className="text-[var(--jg-text-secondary)]">ยอดเงินในระบบ</span>
-          <span className="jg-num font-bold text-[var(--jg-pos-emerald)]">{baht(expected)}</span>
+    <section id="staff-shift-cash-reconcile" className="fy-card rounded-2xl p-3" aria-label="กระทบยอดเงินสดปิดกะ">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h3 className="font-sans text-sm font-semibold text-[var(--fy-fg)]">กระทบยอดเงินสดกะปัจจุบัน</h3>
+        <span className="rounded-full bg-white/5 px-1.5 py-0.5 font-sans text-[10px] text-[var(--fy-fg-m)]">
+          กะปัจจุบัน
         </span>
       </div>
-      <p className="mt-1 font-sans text-[11px] text-[var(--jg-text-secondary)]">
-        เงินสดตามเซิร์ฟเวอร์ <span className="jg-num font-bold text-[var(--jg-text-primary)]">{baht(p.cashExpected)}</span>
-      </p>
-      {matched ? (
-        <p className="mt-2 flex items-center gap-1.5 font-sans text-[11px] font-semibold text-[var(--jg-pos-emerald)]">
-          <span aria-hidden="true">✓</span>
-          <span>เงินสดจริงในเก๊ะ &amp; เซฟ: ครบถ้วน (ตรงระบบ)</span>
-        </p>
-      ) : (
-        <div
-          role="alert"
-          className="jg-card jg-card--compact mt-2 flex items-center gap-2 font-sans text-[11px] font-semibold text-[var(--jg-danger-coral)]"
-        >
-          <TriangleAlert size={15} />
-          <span>
-            ยอดไม่ตรงกับเซิร์ฟเวอร์ {discrepancy > 0 ? "+" : ""}
-            {discrepancy.toLocaleString("th-TH")} บาท — กรุณาตรวจสอบ
-          </span>
+      <dl className="flex flex-col gap-1">
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex items-center justify-between gap-2">
+            <dt className="font-sans text-xs text-[var(--fy-fg-m)]">{label}</dt>
+            <dd className="font-mono text-xs font-bold tabular-nums">{value}</dd>
+          </div>
+        ))}
+        <div className="mt-1 flex items-center justify-between gap-2 border-t border-white/10 pt-2">
+          <dt className="font-sans text-xs font-semibold">เงินสดตามระบบควรมี</dt>
+          <dd className="font-mono text-sm font-bold tabular-nums text-[#A6FF00]">{baht(expected)}</dd>
         </div>
+      </dl>
+      {discrepancy !== 0 && (
+        <p role="alert" className="mt-2 rounded-lg bg-[#FF453A]/10 px-2 py-1.5 font-sans text-[11px] font-semibold text-[#FF453A]">
+          ⚠️ ยอดไม่ตรงกับเซิร์ฟเวอร์ {discrepancy > 0 ? "+" : ""}
+          {discrepancy.toLocaleString("th-TH")} บาท — กรุณาตรวจสอบ
+        </p>
       )}
-    </JgCard>
+    </section>
   );
 }

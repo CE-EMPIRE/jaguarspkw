@@ -35,18 +35,14 @@ export function JaguarCenterFabNavbar({
     <nav
       id={mode === "staff" ? "staff-bottom-tabbar" : undefined}
       aria-label={mode === "staff" ? "แถบนำทางพนักงาน" : "แถบนำทางหน้าร้าน"}
-      className={`fixed inset-x-0 bottom-0 z-40 mx-auto max-w-[430px] px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 pointer-events-none ${mode === "staff" ? "jg-bottom-nav" : ""} ${className}`.trim()}
+      className={`fixed inset-x-0 bottom-0 z-40 mx-auto max-w-[430px] px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 pointer-events-none ${className}`.trim()}
     >
-      <div className={`pointer-events-auto relative grid grid-cols-5 items-end rounded-[22px] px-1.5 pb-1.5 pt-2 backdrop-blur-2xl ${
-        mode === "staff"
-          ? "border-0 bg-transparent shadow-none"
-          : "border border-emerald-300/[0.16] bg-[linear-gradient(180deg,rgba(12,27,20,0.96),rgba(5,11,8,0.98))] shadow-[0_-8px_32px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.14)]"
-      }`}>
+      <div className="pointer-events-auto relative grid grid-cols-5 items-end rounded-[22px] border border-emerald-300/[0.16] bg-[linear-gradient(180deg,rgba(12,27,20,0.96),rgba(5,11,8,0.98))] px-1.5 pb-1.5 pt-2 shadow-[0_-8px_32px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.14)] backdrop-blur-2xl">
         {slots.map((slot) => {
           const isActive = activeKey === slot.key;
 
           if (slot.isCenterFab) {
-            const fabCount = mode === "member" ? cartBadgeCount : orderBadgeCount;
+            const fabCount = mode === "member" ? cartBadgeCount : 0;
             return (
               <div key={slot.key} className="relative flex flex-col items-center justify-end">
                 <button
@@ -55,21 +51,14 @@ export function JaguarCenterFabNavbar({
                   onClick={() => onSelectTab(slot)}
                   aria-label={slot.labelTh}
                   aria-current={isActive ? "page" : undefined}
-                  className="group relative -mt-5 flex flex-col items-center focus:outline-none"
+                  className="group relative -mt-8 flex flex-col items-center focus:outline-none"
                 >
-                  <span
-                    className={`relative rounded-full p-1 ${
-                      mode === "staff"
-                        ? "bg-[var(--jg-canvas)] ring-2 ring-[var(--jg-border-strong)]"
-                        : "bg-[#050816]/90 ring-2 ring-white/[0.12]"
-                    }`}
-                  >
+                  <span className="relative rounded-full p-1 bg-[#050816]/90 ring-2 ring-white/[0.12]">
                     <JaguarIcon3D
                       name={slot.icon}
-                      size={40}
+                      size={52}
                       variant="fab-orb"
                       active={isActive}
-                      glow={false}
                       priority
                     />
                     {fabCount > 0 && (
@@ -81,8 +70,8 @@ export function JaguarCenterFabNavbar({
                   <span
                     className={`mt-1 text-[11px] font-extrabold tracking-tight ${
                       mode === "staff"
-                        ? "text-[var(--jg-pos-emerald)]"
-                        : "text-[var(--jg-safe-gold)]"
+                        ? "text-[#A6FF00]"
+                        : "text-[#FFC400]"
                     }`}
                   >
                     {slot.labelTh}
@@ -91,6 +80,8 @@ export function JaguarCenterFabNavbar({
               </div>
             );
           }
+
+          const showOrdersBadge = slot.key === "orders" && orderBadgeCount > 0;
 
           return (
             <button
@@ -107,12 +98,8 @@ export function JaguarCenterFabNavbar({
               aria-current={isActive ? "page" : undefined}
               className={`relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl py-1 transition-colors ${
                 isActive
-                  ? mode === "staff"
-                    ? "bg-[var(--jg-card-elevated)] text-[var(--jg-pos-emerald)]"
-                    : "bg-white/[0.08] text-[#A6FF00]"
-                  : mode === "staff"
-                    ? "text-[var(--jg-text-secondary)] hover:text-[var(--jg-text-primary)]"
-                    : "text-white/70 hover:text-white"
+                  ? "bg-white/[0.08] text-[#A6FF00]"
+                  : "text-white/70 hover:text-white"
               }`}
             >
               <span className="relative inline-flex">
@@ -123,6 +110,11 @@ export function JaguarCenterFabNavbar({
                   active={isActive}
                   glow={isActive}
                 />
+                {showOrdersBadge && (
+                  <span className="absolute -right-2 -top-1 inline-flex min-w-[18px] items-center justify-center rounded-full bg-[#0088FF] px-1 py-0.5 font-mono text-[10px] font-extrabold leading-none text-white">
+                    {orderBadgeCount}
+                  </span>
+                )}
               </span>
               <span className="text-center text-[10.5px] font-semibold leading-tight">
                 {slot.labelTh}
