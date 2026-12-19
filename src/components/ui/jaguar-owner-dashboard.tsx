@@ -2193,7 +2193,7 @@ function JaguarOwnerDashboardInner({
                     <StaffVaultPanel
                       token={token}
                       staffName={staffName}
-                      canEdit={canManageFinance}
+                      canEdit={isOwner}
                       onRequestOwnerUnlock={requestOwnerUnlock}
                       onError={onError}
                       setToast={setToast}
