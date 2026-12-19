@@ -26,6 +26,7 @@ import {
 } from "@/components/tesla-marketing-showcase";
 import { Steps } from "@/components/ui/step-indicator";
 import { BadgeIcon } from "@/components/ui/badge-icon";
+import { JAGUAR_EMPTY_STATE_ASSETS } from "@/components/ui/JaguarButtonsAndEmptyStates";
 
 const LAST_CART_KEY = "jg-last-cart";
 
@@ -230,7 +231,7 @@ export function CartSheet() {
               {lines.length === 0 ? (
                 <div className="py-10 text-center">
                   <img
-                    src="/brand/v4/png/512/kratom-bottle.png"
+                    src={JAGUAR_EMPTY_STATE_ASSETS.emptyCart}
                     alt=""
                     width={80}
                     height={80}

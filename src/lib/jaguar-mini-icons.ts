@@ -128,7 +128,8 @@ function resolveProductKey(nameOrNote: string, unit?: string): JaguarMiniIconKey
   if (/แก้ว|\bglass\b|tumbler|\bcup\b/.test(s)) return "glass-tumbler";
   if (/ถุง|\bbag\b|kraft/.test(s)) return "bag-kraft";
   if (/มิกเซอร์|ไซรัป|syrup|เชคเกอร์|shaker|อุปกรณ์|หม้อต้ม|jg01|\bmixer\b|\bboil\b/.test(s)) return "mixer-syrup";
-  if (unit === "กรัม" || /กรัม|ดอก|กัญชา|สมุนไพร|วัตถุดิบ/.test(s)) return "herb-gram";
+  if (/(สมุนไพร|ใบชา|ถุงคราฟต์|วัตถุดิบ|\bherb\b|\btea\s*bag\b)/.test(s)) return "bag-kraft";
+  if (unit === "กรัม" || /กรัม|ดอก|กัญชา/.test(s)) return "herb-gram";
   if (unit === "ชุด" || /ชุด|โปร|คอมโบ/.test(s)) return "combo-set";
   return "product-generic";
 }

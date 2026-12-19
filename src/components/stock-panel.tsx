@@ -1017,7 +1017,7 @@ export function StaffStockPanel({
                         name={it.name}
                         src={resolveMiniIconForName(it.name, it.id)}
                         productPhotoUrl={it.image.startsWith("/brand/menu/") || it.image.startsWith("/brand/menu-v2/") ? it.image : undefined}
-                        size="kpi"
+                        size="nav"
                         alt={it.name}
                       />
                       <div>

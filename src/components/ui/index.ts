@@ -24,4 +24,6 @@ export * from "./textarea";
 export * from "./tooltip";
 export * from "./jaguar-3d-kit";
 export * from "./jaguar-executive";
+export * from "./jaguar-decor";
 export * from "./jaguar-mini-icon";
+export * from "./bill-history-grouped-list";

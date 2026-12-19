@@ -117,9 +117,10 @@ import {
   staffQueryClient,
 } from "@/lib/staff-query";
 import { JaguarOwnerExecutive } from "@/components/ui/jaguar-owner-executive";
+import { JgHeroBanner } from "@/components/ui/jaguar-decor";
+import { JaguarMiniIcon } from "@/components/ui/jaguar-mini-icon";
 import { OpenUnifiedHistoryButton } from "@/components/ui/open-unified-history-button";
 import { BRAND_ASSETS } from "@/lib/brand-assets";
-import { JaguarMiniIcon } from "@/components/ui/jaguar-mini-icon";
 import { STAFF_NAVIGATE_VIEW_EVENT } from "@/lib/history-hub";
 import { staffVaultSummary } from "@/lib/vault-api";
 import {
@@ -1027,9 +1028,18 @@ function JaguarOwnerDashboardInner({
         onOpenQuickWorkingCapital={() => setQuickWcOpen(true)}
         onLogout={onLogout}
       >
-        {/* Mobile-only finance overview: alert strip → Bento KPI → quick actions → shift reconcile → bill tickets */}
+        {/* Finance overview: alert strip → Bento KPI → quick actions → shift reconcile → bill tickets */}
         {resolved.view === "dash" && (
-          <div id="staff-mobile-finance-overview" className="mb-4 flex flex-col gap-3 md:hidden">
+          <div id="staff-mobile-finance-overview" className="mb-4 flex flex-col gap-3">
+            <JgHeroBanner>
+              <div className="flex min-h-[104px] flex-wrap items-center justify-between gap-3 px-4 py-4">
+                <div>
+                  <p className="jg-heading text-lg font-bold text-[var(--jg-text-primary)]">JAGUAR SPK · STAFF OPS</p>
+                  <p className="mt-1 font-sans text-xs text-[var(--jg-text-secondary)]">Executive Dark · live operations & reconciliation</p>
+                </div>
+                <span className="jg-pill jg-pill--emerald">LIVE 24 ชม.</span>
+              </div>
+            </JgHeroBanner>
             <StaffAlertStrip items={staffAlertItems} />
             <KpiBentoGrid
               cards={[
@@ -1152,6 +1162,7 @@ function JaguarOwnerDashboardInner({
                 aria-hidden={!(!route.drawerView && route.primaryTab === "dash")}
                 data-keepalive-tab="dash"
               >
+                <div className="hidden md:block">
                 <KeepAliveFreeze
                   active={!route.drawerView && route.primaryTab === "dash"}
                   deps={[isOwner, theme, dash, orders, completionPct, maxBar, quickPockets, token, staffName]}
@@ -1206,6 +1217,7 @@ function JaguarOwnerDashboardInner({
                     }
                   />
                 </KeepAliveFreeze>
+                </div>
               </div>
             )}
 

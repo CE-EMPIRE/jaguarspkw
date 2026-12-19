@@ -17,7 +17,7 @@ describe("iconMap semantic resolution", () => {
     assert.equal(resolveProductIcon("ขวดฝาแดง"), POS_ICON_PATHS["bottle-red"]);
     assert.equal(resolveProductIcon("ฝาไก่"), POS_ICON_PATHS["bottle-gold"]);
     assert.equal(resolveProductIcon("ดอกกัญชา 3 กรัม"), POS_ICON_PATHS["herb-gram"]);
-    assert.equal(resolveProductIcon("สมุนไพร วัตถุดิบ"), POS_ICON_PATHS["herb-gram"]);
+    assert.equal(resolveProductIcon("สมุนไพร วัตถุดิบ"), JAGUAR_MINI_ICONS.KRAFT_HERB_BAG);
     assert.equal(resolveProductIcon("คอมโบโปร"), POS_ICON_PATHS["combo-set"]);
     assert.equal(resolveProductIcon("น้ำแข็ง"), POS_ICON_PATHS["ice-cube"]);
     assert.equal(resolveProductIcon("แก้ว"), POS_ICON_PATHS["glass-tumbler"]);

@@ -347,6 +347,104 @@ body .fy-root.jg-app #staff-gold-cash-capsule {
   color: var(--jg-text-primary);
 }
 
+/* Ultimate UI Blueprint decorative assets (reference/preview files stay out of public/) */
+.jg-decor-hero {
+  position: relative;
+  overflow: hidden;
+  min-height: 132px;
+}
+
+.jg-decor-hero-image {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right center;
+  opacity: 0.38;
+  pointer-events: none;
+}
+
+.jg-decor-hero-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(90deg, var(--jg-card-elevated) 0%, rgba(21, 29, 36, 0.88) 48%, rgba(21, 29, 36, 0.28) 100%);
+  pointer-events: none;
+}
+
+.jg-decor-garnish {
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  z-index: 20;
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  opacity: 0.78;
+  pointer-events: none;
+}
+
+.jg-decor-crest {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+body .fy-root.jg-app [data-overview-root="true"] .jg-3d-banner,
+body .fy-root.jg-app [data-overview-root="true"] .jg-3d-emerald,
+body .fy-root.jg-app [data-overview-root="true"] .jg-3d-crimson,
+body .fy-root.jg-app [data-overview-root="true"] .jg-3d-gold,
+body .fy-root.jg-app [data-overview-root="true"] .jg-3d-tile {
+  background: var(--jg-card) !important;
+  border-color: var(--jg-border) !important;
+  box-shadow: none !important;
+}
+
+body .fy-root.jg-app [data-overview-root="true"] .jg-step-pill-active,
+body .fy-root.jg-app [data-overview-root="true"] .jg-step-cta-beacon,
+body .fy-root.jg-app [data-overview-root="true"] [class*="bg-[#A6FF00]"],
+body .fy-root.jg-app [data-overview-root="true"] [class*="bg-[#00E676]"],
+body .fy-root.jg-app [data-overview-root="true"] [class*="bg-[#00A651]"] {
+  background: var(--jg-card-elevated) !important;
+  color: var(--jg-text-primary) !important;
+  border-color: var(--jg-border-strong) !important;
+  box-shadow: none !important;
+}
+
+body .fy-root.jg-app [data-overview-root="true"] .jg-3d-banner::before,
+body .fy-root.jg-app [data-overview-root="true"] .jg-3d-banner::after {
+  background-image: none !important;
+}
+
+body .fy-root.jg-app [data-overview-root="true"] img {
+  filter: none !important;
+}
+
+body .fy-root.jg-app .jg-step-pill-active,
+body .fy-root.jg-app .jg-step-cta-beacon,
+body .fy-root.jg-app [class*="bg-[#A6FF00]"],
+body .fy-root.jg-app [class*="bg-[#00E676]"],
+body .fy-root.jg-app [class*="bg-[#00A651]"] {
+  background: var(--jg-card-elevated) !important;
+  color: var(--jg-text-primary) !important;
+  border-color: var(--jg-border-strong) !important;
+  box-shadow: none !important;
+}
+
+body .fy-root.jg-app .jg-mini-icon-pod {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+body .fy-root.jg-app .jg-3d-banner::before,
+body .fy-root.jg-app .jg-3d-banner::after {
+  background-image: none !important;
+}
+
 body .fy-root .bg-\[\#A6FF00\] {
   background-color: var(--jg-pos-emerald);
   color: var(--jg-text-on-emerald);

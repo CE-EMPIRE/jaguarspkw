@@ -133,12 +133,12 @@ export const BRAND_ASSETS = {
     front: "/assets/layouts/layout-front-3d.webp",
   },
   ui_chrome: {
-    btn_primary: "/assets/ui-chrome/btn-primary-cyber.png",
-    btn_gold: "/assets/ui-chrome/btn-gold-cyber.png",
-    btn_danger: "/assets/ui-chrome/btn-danger-cyber.png",
-    tag_price: "/assets/ui-chrome/tag-price-cyber.png",
-    ribbon_top1: "/assets/ui-chrome/ribbon-top1-gold.png",
-    progress_neon_bar: "/assets/ui-chrome/ui-progress-neon-bar.png",
+    btn_primary: "/assets/ui/buttons/btn-primary-cyber.webp",
+    btn_gold: "/assets/ui/buttons/btn-gold-cyber.webp",
+    btn_danger: "/assets/ui/buttons/btn-danger-cyber.webp",
+    tag_price: "/assets/ui/buttons/tag-price-cyber.webp",
+    ribbon_top1: "/assets/ui/buttons/ribbon-top1-gold.webp",
+    progress_neon_bar: "/assets/ui/buttons/ui-progress-neon-bar.webp",
   },
   /**
    * 4×2 Quick Grid ("เมนู" Sheet + Overview Quick Grid) covering all 8 remaining modules
