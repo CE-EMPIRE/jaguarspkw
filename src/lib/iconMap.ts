@@ -12,7 +12,11 @@ export type PosIconKey =
   | 'tx-staff-quota'
   | 'wallet-counter'
   | 'wallet-gold-reserve'
-  | 'wallet-safe';
+  | 'wallet-safe'
+  | 'ice-cube'
+  | 'glass-tumbler'
+  | 'bag-kraft'
+  | 'mixer-syrup';
 
 export const POS_ICON_PATHS: Record<PosIconKey, string> = {
   'bottle-gold': '/icons/motion_apng_256/bottle-gold.png',
@@ -28,6 +32,10 @@ export const POS_ICON_PATHS: Record<PosIconKey, string> = {
   'wallet-counter': '/icons/motion_apng_256/wallet-counter.png',
   'wallet-gold-reserve': '/icons/motion_apng_256/wallet-gold-reserve.png',
   'wallet-safe': '/icons/motion_apng_256/wallet-safe.png',
+  'ice-cube': '/icons/3d/ice-cube.webp',
+  'glass-tumbler': '/icons/3d/glass-tumbler.webp',
+  'bag-kraft': '/icons/3d/bag-kraft.webp',
+  'mixer-syrup': '/icons/3d/mixer-syrup.webp',
 };
 
 /**
@@ -46,6 +54,18 @@ export function resolveProductIcon(nameOrNote: string, unit?: string): string {
   // and unknown items must never fall back to bottle-gold.
   if (/ฝาไก่/.test(s)) {
     return POS_ICON_PATHS['bottle-gold'];
+  }
+  if (/น้ำแข็ง|ไอซ์|\bice\b/.test(s)) {
+    return POS_ICON_PATHS['ice-cube'];
+  }
+  if (/แก้ว|\bglass\b|tumbler/.test(s)) {
+    return POS_ICON_PATHS['glass-tumbler'];
+  }
+  if (/ถุง|\bbag\b|kraft/.test(s)) {
+    return POS_ICON_PATHS['bag-kraft'];
+  }
+  if (/มิกเซอร์|ไซรัป|syrup|เชคเกอร์|shaker/.test(s)) {
+    return POS_ICON_PATHS['mixer-syrup'];
   }
   if (unit === 'กรัม' || /กรัม|ดอก|กัญชา|สมุนไพร|วัตถุดิบ/.test(s)) {
     return POS_ICON_PATHS['herb-gram'];

@@ -14,11 +14,14 @@ describe("iconMap semantic resolution", () => {
     assert.equal(resolveProductIcon("ดอกกัญชา 3 กรัม"), POS_ICON_PATHS["herb-gram"]);
     assert.equal(resolveProductIcon("สมุนไพร วัตถุดิบ"), POS_ICON_PATHS["herb-gram"]);
     assert.equal(resolveProductIcon("คอมโบโปร"), POS_ICON_PATHS["combo-set"]);
+    assert.equal(resolveProductIcon("น้ำแข็ง"), POS_ICON_PATHS["ice-cube"]);
+    assert.equal(resolveProductIcon("แก้ว"), POS_ICON_PATHS["glass-tumbler"]);
+    assert.equal(resolveProductIcon("ถุงสมุนไพร"), POS_ICON_PATHS["bag-kraft"]);
+    assert.equal(resolveProductIcon("ไซรัป"), POS_ICON_PATHS["mixer-syrup"]);
   });
 
   it("never falls back to bottle-gold for generic or unknown items", () => {
-    // น้ำแข็ง/แก้ว/ถุง have no dedicated icon in the asset packs yet -> neutral fallback.
-    for (const name of ["ขวด", "1L", "น้ำแข็ง", "แก้ว", "ถุง", "abc XYZ", ""]) {
+    for (const name of ["ขวด", "1L", "abc XYZ", ""]) {
       assert.equal(resolveProductIcon(name), POS_ICON_PATHS["bottle-silver"], name);
       assert.notEqual(resolveProductIcon(name), POS_ICON_PATHS["bottle-gold"], name);
     }
