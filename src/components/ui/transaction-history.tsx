@@ -32,6 +32,7 @@ import { playSfx, unlockSfx } from "@/lib/sfx";
 import { ThaiCashBreakdownStrip } from "@/components/ui/thai-cash";
 import { JaguarDataTable } from "@/components/ui/lazy-staff-modules";
 import { BadgeIcon } from "@/components/ui/badge-icon";
+import { JaguarMiniIcon } from "@/components/ui/jaguar-mini-icon";
 
 export type TxFilter = "all" | "cash" | "qr" | "income" | "expense" | "slip";
 export type TxViewMode = "timeline" | "table";
@@ -485,17 +486,7 @@ export function TransactionHistoryList({
                   key={`${ln.shortName}-${idx}`}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2 py-0.5 text-xs font-bold text-[var(--fy-fg)]"
                 >
-                  <span className="jg-mini-icon-pod grid size-5.5 shrink-0 place-items-center rounded-md border border-white/15 p-0.5">
-                    <img
-                      src={ln.iconSrc}
-                      alt=""
-                      width={18}
-                      height={18}
-                      loading="lazy"
-                      decoding="async"
-                      className="jg-mini-icon-img size-4 object-contain"
-                    />
-                  </span>
+                  <JaguarMiniIcon name={ln.rawName} src={ln.iconSrc} size="chip" alt="" />
                   <span>{ln.shortName}</span>
                   <span className="font-mono text-[11px] text-[#FFC400]">×{ln.qty}</span>
                 </span>
@@ -922,17 +913,7 @@ export function TransactionHistoryList({
                                     className="flex items-center justify-between gap-2 text-xs"
                                   >
                                     <div className="flex min-w-0 items-center gap-2">
-                                      <span className="grid size-7 shrink-0 place-items-center rounded-lg border border-white/12 bg-white/5">
-                                        <img
-                                          src={ln.iconSrc}
-                                          alt=""
-                                          width={22}
-                                          height={22}
-                                          loading="lazy"
-                                          decoding="async"
-                                          className="jg-mini-icon-img size-5.5 shrink-0 object-contain"
-                                        />
-                                      </span>
+                                      <JaguarMiniIcon name={ln.rawName} src={ln.iconSrc} size="nav" alt="" />
                                       <span className="truncate font-semibold text-[#f1f6f4]">{ln.shortName}</span>
                                     </div>
                                     <div className="flex shrink-0 items-center gap-1.5 font-sans tabular-nums">

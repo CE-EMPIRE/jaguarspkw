@@ -103,7 +103,6 @@ import { BadgeIcon, badgeIconSrc, productBadgeIconName, type BadgeIconName } fro
 import { QuickWorkingCapitalDrawer } from "@/components/ui/quick-working-capital-drawer";
 import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/lazy-staff-modules";
 import type { PocketBalances } from "@/lib/batch-constants";
-import { MENU } from "@/lib/catalog";
 import { ORDER_FILTER_COLORS } from "@/lib/domain-colors";
 import { classifyOrderPayment, summarizeOrderTotals } from "@/lib/sales-totals";
 import {
@@ -120,7 +119,8 @@ import {
 } from "@/lib/staff-query";
 import { JaguarOwnerExecutive } from "@/components/ui/jaguar-owner-executive";
 import { OpenUnifiedHistoryButton } from "@/components/ui/open-unified-history-button";
-import { BRAND_ASSETS, getModernProductIcon } from "@/lib/brand-assets";
+import { BRAND_ASSETS } from "@/lib/brand-assets";
+import { JaguarMiniIcon } from "@/components/ui/jaguar-mini-icon";
 import { STAFF_NAVIGATE_VIEW_EVENT } from "@/lib/history-hub";
 import { staffVaultSummary } from "@/lib/vault-api";
 import {
@@ -130,12 +130,6 @@ import {
   ShiftCashReconcile,
   StaffAlertStrip,
 } from "@/components/staff/staff-finance-widgets";
-
-function getProductMiniImage(id: string, name: string): string | null {
-  const byId = MENU.find((m) => m.id === id);
-  const resolved = byId ?? MENU.find((m) => m.name === name || name.includes(m.name));
-  return getModernProductIcon(resolved?.id ?? id, resolved?.cat);
-}
 
 const preloadBackofficeChunks = () =>
   Promise.allSettled([
@@ -1861,8 +1855,7 @@ function JaguarOwnerDashboardInner({
                                       </div>
                                       <div className="divide-y divide-[var(--fy-border)]/60">
                                         {o.items.map((it, itemIdx) => {
-                                          const miniImg =
-                                            getProductMiniImage(it.id, it.name) || resolveMiniIconForName(it.name, it.id);
+                                          const miniImg = resolveMiniIconForName(it.name, it.id);
                                           const shortName = shortenBillItemName(it.name, it.id);
                                           return (
                                             <div
@@ -1870,19 +1863,7 @@ function JaguarOwnerDashboardInner({
                                               className="flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs"
                                             >
                                               <span className="flex min-w-0 items-center gap-2 font-bold text-[var(--fy-fg)]">
-                                                {miniImg && (
-                                                  <span className="jg-mini-icon-pod grid size-7 shrink-0 place-items-center rounded-lg border border-white/15 p-0.5">
-                                                    <img
-                                                      src={miniImg}
-                                                      alt=""
-                                                      width={24}
-                                                      height={24}
-                                                      loading="lazy"
-                                                      decoding="async"
-                                                      className="jg-mini-icon-img size-5.5 shrink-0 object-contain"
-                                                    />
-                                                  </span>
-                                                )}
+                                                <JaguarMiniIcon name={it.name} src={miniImg} size="chip" alt="" />
                                                 <span className="truncate">{shortName}</span>
                                               </span>
                                               <div className="flex shrink-0 items-center gap-1.5">

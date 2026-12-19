@@ -2,7 +2,7 @@ import { MENU } from "./catalog.ts";
 import { BRAND_ASSETS, getModernProductIcon } from "./brand-assets.ts";
 import type { FeedItem } from "./ledger-api.ts";
 import { normalizeJaguarProductName } from "./asset-map.ts";
-import { resolveProductIcon } from "./iconMap.ts";
+import { JAGUAR_MINI_ICONS, resolveJaguarMiniIcon, resolveProductIcon } from "./iconMap.ts";
 
 /**
  * JAGUAR SPK — Space-Action Hierarchical Bill Formatter
@@ -99,8 +99,15 @@ export function shortenBillItemName(rawName: string, id?: string): string {
 }
 
 export function resolveMiniIconForName(rawName: string, id?: string): string {
+  const semanticIcon = resolveJaguarMiniIcon(rawName);
+  if (semanticIcon !== JAGUAR_MINI_ICONS.GENERIC_FALLBACK) return semanticIcon;
+  if (id === "ice-cup") return JAGUAR_MINI_ICONS.ICE_CUBE;
+  if (id === "palm-fresh") return JAGUAR_MINI_ICONS.BAR_MIXER_SET;
   if (id) {
-    return getModernProductIcon(id);
+    const known = MENU.find((m) => m.id === id);
+    if (known || ["combo-150", "pos-trio-mix", "combo-120"].includes(id)) {
+      return getModernProductIcon(id, known?.cat);
+    }
   }
   const clean = rawName.toLowerCase();
   const found = MENU.find(
@@ -133,7 +140,7 @@ export function resolveMiniIconForName(rawName: string, id?: string): string {
   if (clean.includes("ฟาเทค")) return BRAND_ASSETS.pos_mini.pro_fatech;
   if (clean.includes("แคปซูล") || clean.includes("เขียว-เหลือง")) return BRAND_ASSETS.pos_mini.pro_cap_gy;
   if (clean.includes("คอมโบ")) return BRAND_ASSETS.pos_mini.combo_150;
-  return BRAND_ASSETS.pos_mini.cat_bottle;
+  return resolveJaguarMiniIcon(rawName);
 }
 
 function parseLineToken(tok: string): StructuredBillLine | null {
@@ -283,6 +290,19 @@ export function parseStructuredBill(item: FeedItem): StructuredBillView {
   }
 
   // 4. Structured Product Lines
+  const expenseIcon = resolveJaguarMiniIcon(
+    `${item.category ?? ""} ${item.label ?? ""} ${item.sub ?? ""}`,
+  );
+  const expenseFallbackLines: StructuredBillLine[] =
+    item.kind === "expense" && !item.items?.length && expenseIcon !== JAGUAR_MINI_ICONS.GENERIC_FALLBACK
+      ? [{
+          id: item.id == null ? undefined : String(item.id),
+          rawName: item.category || item.label,
+          shortName: shortenBillItemName(item.category || item.label),
+          qty: 1,
+          iconSrc: expenseIcon,
+        }]
+      : [];
   const lines: StructuredBillLine[] =
     item.items && item.items.length > 0
       ? item.items.map((it) => ({
@@ -293,7 +313,9 @@ export function parseStructuredBill(item: FeedItem): StructuredBillView {
           price: typeof it.price === "number" ? it.price : undefined,
           iconSrc: resolveMiniIconForName(it.name, it.id),
         }))
-      : parsedFallbackLines;
+      : parsedFallbackLines.length > 0
+        ? parsedFallbackLines
+        : expenseFallbackLines;
 
   // Deduplicate remarkParts
   const uniqueRemarks = Array.from(new Set(remarkParts)).filter(

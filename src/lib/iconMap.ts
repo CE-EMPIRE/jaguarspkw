@@ -1,4 +1,35 @@
+import { normalizeJaguarProductName } from "./asset-map.ts";
+
 // public/icons/iconMap.ts — JAGUAR SPK Backoffice Icon Resolver
+export const JAGUAR_MINI_ICONS = {
+  ICE_CUBE: "/icons/minicons/ice-cube.png",
+  CLEAR_GLASS: "/icons/minicons/clear-glass-tumbler.png",
+  KRAFT_HERB_BAG: "/icons/minicons/kraft-herb-bag.png",
+  BAR_MIXER_SET: "/icons/minicons/bar-mixer-set.png",
+  GENERIC_FALLBACK: "/icons/minicons/product-generic-fallback.png",
+} as const;
+
+export function resolveJaguarMiniIcon(
+  name: string,
+  opts?: { productPhotoUrl?: string | null },
+): string {
+  if (opts?.productPhotoUrl) return opts.productPhotoUrl;
+  const normalized = normalizeJaguarProductName(name).trim().toLowerCase();
+  if (/(น้ำแข็ง|ค่าน้ำแข็ง|กระสอบ|\bice\b)/i.test(normalized)) {
+    return JAGUAR_MINI_ICONS.ICE_CUBE;
+  }
+  if (/(แก้วใส|แก้วน้ำแข็ง|แก้ว|\btumbler\b|\bcup\b)/i.test(normalized)) {
+    return JAGUAR_MINI_ICONS.CLEAR_GLASS;
+  }
+  if (/(สมุนไพร|ใบชา|ถุงคราฟต์|วัตถุดิบ|\bherb\b|\btea\s*bag\b)/i.test(normalized)) {
+    return JAGUAR_MINI_ICONS.KRAFT_HERB_BAG;
+  }
+  if (/(อุปกรณ์|มิกเซอร์|หม้อต้ม|jg01|\bmixer\b|\bboil\b)/i.test(normalized)) {
+    return JAGUAR_MINI_ICONS.BAR_MIXER_SET;
+  }
+  return JAGUAR_MINI_ICONS.GENERIC_FALLBACK;
+}
+
 export type PosIconKey =
   | 'bottle-gold'
   | 'bottle-silver'
@@ -33,11 +64,11 @@ export const POS_ICON_PATHS: Record<PosIconKey, string> = {
   'wallet-counter': '/icons/motion_apng_256/wallet-counter.png',
   'wallet-gold-reserve': '/icons/motion_apng_256/wallet-gold-reserve.png',
   'wallet-safe': '/icons/motion_apng_256/wallet-safe.png',
-  'ice-cube': '/icons/minicons/ice-cube.png',
-  'glass-tumbler': '/icons/minicons/clear-glass-tumbler.png',
-  'bag-kraft': '/icons/minicons/kraft-herb-bag.png',
-  'mixer-syrup': '/icons/minicons/bar-mixer-set.png',
-  'product-generic': '/icons/minicons/product-generic-fallback.png',
+  'ice-cube': JAGUAR_MINI_ICONS.ICE_CUBE,
+  'glass-tumbler': JAGUAR_MINI_ICONS.CLEAR_GLASS,
+  'bag-kraft': JAGUAR_MINI_ICONS.KRAFT_HERB_BAG,
+  'mixer-syrup': JAGUAR_MINI_ICONS.BAR_MIXER_SET,
+  'product-generic': JAGUAR_MINI_ICONS.GENERIC_FALLBACK,
 };
 
 /**
@@ -45,6 +76,8 @@ export const POS_ICON_PATHS: Record<PosIconKey, string> = {
  * embed full Thai notes like "นอต ซื้อ Vess แดง ×1 (฿20)"
  */
 export function resolveProductIcon(nameOrNote: string, unit?: string): string {
+  const miniIcon = resolveJaguarMiniIcon(nameOrNote);
+  if (miniIcon !== JAGUAR_MINI_ICONS.GENERIC_FALLBACK) return miniIcon;
   const s = (nameOrNote || '').toLowerCase();
   if (unit === 'ซอง' || /กรองทิพย์|vess|บุหรี่|ซอง/.test(s)) {
     return POS_ICON_PATHS['cigarette-pack'];
@@ -75,6 +108,5 @@ export function resolveProductIcon(nameOrNote: string, unit?: string): string {
   if (unit === 'ชุด' || /ชุด|โปร|คอมโบ/.test(s)) {
     return POS_ICON_PATHS['combo-set'];
   }
-  // Neutral fallback from the 2026 pack manifest (never bottle-gold for unknown items).
-  return POS_ICON_PATHS['product-generic'];
+  return resolveJaguarMiniIcon(nameOrNote);
 }

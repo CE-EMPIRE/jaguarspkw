@@ -9,6 +9,7 @@ import {
   type BadgeIconName,
   type BadgeIconSize,
 } from "@/lib/badge-icons";
+import { JaguarMiniIcon, type JaguarMiniIconSize } from "@/components/ui/jaguar-mini-icon";
 
 export {
   BADGE_ICON_NAMES,
@@ -44,6 +45,22 @@ export function BadgeIcon({
   decoding = "async",
   ...rest
 }: BadgeIconProps) {
+  if (name === "raw-ice" || name === "raw-syrup" || name === "raw-leaf") {
+    const miniName = name === "raw-ice" ? "น้ำแข็ง" : name === "raw-syrup" ? "มิกเซอร์" : "สมุนไพร";
+    const miniSize: JaguarMiniIconSize =
+      size === "sm" ? "nav" : size === "md" ? "kpi" : size === "lg" || size === "xl" ? "thumb" : "chip";
+    return (
+      <JaguarMiniIcon
+        {...rest}
+        name={miniName}
+        size={miniSize}
+        alt={alt}
+        loading={loading}
+        decoding={decoding}
+        className={cn("pointer-events-none shrink-0 select-none object-contain", className)}
+      />
+    );
+  }
   const s = SIZE_MAP[size] ?? SIZE_MAP.md;
   return (
     <img
