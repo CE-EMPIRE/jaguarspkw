@@ -1,0 +1,95 @@
+{
+  "$schema": "https://design-tokens.github.io/community-group/format/",
+  "name": "JAGUAR SPK OS — Executive Back-Office Theme",
+  "version": "3.0.0",
+  "brandRules": {
+    "protectedProductPhotos": "public/brand/menu/*",
+    "normalizeProductName": {
+      "ฝาเทา": "ฝาเงิน"
+    },
+    "zeroNeonHaloBloat": true
+  },
+  "color": {
+    "surface": {
+      "canvas": "#090D12",
+      "shell": "#0C1014",
+      "card": "#11181E",
+      "cardElevated": "#151D24",
+      "border": "#1F2730",
+      "borderStrong": "#2C3744"
+    },
+    "text": {
+      "primary": "#F1F5F9",
+      "secondary": "#94A3B8",
+      "muted": "#64748B",
+      "onEmerald": "#04180F",
+      "onGold": "#1C1300"
+    },
+    "semantic": {
+      "posEmerald": "#16A36A",
+      "posEmeraldMuted": "rgba(22, 163, 106, 0.14)",
+      "qrBlue": "#38BDF8",
+      "qrBlueMuted": "rgba(56, 189, 248, 0.14)",
+      "safeGold": "#E0B85A",
+      "safeGoldMuted": "rgba(224, 184, 90, 0.14)",
+      "amberTea": "#F59E0B",
+      "amberTeaMuted": "rgba(245, 158, 11, 0.14)",
+      "stockPurple": "#A855F7",
+      "stockPurpleMuted": "rgba(168, 85, 247, 0.14)",
+      "dangerCoral": "#EF4444",
+      "dangerCoralMuted": "rgba(239, 68, 68, 0.14)",
+      "systemSilver": "#94A3B8"
+    }
+  },
+  "typography": {
+    "heading": {
+      "family": "Kanit",
+      "weights": [
+        600,
+        700,
+        800
+      ]
+    },
+    "body": {
+      "family": "Prompt",
+      "weights": [
+        400,
+        500,
+        600
+      ]
+    },
+    "numeric": {
+      "family": "JetBrains Mono",
+      "weights": [
+        500,
+        700
+      ],
+      "fontVariantNumeric": "tabular-nums"
+    }
+  },
+  "radius": {
+    "sm": "8px",
+    "md": "12px",
+    "lg": "16px",
+    "xl": "20px",
+    "pill": "999px"
+  },
+  "spacing": {
+    "gutter": "16px",
+    "cardPad": "20px",
+    "safeBottomPad": "calc(96px + env(safe-area-inset-bottom))"
+  },
+  "iconSizes": {
+    "chip": "18px",
+    "nav": "22px",
+    "kpi": "36px",
+    "productThumb": "56px",
+    "emptyState": "80px"
+  },
+  "motion": {
+    "easing": "cubic-bezier(0.22, 1, 0.36, 1)",
+    "fast": "160ms",
+    "base": "240ms",
+    "respectReducedMotion": true
+  }
+}
