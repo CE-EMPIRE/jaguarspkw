@@ -5270,7 +5270,7 @@ p, .lede, .p-note {
   color: #64748b !important;
 }
 
-/* 5. UI-Chrome Tags, Ribbons & Cyber Buttons (public/assets/ui-chrome/*) */
+/* 5. UI-Chrome Tags, Ribbons & Cyber Buttons (public/assets/ui/buttons/*) */
 .jg-cyber-price-pill {
   position: relative;
   display: inline-flex;
@@ -5279,7 +5279,7 @@ p, .lede, .p-note {
   min-width: 4.85rem;
   height: 2.35rem;
   padding: 0 0.85rem;
-  background: url("/assets/ui-chrome/tag-price-cyber.png") center / 100% 100% no-repeat;
+  background: url("/assets/ui/buttons/tag-price-cyber.webp") center / 100% 100% no-repeat;
   font-family: var(--font-display);
   font-weight: 900;
   font-variant-numeric: tabular-nums;
@@ -5295,7 +5295,7 @@ p, .lede, .p-note {
   width: 4.5rem;
   height: 2.75rem;
   padding-top: 0.32rem;
-  background: url("/assets/ui-chrome/ribbon-top1-gold.png") center / contain no-repeat;
+  background: url("/assets/ui/buttons/ribbon-top1-gold.webp") center / contain no-repeat;
   font-family: var(--font-display);
   font-size: 0.64rem;
   font-weight: 900;
@@ -5315,7 +5315,7 @@ p, .lede, .p-note {
   border-radius: 9999px;
   border: 1px solid rgba(166, 255, 0, 0.45);
   background:
-    url("/assets/ui-chrome/btn-primary-cyber.png") center / 100% 100% no-repeat,
+    url("/assets/ui/buttons/btn-primary-cyber.webp") center / 100% 100% no-repeat,
     linear-gradient(180deg, #0c331e 0%, #061c10 100%);
   color: #f8fafc;
   font-family: var(--font-display);

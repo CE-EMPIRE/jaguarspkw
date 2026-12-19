@@ -3,6 +3,7 @@ import type { StructuredBillView } from "@/lib/bill-format";
 import { badgeIconSrc } from "@/lib/badge-icons";
 import { BILL_HISTORY_GROUPS, classifyBillHistoryRow } from "@/lib/bill-history-groups";
 import { JaguarMiniIcon } from "@/components/ui/jaguar-mini-icon";
+import { JAGUAR_EMPTY_STATE_ASSETS } from "@/components/ui/JaguarButtonsAndEmptyStates";
 
 export type BillHistoryGroupedRow = {
   item: FeedItem;
@@ -28,7 +29,12 @@ export function BillHistoryGroupedList({
   if (rows.length === 0) {
     return (
       <div id="tx-grouped-history" className="mt-3 flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[var(--jg-border)] bg-[var(--jg-card)] py-8 text-center">
-        <JaguarMiniIcon name="empty history" size="empty" alt="" />
+        <JaguarMiniIcon
+          name="empty orders"
+          src={JAGUAR_EMPTY_STATE_ASSETS.emptyOrders}
+          size="empty"
+          alt=""
+        />
         <p className="font-sans text-xs text-[var(--jg-text-secondary)]">{emptyText}</p>
       </div>
     );
