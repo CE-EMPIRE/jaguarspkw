@@ -33,23 +33,23 @@ export interface ActionFxMeta {
   anim: string;
 }
 
-const real = BRAND_ASSETS.real_icons;
 const ops = BRAND_ASSETS.ops_modern;
+const master = BRAND_ASSETS.master_3d;
 
 export const FX_META: Record<ActionFxKind, ActionFxMeta> = {
-  addToCart: { label: "เพิ่มลงตะกร้าแล้ว", color: "#A6FF00", icon: real.mini.bottle_red, anim: "jg-fx-pulse" },
-  vipStamp: { label: "ปั๊มแต้ม VIP แล้ว", color: "#FFC400", icon: real.mini.vip_crown, anim: "jg-fx-ripple" },
-  slipOcr: { label: "อ่านสลิปสำเร็จ", color: "#00A651", icon: real.mini.qr_scan_phone, anim: "jg-fx-scan" },
-  freeReward: { label: "แลกของฟรีสำเร็จ", color: "#FFC400", icon: real.mini.vip_crown, anim: "jg-fx-shimmer" },
-  posCheckout: { label: "ชำระเงินเรียบร้อย", color: "#00A651", icon: ops.pos_tablet, anim: "jg-fx-confirm" },
-  shiftClose: { label: "ปิดกะ · ซีลเซฟแล้ว", color: "#FFC400", icon: ops.shift_safe, anim: "jg-fx-seal" },
-  lowStock: { label: "สินค้าใกล้หมด", color: "#FF5A5F", icon: real.mini.bottle_amber, anim: "jg-fx-alert" },
-  telegram: { label: "ส่งเข้า Telegram แล้ว", color: "#A6FF00", icon: real.mini.scooter_24h, anim: "jg-fx-launch" },
+  addToCart: { label: "เพิ่มลงตะกร้าแล้ว", color: "#A6FF00", icon: master.bottle_red_1l, anim: "jg-fx-pulse" },
+  vipStamp: { label: "ปั๊มแต้ม VIP แล้ว", color: "#FFC400", icon: master.crown_royal, anim: "jg-fx-ripple" },
+  slipOcr: { label: "อ่านสลิปสำเร็จ", color: "#00A651", icon: master.scan_gun, anim: "jg-fx-scan" },
+  freeReward: { label: "แลกของฟรีสำเร็จ", color: "#FFC400", icon: master.crown_royal, anim: "jg-fx-shimmer" },
+  posCheckout: { label: "ชำระเงินเรียบร้อย", color: "#00A651", icon: master.pos_terminal, anim: "jg-fx-confirm" },
+  shiftClose: { label: "ปิดกะ · ซีลเซฟแล้ว", color: "#FFC400", icon: master.safe_dial, anim: "jg-fx-seal" },
+  lowStock: { label: "สินค้าใกล้หมด", color: "#FF5A5F", icon: master.bottle_amber_reserve, anim: "jg-fx-alert" },
+  telegram: { label: "ส่งเข้า Telegram แล้ว", color: "#A6FF00", icon: master.telegram_plane, anim: "jg-fx-launch" },
   expense: { label: "ลงรายจ่ายเรียบร้อย", color: "#FF5A5F", icon: ops.expense_out, anim: "jg-fx-confirm" },
-  vault: { label: "อัปเดตตู้เซฟแล้ว", color: "#FFC400", icon: ops.shift_safe, anim: "jg-fx-seal" },
-  boil: { label: "บันทึกการต้มแล้ว", color: "#FF9F1C", icon: real.mini.brew_pot, anim: "jg-fx-confirm" },
-  orderSent: { label: "ส่งออเดอร์แล้ว", color: "#A6FF00", icon: real.mini.scooter_24h, anim: "jg-fx-launch" },
-  saved: { label: "บันทึกเรียบร้อย", color: "#00A651", icon: real.mini.jar_3g, anim: "jg-fx-confirm" },
+  vault: { label: "อัปเดตตู้เซฟแล้ว", color: "#FFC400", icon: master.safe_dial, anim: "jg-fx-seal" },
+  boil: { label: "บันทึกการต้มแล้ว", color: "#FF9F1C", icon: master.brew_pot, anim: "jg-fx-confirm" },
+  orderSent: { label: "ส่งออเดอร์แล้ว", color: "#A6FF00", icon: master.delivery_scooter, anim: "jg-fx-launch" },
+  saved: { label: "บันทึกเรียบร้อย", color: "#00A651", icon: master.jar_3g, anim: "jg-fx-confirm" },
 };
 
 export function fxForVoice(kind: VoiceKind): ActionFxKind | null {

@@ -361,6 +361,34 @@ export const BRAND_ASSETS = {
       qr_scan_phone: "/assets/icons/real/mini-qr-scan-phone-96.webp",
     },
   },
+  /**
+   * 3D Master Icon System (owner reference sheet "51 PURE 3D RGBA").
+   * Frameless transparent renders extracted 1-to-1 from the owner's high-res
+   * reference renders; `-256.webp` for UI, `-512.png` hi-dpi masters.
+   */
+  master_3d: {
+    pos_terminal: "/assets/icons/master3d/pos-terminal-emerald-256.webp",
+    vip_card: "/assets/icons/master3d/vip-card-crown-glass-256.webp",
+    scan_gun: "/assets/icons/master3d/scanner-gun-qr-slip-256.webp",
+    bottle_amber_reserve: "/assets/icons/master3d/bottle-amber-reserve-256.webp",
+    safe_dial: "/assets/icons/master3d/safe-dial-24k-gold-256.webp",
+    telegram_plane: "/assets/icons/master3d/telegram-plane-neon-256.webp",
+    stock_cube: "/assets/icons/master3d/stock-cube-emerald-g-256.webp",
+    coins_stack: "/assets/icons/master3d/coins-stack-24k-gold-256.webp",
+    padlock_shift: "/assets/icons/master3d/padlock-shift-24k-go-256.webp",
+    bottle_red_1l: "/assets/icons/master3d/bottle-red-clear-1l-256.webp",
+    bottle_amber_1l: "/assets/icons/master3d/bottle-amber-clear-1-256.webp",
+    herb_leaf: "/assets/icons/master3d/herb-leaf-dewy-256.webp",
+    brew_pot: "/assets/icons/master3d/pot-jg01-emerald-gol-256.webp",
+    craft_bud: "/assets/icons/master3d/craft-flower-top-256.webp",
+    jar_3g: "/assets/icons/master3d/jar-3g-gold-lid-256.webp",
+    gram_scale: "/assets/icons/master3d/digital-gram-scale-256.webp",
+    kanok_pack: "/assets/icons/master3d/pack-red-gold-kanok-256.webp",
+    ice_cube: "/assets/icons/master3d/crystal-ice-cube-256.webp",
+    delivery_scooter: "/assets/icons/master3d/scooter-emerald-box-256.webp",
+    crown_royal: "/assets/icons/master3d/crown-royal-jewels-256.webp",
+    qr_phone: "/assets/icons/master3d/phone-qr-neon-scan-256.webp",
+  },
 } as const;
 
 /**
