@@ -27,6 +27,7 @@ function makeOrder(overrides: Partial<OrderView> = {}): OrderView {
     staffLabel: "บอส",
     createdAt: "2026-12-06T15:30:00.000Z",
     updatedAt: "2026-12-06T15:30:00.000Z",
+    vipTag: null,
     ...overrides,
   };
 }

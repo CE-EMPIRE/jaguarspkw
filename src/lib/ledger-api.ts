@@ -56,6 +56,7 @@ export type FeedItem = {
   sub: string;
   category?: string;
   method?: string;
+  vipTag?: string | null;
   pocket?: ExpensePocket;
   pocketAmount?: number | null;
   pocket2?: ExpensePocket | null;
@@ -108,6 +109,7 @@ function mapLedgerRowToFeed(e: {
   pocket2_amount: number | null;
   advance_cleared: boolean | null;
   advanced_by: string | null;
+  vip_tag?: string | null;
 }): FeedItem {
   const pocketTag =
     e.kind === "expense"
@@ -143,6 +145,7 @@ function mapLedgerRowToFeed(e: {
       (e.method === "cash" ? "เงินสด" : "โอน"),
     category: e.category,
     method: e.method,
+    vipTag: e.vip_tag ?? null,
     pocket: (e.pocket as ExpensePocket) ?? undefined,
     pocketAmount: e.pocket_amount,
     pocket2: (e.pocket2 as ExpensePocket | null) ?? null,
@@ -247,26 +250,33 @@ export const staffLedgerSummary = createServerFn({ method: "POST" })
           staff_label: string | null;
           status: string;
           at: string;
+          vip_tag: string | null;
         }>`
-          select id, order_code, items_json, total::float8 as total, area, note, staff_label, status, created_at::text as at
-          from orders
-          where status <> 'cancelled'
-            and created_at >= ${resolved.fromIso}::timestamptz
-            and created_at < ${resolved.toIso}::timestamptz
-          order by created_at desc limit 60`,
+          select o.id, o.order_code, o.items_json, o.total::float8 as total, o.area, o.note, o.staff_label, o.status,
+                 o.created_at::text as at, m.vip_tag
+          from orders o
+          left join members m on m.user_id = o.user_id
+          where o.status <> 'cancelled'
+            and o.created_at >= ${resolved.fromIso}::timestamptz
+            and o.created_at < ${resolved.toIso}::timestamptz
+          order by o.created_at desc limit 60`,
         sql<{
           id: number; kind: "income" | "expense"; amount: number; category: string; method: string; note: string | null;
           source: "manual" | "slip" | "telegram"; slip_bank: string | null; order_code: string | null; counts: boolean; at: string;
           pocket: string | null; pocket_amount: number | null; pocket2: string | null; pocket2_amount: number | null;
           advance_cleared: boolean | null; advanced_by: string | null;
+          vip_tag: string | null;
         }>`
-          select id::int as id, kind, amount::float8 as amount, category, method, note, source, slip_bank, order_code, counts, created_at::text as at,
-                 pocket, pocket_amount::float8 as pocket_amount, pocket2, coalesce(pocket2_amount,0)::float8 as pocket2_amount,
-                 advance_cleared, advanced_by
-          from ledger_entries
-          where created_at >= ${resolved.fromIso}::timestamptz
-            and created_at < ${resolved.toIso}::timestamptz
-          order by created_at desc limit 60`,
+          select le.id::int as id, le.kind, le.amount::float8 as amount, le.category, le.method, le.note, le.source, le.slip_bank,
+                 le.order_code, le.counts, le.created_at::text as at,
+                 le.pocket, le.pocket_amount::float8 as pocket_amount, le.pocket2, coalesce(le.pocket2_amount,0)::float8 as pocket2_amount,
+                 le.advance_cleared, le.advanced_by, m.vip_tag
+          from ledger_entries le
+          left join orders o on o.order_code = le.order_code
+          left join members m on m.user_id = o.user_id
+          where le.created_at >= ${resolved.fromIso}::timestamptz
+            and le.created_at < ${resolved.toIso}::timestamptz
+          order by le.created_at desc limit 60`,
         sql<{
           id: number; kind: "income" | "expense"; amount: number; category: string; method: string; note: string | null;
           source: "manual" | "slip" | "telegram"; slip_bank: string | null; order_code: string | null; counts: boolean; at: string;
@@ -334,6 +344,7 @@ export const staffLedgerSummary = createServerFn({ method: "POST" })
           area: o.area,
           note: o.note,
           staffLabel: o.staff_label,
+          vipTag: o.vip_tag,
           items: cleanLines,
           at: o.at,
           counted: true,

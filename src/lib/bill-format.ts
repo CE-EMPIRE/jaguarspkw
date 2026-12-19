@@ -35,6 +35,7 @@ export interface StructuredBillView {
   paymentSubLabel: string | null;
   actorName: string;
   memberName: string | null;
+  vipTag: string | null;
   priceOverrideNote: string | null;
   cleanRemark: string | null;
   lines: StructuredBillLine[];
@@ -307,6 +308,7 @@ export function parseStructuredBill(item: FeedItem): StructuredBillView {
     paymentSubLabel,
     actorName,
     memberName,
+    vipTag: item.vipTag?.trim() || null,
     priceOverrideNote,
     cleanRemark: uniqueRemarks.length > 0 ? uniqueRemarks.join(" · ") : null,
     lines,

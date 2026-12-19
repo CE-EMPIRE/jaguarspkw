@@ -851,8 +851,15 @@ export function TransactionHistoryList({
                                 )}
                               </span>
                               <div className="min-w-0">
-                                <p className="truncate text-[13px] font-bold leading-tight text-[#f1f6f4]">
-                                  {bill.memberName ?? (bill.billCode ? "ลูกค้าหน้าร้าน" : bill.shortHeaderTitle)}
+                                <p className="flex min-w-0 items-center gap-1.5">
+                                  <span className="truncate text-[13px] font-bold leading-tight text-[#f1f6f4]">
+                                    {bill.memberName ?? (bill.billCode ? "ลูกค้าหน้าร้าน" : bill.shortHeaderTitle)}
+                                  </span>
+                                  {bill.vipTag && (
+                                    <span className="inline-flex shrink-0 items-center rounded-full border border-[#FFC400]/55 bg-[#FFC400]/14 px-1.5 py-px text-[9.5px] font-black text-[#FFC400]">
+                                      VIP {bill.vipTag}
+                                    </span>
+                                  )}
                                 </p>
                                 <p className="mt-0.5 flex min-w-0 items-center gap-1 text-[10.5px] text-[#a3b4ae]">
                                   <UserCheck size={11} className="shrink-0 text-[#00E676]" />
