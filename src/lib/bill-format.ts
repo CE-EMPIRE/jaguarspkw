@@ -274,3 +274,16 @@ export function parseStructuredBill(item: FeedItem): StructuredBillView {
     lines,
   };
 }
+
+/** Short Bangkok wall-clock "HH:MM" for bill rows (single source for bill lists). */
+export function fmtBillClock(iso: string): string {
+  try {
+    return new Intl.DateTimeFormat("th-TH", {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "Asia/Bangkok",
+    }).format(new Date(iso));
+  } catch {
+    return iso.slice(11, 16);
+  }
+}

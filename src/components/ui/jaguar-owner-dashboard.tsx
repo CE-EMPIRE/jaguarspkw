@@ -127,6 +127,7 @@ import {
   BillTicketList,
   KpiBentoGrid,
   QuickActionsRow,
+  SalesBreakdownDonut,
   ShiftCashReconcile,
   StaffAlertStrip,
 } from "@/components/staff/staff-finance-widgets";
@@ -957,6 +958,13 @@ function JaguarOwnerDashboardInner({
     staleTime: 15_000,
   });
   const sales24h = sales24hQuery.data?.analysis;
+  const vaultTodayQuery = useQuery({
+    queryKey: STAFF_QUERY_KEYS.vault({ range: "today", preset: null, from: null, to: null }),
+    queryFn: () => staffVaultSummary({ data: { token, range: "today" } }),
+    enabled: Boolean(token),
+    staleTime: 15_000,
+  });
+  const vaultToday = vaultTodayQuery.data;
   const recentBills = useMemo(
     () =>
       orders
@@ -1028,13 +1036,13 @@ function JaguarOwnerDashboardInner({
         onOpenQuickWorkingCapital={() => setQuickWcOpen(true)}
         onLogout={onLogout}
       >
-        {/* Finance overview: alert strip → Bento KPI → quick actions → shift reconcile → bill tickets */}
+        {/* Finance overview: hero → alert strip → KPI 2×2 → quick actions → sales donut → reconciliation → bill tickets */}
         {resolved.view === "dash" && (
           <div id="staff-mobile-finance-overview" className="mb-4 flex flex-col gap-3">
             <JgHeroBanner>
               <div className="flex min-h-[104px] flex-wrap items-center justify-between gap-3 px-4 py-4">
                 <div>
-                  <p className="jg-heading text-lg font-bold text-[var(--jg-text-primary)]">JAGUAR SPK · STAFF OPS</p>
+                  <p className="jg-heading text-lg font-bold text-[var(--jg-text-primary)]">JAGUAR SPK · ภาพรวมร้าน</p>
                   <p className="mt-1 font-sans text-xs text-[var(--jg-text-secondary)]">Executive Dark · live operations & reconciliation</p>
                 </div>
                 <span className="jg-pill jg-pill--emerald">LIVE 24 ชม.</span>
@@ -1057,19 +1065,24 @@ function JaguarOwnerDashboardInner({
                         total: sales24h.totalRevenue,
                       }
                     : undefined,
-                  footer: sales24h ? `${sales24h.orderCount} บิล` : "24 ชม.",
+                  footer: sales24h
+                    ? `${sales24h.orderCount} บิล · เฉลี่ย/บิล ฿${Math.round(sales24h.avgBill).toLocaleString("th-TH")}`
+                    : "24 ชม.",
                 },
                 {
                   id: "profit",
-                  title: "กำไรสุทธิ",
-                  valueThb: vaultSummary?.allTime.netProfit ?? null,
-                  periodLabel: "สะสม",
+                  title: "กำไรสุทธิวันนี้",
+                  valueThb: vaultToday?.period.netProfit ?? null,
+                  periodLabel: "วันนี้",
                   tone: "gold",
                   description: "หัก COGS + ค่าใช้จ่ายดำเนินงาน",
+                  footer: vaultSummary
+                    ? `สะสมทั้งหมด ฿${Math.round(vaultSummary.allTime.netProfit).toLocaleString("th-TH")}`
+                    : undefined,
                 },
                 {
                   id: "counter-cash",
-                  title: "เงินสดเก๊ะ / ทุนหมุนเวียน",
+                  title: "เงินสดในลิ้นชัก",
                   valueThb: quickPockets?.counterCash.available ?? null,
                   periodLabel: "กะปัจจุบัน",
                   tone: "sky",
@@ -1081,15 +1094,30 @@ function JaguarOwnerDashboardInner({
                 },
                 {
                   id: "safe",
-                  title: "ตู้เซฟ",
+                  title: "ยอดเงินในตู้เซฟ",
                   valueThb: quickPockets?.safe?.available ?? null,
                   periodLabel: "สะสม",
                   tone: "emerald",
-                  sparklinePoints: (dash?.weeklyBars ?? []).map((bar) => bar.revenue),
                 },
               ]}
             />
             <QuickActionsRow onNavigate={(v) => onViewChange(v)} />
+            <SalesBreakdownDonut
+              data={
+                sales24h
+                  ? {
+                      total: sales24h.totalRevenue,
+                      orderCount: sales24h.orderCount,
+                      avgBill: sales24h.avgBill,
+                      channels: {
+                        cash: sales24h.channels.cash.revenue,
+                        qr: sales24h.channels.qr.revenue,
+                        delivery: sales24h.channels.delivery.revenue,
+                      },
+                    }
+                  : null
+              }
+            />
             {shiftSummary && (
               <ShiftCashReconcile
                 openingFloat={shiftSummary.openingFloat}
