@@ -19,6 +19,7 @@ import { JaguarIcon3D } from "@/components/ui/jaguar-icon-3d";
 import { BRAND_ASSETS } from "@/lib/brand-assets";
 import { channelForView } from "@/lib/staff-channels";
 import { StatusPill } from "@/components/ui/status-pill";
+import { AnimatedMoney } from "@/components/ui/animated-money";
 import { prefetchStaffTab } from "@/lib/staff-query";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import { announceVoice, preloadHotVoices, useVoiceAnnouncer } from "@/lib/voice";
@@ -483,9 +484,7 @@ export function StaffLayout({
                 className="size-3.5 shrink-0 object-contain sm:size-4"
               />
               <span className="hidden sm:inline">เงินสด</span>
-              <span className="font-sans font-black tabular-nums">
-                ฿{cashDisplay.toLocaleString("th-TH")}
-              </span>
+              <AnimatedMoney value={cashDisplay} className="font-sans font-black" />
               <CyberSparkleGif size={12} className="hidden sm:block" />
             </button>
 
