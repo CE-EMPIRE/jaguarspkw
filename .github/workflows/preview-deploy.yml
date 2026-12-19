@@ -23,6 +23,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Set staff PIN for preview environment only (production untouched)
+        run: |
+          npx --yes vercel@latest env rm STAFF_PIN preview --yes --token "$VERCEL_TOKEN" >/dev/null 2>&1 || true
+          printf '2468' | npx --yes vercel@latest env add STAFF_PIN preview --token "$VERCEL_TOKEN"
+          echo "STAFF_PIN=2468 set for preview environment only"
       - name: Deploy preview (never production)
         id: deploy
         run: |
