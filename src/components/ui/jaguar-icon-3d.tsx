@@ -82,7 +82,10 @@ export function JaguarIcon3D({
 }: JaguarIcon3DProps) {
   const resolved = resolveJaguarIcon(name, basePath);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
   const imgFailed = failedSrc === resolved.webpSrc;
+  const currentSrc = imgFailed ? SEMANTIC_FALLBACK_SRC[resolved.fallbackGlyph] : resolved.webpSrc;
+  const showSkeleton = variant === "frameless" && loadedSrc !== currentSrc;
 
   const px = typeof size === "number" ? size : ICON_SIZE_PX[size];
   const tone = toneOverride ? JAGUAR_TONE_STYLES[toneOverride] : resolved.toneStyle;
@@ -123,7 +126,7 @@ export function JaguarIcon3D({
 
   return (
     <span
-      className={`inline-flex shrink-0 select-none items-center justify-center ${variantClasses} ${appliedMotionClass} ${className}`.trim()}
+      className={`inline-flex shrink-0 select-none items-center justify-center ${variantClasses} ${appliedMotionClass} ${showSkeleton ? "jg-icon-skeleton" : ""} ${className}`.trim()}
       style={{
         width: outerPx,
         height: outerPx,
@@ -136,36 +139,29 @@ export function JaguarIcon3D({
       data-jaguar-tone={toneOverride ?? resolved.tone}
       {...rest}
     >
-      {!imgFailed ? (
-        <img
-          src={resolved.webpSrc}
-          alt={accessibleAlt}
-          width={px}
-          height={px}
-          loading={priority || variant === "fab-orb" ? "eager" : "lazy"}
-          decoding="async"
-          draggable={false}
-          onError={() => setFailedSrc(resolved.webpSrc)}
-          className="pointer-events-none object-contain"
-          style={{
-            width: px,
-            height: px,
-            ...dropGlowStyle,
-          }}
-        />
-      ) : (
-        <img
-          src={SEMANTIC_FALLBACK_SRC[resolved.fallbackGlyph]}
-          alt={accessibleAlt}
-          width={px}
-          height={px}
-          loading={priority || variant === "fab-orb" ? "eager" : "lazy"}
-          decoding="async"
-          draggable={false}
-          className="pointer-events-none object-contain"
-          style={{ width: px, height: px, ...dropGlowStyle }}
-        />
-      )}
+      <img
+        src={currentSrc}
+        alt={accessibleAlt}
+        width={px}
+        height={px}
+        loading={priority || variant === "fab-orb" ? "eager" : "lazy"}
+        decoding="async"
+        draggable={false}
+        onLoad={() => setLoadedSrc(currentSrc)}
+        onError={() => {
+          if (!imgFailed) setFailedSrc(resolved.webpSrc);
+          else setLoadedSrc(currentSrc);
+        }}
+        ref={(el) => {
+          if (el?.complete && el.naturalWidth > 0) setLoadedSrc(currentSrc);
+        }}
+        className="pointer-events-none object-contain"
+        style={{
+          width: px,
+          height: px,
+          ...dropGlowStyle,
+        }}
+      />
     </span>
   );
 }

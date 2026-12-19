@@ -1,4 +1,4 @@
-import type { ComponentPropsWithoutRef } from "react";
+import { useState, type ComponentPropsWithoutRef } from "react";
 import { cn } from "@/lib/utils";
 import {
   BADGE_ICON_NAMES,
@@ -43,8 +43,13 @@ export function BadgeIcon({
   className,
   loading = "lazy",
   decoding = "async",
+  onLoad,
+  onError,
   ...rest
 }: BadgeIconProps) {
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+  const src = badgeIconSrc(name);
+  const showSkeleton = loadedSrc !== src;
   if (name === "raw-ice" || name === "raw-syrup" || name === "raw-leaf") {
     const miniName = name === "raw-ice" ? "น้ำแข็ง" : name === "raw-syrup" ? "มิกเซอร์" : "สมุนไพร";
     const miniSize: JaguarMiniIconSize =
@@ -64,7 +69,7 @@ export function BadgeIcon({
   const s = SIZE_MAP[size] ?? SIZE_MAP.md;
   return (
     <img
-      src={badgeIconSrc(name)}
+      src={src}
       alt={alt}
       aria-hidden={alt === "" ? true : undefined}
       width={s.px}
@@ -74,8 +79,20 @@ export function BadgeIcon({
       className={cn(
         "pointer-events-none shrink-0 select-none object-contain",
         s.cls,
+        showSkeleton && "jg-img-skeleton",
         className,
       )}
+      onLoad={(event) => {
+        setLoadedSrc(src);
+        onLoad?.(event);
+      }}
+      onError={(event) => {
+        setLoadedSrc(src);
+        onError?.(event);
+      }}
+      ref={(el) => {
+        if (el?.complete && el.naturalWidth > 0) setLoadedSrc(src);
+      }}
       {...rest}
     />
   );

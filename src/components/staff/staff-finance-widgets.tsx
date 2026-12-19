@@ -1,4 +1,3 @@
-import React from "react";
 import { classifyOrderPayment } from "@/lib/sales-totals";
 import { fmtBillClock } from "@/lib/bill-format";
 import { TriangleAlert } from "@/components/staff/StaffLucide3DBridge";
@@ -238,11 +237,11 @@ export function QuickActionsRow({
 }: {
   onNavigate: (view: "pos" | "ledger" | "stock" | "shift") => void;
 }) {
-  const actions: { view: "pos" | "ledger" | "stock" | "shift"; label: string; accent: string }[] = [
-    { view: "pos", label: "ขาย/POS", accent: "var(--jg-pos-emerald)" },
-    { view: "ledger", label: "ลงจ่าย (รายจ่าย)", accent: "var(--jg-danger-coral)" },
-    { view: "stock", label: "ซื้อของ / สต๊อก", accent: "#A855F7" },
-    { view: "shift", label: "ปิดกะ / สรุป", accent: "var(--jg-safe-gold)" },
+  const actions: { view: "pos" | "ledger" | "stock" | "shift"; label: string; accent: string; accentText: string }[] = [
+    { view: "pos", label: "ขาย/POS", accent: "var(--jg-pos-emerald)", accentText: "#34D399" },
+    { view: "ledger", label: "ลงจ่าย (รายจ่าย)", accent: "var(--jg-danger-coral)", accentText: "#F87171" },
+    { view: "stock", label: "ซื้อของ / สต๊อก", accent: "#A855F7", accentText: "#C084FC" },
+    { view: "shift", label: "ปิดกะ / สรุป", accent: "var(--jg-safe-gold)", accentText: "#E0B85A" },
   ];
   return (
     <div id="staff-quick-actions" className="grid grid-cols-4 gap-2">
@@ -251,7 +250,7 @@ export function QuickActionsRow({
           key={a.view}
           tone="ghost"
           onClick={() => onNavigate(a.view)}
-          style={{ borderColor: a.accent, color: a.accent }}
+          style={{ borderColor: a.accent, color: a.accentText }}
           className="jg-btn--compact min-h-12 whitespace-normal px-1 text-center text-[11px] font-bold leading-snug"
         >
           {a.label}
@@ -270,7 +269,6 @@ export interface BillTicketItem {
 }
 
 const CHANNEL_LABEL = { cash: "เงินสด", transfer: "โอน", other: "อื่นๆ" } as const;
-const TICKET_CHANNEL_COLORS = { cash: "#00A651", transfer: "#0088FF", other: "#EF4444" } as const;
 
 export function BillTicketList({ bills, onViewAll }: { bills: BillTicketItem[]; onViewAll: () => void }) {
   return (
@@ -294,15 +292,11 @@ export function BillTicketList({ bills, onViewAll }: { bills: BillTicketItem[]; 
             return (
               <li
                 key={bill.code}
-                className="jg-ticket flex items-center justify-between gap-2 px-3 py-2.5"
-                style={{ "--ticket-accent": TICKET_CHANNEL_COLORS[channel] } as React.CSSProperties}
+                data-payment={channel}
+                aria-label={`${bill.code} · ${CHANNEL_LABEL[channel]} · ${baht(bill.total)}`}
+                className="jg-ticket flex items-center justify-between gap-2 py-2.5 pr-3 pl-4"
               >
                 <div className="flex min-w-0 items-center gap-2">
-                  <span
-                    className="size-2 shrink-0 rounded-full"
-                    style={{ backgroundColor: TICKET_CHANNEL_COLORS[channel] }}
-                    aria-label={CHANNEL_LABEL[channel]}
-                  />
                   <div className="min-w-0">
                     <p className="jg-num truncate text-xs font-bold">{bill.code}</p>
                     <p className="truncate font-sans text-[10px] text-[var(--jg-text-secondary)]">
