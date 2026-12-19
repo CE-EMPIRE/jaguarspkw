@@ -101,7 +101,6 @@ export function JgKpiTile({
       }
       {...props}
     >
-      <span aria-hidden="true" className="jg-kpi-accent" />
       <div className="flex items-start justify-between gap-1">
         <p className="font-sans text-xs font-semibold text-[var(--jg-text-secondary)]">{title}</p>
         {period != null && (

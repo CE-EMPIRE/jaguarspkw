@@ -27,14 +27,6 @@ export function JgHeroBanner({
       />
       <span className="jg-decor-hero-shade" aria-hidden="true" />
       <div className="relative z-10">{children}</div>
-      <img
-        src={JAGUAR_DECOR_ASSETS.ICE_LEAF_GARNISH}
-        alt=""
-        aria-hidden="true"
-        className="jg-decor-garnish"
-        loading="lazy"
-        decoding="async"
-      />
     </section>
   );
 }
