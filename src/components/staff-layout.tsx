@@ -133,6 +133,33 @@ function resolveActiveBottomTab(view: LegacyOwnerView): BottomBarTabId {
   return "menu";
 }
 
+/** Maps the active view onto the 5 mobile bottom-nav slots (overview | ledger | pos | stock | menu). */
+function resolveMobileNavKey(view: LegacyOwnerView): string {
+  switch (view) {
+    case "dash":
+      return "overview";
+    case "ledger":
+    case "vault":
+      return "ledger";
+    case "pos":
+    case "perks":
+    case "staffbuy":
+    case "orders":
+      return "pos";
+    case "stock":
+    case "boil":
+    case "menu":
+      return "stock";
+    case "stamp":
+    case "bot":
+    case "settings":
+    case "logs":
+      return "menu";
+    default:
+      return "";
+  }
+}
+
 interface SmartLandmark {
   label: string;
   el: HTMLElement;
@@ -620,7 +647,7 @@ export function StaffLayout({
         <Suspense fallback={null}>
           <JaguarCenterFabNavbar
             mode="staff"
-            activeKey={activeBottomTab === "dash" ? "overview" : activeBottomTab}
+            activeKey={drawerOpen ? "menu" : resolveMobileNavKey(activeView)}
             orderBadgeCount={activeOrders}
             onOpenActionSheet={() => {
               unlockSfx();
@@ -629,7 +656,15 @@ export function StaffLayout({
             }}
             onSelectTab={(slot) => {
               const view: LegacyOwnerView | null =
-                slot.key === "overview" ? "dash" : slot.key === "orders" ? "orders" : slot.key === "pos" ? "pos" : slot.key === "shift" ? "shift" : null;
+                slot.key === "overview"
+                  ? "dash"
+                  : slot.key === "ledger"
+                    ? "ledger"
+                    : slot.key === "pos"
+                      ? "pos"
+                      : slot.key === "stock"
+                        ? "stock"
+                        : null;
               if (view) handleSelect(view);
             }}
           />
