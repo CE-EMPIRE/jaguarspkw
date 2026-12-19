@@ -15,7 +15,7 @@
  */
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { getCookie, getRequestIP, setCookie } from "@tanstack/react-start/server";
-import { dbSource, getSql } from "@/lib/db";
+import { dbSource, getSql } from "./db.ts";
 
 export const PREVIEW_PIN = "2468";
 export const STAFF_COOKIE_NAME = "jg_staff_auth";
@@ -26,11 +26,14 @@ const LOCK_MINUTES = 15;
 export type StaffRole = "staff" | "owner";
 
 export class StaffError extends Error {
+  public code: "not_configured" | "bad_pin" | "locked" | "expired" | "forbidden";
+
   constructor(
     message: string,
-    public code: "not_configured" | "bad_pin" | "locked" | "expired" | "forbidden",
+    code: "not_configured" | "bad_pin" | "locked" | "expired" | "forbidden",
   ) {
     super(message);
+    this.code = code;
   }
 }
 

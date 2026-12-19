@@ -2,6 +2,7 @@ import {
   assert,
   assertCleanRuntime,
   assertEqual,
+  SkipTestError,
 } from "../lib/assertions.mjs";
 import { captureScreenshot, gotoPage, withPage } from "../lib/browser.mjs";
 import { VIEWPORTS } from "../lib/config.mjs";

@@ -22,7 +22,7 @@ import {
   Trash2,
   UserCheck,
   X,
-} from "lucide-react";
+} from "@/components/staff/StaffLucide3DBridge";
 import { MoneyBagMiniIcon } from "@/components/ui/transaction-history";
 import { shortenBillItemName } from "@/lib/bill-format";
 import { COMBO, COMBO_DUO, COMBO_TRIO, LINE_ID } from "@/lib/catalog";
@@ -1475,7 +1475,7 @@ export function JaguarPosCounter({
               {ticketEntries.map(({ item, qty }) => (
                 <li
                   key={item.id}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card-muted)] p-1.5"
+                  className="jg-notched-bill flex items-center justify-between gap-2 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card-muted)] p-1.5"
                 >
                   <span className="jg-mini-icon-pod grid size-9 shrink-0 place-items-center rounded-lg border border-white/15 p-0.5">
                     <img

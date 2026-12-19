@@ -1,6 +1,6 @@
 import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
-import { authMiddleware } from "@/lib/auth/middleware";
-import { getSql, type Sql } from "@/lib/db";
+import { authMiddleware } from "./auth/middleware.ts";
+import { getSql, type Sql } from "./db.ts";
 import {
   clampMemberPagination,
   cleanDigitsPhone,
@@ -73,14 +73,14 @@ export const getMyCard = createServerFn({ method: "GET" })
 // ── Staff ────────────────────────────────────────────────────────────────
 
 export const getStaffMode = createServerFn({ method: "GET" }).handler(async () => {
-  const { staffMode } = await import("@/lib/staff.server");
+  const { staffMode } = await import("./staff.server.ts");
   return staffMode();
 });
 
 export const staffLogin = createServerFn({ method: "POST" })
   .validator((input: { pin: string }) => ({ pin: String(input?.pin ?? "").replace(/\D/g, "").slice(0, 12) }))
   .handler(async ({ data }) => {
-    const { loginStaff } = await import("@/lib/staff.server");
+    const { loginStaff } = await import("./staff.server.ts");
     return loginStaff(data.pin);
   });
 
@@ -90,7 +90,7 @@ export const staffLookup = createServerFn({ method: "POST" })
     code: parseMemberCode(String(input?.code ?? "")),
   }))
   .handler(async ({ data }): Promise<StaffMemberView> => {
-    const { assertStaff } = await import("@/lib/staff.server");
+    const { assertStaff } = await import("./staff.server.ts");
     assertStaff(data.token);
     if (!data.code) throw new Error("กรุณากรอกชื่อเล่น เบอร์โทร หรือรหัส 6 หลัก");
     const sql = await getSql();
@@ -129,7 +129,7 @@ export const staffApply = createServerFn({ method: "POST" })
     },
   )
   .handler(async ({ data }): Promise<StaffMemberView> => {
-    const { assertStaff } = await import("@/lib/staff.server");
+    const { assertStaff } = await import("./staff.server.ts");
     assertStaff(data.token);
     if (!data.code) throw new Error("กรุณาระบุชื่อเล่นหรือเบอร์โทรสมาชิก");
     const sql = await getSql();
@@ -182,9 +182,9 @@ export const staffApply = createServerFn({ method: "POST" })
       insert into stamp_events (user_id, kind, action, delta, points_after, staff_label)
       values (${profile.userId}, ${data.kind}, ${data.action}, ${delta}, ${rows[0].points}, ${data.staffLabel})`;
     if (data.action === "redeem") {
-      const { runInBackground } = await import("@/lib/bg-task.server");
+      const { runInBackground } = await import("./bg-task.server.ts");
       runInBackground("vip-redeem-telegram-sync", async () => {
-        const { notifyVipRedeemToTelegram, refreshLiveBoards } = await import("@/lib/telegram.server");
+        const { notifyVipRedeemToTelegram, refreshLiveBoards } = await import("./telegram.server.ts");
         await Promise.all([
           notifyVipRedeemToTelegram({
             memberName: profile.displayLabel,
@@ -231,7 +231,7 @@ export const staffSearchMembers = createServerFn({ method: "POST" })
     },
   )
   .handler(async ({ data }): Promise<MemberSearchResult> => {
-    const { assertStaff } = await import("@/lib/staff.server");
+    const { assertStaff } = await import("./staff.server.ts");
     assertStaff(data.token);
     const sql = await getSql();
     const { searchMembersInDb } = await import("./member-ops.server.ts");
@@ -301,7 +301,7 @@ export const staffCreateMember = createServerFn({ method: "POST" })
     },
   )
   .handler(async ({ data }): Promise<{ member: StaffMemberView; generatedPin?: string }> => {
-    const { assertStaff } = await import("@/lib/staff.server");
+    const { assertStaff } = await import("./staff.server.ts");
     assertStaff(data.token);
     const sql = await getSql();
     const { createMemberInDb } = await import("./member-ops.server.ts");
@@ -383,7 +383,7 @@ export const staffUpdateMember = createServerFn({ method: "POST" })
     },
   )
   .handler(async ({ data }): Promise<StaffMemberView> => {
-    const { assertStaff, assertOwner } = await import("@/lib/staff.server");
+    const { assertStaff, assertOwner } = await import("./staff.server.ts");
     assertStaff(data.token);
     const sql = await getSql();
     const { updateMemberInDb } = await import("./member-ops.server.ts");
@@ -414,7 +414,7 @@ export const staffPurgeTestMembers = createServerFn({ method: "POST" })
     userId: typeof input?.userId === "string" ? input.userId.trim().slice(0, 80) || null : null,
   }))
   .handler(async ({ data }): Promise<{ deletedCount: number; deletedNames: string[] }> => {
-    const { assertOwner } = await import("@/lib/staff.server");
+    const { assertOwner } = await import("./staff.server.ts");
     assertOwner(data.token);
     const sql = await getSql();
     const { purgeTestMembersInDb } = await import("./member-ops.server.ts");

@@ -46,7 +46,7 @@ img[src*="/assets/ui/user-style/"] {
 }
 
 /* 4. Fix Dark-Mode Portal & Category Chip White-Flash Leak (Quick Working Capital Modal, Suspense Loader & bottle/promo_gy chips) */
-html:has(.fy-root.fy-dark) .jspk-dark-portal,
+.jspk-dark-portal,
 .fy-root.fy-dark .jspk-dark-surface {
   --fy-bg: #050816;
   --fy-card: #0D1F10;
@@ -72,4 +72,45 @@ html:has(.fy-root.fy-dark) .jspk-dark-portal,
 .jspk-virtual-bill-row {
   content-visibility: auto;
   contain-intrinsic-size: 0 96px;
+}
+
+.jspk-dark-portal [class*="bg-white"],
+.jspk-dark-portal [class*="bg-[#F6FAF7]"],
+.jspk-dark-portal [class*="bg-[#F5F7FB]"],
+.jspk-dark-portal [class*="bg-[#FFFBEB]"],
+.jspk-dark-portal [class*="bg-[#FEF3C7]"] {
+  background-color: #0D1F10 !important;
+}
+
+.jspk-dark-portal [class*="text-[#0A1F14]"],
+.jspk-dark-portal [class*="text-slate-"],
+.jspk-dark-portal [class*="text-amber-900"],
+.jspk-dark-portal [class*="text-sky-800"],
+.jspk-dark-portal [class*="text-emerald-800"] {
+  color: #E0F4FF !important;
+}
+
+.jspk-dark-portal [class*="border-slate-"] {
+  border-color: rgba(148, 163, 184, 0.28) !important;
+}
+
+.jspk-dark-portal input,
+.jspk-dark-portal select,
+.jspk-dark-portal textarea {
+  background-color: #050816 !important;
+  color: #E0F4FF !important;
+  border-color: rgba(166, 255, 0, 0.28) !important;
+}
+
+.jspk-dark-portal [class*="bg-[#A6FF00]"] {
+  color: #041208 !important;
+}
+
+.jspk-dark-portal [class*="bg-[#FFC400]"],
+.jspk-dark-portal [class*="bg-[#F59E0B]"] {
+  color: #170F00 !important;
+}
+
+.jg-notched-bill {
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 10px calc(100% - 10px), 0 calc(100% - 10px), 10px 10px);
 }

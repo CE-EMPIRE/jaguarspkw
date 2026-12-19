@@ -19,7 +19,7 @@ import {
   Trash2,
   UserCheck,
   Wallet,
-} from "lucide-react";
+} from "@/components/staff/StaffLucide3DBridge";
 import type { ColumnDef } from "@tanstack/react-table";
 import { EXPENSE_CATS, type FeedItem } from "@/lib/ledger-api";
 import { ADVANCE_PAYERS, EXPENSE_POCKETS, advancePayerStyle, type ExpensePocket } from "@/lib/batch-constants";
@@ -51,23 +51,16 @@ export interface TxEditPayload {
 /** Crisp Money-Bag Mini-Icon (ไอคอนถุงเงินสำหรับเงินสด) */
 export function MoneyBagMiniIcon({ size = 16, className = "" }: { size?: number; className?: string }) {
   return (
-    <svg
+    <img
+      src="/assets/icons/master3d/coins-stack-24k-gold-256.webp"
+      alt=""
       width={size}
       height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.1"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
+      decoding="async"
+      className={`shrink-0 object-contain ${className}`}
+      style={{ width: size, height: size }}
       aria-hidden="true"
-    >
-      <path d="M9.5 4h5l-1.3 3.2h-2.4L9.5 4Z" />
-      <path d="M8 7.2h8" />
-      <path d="M12 7.2c4.4 0 7 3.3 7 7.6 0 3.2-2.2 5.2-7 5.2s-7-2-7-5.2c0-4.3 2.6-7.6 7-7.6Z" />
-      <path d="M12 11.2v5.6M10.2 12.6c0-.8.8-1.3 1.8-1.3s1.8.5 1.8 1.3c0 1.5-3.6 1.2-3.6 2.7 0 .8.8 1.3 1.8 1.3s1.8-.5 1.8-1.3" />
-    </svg>
+    />
   );
 }
 
@@ -192,10 +185,13 @@ type EnrichedRow = {
 /** Faint gold crown watermark (bottom-right of every bill card). */
 function BillCrownWatermark() {
   return (
-    <svg className="jg-bc-watermark" viewBox="0 0 48 32" aria-hidden="true">
-      <path d="M5 26 L3 8 L14 16 L24 3 L34 16 L45 8 L43 26 Z" fill="#FFC400" />
-      <rect x="5" y="27" width="38" height="4" rx="1.5" fill="#FFC400" />
-    </svg>
+    <img
+      src="/icons/3d/ui-crown.webp"
+      alt=""
+      aria-hidden="true"
+      decoding="async"
+      className="jg-bc-watermark object-contain"
+    />
   );
 }
 

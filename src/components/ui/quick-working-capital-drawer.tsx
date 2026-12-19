@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowDownLeft, ArrowUpRight, Loader2 } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Loader2 } from "@/components/staff/StaffLucide3DBridge";
 import { staffQuickPocketsSnapshot } from "@/lib/batch-api";
 import {
   advancePayerStyle,
@@ -90,7 +90,7 @@ export function QuickWorkingCapitalDrawer({
     <>
       {createPortal(
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/45 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+          className="fy-dark jspk-dark-portal fixed inset-0 z-50 flex items-end justify-center bg-[#050816]/70 p-0 backdrop-blur-xs sm:items-center sm:p-4"
           onClick={onClose}
           role="dialog"
           aria-modal="true"
@@ -98,15 +98,15 @@ export function QuickWorkingCapitalDrawer({
           id="quick-working-capital-modal"
         >
           <div
-            className="flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl border border-emerald-600/25 bg-white text-[#0A1F14] shadow-2xl sm:rounded-3xl"
+            className="jspk-dark-surface flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl border border-[#A6FF00]/25 bg-[#0D1F10] text-[#E0F4FF] shadow-2xl sm:rounded-3xl"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="flex items-center justify-between gap-2 border-b border-emerald-600/15 bg-[#F6FAF7] px-4 py-3.5">
+            <div className="flex items-center justify-between gap-2 border-b border-[#A6FF00]/15 bg-[#050816] px-4 py-3.5">
               <div className="flex items-center gap-2.5">
                 <BadgeIcon name="fin-reserve" size="md" />
                 <div>
-                  <h2 className="text-sm font-black text-[#0A1F14]">
+                  <h2 className="text-sm font-black text-[#E0F4FF]">
                     ศูนย์ตรวจเงินด่วน (ตู้เซฟ · สำรองทุน · แคชเชียร์)
                   </h2>
                   <p className="text-[11px] font-medium text-slate-600">

@@ -117,7 +117,7 @@ export function parseSlipText(rawIn: string): SlipInfo {
   const tm = flat.match(/(\d{1,2})\s*(ม\.ค\.|ก\.พ\.|มี\.ค\.|เม\.ย\.|พ\.ค\.|มิ\.ย\.|ก\.ค\.|ส\.ค\.|ก\.ย\.|ต\.ค\.|พ\.ย\.|ธ\.ค\.)\s*(\d{2,4})/);
   if (tm) dateIso = build(Number(tm[1]), TH_MONTHS.indexOf(tm[2]) + 1, Number(tm[3]));
   if (!dateIso) {
-    const sm = flat.match(/\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})\b/);
+    const sm = flat.match(/\b(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})\b/);
     if (sm) dateIso = build(Number(sm[1]), Number(sm[2]), Number(sm[3]));
   }
   const looksLikeReceipt = !bank && /(?:ใบเสร็จ|tax\s*invoice|receipt|7-eleven|makro|lotus|big\s*c|vat)/i.test(flat);

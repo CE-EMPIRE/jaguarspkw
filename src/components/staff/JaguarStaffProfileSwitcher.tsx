@@ -79,7 +79,7 @@ export const JaguarStaffProfileSwitcher: React.FC<JaguarStaffProfileSwitcherProp
             decoding="async"
             className="size-6 shrink-0 object-contain"
           />
-          <span className="font-mono text-[11px] font-bold" style={{ color: accent }}>
+          <span className="hidden font-mono text-[11px] font-bold sm:inline" style={{ color: accent }}>
             {staffName || active.nickname}
           </span>
           <img

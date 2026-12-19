@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import type { BadgeIconName } from "./badge-icons";
+import type { BadgeIconName } from "./badge-icons.ts";
 
 /**
  * JAGUAR SPK — Lightweight Zero-Latency Web Audio SFX Engine

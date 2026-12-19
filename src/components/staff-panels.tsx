@@ -14,7 +14,7 @@ import {
   Save,
   Search,
   Trash2,
-} from "lucide-react";
+} from "@/components/staff/StaffLucide3DBridge";
 import { MENU, type MenuCat } from "@/lib/catalog";
 import { BRAND_ASSETS, getPosMiniIcon } from "@/lib/brand-assets";
 import { useShop, type LiveMenuItem } from "@/lib/loyalty";

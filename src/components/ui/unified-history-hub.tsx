@@ -10,7 +10,7 @@ import {
   Search,
   Send,
   X,
-} from "lucide-react";
+} from "@/components/staff/StaffLucide3DBridge";
 import { MedallionSectionHeader } from "@/components/ui/medallion-section-header";
 import { BRAND_ASSETS } from "@/lib/brand-assets";
 import type { DomainId } from "@/lib/domain-colors";

@@ -14,6 +14,23 @@ import { cleanDigitsPhone, computePosEarnedStamps, qrPayload, STAMP_GOAL, type P
 import { isSixDigitPin } from "./ops-validators.ts";
 import type { OrderLine, OrderView } from "./ops-api.ts";
 
+function stripControlChars(value: string): string {
+  let out = "";
+  let inControl = false;
+  for (const char of value) {
+    const code = char.charCodeAt(0);
+    const control = code < 32 || code === 127;
+    if (control) {
+      if (!inControl) out += " ";
+      inControl = true;
+    } else {
+      out += char;
+      inControl = false;
+    }
+  }
+  return out;
+}
+
 export type SlipPaymentMethod = "cash" | "qr" | "delivery";
 
 export interface VipSlipCardData {
@@ -235,8 +252,7 @@ export function orderViewToVipSlipData(order: OrderView, extras?: OrderToVipSlip
 
   return {
     orderCode:
-      String(order?.orderCode ?? "")
-        .replace(/[\x00-\x1f\x7f]+/g, " ")
+      stripControlChars(String(order?.orderCode ?? ""))
         .replace(/\s+/g, " ")
         .trim() || "SPK-VIP",
     createdAt: String(order?.createdAt ?? "").trim() || new Date().toISOString(),
@@ -580,8 +596,7 @@ export async function renderVipSlipCardPng(data: VipSlipCardData): Promise<Rende
 
   // Order code + Bangkok timestamp right-aligned below gold pill
   const safeOrderCode =
-    String(data.orderCode ?? "")
-      .replace(/[\x00-\x1f\x7f]+/g, " ")
+    stripControlChars(String(data.orderCode ?? ""))
       .replace(/\s+/g, " ")
       .trim() || "SPK-VIP";
   ctx.textAlign = "right";

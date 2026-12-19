@@ -7,23 +7,45 @@
  *  stockCard · summaryCard · orderCard · entryCard (static 1280px PNG)
  *  stockGif  · summaryGif  · orderGif  · entryGif  (animated 960px GIF)
  */
-import boldUrl from "@/assets/bot/Kanit-Bold.ttf?inline";
-import regUrl from "@/assets/bot/Kanit-Regular.ttf?inline";
-import logoUrl from "@/assets/bot/logo.png?inline";
-import bgUrl from "@/assets/bot/ui/bg.jpg?inline";
-import emblemUrl from "@/assets/bot/ui/emblem.png?inline";
-import rewardUrl from "@/assets/bot/ui/reward.png?inline";
-import riderUrl from "@/assets/bot/ui/rider.png?inline";
-import vaultUrl from "@/assets/bot/ui/vault.png?inline";
-import vipUrl from "@/assets/bot/ui/vip.png?inline";
-import type { StockRow } from "@/lib/stock.server";
-import type { SaleReceiptData } from "@/lib/batch-constants";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import type { StockRow } from "./stock.server.ts";
+import type { SaleReceiptData } from "./batch-constants.ts";
 
-const thumbs = import.meta.glob("/src/assets/bot/*.png", { query: "?inline", import: "default", eager: true }) as Record<string, string>;
+const viteAssets = typeof import.meta.glob === "function"
+  ? import.meta.glob("/src/assets/bot/**/*", { query: "?inline", import: "default", eager: true }) as Record<string, string>
+  : {};
+const assetUrl = (name: string, mime: string): string => {
+  const key = `/src/assets/bot/${name}`;
+  if (viteAssets[key]) return viteAssets[key];
+  if (typeof window === "undefined") {
+    const file = join(process.cwd(), "src/assets/bot", name);
+    return `data:${mime};base64,${readFileSync(file).toString("base64")}`;
+  }
+  return "";
+};
+const boldUrl = assetUrl("Kanit-Bold.ttf", "font/ttf");
+const regUrl = assetUrl("Kanit-Regular.ttf", "font/ttf");
+const logoUrl = assetUrl("logo.png", "image/png");
+const bgUrl = assetUrl("ui/bg.jpg", "image/jpeg");
+const emblemUrl = assetUrl("ui/emblem.png", "image/png");
+const rewardUrl = assetUrl("ui/reward.png", "image/png");
+const riderUrl = assetUrl("ui/rider.png", "image/png");
+const vaultUrl = assetUrl("ui/vault.png", "image/png");
+const vipUrl = assetUrl("ui/vip.png", "image/png");
+
 const THUMB: Record<string, string> = {};
-for (const [path, url] of Object.entries(thumbs)) {
-  const name = path.split("/").pop()!.replace(".png", "");
-  if (name !== "logo") THUMB[name] = url;
+if (typeof window === "undefined") {
+  for (const file of readdirSync(join(process.cwd(), "src/assets/bot")).filter((name) => name.endsWith(".png"))) {
+    const name = file.replace(".png", "");
+    if (name !== "logo") THUMB[name] = assetUrl(file, "image/png");
+  }
+} else {
+  for (const [path, url] of Object.entries(viteAssets)) {
+    if (!path.endsWith(".png") || path.includes("/ui/")) continue;
+    const name = path.split("/").pop()!.replace(".png", "");
+    if (name !== "logo") THUMB[name] = url;
+  }
 }
 
 const GOLD = "#FFC400";

@@ -7,10 +7,10 @@
  *   • Staff Withdrawal Menu (เมนูพนักงานเบิก / ชื่อ x)
  *   • Boil Pot Cost, Yield & Time Calculator (หม้อต้มต้นทุนกี่บาท ได้กี่ขวด ต้มกี่นาที)
  */
-import { getSql, type Sql } from "@/lib/db";
-import { listStock, moveStock } from "@/lib/stock.server";
-import { addEntry, addSweepEntry, BOT_CATS, guessCat, ledgerSnapshot, SWEEP_CHANNELS, todayTotals, vaultSnapshot } from "@/lib/ledger.server";
-import { parseSlipText, type SlipInfo } from "@/lib/slip-ocr";
+import { getSql, type Sql } from "./db.ts";
+import { listStock, moveStock } from "./stock.server.ts";
+import { addEntry, addSweepEntry, BOT_CATS, guessCat, ledgerSnapshot, SWEEP_CHANNELS, todayTotals, vaultSnapshot } from "./ledger.server.ts";
+import { parseSlipText, type SlipInfo } from "./slip-ocr.ts";
 import {
   adjustPocketBalance,
   clearAdvanceReimbursements,
@@ -20,8 +20,8 @@ import {
   recordMixerPresetExpense,
   recordStaffWithdrawal,
   resolveExpensePockets,
-} from "@/lib/batch.server";
-import { EXPENSE_POCKETS, FLAVOR_META, MIXER_PRESETS, computePocketSplit, pocketMeta, type ExpensePocket, type FlavorKey, type MixerPresetKey } from "@/lib/batch-constants";
+} from "./batch.server.ts";
+import { EXPENSE_POCKETS, FLAVOR_META, MIXER_PRESETS, computePocketSplit, pocketMeta, type ExpensePocket, type FlavorKey, type MixerPresetKey } from "./batch-constants.ts";
 import {
   buildSaleReceiptData,
   commitSlipSale,
@@ -36,7 +36,7 @@ import {
   type CartItem,
   type PosBtn,
   type SmartPosReply,
-} from "@/lib/chat-pos.server";
+} from "./chat-pos.server.ts";
 import {
   answerShopConversation,
   ocrSlipWithVision,
@@ -46,7 +46,7 @@ import {
   parseNaturalStockAction,
   parseNaturalWithdrawal,
   undoRecentExpense,
-} from "@/lib/bot-brain.server";
+} from "./bot-brain.server.ts";
 import {
   HELP,
   MAIN_KB,
@@ -65,7 +65,7 @@ import {
   tgCall,
   unlinkTelegramChat,
   type Kb,
-} from "@/lib/telegram.server";
+} from "./telegram.server.ts";
 
 type TgPhoto = { file_id: string; file_unique_id: string; width?: number; height?: number };
 type TgMessage = {
@@ -128,7 +128,7 @@ async function getWarmWorker(): Promise<TessWorker> {
 
 /** Try Vision OCR (Thai slip + Thai cash banknotes) first, then cached warm Tesseract worker (bounded 4.5s). */
 async function ocrTgPhotoAmount(fileId: string, chat: number, sql: Sql): Promise<SlipInfo | null> {
-  const { resolveTelegramBotToken } = await import("@/lib/telegram.server");
+  const { resolveTelegramBotToken } = await import("./telegram.server.ts");
   const token = await resolveTelegramBotToken(sql);
   if (!token) return null;
   void tgCall("sendChatAction", { chat_id: chat, action: "typing" });
@@ -339,7 +339,7 @@ async function sendCompletedSaleCard(
   kb?: Kb,
 ) {
   try {
-    const cards = await import("@/lib/bot-cards.server");
+    const cards = await import("./bot-cards.server.ts");
     const receipt = await buildSaleReceiptData(sql, sale);
     const cap =
       `✅ <b>ออเดอร์ ${esc(receipt.orderCode)} · เสร็จสิ้น</b>\n` +
@@ -465,7 +465,7 @@ async function handleMixerCallback(cq: NonNullable<TgUpdate["callback_query"]>, 
     });
     await edit(`✅ บันทึกรายจ่าย <b>${esc(r.desc)}</b> = <b>${baht(r.amount)}</b> (${esc(r.category)} · ${esc(r.pocketLabel)})`);
     const totals = await todayTotals(sql);
-    const cards = await import("@/lib/bot-cards.server");
+    const cards = await import("./bot-cards.server.ts");
     const entry = { kind: "expense" as const, amount: r.amount, category: r.category, note: `${r.desc} · ${r.pocketLabel}`, by };
     const cap = `🧾 บันทึกแล้ว <b>-${baht(r.amount)}</b> · ${esc(r.desc)}\n📒 วันนี้ รายรับ <b>${baht(totals.income)}</b> · รายจ่าย <b>${baht(totals.expense)}</b>`;
     await sendCard(dest, () => cards.entryCard(entry, totals), cap, MAIN_KB, undefined, async () => cards.summaryGif(await ledgerSnapshot(sql), entry));
@@ -625,7 +625,7 @@ async function commitWithdrawalAndNotify(
     `💸 ยอดเบิกครั้งนี้: <b>-${baht(amount)}</b> (${esc(res.pocketLabel)})${note ? `\n📝 ${esc(note)}` : ""}\n` +
     `📊 รวมเบิกวันนี้: <b>${baht(res.todayTotal)}</b> · เดือนนี้: <b>${baht(res.monthTotal)}</b>`;
   const totals = await todayTotals(sql);
-  const cards = await import("@/lib/bot-cards.server");
+  const cards = await import("./bot-cards.server.ts");
   const entry = {
     kind: "expense" as const,
     amount,
@@ -832,7 +832,7 @@ async function handleBoilCallback(cq: NonNullable<TgUpdate["callback_query"]>, d
 /* ---------------- Main Cards & Commands ---------------- */
 async function cardCommand(cmd: string, chat: string | number, replyTo?: number): Promise<boolean> {
   const sql = await getSql();
-  const cards = await import("@/lib/bot-cards.server");
+  const cards = await import("./bot-cards.server.ts");
   if (cmd === "stock" || cmd === "menu") {
     const rows = await listStock(sql);
     const low = rows.filter((r) => r.tracked && r.qty <= r.low);
@@ -1100,7 +1100,7 @@ async function handleDraftCallback(cq: NonNullable<TgUpdate["callback_query"]>, 
     }
     await edit(`✅ บันทึก${d.kind === "income" ? "รายรับ" : "รายจ่าย"} <b>${baht(Number(d.amount))}</b> · ${esc(r.category)}${r.pocketLabel ? ` (${esc(r.pocketLabel)})` : ""}`);
     const totals = await todayTotals(sql);
-    const cards = await import("@/lib/bot-cards.server");
+    const cards = await import("./bot-cards.server.ts");
     const cap = `📒 วันนี้ รายรับ <b>${baht(totals.income)}</b> · รายจ่าย <b>${baht(totals.expense)}</b> · คงเหลือ <b>${baht(totals.income - totals.expense)}</b>`;
     const kb: Kb | undefined = d.kind === "expense" && val === "stock" ? [[{ text: "📦 รับของเข้าสต๊อกด้วย", callback_data: "c:recv" }]] : undefined;
     const entry = { kind: d.kind, amount: Number(d.amount), category: r.category, note: d.note, by };
@@ -1154,7 +1154,7 @@ async function handleSweepCallback(cq: NonNullable<TgUpdate["callback_query"]>, 
       staff: `tg:${by}`.slice(0, 40),
     });
     await edit(`✅ บันทึกโอนเก็บกำไร <b>${baht(amount)}</b> → ${esc(chMeta.dest)}`);
-    const cards = await import("@/lib/bot-cards.server");
+    const cards = await import("./bot-cards.server.ts");
     const v = await vaultSnapshot(sql);
     const cap = `🔐 <b>โอนเก็บแล้ว +${baht(amount)}</b> → ${esc(chMeta.dest)}\n🏦 สะสมในเซฟ <b>${baht(v.sweptTotal)}</b> · กำไรรอตัดโอน <b>${baht(v.unsweptAvailable)}</b>`;
     const badge = { amount, destination: chMeta.dest, by };

@@ -1,6 +1,6 @@
 /** Ledger snapshot + Profit Vault snapshot + entry helpers shared by the Telegram bot (server-only). */
-import type { Sql } from "@/lib/db";
-import type { SummaryData, VaultCardData } from "@/lib/bot-cards.server";
+import type { Sql } from "./db.ts";
+import type { SummaryData, VaultCardData } from "./bot-cards.server.ts";
 
 export const BOT_CATS = [
   { key: "ice", label: "ค่าน้ำแข็ง", icon: "🧊" },
@@ -28,12 +28,12 @@ export function guessCat(text: string): (typeof BOT_CATS)[number]["key"] | null 
     [/น้ำแข็ง|กระสอบ/, "ice"],
     [/น้ำตาลสด|ติ่งฟง|ไซรัป|syrup|มิกเซอร์/, "mixer"],
     [/เบิก/, "draw"],
-    [/ของ|ขวด|ฝา|ใบ|แก๊ส|ก๊าซ|น้ำดื่ม|หลอด|สติ๊กเกอร์|สติกเกอร์|ซิป|ซอง|วัตถุดิบ|สต๊อก|สต็อก|ซื้อ|ถุง|กล่อง|แพ็ค|แพ็ก/, "stock"],
+    [/โฆษณา|ads|แอด|การตลาด|ป้าย|ใบปลิว/, "mkt"],
+    [/ของ|ขวด|ฝา|(?<![\p{L}\p{N}_])ใบ(?![\p{L}\p{N}_])|แก๊ส|ก๊าซ|น้ำดื่ม|หลอด|สติ๊กเกอร์|สติกเกอร์|ซิป|ซอง|วัตถุดิบ|สต๊อก|สต็อก|ซื้อ|ถุง|กล่อง|แพ็ค|แพ็ก/u, "stock"],
     [/ส่ง|ไรเดอร์|grab|lineman|ไลน์แมน|น้ำมัน|ค่าเดินทาง|แกร็บ/, "ship"],
-    [/แรง|เงินเดือน|พนักงาน|โอที|ot/, "wage"],
+    [/แรง|เงินเดือน|พนักงาน|โอที|(?<![\p{L}\p{N}_])ot(?![\p{L}\p{N}_])/u, "wage"],
     [/เช่า/, "rent"],
     [/ค่าน้ำ|ค่าไฟ|ไฟฟ้า|ประปา|เน็ต|อินเทอร์เน็ต/, "util"],
-    [/โฆษณา|ads|แอด|การตลาด|ป้าย|ใบปลิว/, "mkt"],
   ];
   return rules.find(([re]) => re.test(t))?.[1] ?? null;
 }
@@ -111,31 +111,52 @@ export async function ensureProfitSweepsTable(sql: Sql) {
 /** Snapshot of cumulative Profit Vault (net profit, total swept into safe/bank, unswept available, 7-day sweep vs profit). */
 export async function vaultSnapshot(sql: Sql): Promise<VaultCardData> {
   await ensureProfitSweepsTable(sql);
-  const stockRows = await sql<{ item_id: string; cost: number }>`
-    select item_id, cost::float8 as cost from stock_levels where cost > 0`;
-  const costMap = new Map<string, number>(stockRows.map((r) => [r.item_id, Number(r.cost) || 0]));
+  const [stockCountRow] = await sql<{ n: number }>`
+    select count(*)::int as n from stock_levels where cost > 0`;
+  const stockCount = Number(stockCountRow?.n ?? 0);
 
-  const allOrders = await sql<{ total: number; items_json: string; bkk_date: string }>`
-    select total::float8 as total, items_json, (created_at at time zone 'Asia/Bangkok')::date::text as bkk_date
-    from orders where status <> 'cancelled'`;
+  const [orderAgg] = await sql<{
+    all_order_rev: number;
+    all_cogs: number;
+    daily: unknown;
+  }>`
+    with order_cost as (
+      select
+        o.id,
+        o.total::float8 as total,
+        (o.created_at at time zone 'Asia/Bangkok')::date::text as bkk_date,
+        coalesce(sum((case when line->>'qty' ~ '^-?\\d+(\\.\\d+)?$' then (line->>'qty')::float8 else 0 end) * coalesce(s.cost, 0)), 0)::float8 as order_cost
+      from orders o
+      left join lateral jsonb_array_elements(
+        case when o.items_json ~ '^\\s*\\[' then o.items_json::jsonb else '[]'::jsonb end
+      ) as line on true
+      left join stock_levels s on s.item_id = line->>'id' and s.cost > 0
+      where o.status <> 'cancelled'
+      group by o.id
+    ),
+    daily as (
+      select bkk_date, sum(total - order_cost)::float8 as net
+      from order_cost
+      group by bkk_date
+    )
+    select
+      (select coalesce(sum(total), 0)::float8 from order_cost) as all_order_rev,
+      (select coalesce(sum(order_cost), 0)::float8 from order_cost) as all_cogs,
+      coalesce(
+        (select json_agg(json_build_object('date', bkk_date, 'net', net) order by bkk_date) from daily),
+        '[]'::json
+      ) as daily`;
 
-  let allOrderRev = 0;
-  let allCogs = 0;
-  const dailyOrderNet = new Map<string, number>();
-  for (const o of allOrders) {
-    let orderCost = 0;
-    try {
-      const parsed = JSON.parse(String(o.items_json || "[]")) as { id?: string; qty?: number }[];
-      if (Array.isArray(parsed)) {
-        for (const it of parsed) orderCost += (costMap.get(String(it?.id ?? "")) ?? 0) * (Number(it?.qty) || 0);
-      }
-    } catch {
-      /* ignore */
-    }
-    allOrderRev += o.total;
-    allCogs += orderCost;
-    dailyOrderNet.set(o.bkk_date, (dailyOrderNet.get(o.bkk_date) ?? 0) + (o.total - orderCost));
-  }
+  const allOrderRev = Number(orderAgg?.all_order_rev ?? 0);
+  const allCogs = Number(orderAgg?.all_cogs ?? 0);
+  const dailyRows = (
+    typeof orderAgg?.daily === "string"
+      ? JSON.parse(orderAgg.daily)
+      : Array.isArray(orderAgg?.daily)
+        ? orderAgg.daily
+        : []
+  ) as { date: string; net: number }[];
+  const dailyOrderNet = new Map<string, number>(dailyRows.map((r) => [r.date, Number(r.net) || 0]));
 
   const [allLedger] = await sql<{ inc: number; exp_ops: number; exp_stock: number }>`
     select
@@ -144,7 +165,7 @@ export async function vaultSnapshot(sql: Sql): Promise<VaultCardData> {
       coalesce(sum(amount) filter (where kind = 'expense' and category = 'ค่าของ/สต๊อก'), 0)::float8 as exp_stock
     from ledger_entries`;
 
-  const effectiveStockCost = costMap.size > 0 ? allCogs + allLedger.exp_stock : allLedger.exp_stock;
+  const effectiveStockCost = stockCount > 0 ? allCogs + allLedger.exp_stock : allLedger.exp_stock;
   const netProfit = Math.round(allOrderRev + allLedger.inc - effectiveStockCost - allLedger.exp_ops);
 
   const [sweepTotals] = await sql<{ total: number; bank: number; cash_safe: number; promptpay: number; today: number }>`
@@ -222,7 +243,7 @@ export type EntryInput = {
 
 export async function addEntry(sql: Sql, e: EntryInput) {
   const isSlip = !!e.slipRef;
-  const { ensureBatchAndWithdrawalTables, resolveExpensePockets } = await import("@/lib/batch.server");
+  const { ensureBatchAndWithdrawalTables, resolveExpensePockets } = await import("./batch.server.ts");
   await ensureBatchAndWithdrawalTables(sql);
   const pocketRes =
     e.kind === "expense"

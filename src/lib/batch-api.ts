@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getSql } from "@/lib/db";
-import { parseRangeInput, resolveRange } from "@/lib/date-range";
+import { getSql } from "./db.ts";
+import { parseRangeInput, resolveRange } from "./date-range.ts";
 import type {
   AdjustablePocket,
   BatchOverviewData,
@@ -11,8 +11,8 @@ import type {
   MixerPresetKey,
   PocketBalances,
   WorkingCapitalAuditData,
-} from "@/lib/batch-constants";
-import type { BoilPlanFlavorRow } from "@/lib/batch.server";
+} from "./batch-constants.ts";
+import type { BoilPlanFlavorRow } from "./batch.server.ts";
 
 function cleanPocket(p?: string | null): ExpensePocket | undefined {
   if (p === "counter_cash" || p === "working_capital" || p === "advance") return p;
@@ -35,11 +35,11 @@ function cleanAdvPayer(p?: string | null): string | null {
 }
 
 async function assertFinanceManager(token: string) {
-  const { assertStaff } = await import("@/lib/staff.server");
+  const { assertStaff } = await import("./staff.server.ts");
   const role = assertStaff(token);
   const sql = await getSql();
   if (role !== "owner") {
-    const { getFinanceConfig } = await import("@/lib/batch.server");
+    const { getFinanceConfig } = await import("./batch.server.ts");
     const cfg = await getFinanceConfig(sql);
     if (!cfg.staffCanManageFinance) {
       throw new Error("ฟังก์ชันจัดการการเงินนี้จำกัดเฉพาะเจ้าของร้าน (Owner)");
@@ -51,9 +51,9 @@ async function assertFinanceManager(token: string) {
 export const staffBatchOverview = createServerFn({ method: "POST" })
   .validator((i: { token: string }) => ({ token: String(i?.token ?? "") }))
   .handler(async ({ data }): Promise<BatchOverviewData> => {
-    const { assertStaff } = await import("@/lib/staff.server");
+    const { assertStaff } = await import("./staff.server.ts");
     assertStaff(data.token);
-    const { listBatchAndWithdrawalOverview } = await import("@/lib/batch.server");
+    const { listBatchAndWithdrawalOverview } = await import("./batch.server.ts");
     const sql = await getSql();
     return listBatchAndWithdrawalOverview(sql);
   });
@@ -65,9 +65,9 @@ export const staffQuickPocketsSnapshot = createServerFn({ method: "POST" })
     range: parseRangeInput(i),
   }))
   .handler(async ({ data }): Promise<{ pockets: PocketBalances; audit: WorkingCapitalAuditData }> => {
-    const { assertStaff } = await import("@/lib/staff.server");
+    const { assertStaff } = await import("./staff.server.ts");
     assertStaff(data.token);
-    const { getPocketBalances, getWorkingCapitalAudit } = await import("@/lib/batch.server");
+    const { getPocketBalances, getWorkingCapitalAudit } = await import("./batch.server.ts");
     const sql = await getSql();
     const r = resolveRange(data.range.preset ? data.range : { preset: "7d" });
     const [pockets, audit] = await Promise.all([
@@ -85,7 +85,7 @@ export const staffSetWorkingCapitalStart = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }): Promise<{ transferSince: string; pockets: PocketBalances }> => {
     const { sql } = await assertFinanceManager(data.token);
-    const { setWorkingCapitalTransferSince, getPocketBalances } = await import("@/lib/batch.server");
+    const { setWorkingCapitalTransferSince, getPocketBalances } = await import("./batch.server.ts");
     const transferSince = await setWorkingCapitalTransferSince(sql, data.sinceIsoOrDate);
     return { transferSince, pockets: await getPocketBalances(sql) };
   });
@@ -97,9 +97,9 @@ export const staffBoilPlan = createServerFn({ method: "POST" })
     range: parseRangeInput(i),
   }))
   .handler(async ({ data }): Promise<{ rangeLabel: string; flavors: BoilPlanFlavorRow[] }> => {
-    const { assertStaff } = await import("@/lib/staff.server");
+    const { assertStaff } = await import("./staff.server.ts");
     assertStaff(data.token);
-    const { getBoilProductionPlan } = await import("@/lib/batch.server");
+    const { getBoilProductionPlan } = await import("./batch.server.ts");
     const sql = await getSql();
     const r = resolveRange(data.range);
     const flavors = await getBoilProductionPlan(sql, { fromIso: r.fromIso, toIso: r.toIso, days: r.days });
@@ -116,7 +116,7 @@ export const staffAdjustPocket = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }) => {
     const { role, sql } = await assertFinanceManager(data.token);
-    const { adjustPocketBalance } = await import("@/lib/batch.server");
+    const { adjustPocketBalance } = await import("./batch.server.ts");
     return adjustPocketBalance(sql, {
       pocket: data.pocket,
       delta: data.delta,
@@ -144,7 +144,7 @@ export const staffSetExactPocketBalance = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }): Promise<PocketBalances> => {
     const { role, sql } = await assertFinanceManager(data.token);
-    const { setExactPocketBalance } = await import("@/lib/batch.server");
+    const { setExactPocketBalance } = await import("./batch.server.ts");
     return setExactPocketBalance(sql, {
       pocket: data.pocket,
       targetAmount: data.targetAmount,
@@ -174,7 +174,7 @@ export const staffTransferBetweenPockets = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }): Promise<PocketBalances> => {
     const { role, sql } = await assertFinanceManager(data.token);
-    const { transferBetweenPockets } = await import("@/lib/batch.server");
+    const { transferBetweenPockets } = await import("./batch.server.ts");
     return transferBetweenPockets(sql, {
       fromPocket: data.fromPocket,
       toPocket: data.toPocket,
@@ -210,7 +210,7 @@ export const staffSaveFinanceConfig = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }): Promise<{ config: FinanceConfigData; pockets: PocketBalances }> => {
     const { role, sql } = await assertFinanceManager(data.token);
-    const { saveFinanceConfig, getPocketBalances } = await import("@/lib/batch.server");
+    const { saveFinanceConfig, getPocketBalances } = await import("./batch.server.ts");
     const config = await saveFinanceConfig(sql, {
       defaultOpeningFloat: data.defaultOpeningFloat,
       reserveTarget: data.reserveTarget,
@@ -263,7 +263,7 @@ export const staffSetupInitialFinance = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }): Promise<PocketBalances> => {
     const { role, sql } = await assertFinanceManager(data.token);
-    const { setupInitialFinanceBalances } = await import("@/lib/batch.server");
+    const { setupInitialFinanceBalances } = await import("./batch.server.ts");
     return setupInitialFinanceBalances(sql, {
       safeBalance: data.safeBalance,
       reserveBalance: data.reserveBalance,
@@ -294,7 +294,7 @@ export const staffClearAdvance = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const { role, sql } = await assertFinanceManager(data.token);
-    const { clearAdvanceReimbursements } = await import("@/lib/batch.server");
+    const { clearAdvanceReimbursements } = await import("./batch.server.ts");
     return clearAdvanceReimbursements(sql, {
       payFromPocket: data.payFromPocket,
       payer: data.payer,
@@ -353,9 +353,9 @@ export const staffRecordBoilBatch = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data }) => {
-    const { assertStaff } = await import("@/lib/staff.server");
+    const { assertStaff } = await import("./staff.server.ts");
     assertStaff(data.token);
-    const { recordBoilBatch } = await import("@/lib/batch.server");
+    const { recordBoilBatch } = await import("./batch.server.ts");
     const sql = await getSql();
     const batch = await recordBoilBatch(sql, {
       flavor: data.flavor,
@@ -378,13 +378,13 @@ export const staffRecordBoilBatch = createServerFn({ method: "POST" })
       pocket2Amount: data.pocket2Amount,
       advancedBy: data.advancedBy,
     });
-    const { invalidatePublicCaches, runInBackground } = await import("@/lib/bg-task.server");
+    const { invalidatePublicCaches, runInBackground } = await import("./bg-task.server.ts");
     if (data.addToStock) {
       invalidatePublicCaches();
     }
     runInBackground("boil-batch-telegram-sync", async () => {
-      const { notifyBoilBatchToTelegram, refreshLiveBoards } = await import("@/lib/telegram.server");
-      const { FLAVOR_META } = await import("@/lib/batch-constants");
+      const { notifyBoilBatchToTelegram, refreshLiveBoards } = await import("./telegram.server.ts");
+      const { FLAVOR_META } = await import("./batch-constants.ts");
       const flLabel = FLAVOR_META[data.flavor]?.label ?? data.flavor;
       await Promise.all([
         notifyBoilBatchToTelegram({
@@ -405,9 +405,9 @@ export const staffRecordBoilBatch = createServerFn({ method: "POST" })
 export const staffDeleteBoilBatch = createServerFn({ method: "POST" })
   .validator((i: { token: string; id: number }) => ({ token: String(i?.token ?? ""), id: Math.floor(Number(i?.id)) }))
   .handler(async ({ data }) => {
-    const { assertOwner } = await import("@/lib/staff.server");
+    const { assertOwner } = await import("./staff.server.ts");
     assertOwner(data.token);
-    const { ensureBatchAndWithdrawalTables } = await import("@/lib/batch.server");
+    const { ensureBatchAndWithdrawalTables } = await import("./batch.server.ts");
     const sql = await getSql();
     await ensureBatchAndWithdrawalTables(sql);
     await sql`delete from boil_batches where id = ${data.id}`;
@@ -441,10 +441,10 @@ export const staffRecordWithdrawal = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data }) => {
-    const { assertOwner } = await import("@/lib/staff.server");
+    const { assertOwner } = await import("./staff.server.ts");
     assertOwner(data.token);
     if (!data.employeeName) throw new Error("กรุณาระบุชื่อพนักงานที่เบิก");
-    const { recordStaffWithdrawal } = await import("@/lib/batch.server");
+    const { recordStaffWithdrawal } = await import("./batch.server.ts");
     const sql = await getSql();
     const res = await recordStaffWithdrawal(sql, {
       employeeName: data.employeeName,
@@ -458,9 +458,9 @@ export const staffRecordWithdrawal = createServerFn({ method: "POST" })
       advancedBy: data.advancedBy,
       autoSplit: false,
     });
-    const { runInBackground } = await import("@/lib/bg-task.server");
+    const { runInBackground } = await import("./bg-task.server.ts");
     runInBackground("withdrawal-telegram-sync", async () => {
-      const { notifyExpenseToTelegram, refreshLiveBoards } = await import("@/lib/telegram.server");
+      const { notifyExpenseToTelegram, refreshLiveBoards } = await import("./telegram.server.ts");
       await Promise.all([
         notifyExpenseToTelegram({
           kind: "expense",
@@ -478,18 +478,18 @@ export const staffRecordWithdrawal = createServerFn({ method: "POST" })
 export const staffDeleteWithdrawal = createServerFn({ method: "POST" })
   .validator((i: { token: string; id: number }) => ({ token: String(i?.token ?? ""), id: Math.floor(Number(i?.id)) }))
   .handler(async ({ data }) => {
-    const { assertOwner } = await import("@/lib/staff.server");
+    const { assertOwner } = await import("./staff.server.ts");
     assertOwner(data.token);
-    const { ensureBatchAndWithdrawalTables } = await import("@/lib/batch.server");
+    const { ensureBatchAndWithdrawalTables } = await import("./batch.server.ts");
     const sql = await getSql();
     await ensureBatchAndWithdrawalTables(sql);
     const [row] = await sql<{ ledger_id: number | null }>`delete from staff_withdrawals where id = ${data.id} returning ledger_id::int as ledger_id`;
     if (row?.ledger_id) {
       await sql`delete from ledger_entries where id = ${row.ledger_id}`;
     }
-    const { runInBackground } = await import("@/lib/bg-task.server");
+    const { runInBackground } = await import("./bg-task.server.ts");
     runInBackground("delete-withdrawal-live-board", async () => {
-      const { refreshLiveBoards } = await import("@/lib/telegram.server");
+      const { refreshLiveBoards } = await import("./telegram.server.ts");
       await refreshLiveBoards();
     });
     return { ok: true };
@@ -524,9 +524,9 @@ export const staffQuickMixerExpense = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data }) => {
-    const { assertOwner } = await import("@/lib/staff.server");
+    const { assertOwner } = await import("./staff.server.ts");
     assertOwner(data.token);
-    const { recordMixerPresetExpense } = await import("@/lib/batch.server");
+    const { recordMixerPresetExpense } = await import("./batch.server.ts");
     const sql = await getSql();
     const res = await recordMixerPresetExpense(sql, {
       presetKey: data.presetKey,
@@ -541,10 +541,10 @@ export const staffQuickMixerExpense = createServerFn({ method: "POST" })
       advancedBy: data.advancedBy,
       autoSplit: false,
     });
-    const { runInBackground } = await import("@/lib/bg-task.server");
+    const { runInBackground } = await import("./bg-task.server.ts");
     runInBackground("quick-mixer-telegram-sync", async () => {
-      const { notifyExpenseToTelegram, refreshLiveBoards } = await import("@/lib/telegram.server");
-      const { MIXER_PRESETS } = await import("@/lib/batch-constants");
+      const { notifyExpenseToTelegram, refreshLiveBoards } = await import("./telegram.server.ts");
+      const { MIXER_PRESETS } = await import("./batch-constants.ts");
       const preset = MIXER_PRESETS.find((p) => p.key === data.presetKey);
       const totalAmt = (data.customUnitPrice ?? preset?.unitPrice ?? 0) * data.qty;
       await Promise.all([

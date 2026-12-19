@@ -13,8 +13,9 @@ import {
   Volume2,
   VolumeX,
   X,
-} from "lucide-react";
+} from "@/components/staff/StaffLucide3DBridge";
 import { CyberSparkleGif } from "@/components/ui/cyber-motion-badges";
+import { JaguarStaffProfileSwitcher } from "@/components/staff/JaguarStaffProfileSwitcher";
 import { JaguarIcon3D } from "@/components/ui/jaguar-icon-3d";
 import { BRAND_ASSETS } from "@/lib/brand-assets";
 import { channelForView } from "@/lib/staff-channels";
@@ -85,6 +86,7 @@ export interface StaffLayoutProps {
   activeView: LegacyOwnerView;
   onViewChange: (v: LegacyOwnerView) => void;
   staffName: string;
+  onStaffNameChange: (name: string) => void;
   shiftRunning?: boolean;
   writeEnabled?: boolean;
   search?: string;
@@ -142,6 +144,7 @@ export function StaffLayout({
   activeView,
   onViewChange,
   staffName,
+  onStaffNameChange,
   shiftRunning = true,
   writeEnabled,
   search = "",
@@ -173,6 +176,7 @@ export function StaffLayout({
   const activeBottomTab = drawerOpen ? "menu" : resolveActiveBottomTab(activeView);
   const isDark = theme === "dark";
   const isWriteOn = writeEnabled ?? (isOwner || shiftRunning);
+  const staffDisplayName = staffName.trim();
 
   // Live sync indicator: reflects the real React Query state instead of just
   // the write mode — syncing while fetching, error (tap to retry) on failure.
@@ -312,6 +316,7 @@ export function StaffLayout({
       className={`fy-root min-h-dvh w-full ${isDark ? "fy-dark" : ""}`}
       data-staff-theme={theme}
       data-backoffice="true"
+      data-v43-backdrop={isDark ? "true" : undefined}
     >
       {/* ── Top Header Bar (Auto-Compacting on Scroll + Logo + Write Status Badge + 5 Desktop Tabs + Gold Cash Capsule + เมนู 4×2) ── */}
       <header
@@ -373,7 +378,7 @@ export function StaffLayout({
                       isDark ? "text-[#9AB0A8]" : "text-[#40544B]"
                     }`}
                   >
-                    {isOwner ? "เจ้าของร้าน" : "พนักงานกะ"} · {staffName}
+                    {isOwner ? "เจ้าของร้าน" : "พนักงานกะ"}{staffDisplayName ? ` · ${staffDisplayName}` : ""}
                   </p>
                 )}
               </div>
@@ -461,6 +466,11 @@ export function StaffLayout({
 
           {/* Right: Gold Cash Capsule + Unified History Hub + Voice + Refresh + เมนู 4×2 Trigger */}
           <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+            <JaguarStaffProfileSwitcher
+              isOwner={isOwner}
+              staffName={staffName}
+              onStaffNameChange={onStaffNameChange}
+            />
             <button
               type="button"
               id="staff-gold-cash-capsule"
@@ -599,7 +609,7 @@ export function StaffLayout({
       </header>
 
       {/* ── Main Content Stage (1440x900 2-col ready, 390x844 overflow-x = 0) ── */}
-      <main className="mx-auto w-full max-w-[1440px] px-3 pt-3 pb-32 sm:px-5 sm:pt-4 lg:px-6 lg:pb-24">
+      <main className="mx-auto w-full max-w-[1440px] px-3 pt-3 pb-[calc(8rem+env(safe-area-inset-bottom))] sm:px-5 sm:pt-4 lg:px-6 lg:pb-[calc(6rem+env(safe-area-inset-bottom))]">
         {children}
       </main>
 
@@ -630,7 +640,7 @@ export function StaffLayout({
           <JaguarStaffMenuSheet
             open={drawerOpen}
             onClose={() => setDrawerOpen(false)}
-            headerNote={`${isOwner ? "เจ้าของร้าน" : "พนักงานกะ"} · ${staffName}${safeBalance !== undefined ? ` · เซฟ ฿${Math.round(safeBalance).toLocaleString("th-TH")}` : ""}`}
+            headerNote={`${isOwner ? "เจ้าของร้าน" : "พนักงานกะ"}${staffDisplayName ? ` · ${staffDisplayName}` : ""}${safeBalance !== undefined ? ` · เซฟ ฿${Math.round(safeBalance).toLocaleString("th-TH")}` : ""}`}
             onSelectAction={(key) => {
               unlockSfx();
               playSfx("tap");

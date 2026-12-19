@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { getSharedAudioContext, isSfxMuted, unlockSfx } from "./sfx";
-import { fireActionFx, fxForVoice } from "./action-fx";
+import { getSharedAudioContext, isSfxMuted, unlockSfx } from "./sfx.ts";
+import { fireActionFx, fxForVoice } from "./action-fx.ts";
 
 /**
  * JAGUAR SPK — Studio Thai Female Voice Transaction Announcer (th-TH-PremwadeeNeural)

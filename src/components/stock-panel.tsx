@@ -22,7 +22,7 @@ import {
   Send,
   ShoppingBag,
   Trash2,
-} from "lucide-react";
+} from "@/components/staff/StaffLucide3DBridge";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useShop } from "@/lib/loyalty";
 import { staffDeleteMenuItem } from "@/lib/ops-api";

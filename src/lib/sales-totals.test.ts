@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { classifyOrderPayment, shiftSalesBreakdown, summarizeOrderTotals } from "./sales-totals";
+import { classifyOrderPayment, shiftSalesBreakdown, summarizeOrderTotals } from "./sales-totals.ts";
 
 test("classifyOrderPayment detects cash, transfer and other", () => {
   assert.equal(classifyOrderPayment("หน้าร้าน · เงินสด"), "cash");

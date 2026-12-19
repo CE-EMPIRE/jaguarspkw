@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getSql, type Sql } from "@/lib/db";
-import { MENU } from "@/lib/catalog";
+import { getSql, type Sql } from "./db.ts";
+import { MENU } from "./catalog.ts";
 import {
   isSubcatParentCat,
   normalizeSubcatIcon,
@@ -68,18 +68,18 @@ const CACHE_TTL_MS = 5_000;
 
 async function invalidate() {
   cached = null;
-  const { invalidatePublicCaches } = await import("@/lib/bg-task.server");
+  const { invalidatePublicCaches } = await import("./bg-task.server.ts");
   invalidatePublicCaches();
 }
 
 async function requireOwner(token: string) {
-  const { assertStaff } = await import("@/lib/staff.server");
+  const { assertStaff } = await import("./staff.server.ts");
   assertStaff(token);
 }
 
 /** Public: all subcats + item→subcat assignments (storefront, POS, back-office). */
 export const getMenuSubcats = createServerFn({ method: "GET" }).handler(async (): Promise<MenuSubcatSnapshot> => {
-  const { getPublicCacheEpoch } = await import("@/lib/bg-task.server");
+  const { getPublicCacheEpoch } = await import("./bg-task.server.ts");
   const epoch = getPublicCacheEpoch();
   if (cached && cached.epoch === epoch && cached.expiresAt > Date.now()) return cached.data;
   try {

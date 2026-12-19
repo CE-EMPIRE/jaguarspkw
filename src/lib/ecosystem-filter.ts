@@ -7,7 +7,7 @@ import {
   type DatePreset,
   type Granularity,
   type ResolvedRange,
-} from "@/lib/date-range";
+} from "./date-range.ts";
 
 /**
  * ONE back-office filter shared by every page (ledger, vault, perks, staff-buy, boil).

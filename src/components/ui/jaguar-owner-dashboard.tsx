@@ -61,7 +61,7 @@ import {
   Wallet,
   Warehouse,
   type LucideIcon,
-} from "lucide-react";
+} from "@/components/staff/StaffLucide3DBridge";
 import { JaguarIcon3D } from "@/components/ui/jaguar-icon-3d";
 import { MoneyBagMiniIcon } from "@/components/ui/transaction-history";
 import { resolveMiniIconForName, shortenBillItemName } from "@/lib/bill-format";
@@ -95,6 +95,8 @@ import { SFX_CATALOG, playSfx, unlockSfx, useSfxMuted } from "@/lib/sfx";
 import { VOICE_PREVIEW_LIST, announceVoice, useVoiceAnnouncer } from "@/lib/voice";
 import { formatDateTime, formatNumber, relativeTime } from "@/components/admin/admin-ui";
 import { StaffLayout } from "@/components/staff-layout";
+import { JaguarFixedStaffBackdrop, JaguarStaffActionFxStage } from "@/components/staff/JaguarStaffActionFxStage";
+import { JaguarSafeSparklineCard } from "@/components/ui/JaguarSafeSparklineCard";
 import { MedallionSectionHeader } from "@/components/ui/medallion-section-header";
 import { BrandPngButton, BrandStatusBadge } from "@/components/ui/brand-locked-assets";
 import { BadgeIcon, badgeIconSrc, productBadgeIconName, type BadgeIconName } from "@/components/ui/badge-icon";
@@ -942,13 +944,17 @@ function JaguarOwnerDashboardInner({
       style={{ "--fy-a": FY_ACCENT } as CSSProperties}
       data-eye="jaguar"
       data-staff-theme={theme}
+      data-v43-backdrop={theme === "dark" ? "true" : undefined}
       id="owner-dashboard"
     >
+      <JaguarFixedStaffBackdrop activeView={activeView} theme={theme} />
+      <JaguarStaffActionFxStage />
       <StaffLayout
         isOwner={isOwner}
         activeView={activeView}
         onViewChange={onViewChange}
         staffName={staffName}
+        onStaffNameChange={onStaffNameChange}
         shiftRunning
         writeEnabled={canManageFinance}
         search={search}
@@ -2062,6 +2068,13 @@ function JaguarOwnerDashboardInner({
                       title="ตู้เซฟ & บริหารการเงินร้าน"
                       subtitle="JAGUAR SPK · แก้ไขยอดเงินในเซฟ เติม/เบิกเซฟ โยกเงินกับเก๊ะ และตัดยอดจากปิดกะ"
                       badge={canManageFinance ? "จัดการได้ทันที" : "ดูอย่างเดียว"}
+                    />
+                    <JaguarSafeSparklineCard
+                      netSafeThb={quickPockets?.safe?.available ?? 0}
+                      cashThb={quickPockets?.counterCash.available ?? 0}
+                      qrThb={quickPockets?.workingCapital.sweepIn ?? 0}
+                      expenseThb={quickPockets?.counterCash.todaySpent ?? 0}
+                      points={(dash?.weeklyBars ?? []).map((bar) => bar.revenue)}
                     />
                     <StaffVaultPanel
                       token={token}

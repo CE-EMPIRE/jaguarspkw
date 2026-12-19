@@ -116,7 +116,7 @@ export function JaguarCenterFabNavbar({
                   </span>
                 )}
               </span>
-              <span className="truncate text-[10.5px] font-semibold leading-tight">
+              <span className="text-center text-[10.5px] font-semibold leading-tight">
                 {slot.labelTh}
               </span>
             </button>

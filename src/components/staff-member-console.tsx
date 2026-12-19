@@ -19,7 +19,7 @@ import {
   UserPlus,
   UserRound,
   X,
-} from "lucide-react";
+} from "@/components/staff/StaffLucide3DBridge";
 import {
   KINDS,
   STAMP_GOAL,

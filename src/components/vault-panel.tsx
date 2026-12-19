@@ -19,7 +19,7 @@ import {
   TrendingUp,
   Wallet,
   X,
-} from "lucide-react";
+} from "@/components/staff/StaffLucide3DBridge";
 import { JaguarIcon3D } from "@/components/ui/jaguar-icon-3d";
 import { OpenUnifiedHistoryButton } from "@/components/ui/open-unified-history-button";
 import {

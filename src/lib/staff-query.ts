@@ -10,25 +10,25 @@
  *   5) shift (shift close reconciliation)
  */
 import { keepPreviousData, QueryClient } from "@tanstack/react-query";
-import { staffBotStatus, staffListCustomers, staffSystemLogs } from "@/lib/admin-api";
-import { staffSalesAnalysis } from "@/lib/analysis-api";
-import type { AnalysisPeriod } from "@/lib/sales-analysis";
-import { staffBatchOverview, staffQuickPocketsSnapshot } from "@/lib/batch-api";
-import type { DatePreset, Granularity } from "@/lib/date-range";
-import type { HistoryPeriodPreset } from "@/lib/history-hub";
-import { staffUnifiedHistory } from "@/lib/history-hub-api";
-import { staffLedgerSummary } from "@/lib/ledger-api";
-import { getMenuSubcats } from "@/lib/menu-subcats-api";
+import { staffBotStatus, staffListCustomers, staffSystemLogs } from "./admin-api.ts";
+import { staffSalesAnalysis } from "./analysis-api.ts";
+import type { AnalysisPeriod } from "./sales-analysis.ts";
+import { staffBatchOverview, staffQuickPocketsSnapshot } from "./batch-api.ts";
+import type { DatePreset, Granularity } from "./date-range.ts";
+import type { HistoryPeriodPreset } from "./history-hub.ts";
+import { staffUnifiedHistory } from "./history-hub-api.ts";
+import { staffLedgerSummary } from "./ledger-api.ts";
+import { getMenuSubcats } from "./menu-subcats-api.ts";
 import {
   getMenuOverrides,
   staffDashboard,
   staffListOrders,
   staffShiftSummary,
-} from "@/lib/ops-api";
-import { staffPerksList } from "@/lib/perks-api";
-import { staffStockOverview } from "@/lib/stock-api";
-import { staffVaultSummary, type VaultRange } from "@/lib/vault-api";
-import { resolveStaffView } from "@/lib/staff-views";
+} from "./ops-api.ts";
+import { staffPerksList } from "./perks-api.ts";
+import { staffStockOverview } from "./stock-api.ts";
+import { staffVaultSummary, type VaultRange } from "./vault-api.ts";
+import { resolveStaffView } from "./staff-views.ts";
 
 export const STAFF_STALE_MS = 30_000;
 export const STAFF_GC_MS = 5 * 60_000;

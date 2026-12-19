@@ -1,13 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getSql } from "@/lib/db";
+import { getSql } from "./db.ts";
 import { parsePositiveIntId } from "./ops-validators.ts";
 import {
   pocketMeta,
   type ExpensePocket,
   type PocketBalances,
   type WorkingCapitalAuditData,
-} from "@/lib/batch-constants";
-import type { BadgeIconName } from "@/lib/badge-icons";
+} from "./batch-constants.ts";
+import type { BadgeIconName } from "./badge-icons.ts";
 import {
   bangkokDate,
   bucketize,
@@ -16,7 +16,7 @@ import {
   resolveRange,
   type DatePreset,
   type Granularity,
-} from "@/lib/date-range";
+} from "./date-range.ts";
 
 export type Range = "today" | "7d" | "30d";
 
@@ -179,9 +179,9 @@ export const staffLedgerSummary = createServerFn({ method: "POST" })
     },
   )
   .handler(async ({ data }): Promise<LedgerSummary> => {
-    const { assertStaff } = await import("@/lib/staff.server");
+    const { assertStaff } = await import("./staff.server.ts");
     assertStaff(data.token);
-    const { ensureBatchAndWithdrawalTables, getPocketBalances, getWorkingCapitalAudit } = await import("@/lib/batch.server");
+    const { ensureBatchAndWithdrawalTables, getPocketBalances, getWorkingCapitalAudit } = await import("./batch.server.ts");
     const sql = await getSql();
     await ensureBatchAndWithdrawalTables(sql);
 
@@ -410,7 +410,7 @@ export type SlipMatchesResult = {
 export const staffMatchOrders = createServerFn({ method: "POST" })
   .validator((i: { token: string; amount: number }) => ({ token: String(i?.token ?? ""), amount: Number(i?.amount) }))
   .handler(async ({ data }): Promise<OrderMatch[]> => {
-    const { assertOwner } = await import("@/lib/staff.server");
+    const { assertOwner } = await import("./staff.server.ts");
     assertOwner(data.token);
     if (!Number.isFinite(data.amount) || data.amount <= 0 || data.amount !== Math.round(data.amount)) return [];
     const sql = await getSql();
@@ -427,10 +427,10 @@ export const staffMatchOrders = createServerFn({ method: "POST" })
 export const staffSuggestSlipMatches = createServerFn({ method: "POST" })
   .validator((i: { token: string; amount: number }) => ({ token: String(i?.token ?? ""), amount: Number(i?.amount) }))
   .handler(async ({ data }): Promise<SlipMatchesResult> => {
-    const { assertOwner } = await import("@/lib/staff.server");
+    const { assertOwner } = await import("./staff.server.ts");
     assertOwner(data.token);
     if (!Number.isFinite(data.amount) || data.amount <= 0) return { orders: [], products: [] };
-    const { suggestSlipMatches } = await import("@/lib/chat-pos.server");
+    const { suggestSlipMatches } = await import("./chat-pos.server.ts");
     const sql = await getSql();
     return suggestSlipMatches(sql, data.amount);
   });
@@ -457,10 +457,10 @@ export const staffConfirmSlipMatch = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data }) => {
-    const { assertOwner } = await import("@/lib/staff.server");
+    const { assertOwner } = await import("./staff.server.ts");
     assertOwner(data.token);
     if (!(data.amount > 0)) throw new Error("จำนวนเงินไม่ถูกต้อง");
-    const { parseSlipProductCode, commitSlipSale, buildSaleReceiptData } = await import("@/lib/chat-pos.server");
+    const { parseSlipProductCode, commitSlipSale, buildSaleReceiptData } = await import("./chat-pos.server.ts");
     const sql = await getSql();
 
     const items = data.productCode ? (await parseSlipProductCode(sql, data.productCode)) ?? [] : [];
@@ -490,12 +490,12 @@ export const staffConfirmSlipMatch = createServerFn({ method: "POST" })
       staffName: data.staff,
     });
 
-    const { invalidatePublicCaches, runInBackground } = await import("@/lib/bg-task.server");
+    const { invalidatePublicCaches, runInBackground } = await import("./bg-task.server.ts");
     invalidatePublicCaches();
     if (process.env.TELEGRAM_BOT_TOKEN?.trim() || process.env.FB_PAGE_ACCESS_TOKEN?.trim()) {
       runInBackground("slip-sale-notify", async () => {
-        const { notifyLowStock, notifyStaffCard, refreshLiveBoards, esc } = await import("@/lib/telegram.server");
-        const cards = await import("@/lib/bot-cards.server");
+        const { notifyLowStock, notifyStaffCard, refreshLiveBoards, esc } = await import("./telegram.server.ts");
+        const cards = await import("./bot-cards.server.ts");
         const cap =
           `✅ <b>ออเดอร์ ${esc(receipt.orderCode)} · เสร็จสิ้น</b>\n` +
           `💰 รายรับ <b>+฿${Math.round(receipt.incomeAmount).toLocaleString("en-US")}</b>\n` +
@@ -564,9 +564,9 @@ export const staffAddEntry = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ data }) => {
-    const { assertOwner } = await import("@/lib/staff.server");
+    const { assertOwner } = await import("./staff.server.ts");
     assertOwner(data.token);
-    const { ensureBatchAndWithdrawalTables, resolveExpensePockets } = await import("@/lib/batch.server");
+    const { ensureBatchAndWithdrawalTables, resolveExpensePockets } = await import("./batch.server.ts");
     const sql = await getSql();
     await ensureBatchAndWithdrawalTables(sql);
     const isSlip = !!(data.slipRef || data.slipBank || data.slipAt);
@@ -594,9 +594,9 @@ export const staffAddEntry = createServerFn({ method: "POST" })
                 ${isSlip ? "slip" : "manual"}, ${data.slipRef}, ${data.slipBank}, ${data.slipAt}, ${data.orderCode}, ${counts}, ${data.staff},
                 ${pocketRes.pocket}, ${pocketRes.pocketAmount}, ${pocketRes.pocket2}, ${pocketRes.pocket2Amount}, ${advancedBy})
         returning id::int as id`;
-      const { runInBackground } = await import("@/lib/bg-task.server");
+      const { runInBackground } = await import("./bg-task.server.ts");
       runInBackground("ledger-add-telegram-sync", async () => {
-        const { notifyExpenseToTelegram, refreshLiveBoards } = await import("@/lib/telegram.server");
+        const { notifyExpenseToTelegram, refreshLiveBoards } = await import("./telegram.server.ts");
         const p1 = pocketMeta(pocketRes.pocket);
         const pocketLabel =
           data.kind === "expense"
@@ -667,9 +667,9 @@ export const staffUpdateEntry = createServerFn({ method: "POST" })
     },
   )
   .handler(async ({ data }) => {
-    const { assertOwner } = await import("@/lib/staff.server");
+    const { assertOwner } = await import("./staff.server.ts");
     assertOwner(data.token);
-    const { ensureBatchAndWithdrawalTables } = await import("@/lib/batch.server");
+    const { ensureBatchAndWithdrawalTables } = await import("./batch.server.ts");
     const sql = await getSql();
     await ensureBatchAndWithdrawalTables(sql);
     const hasPocketChange = data.pocket !== undefined;
@@ -686,9 +686,9 @@ export const staffUpdateEntry = createServerFn({ method: "POST" })
         advanced_by = case when ${data.advancedBy !== undefined}::boolean then ${data.advancedBy ?? null} else advanced_by end,
         advance_cleared = case when ${data.advanceCleared !== undefined}::boolean then ${data.advanceCleared ?? false} else advance_cleared end
       where id = ${data.id}`;
-    const { runInBackground } = await import("@/lib/bg-task.server");
+    const { runInBackground } = await import("./bg-task.server.ts");
     runInBackground("ledger-update-live-board", async () => {
-      const { refreshLiveBoards } = await import("@/lib/telegram.server");
+      const { refreshLiveBoards } = await import("./telegram.server.ts");
       await refreshLiveBoards();
     });
     return { ok: true };
@@ -700,13 +700,13 @@ export const staffDeleteEntry = createServerFn({ method: "POST" })
     id: parsePositiveIntId(i?.id),
   }))
   .handler(async ({ data }) => {
-    const { assertOwner } = await import("@/lib/staff.server");
+    const { assertOwner } = await import("./staff.server.ts");
     assertOwner(data.token);
     const sql = await getSql();
     await sql`delete from ledger_entries where id = ${data.id}`;
-    const { runInBackground } = await import("@/lib/bg-task.server");
+    const { runInBackground } = await import("./bg-task.server.ts");
     runInBackground("ledger-delete-live-board", async () => {
-      const { refreshLiveBoards } = await import("@/lib/telegram.server");
+      const { refreshLiveBoards } = await import("./telegram.server.ts");
       await refreshLiveBoards();
     });
     return { ok: true };

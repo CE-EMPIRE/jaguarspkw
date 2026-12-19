@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Loader2 } from "lucide-react";
+import { Loader2 } from "@/components/staff/StaffLucide3DBridge";
 import { parsePageParam } from "@/lib/ops-validators";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import {

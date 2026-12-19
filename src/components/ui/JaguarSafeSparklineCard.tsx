@@ -13,15 +13,16 @@ export const JaguarSafeSparklineCard: React.FC<JaguarSafeSparklineProps> = ({
   cashThb,
   qrThb,
   expenseThb,
-  points = [18, 28, 22, 41, 37, 58, 54, 79, 92],
+  points = [],
 }) => {
-  const max = Math.max(...points, 1);
-  const min = Math.min(...points, 0);
+  const safePoints = points.length > 0 ? points : [0];
+  const max = Math.max(...safePoints, 1);
+  const min = Math.min(...safePoints, 0);
   const span = Math.max(max - min, 1);
   const w = 320;
   const h = 86;
-  const coords = points.map((v, i) => {
-    const x = (i / Math.max(points.length - 1, 1)) * (w - 16) + 8;
+  const coords = safePoints.map((v, i) => {
+    const x = (i / Math.max(safePoints.length - 1, 1)) * (w - 16) + 8;
     const y = h - 12 - ((v - min) / span) * (h - 24);
     return [x, y] as const;
   });

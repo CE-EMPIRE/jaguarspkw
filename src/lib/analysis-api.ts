@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getSql } from "@/lib/db";
-import type { MenuCat } from "@/lib/catalog";
+import { getSql } from "./db.ts";
+import type { MenuCat } from "./catalog.ts";
 import {
   computeSalesAnalysis,
   formatSalesAnalysisReport,
@@ -40,9 +40,9 @@ export const staffSalesAnalysis = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data }): Promise<SalesAnalysisResponse> => {
-    const { assertStaff } = await import("@/lib/staff.server");
-    const { ensureBatchAndWithdrawalTables } = await import("@/lib/batch.server");
-    const { listStock } = await import("@/lib/stock.server");
+    const { assertStaff } = await import("./staff.server.ts");
+    const { ensureBatchAndWithdrawalTables } = await import("./batch.server.ts");
+    const { listStock } = await import("./stock.server.ts");
     assertStaff(data.token);
     const sql = await getSql();
     await ensureBatchAndWithdrawalTables(sql);
@@ -147,8 +147,8 @@ export const staffSaveAnalysisSchedule = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data }): Promise<AnalysisScheduleConfig> => {
-    const { assertOwner } = await import("@/lib/staff.server");
-    const { ensureBatchAndWithdrawalTables } = await import("@/lib/batch.server");
+    const { assertOwner } = await import("./staff.server.ts");
+    const { ensureBatchAndWithdrawalTables } = await import("./batch.server.ts");
     assertOwner(data.token);
     const sql = await getSql();
     await ensureBatchAndWithdrawalTables(sql);
@@ -180,10 +180,10 @@ export const staffSendAnalysisTelegram = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data }): Promise<{ sent: boolean; text: string }> => {
-    const { assertStaff } = await import("@/lib/staff.server");
-    const { ensureBatchAndWithdrawalTables } = await import("@/lib/batch.server");
-    const { listStock } = await import("@/lib/stock.server");
-    const { notifyStaff, telegramConfigured } = await import("@/lib/telegram.server");
+    const { assertStaff } = await import("./staff.server.ts");
+    const { ensureBatchAndWithdrawalTables } = await import("./batch.server.ts");
+    const { listStock } = await import("./stock.server.ts");
+    const { notifyStaff, telegramConfigured } = await import("./telegram.server.ts");
     assertStaff(data.token);
     const sql = await getSql();
     await ensureBatchAndWithdrawalTables(sql);

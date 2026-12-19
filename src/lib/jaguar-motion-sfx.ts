@@ -22,7 +22,9 @@ class JaguarMotionSfx {
       g.connect(this.ctx.destination);
       o.start();
       o.stop(this.ctx.currentTime + dur + 0.015);
-    } catch {}
+    } catch {
+      void 0;
+    }
   }
 
   addToCart() { this.tone(760, 0.07, "triangle"); setTimeout(() => this.tone(1046, 0.1, "triangle"), 60); }
