@@ -213,11 +213,67 @@
   z-index: 40;
 }
 
+.jg-bill-view-panel {
+  animation: jg-bill-view-in 180ms var(--jg-ease) both;
+}
+
+.jg-bill-group {
+  position: relative;
+  padding: 0;
+}
+
+.jg-bill-group::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--jg-group-accent, var(--jg-pos-emerald));
+}
+
+.jg-bill-group-header {
+  background: var(--jg-card-elevated);
+}
+
+.jg-bill-group-row {
+  transition: background-color 140ms var(--jg-ease), transform 140ms var(--jg-ease);
+}
+
+.jg-bill-group-row:hover {
+  background: rgb(255 255 255 / 0.02);
+}
+
+.jg-bill-group-row:active {
+  transform: scale(0.995);
+}
+
+@keyframes jg-bill-view-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 /* Respect Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
   .jg-card,
-  .jg-btn {
+  .jg-btn,
+  .jg-bill-group-row {
     transition: none;
+  }
+
+  .jg-bill-view-panel {
+    animation: none;
+  }
+
+  .jg-bill-group-row:active {
+    transform: none;
   }
 }
 

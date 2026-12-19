@@ -28,13 +28,19 @@ import {
   type BillPaymentGroup,
   type StructuredBillView,
 } from "@/lib/bill-format";
+import {
+  BILL_HISTORY_GROUPS,
+  classifyBillHistoryRow,
+  type BillHistoryGroupId,
+} from "@/lib/bill-history-groups";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import { ThaiCashBreakdownStrip } from "@/components/ui/thai-cash";
 import { JaguarDataTable } from "@/components/ui/lazy-staff-modules";
-import { BadgeIcon } from "@/components/ui/badge-icon";
+import { BadgeIcon, type BadgeIconName } from "@/components/ui/badge-icon";
+import { BillHistoryGroupedList } from "@/components/ui/bill-history-grouped-list";
 
-export type TxFilter = "all" | "cash" | "qr" | "income" | "expense" | "slip";
-export type TxViewMode = "timeline" | "table";
+export type TxFilter = "all" | BillHistoryGroupId;
+export type TxViewMode = "grouped" | "timeline" | "table";
 
 export interface TxEditPayload {
   item: FeedItem;
@@ -211,7 +217,7 @@ export function TransactionHistoryList({
   emptyText?: string;
 }) {
   const [filter, setFilter] = useState<TxFilter>("all");
-  const [viewMode, setViewMode] = useState<TxViewMode>("timeline");
+  const [viewMode, setViewMode] = useState<TxViewMode>("grouped");
   const [q, setQ] = useState("");
   const [showNotesOnAll, setShowNotesOnAll] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -299,30 +305,25 @@ export function TransactionHistoryList({
     }));
   }, [items]);
 
-  const counts = useMemo(() => {
-    let inc = 0;
-    let exp = 0;
-    let cash = 0;
-    let qr = 0;
-    let slip = 0;
+  const groupCounts = useMemo(() => {
+    const counts: Record<BillHistoryGroupId, number> = {
+      cash: 0,
+      qr: 0,
+      beverage: 0,
+      expense: 0,
+      shift: 0,
+      stock_boil: 0,
+    };
     for (const row of parsedAll) {
-      if (row.item.kind === "income") inc++;
-      if (row.item.kind === "expense") exp++;
-      if (row.bill.paymentGroup === "cash") cash++;
-      if (row.bill.paymentGroup === "transfer") qr++;
-      if (row.item.src === "slip") slip++;
+      counts[classifyBillHistoryRow(row.item, row.bill)] += 1;
     }
-    return { all: parsedAll.length, income: inc, expense: exp, cash, qr, slip };
+    return counts;
   }, [parsedAll]);
 
   const filtered = useMemo<EnrichedRow[]>(() => {
     const query = q.trim().toLowerCase();
     return parsedAll.filter(({ item, bill, seqNo }) => {
-      if (filter === "income" && item.kind !== "income") return false;
-      if (filter === "expense" && item.kind !== "expense") return false;
-      if (filter === "cash" && bill.paymentGroup !== "cash") return false;
-      if (filter === "qr" && bill.paymentGroup !== "transfer") return false;
-      if (filter === "slip" && item.src !== "slip") return false;
+      if (filter !== "all" && classifyBillHistoryRow(item, bill) !== filter) return false;
       if (!query) return true;
       return `#${seqNo} ${item.label} ${item.sub} ${bill.actorName} ${bill.memberName ?? ""} ${item.amount}`
         .toLowerCase()
@@ -369,47 +370,21 @@ export function TransactionHistoryList({
     return Array.from(map.values());
   }, [filtered]);
 
-  // Concise, short filter chips with distinct mini-icons
   const FILTERS: {
     id: TxFilter;
     label: string;
     count: number;
-    activeCls: string;
-    idleCls: string;
-    renderIcon: () => React.ReactNode;
+    color?: string;
+    icon?: BadgeIconName;
   }[] = [
-    {
-      id: "all",
-      label: "ทั้งหมด",
-      count: counts.all,
-      activeCls: "border-[#A6FF00] bg-[#A6FF00] text-[#050816]",
-      idleCls: "border-[var(--fy-border)] bg-[var(--fy-surface-2)] text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]",
-      renderIcon: () => <ReceiptText size={13} />,
-    },
-    {
-      id: "cash",
-      label: "เงินสด",
-      count: counts.cash,
-      activeCls: "border-[#00E676] bg-[#00E676] text-[#05120A]",
-      idleCls: "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300",
-      renderIcon: () => <MoneyBagMiniIcon size={14} />,
-    },
-    {
-      id: "qr",
-      label: "โอน QR",
-      count: counts.qr,
-      activeCls: "border-[#00D4FF] bg-[#00D4FF] text-[#041019]",
-      idleCls: "border-sky-500/30 bg-sky-500/10 text-sky-600 dark:text-sky-300",
-      renderIcon: () => <Landmark size={13} />,
-    },
-    {
-      id: "expense",
-      label: "รายจ่าย",
-      count: counts.expense,
-      activeCls: "border-[#FF3B5C] bg-[#FF3B5C] text-white",
-      idleCls: "border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-300",
-      renderIcon: () => <Wallet size={13} />,
-    },
+    { id: "all", label: "ทั้งหมด", count: parsedAll.length, color: "var(--jg-system-silver)" },
+    ...BILL_HISTORY_GROUPS.map((group) => ({
+      id: group.id as TxFilter,
+      label: group.shortTitle,
+      count: groupCounts[group.id],
+      color: group.color,
+      icon: group.icon,
+    })),
   ];
 
   // TanStack Data Table Columns (compact & airy)
@@ -587,9 +562,33 @@ export function TransactionHistoryList({
         <div className="flex flex-wrap items-center gap-1.5">
           {!collapsed && (
             <>
-              <div className="inline-flex rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] p-0.5">
+              <div
+                className="inline-flex rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] p-0.5"
+                role="tablist"
+                aria-label="รูปแบบรายการบิล"
+              >
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={viewMode === "grouped"}
+                  onClick={() => {
+                    unlockSfx();
+                    playSfx("tap");
+                    setViewMode("grouped");
+                  }}
+                  id="tx-view-grouped"
+                  className={`inline-flex min-h-7.5 items-center gap-1 rounded-lg px-2.5 text-[11px] font-extrabold transition ${
+                    viewMode === "grouped"
+                      ? "bg-[var(--jg-card-elevated)] text-[var(--jg-text-primary)]"
+                      : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
+                  }`}
+                >
+                  จัดกลุ่มหัวข้อ
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={viewMode === "timeline"}
                   onClick={() => {
                     unlockSfx();
                     playSfx("tap");
@@ -598,7 +597,7 @@ export function TransactionHistoryList({
                   id="tx-view-timeline"
                   className={`inline-flex min-h-7.5 items-center gap-1 rounded-lg px-2.5 text-[11px] font-extrabold transition ${
                     viewMode === "timeline"
-                      ? "bg-[#A6FF00] text-[#050816]"
+                      ? "bg-[var(--jg-card-elevated)] text-[var(--jg-text-primary)]"
                       : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
                   }`}
                 >
@@ -606,6 +605,8 @@ export function TransactionHistoryList({
                 </button>
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={viewMode === "table"}
                   onClick={() => {
                     unlockSfx();
                     playSfx("tap");
@@ -614,7 +615,7 @@ export function TransactionHistoryList({
                   id="tx-view-table"
                   className={`inline-flex min-h-7.5 items-center gap-1 rounded-lg px-2.5 text-[11px] font-extrabold transition ${
                     viewMode === "table"
-                      ? "bg-[#A6FF00] text-[#050816]"
+                      ? "bg-[var(--jg-card-elevated)] text-[var(--jg-text-primary)]"
                       : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
                   }`}
                 >
@@ -712,11 +713,22 @@ export function TransactionHistoryList({
                       setFilter(f.id);
                     }}
                     id={`tx-filter-${f.id}`}
+                    style={
+                      on && f.color
+                        ? {
+                            borderColor: f.color,
+                            color: f.color,
+                            backgroundColor: `color-mix(in srgb, ${f.color} 14%, transparent)`,
+                          }
+                        : undefined
+                    }
                     className={`jg-action-spring inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-extrabold ${
-                      on ? f.activeCls : f.idleCls
+                      on
+                        ? ""
+                        : "border-[var(--fy-border)] bg-[var(--fy-surface-2)] text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
                     }`}
                   >
-                    {f.renderIcon()}
+                    {f.icon ? <BadgeIcon name={f.icon} size="xs" /> : <ReceiptText size={13} />}
                     <span>{f.label}</span>
                     <span
                       className={`rounded-full px-1.5 font-mono text-[10px] font-black tabular-nums ${
@@ -733,7 +745,7 @@ export function TransactionHistoryList({
 
           {/* Mode A: Sortable Data Table */}
           {viewMode === "table" ? (
-            <div className="mt-3">
+            <div key={`table-${filter}`} className="jg-bill-view-panel mt-3">
               <JaguarDataTable
                 id="tx-data-table"
                 data={filtered}
@@ -743,8 +755,22 @@ export function TransactionHistoryList({
                 emptyText={emptyText}
               />
             </div>
+          ) : viewMode === "grouped" ? (
+            <BillHistoryGroupedList
+              key={`grouped-${filter}`}
+              rows={filtered}
+              canEdit={canEdit}
+              emptyText={emptyText}
+              onEditRow={(row) => {
+                setViewMode("timeline");
+                openEditor(row.item);
+              }}
+            />
           ) : groupedByDay.length === 0 ? (
-            <div className="mt-3 flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[var(--fy-border)] bg-[var(--fy-surface-2)] py-8 text-center text-xs text-[var(--fy-fg-m)]">
+            <div
+              key={`timeline-empty-${filter}`}
+              className="jg-bill-view-panel mt-3 flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[var(--fy-border)] bg-[var(--fy-surface-2)] py-8 text-center text-xs text-[var(--fy-fg-m)]"
+            >
               <img
                 src="/brand/mascot/3064.webp"
                 alt="ยังไม่มีรายการบิล"
@@ -754,7 +780,7 @@ export function TransactionHistoryList({
             </div>
           ) : (
             /* Mode B: Compact Space-Action Hierarchical Bill Cards */
-            <div className="mt-3 grid gap-3">
+            <div key={`timeline-${filter}`} className="jg-bill-view-panel mt-3 grid gap-3">
               {groupedByDay.map((group) => (
                 <div key={group.dayKey} className="grid gap-2.5">
                   {/* Day Summary Strip with Separated Cash vs Transfer Mini-Badges */}
