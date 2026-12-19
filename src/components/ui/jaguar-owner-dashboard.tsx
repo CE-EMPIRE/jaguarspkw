@@ -2,9 +2,7 @@
  * JAGUAR SPK — Owner & Staff Command Dashboard
  * Direct 1-tap 11-workspace command center wired directly to Postgres & server functions.
  */
-import "@/styles/backoffice-fy.css";
-import "@/styles/backoffice-eye.css";
-import "@/styles/backoffice-cyber.css";
+import "@/styles/jaguar-executive-dark-v3.css";
 import {
   lazy,
   memo,
@@ -95,7 +93,7 @@ import { SFX_CATALOG, playSfx, unlockSfx, useSfxMuted } from "@/lib/sfx";
 import { VOICE_PREVIEW_LIST, announceVoice, useVoiceAnnouncer } from "@/lib/voice";
 import { formatDateTime, formatNumber, relativeTime } from "@/components/admin/admin-ui";
 import { StaffLayout } from "@/components/staff-layout";
-import { JaguarFixedStaffBackdrop, JaguarStaffActionFxStage } from "@/components/staff/JaguarStaffActionFxStage";
+import { JaguarStaffActionFxStage } from "@/components/staff/JaguarStaffActionFxStage";
 import { JaguarSafeSparklineCard } from "@/components/ui/JaguarSafeSparklineCard";
 import { MedallionSectionHeader } from "@/components/ui/medallion-section-header";
 import { BrandPngButton, BrandStatusBadge } from "@/components/ui/brand-locked-assets";
@@ -998,7 +996,6 @@ function JaguarOwnerDashboardInner({
       data-v43-backdrop={theme === "dark" ? "true" : undefined}
       id="owner-dashboard"
     >
-      <JaguarFixedStaffBackdrop activeView={activeView} theme={theme} />
       <JaguarStaffActionFxStage />
       <StaffLayout
         isOwner={isOwner}
