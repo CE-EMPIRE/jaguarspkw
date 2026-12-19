@@ -62,7 +62,8 @@ import {
 } from "@/components/staff/StaffLucide3DBridge";
 import { JaguarIcon3D } from "@/components/ui/jaguar-icon-3d";
 import { MoneyBagMiniIcon } from "@/components/ui/transaction-history";
-import { resolveMiniIconForName, shortenBillItemName } from "@/lib/bill-format";
+import { resolveMiniIconForName, shortenBillItemName, computeDailyBillSeq } from "@/lib/bill-format";
+import { MENU } from "@/lib/catalog";
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import {
   staffUpdateOrder,
@@ -743,6 +744,9 @@ function JaguarOwnerDashboardInner({
   const [lowStockCount, setLowStockCount] = useState<number>(
     () => getCachedStaffStock()?.items.filter((i) => i.qty <= i.low).length ?? 0,
   );
+  const [stockSkuCount, setStockSkuCount] = useState<number>(
+    () => getCachedStaffStock()?.items.length ?? MENU.length,
+  );
   const [quickWcOpen, setQuickWcOpen] = useState(false);
   const [vaultSummary, setVaultSummary] = useState<Awaited<ReturnType<typeof staffVaultSummary>> | null>(null);
   const [shiftSummary, setShiftSummary] = useState<Awaited<ReturnType<typeof fetchStaffShift>> | null>(null);
@@ -780,6 +784,7 @@ function JaguarOwnerDashboardInner({
         if (stockSnap?.items) {
           const lowCnt = stockSnap.items.filter((i) => i.qty <= i.low).length;
           setLowStockCount((prev) => (prev === lowCnt ? prev : lowCnt));
+          setStockSkuCount((prev) => (prev === stockSnap.items.length ? prev : stockSnap.items.length));
         }
         const pktSnap = staffQueryClient.getQueryData<{ pockets?: PocketBalances }>(STAFF_QUERY_KEYS.pockets());
         if (pktSnap?.pockets) {
@@ -964,7 +969,13 @@ function JaguarOwnerDashboardInner({
       orders
         .filter((o) => o.status !== "cancelled")
         .slice(0, 8)
-        .map((o) => ({ code: o.orderCode, total: o.total, area: o.area, at: o.createdAt })),
+        .map((o) => ({
+          code: o.orderCode,
+          total: o.total,
+          area: o.area,
+          at: o.createdAt,
+          items: o.items.map((i) => ({ name: i.name, qty: i.qty })),
+        })),
     [orders],
   );
   const staffAlertItems = useMemo(() => {
@@ -1621,28 +1632,7 @@ function JaguarOwnerDashboardInner({
                       </div>
                     ) : (
                       (() => {
-                        const seqByCode = new Map<string, number>();
-                        const byDay = new Map<string, OrderView[]>();
-                        for (const ord of orders) {
-                          let dayKey = ord.createdAt.slice(0, 10);
-                          try {
-                            dayKey = new Intl.DateTimeFormat("en-CA", {
-                              timeZone: "Asia/Bangkok",
-                              year: "numeric",
-                              month: "2-digit",
-                              day: "2-digit",
-                            }).format(new Date(ord.createdAt));
-                          } catch {
-                            // fallback ISO slice
-                          }
-                          const arr = byDay.get(dayKey);
-                          if (arr) arr.push(ord);
-                          else byDay.set(dayKey, [ord]);
-                        }
-                        for (const [, arr] of byDay) {
-                          const asc = [...arr].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-                          asc.forEach((ord, idx) => seqByCode.set(ord.orderCode, idx + 1));
-                        }
+                        const seqByCode = computeDailyBillSeq(orders, (o) => o.orderCode, (o) => o.createdAt);
 
                         const visibleList = filteredOrders.filter((o) => {
                           const ch = classifyOrderPayment(o.area);
@@ -2226,7 +2216,7 @@ function JaguarOwnerDashboardInner({
               </div>
             )}
 
-            {/* TAB 4: คลัง (สต็อก 18 SKU | หม้อต้ม | ราคา & เมนู) */}
+            {/* TAB 4: คลัง (สต๊อก | หม้อต้ม | ราคา & เมนู) */}
             {mountedTabs.has("stock") && (
               <div
                 className={!route.drawerView && route.primaryTab === "stock" ? "grid min-w-0 grid-cols-1 gap-4" : "hidden"}
@@ -2240,7 +2230,7 @@ function JaguarOwnerDashboardInner({
                     onHover={(sub) => prefetchStaffTab(sub, token)}
                     onChange={(sub) => onViewChange(sub)}
                     options={[
-                      { id: "stock", label: "สต็อก 18 SKU", icon: "ui-box-in", badge: lowStockCount },
+                      { id: "stock", label: `สต๊อก ${stockSkuCount} SKU`, icon: "ui-box-in", badge: lowStockCount },
                       { id: "boil", label: "หม้อต้ม", icon: "pot-boil" },
                       { id: "menu", label: "ราคา & เมนู", icon: "pro-cat-gy" },
                     ]}
@@ -2252,9 +2242,9 @@ function JaguarOwnerDashboardInner({
                     <MedallionSectionHeader
                       domain="ops"
                       icon={BRAND_ASSETS.ops_modern.stock_crate}
-                      title="คลังสต็อก (18 SKU)"
-                      subtitle="JAGUAR SPK · ผูกสต็อกครบ 100% ตัดกรัมกัญชาและเซตโปรเขียว-เหลืองอัตโนมัติ"
-                      badge="สต็อกสด 18 SKU"
+                      title={`คลังสต๊อก (${stockSkuCount} SKU)`}
+                      subtitle="JAGUAR SPK · ผูกสต๊อกครบ 100% ตัดกรัมกัญชาและเซตโปรเขียว-เหลืองอัตโนมัติ"
+                      badge={`สต๊อกสด ${stockSkuCount} SKU`}
                     />
                     <StaffStockPanel
                       token={token}
@@ -2276,7 +2266,7 @@ function JaguarOwnerDashboardInner({
                       domain="production"
                       icon={BRAND_ASSETS.ops_modern.herbal_boiler}
                       title="คำนวณหม้อต้ม & ต้นทุน"
-                      subtitle="JAGUAR SPK · คำนวณต้นทุนต่อขวด วางแผนผลิต และนำเข้าสต็อกอัตโนมัติ"
+                      subtitle="JAGUAR SPK · คำนวณต้นทุนต่อขวด วางแผนผลิต และนำเข้าสต๊อกอัตโนมัติ"
                       badge="หม้อต้ม 1L"
                     />
                     <StaffBoilPanel

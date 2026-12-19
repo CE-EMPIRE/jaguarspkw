@@ -38,7 +38,7 @@ export function JaguarPosCategoryBar({
     <div
       className={`flex items-center gap-1.5 overflow-x-auto pb-1 pt-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${className}`.trim()}
       role="tablist"
-      aria-label="หมวดสินค้าที่มีสต็อก"
+      aria-label="หมวดสินค้าที่มีสต๊อก"
     >
       {visible.map((cat) => {
         const isActive = cat.key === activeKey;

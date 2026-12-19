@@ -26,6 +26,8 @@ import { ADVANCE_PAYERS, EXPENSE_POCKETS, advancePayerStyle, type ExpensePocket 
 import {
   parseStructuredBill,
   fmtBillClock,
+  fmtBillDayKey,
+  computeDailyBillSeq,
   type BillPaymentGroup,
   type StructuredBillView,
 } from "@/lib/bill-format";
@@ -133,14 +135,6 @@ function fmtDayLabel(iso: string): string {
     }).format(d);
     if (bkkNow === bkkItem) return `วันนี้ · ${full}`;
     return full;
-  } catch {
-    return iso.slice(0, 10);
-  }
-}
-
-function fmtDayKey(iso: string): string {
-  try {
-    return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date(iso));
   } catch {
     return iso.slice(0, 10);
   }
@@ -258,20 +252,7 @@ export function TransactionHistoryList({
 
   // Pre-parse every item once & assign stable chronological per-day sequence number ("รายการที่ #1..#N")
   const parsedAll = useMemo<EnrichedRow[]>(() => {
-    const byDayCount = new Map<string, FeedItem[]>();
-    for (const it of items) {
-      const dk = fmtDayKey(it.at);
-      const arr = byDayCount.get(dk);
-      if (arr) arr.push(it);
-      else byDayCount.set(dk, [it]);
-    }
-    const seqByKey = new Map<string, number>();
-    for (const [, dayItems] of byDayCount) {
-      const asc = [...dayItems].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
-      asc.forEach((it, idx) => {
-        seqByKey.set(it.key, idx + 1);
-      });
-    }
+    const seqByKey = computeDailyBillSeq(items, (it) => it.key, (it) => it.at);
     return items.map((item) => ({
       item,
       bill: parseStructuredBill(item),
@@ -319,7 +300,7 @@ export function TransactionHistoryList({
       }
     >();
     for (const row of filtered) {
-      const key = fmtDayKey(row.item.at);
+      const key = fmtBillDayKey(row.item.at);
       let g = map.get(key);
       if (!g) {
         g = {

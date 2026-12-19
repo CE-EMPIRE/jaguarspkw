@@ -15,7 +15,7 @@ export const CATEGORY_CANONICAL = {
 export type CategoryGroup = keyof typeof CATEGORY_CANONICAL;
 
 export const CATEGORY_ALIASES: Record<CategoryGroup, readonly string[]> = {
-  stock: ["ค่าของ/สต๊อก", "stock", "ค่าสต๊อก", "ค่าสต็อก", "ค่าของ", "วัตถุดิบ"],
+  stock: ["ค่าของ/สต๊อก", "stock", "ค่าสต๊อก", "ค่าสต๊อก", "ค่าของ", "วัตถุดิบ"],
   draw: ["พนักงานเบิก", "draw", "เบิกพนักงาน", "เบิก"],
 };
 

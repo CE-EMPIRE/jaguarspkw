@@ -763,7 +763,7 @@ export type NaturalStockAction = {
 export function parseNaturalStockAction(text: string, stock: StockRow[]): NaturalStockAction | null {
   const t = text.trim();
   if (!t || t.startsWith("/")) return null;
-  const m = t.match(/^(รับของ|รับเข้า|เติมสต๊อก|เติมสต็อก|เข้าของ|ลงสต๊อก|นับสต๊อก|นับสต็อก|ตั้งสต๊อก|เช็คสต๊อกเป็น)\s+(.+?)\s*[x×*+]?\s*(\d{1,5})\s*(?:ขวด|ซอง|กรัม|จี|g|ชิ้น|ถุง)?$/i);
+  const m = t.match(/^(รับของ|รับเข้า|เติมสต๊อก|เติมสต๊อก|เข้าของ|ลงสต๊อก|นับสต๊อก|นับสต๊อก|ตั้งสต๊อก|เช็คสต๊อกเป็น)\s+(.+?)\s*[x×*+]?\s*(\d{1,5})\s*(?:ขวด|ซอง|กรัม|จี|g|ชิ้น|ถุง)?$/i);
   if (!m) return null;
   const mode = /นับ|ตั้ง|เช็ค/.test(m[1]) ? "set" : "receive";
   const row = resolveStockRow(stock, m[2]);

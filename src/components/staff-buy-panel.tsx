@@ -252,7 +252,7 @@ export function StaffBuyPanel({
       await staffDeletePerk({ data: { token, id } });
       playSfx("tap");
       announceVoice("tx_cancelled");
-      setToast({ msg: "ลบรายการและคืนสต็อกแล้ว" });
+      setToast({ msg: "ลบรายการและคืนสต๊อกแล้ว" });
       await Promise.all([
         invalidateStaffGroups(["perks", "stock", "salesAnalysis", "ledger", "pockets", "dashboard"]),
         load(true),
@@ -282,7 +282,7 @@ export function StaffBuyPanel({
             <div>
               <h3 className="text-base font-black text-[var(--fy-fg)]">พนงซื้อราคาทุน (กำหนดจำนวน & ยอดเงินเองได้)</h3>
               <p className="text-xs text-[var(--fy-fg-m)]">
-                เลือกสินค้า กรอกจำนวน และพิมพ์ราคาทุนหรือยอดเงินที่จ่ายจริงได้ทันที — ตัดสต็อกและซิงก์เงินสด/เงินโอนเข้าบัญชีอัตโนมัติ
+                เลือกสินค้า กรอกจำนวน และพิมพ์ราคาทุนหรือยอดเงินที่จ่ายจริงได้ทันที — ตัดสต๊อกและซิงก์เงินสด/เงินโอนเข้าบัญชีอัตโนมัติ
               </p>
             </div>
           </div>

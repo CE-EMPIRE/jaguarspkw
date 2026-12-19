@@ -157,8 +157,8 @@ export const VOICE_MAP: Record<VoiceKind, VoiceEntry> = {
   stock_in: {
     kind: "stock_in",
     src: "/assets/voice/stock-in.mp3",
-    text: "บันทึกรับสินค้าเข้าสต็อกเรียบร้อยค่ะ",
-    label: "รับสินค้าเข้าสต็อก",
+    text: "บันทึกรับสินค้าเข้าสต๊อกเรียบร้อยค่ะ",
+    label: "รับสินค้าเข้าสต๊อก",
   },
   stock_waste: {
     kind: "stock_waste",
@@ -169,8 +169,8 @@ export const VOICE_MAP: Record<VoiceKind, VoiceEntry> = {
   stock_audit: {
     kind: "stock_audit",
     src: "/assets/voice/stock-audit.mp3",
-    text: "บันทึกเช็กนับสต็อกเรียบร้อยค่ะ",
-    label: "เช็กนับสต็อก",
+    text: "บันทึกเช็กนับสต๊อกเรียบร้อยค่ะ",
+    label: "เช็กนับสต๊อก",
   },
   boil_saved: {
     kind: "boil_saved",

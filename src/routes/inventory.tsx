@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/inventory")({
-  head: () => ({ meta: [{ title: "คลังสต็อก & หม้อต้ม · JAGUAR SPK" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "คลังสต๊อก & หม้อต้ม · JAGUAR SPK" }, { name: "robots", content: "noindex" }] }),
   component: InventoryRedirect,
 });
 

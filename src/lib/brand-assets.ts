@@ -162,7 +162,7 @@ export const BRAND_ASSETS = {
     },
     {
       id: "stock",
-      label: "สต็อก/นับของ",
+      label: "สต๊อก/นับของ",
       hint: "เติมของ นับจริง & ตัดเสีย",
       icon: "/assets/icons/ops_modern/ic-stock-crate.png",
       targetView: "stock" as const,
@@ -197,7 +197,7 @@ export const BRAND_ASSETS = {
     {
       id: "export_csv",
       label: "ส่งออก CSV",
-      hint: "ดาวน์โหลดบัญชี & สต็อก",
+      hint: "ดาวน์โหลดบัญชี & สต๊อก",
       icon: "/assets/icons/extra_ops/ic-export-csv.png",
       targetView: "ledger" as const,
       action: "export_csv" as const,
@@ -248,7 +248,7 @@ export const BRAND_ASSETS = {
     },
     {
       id: "stock",
-      label: "สต็อก/นับของ",
+      label: "สต๊อก/นับของ",
       hint: "18 SKU เติม & นับจริง",
       icon: "/assets/icons/ops_modern/ic-stock-crate.png",
       targetView: "stock" as const,

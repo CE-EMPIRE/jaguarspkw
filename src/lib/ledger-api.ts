@@ -35,7 +35,7 @@ export const EXPENSE_CAT_ITEMS: readonly ExpenseCatItem[] = [
   { id: "ค่าน้ำแข็ง", label: "ค่าน้ำแข็ง", short: "น้ำแข็ง", group: "production", icon: "raw-ice", tintCls: "border-sky-400/35 bg-sky-500/12 text-sky-200" },
   { id: "มิกเซอร์/ไซรัป", label: "มิกเซอร์ / ไซรัป", short: "มิกเซอร์", group: "production", icon: "raw-syrup", tintCls: "border-amber-400/35 bg-amber-500/12 text-amber-200" },
   { id: "ใบสมุนไพร/แก๊ส", label: "ใบสมุนไพร / แก๊ส", short: "ใบ/แก๊ส", group: "production", icon: "raw-leaf", tintCls: "border-emerald-400/35 bg-emerald-500/12 text-emerald-200" },
-  { id: "ค่าของ/สต๊อก", label: "ค่าของ / เติมสต็อก", short: "ค่าของ", group: "supply", icon: "ui-box-in", tintCls: "border-lime-400/35 bg-lime-500/12 text-lime-200" },
+  { id: "ค่าของ/สต๊อก", label: "ค่าของ / เติมสต๊อก", short: "ค่าของ", group: "supply", icon: "ui-box-in", tintCls: "border-lime-400/35 bg-lime-500/12 text-lime-200" },
   { id: "ค่าขนส่ง", label: "ค่าขนส่ง / ค่าน้ำมัน", short: "ค่าขนส่ง", group: "supply", icon: "staff-delivery", tintCls: "border-cyan-400/35 bg-cyan-500/12 text-cyan-200" },
   { id: "ค่าแรงงาน", label: "ค่าแรงงาน", short: "ค่าแรง", group: "people", icon: "exp-labor", tintCls: "border-orange-400/35 bg-orange-500/12 text-orange-200" },
   { id: "พนักงานเบิก", label: "พนักงานเบิก", short: "พนง.เบิก", group: "people", icon: "ui-shift", tintCls: "border-violet-400/35 bg-violet-500/12 text-violet-200" },
