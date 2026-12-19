@@ -115,9 +115,9 @@ export function JaguarIcon3D({
         : "bg-transparent border-0";
 
   const dropGlowStyle: React.CSSProperties =
-    glow || active || variant === "fab-orb"
+    glow || active
       ? {
-          filter: `drop-shadow(0 4px ${active || variant === "fab-orb" ? 14 : 8}px ${tone.glowRgba})`,
+          filter: `drop-shadow(0 4px ${active ? 14 : 8}px ${tone.glowRgba})`,
         }
       : {};
 
@@ -128,7 +128,7 @@ export function JaguarIcon3D({
         width: outerPx,
         height: outerPx,
         ...(variant === "fab-orb"
-          ? { boxShadow: `0 8px 26px ${tone.glowRgba}, inset 0 1px 1px rgba(255,255,255,0.35)` }
+          ? { boxShadow: "0 8px 26px rgba(0,0,0,0.45), inset 0 1px 1px rgba(255,255,255,0.35)" }
           : undefined),
         ...style,
       }}

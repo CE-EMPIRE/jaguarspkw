@@ -133,7 +133,7 @@ export function KpiBentoGrid({ cards }: { cards: KpiBentoCard[] }) {
             )}
             {card.sparklinePoints && <MiniSparkline points={card.sparklinePoints} />}
             {card.footer && (
-              <p className="mt-1.5 truncate font-sans text-[10px] text-[var(--jg-text-secondary)]">{card.footer}</p>
+              <p className="mt-1.5 font-sans text-[10px] leading-snug text-[var(--jg-text-secondary)]">{card.footer}</p>
             )}
           </JgKpiTile>
         );
