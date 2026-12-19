@@ -2,7 +2,6 @@
  * JAGUAR SPK — Owner & Staff Command Dashboard
  * Direct 1-tap 11-workspace command center wired directly to Postgres & server functions.
  */
-import "@/styles/jaguar-executive-dark-v3.css";
 import {
   lazy,
   memo,

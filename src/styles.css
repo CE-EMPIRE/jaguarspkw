@@ -10,9 +10,9 @@
    Palette: deep obsidian #050816 + emerald shadow #0D1F10 + neon lime #A6FF00 + royal gold #FFC400
    ───────────────────────────────────────────────────────────── */
 @theme {
-  --font-sans: "Prompt", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Kanit", "Prompt", ui-sans-serif, sans-serif;
-  --font-mono: "JetBrains Mono", "Prompt", "Kanit", ui-monospace, SFMono-Regular, monospace;
+  --font-sans: "Prompt", "Noto Sans Thai", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Kanit", "Prompt", "Noto Sans Thai", ui-sans-serif, sans-serif;
+  --font-mono: "JetBrains Mono", "Prompt", "Noto Sans Thai", "Kanit", ui-monospace, SFMono-Regular, monospace;
 
   --color-bg: #050816;
   --color-surface: #0D1F10;
@@ -68,6 +68,108 @@
   --color-ring: #a6ff00;
 }
 
+/* ─────────────────────────────────────────────────────────────
+   Consolidated design tokens — single source of truth for /staff
+   (moved here from jaguar-executive-dark-v3.css)
+   ───────────────────────────────────────────────────────────── */
+:root,
+[data-theme="executive-dark"] {
+  /* Surfaces */
+  --jg-canvas: #090D12;
+  --jg-shell: #0C1014;
+  --jg-card: #11181E;
+  --jg-card-elevated: #151D24;
+  --jg-border: #1F2730;
+  --jg-border-strong: #2C3744;
+
+  /* Quiet Luxury glass surfaces */
+  --jg-glass-bg: rgb(17 24 30 / 0.9);
+  --jg-glass-border: rgb(255 255 255 / 0.07);
+  --jg-glass-inset: inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --jg-surface-raised: #151D24;
+
+  /* Text */
+  --jg-text-primary: #F1F5F9;
+  --jg-text-secondary: #94A3B8;
+  --jg-text-muted: #64748B;
+  --jg-text-on-emerald: #04180F;
+  --jg-text-on-gold: #1C1300;
+
+  /* 6-Color Semantic Accents */
+  --jg-pos-emerald: #16A36A;
+  --jg-pos-emerald-muted: rgba(22, 163, 106, 0.14);
+  --jg-qr-blue: #38BDF8;
+  --jg-qr-blue-muted: rgba(56, 189, 248, 0.14);
+  --jg-safe-gold: #E0B85A;
+  --jg-safe-gold-muted: rgba(224, 184, 90, 0.14);
+  --jg-amber-tea: #F59E0B;
+  --jg-amber-tea-muted: rgba(245, 158, 11, 0.14);
+  --jg-stock-purple: #A855F7;
+  --jg-stock-purple-muted: rgba(168, 85, 247, 0.14);
+  --jg-danger-coral: #EF4444;
+  --jg-danger-coral-muted: rgba(239, 68, 68, 0.14);
+  --jg-system-silver: #94A3B8;
+
+  /* Typography */
+  --jg-font-heading: "Kanit", "Prompt", "Noto Sans Thai", system-ui, -apple-system, sans-serif;
+  --jg-font-body: "Prompt", "Noto Sans Thai", system-ui, -apple-system, sans-serif;
+  --jg-font-numeric: "JetBrains Mono", "Prompt", "Noto Sans Thai", ui-monospace, SFMono-Regular, monospace;
+
+  /* Radius & Spacing */
+  --jg-radius-sm: 8px;
+  --jg-radius-md: 12px;
+  --jg-radius-lg: 16px;
+  --jg-radius-xl: 20px;
+  --jg-radius-pill: 999px;
+  --jg-gutter: 16px;
+  --jg-card-pad: 20px;
+  --jg-safe-bottom: calc(96px + env(safe-area-inset-bottom));
+
+  /* Motion — GPU-only tactile */
+  --jg-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --jg-dur-tactile: 140ms;
+  --jg-dur-border: 180ms;
+  --jg-dur-fast: 160ms;
+  --jg-dur-base: 240ms;
+}
+
+/* Optional Daytime Owner Accounting / Print Toggle */
+[data-theme="daylight"] {
+  --jg-canvas: #F5F4F0;
+  --jg-shell: #ECEAE3;
+  --jg-card: #FFFFFF;
+  --jg-card-elevated: #F8F7F4;
+  --jg-border: #E2DFD7;
+  --jg-border-strong: #CBC6BA;
+  --jg-text-primary: #141A17;
+  --jg-text-secondary: #4B5550;
+  --jg-text-muted: #76807B;
+  --jg-pos-emerald: #0F764D;
+  --jg-safe-gold: #B4831D;
+  --jg-qr-blue: #0284C7;
+  --jg-amber-tea: #D97706;
+  --jg-stock-purple: #7E22CE;
+  --jg-danger-coral: #DC2626;
+  --jg-glass-bg: rgb(255 255 255 / 0.9);
+  --jg-glass-border: rgb(20 26 23 / 0.08);
+  --jg-glass-inset: inset 0 1px 0 rgb(255 255 255 / 0.7);
+  --jg-surface-raised: #F8F7F4;
+}
+
+@theme inline {
+  --color-jg-canvas: var(--jg-canvas);
+  --color-jg-shell: var(--jg-shell);
+  --color-jg-card: var(--jg-card);
+  --color-jg-card-elevated: var(--jg-card-elevated);
+  --color-jg-border: var(--jg-border);
+  --color-jg-emerald: var(--jg-pos-emerald);
+  --color-jg-blue: var(--jg-qr-blue);
+  --color-jg-gold: var(--jg-safe-gold);
+  --color-jg-amber: var(--jg-amber-tea);
+  --color-jg-purple: var(--jg-stock-purple);
+  --color-jg-coral: var(--jg-danger-coral);
+}
+
 @layer base {
   button:not(:disabled),
   [role="button"]:not(:disabled) {
@@ -77,7 +179,7 @@
   html {
     scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
-    background: var(--color-bg);
+    background: var(--jg-canvas, #090D12);
     overflow-x: clip;
   }
 
@@ -90,7 +192,7 @@
     font-family: var(--font-sans);
     font-size: 15px;
     line-height: 1.55;
-    background-color: transparent;
+    background-color: var(--jg-canvas, #090D12);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
     overflow-x: clip;
@@ -5824,11 +5926,11 @@ p, .lede, .p-note {
   inset: 0;
   border-radius: inherit;
   background: var(--jg-pill);
-  animation: jg-pill-ping 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+  animation: jg-pill-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
 }
 @keyframes jg-pill-ping {
-  0% { transform: scale(1); opacity: 0.75; }
-  80%, 100% { transform: scale(2.6); opacity: 0; }
+  0% { transform: scale(1); opacity: 0.55; }
+  80%, 100% { transform: scale(1.9); opacity: 0; }
 }
 .fy-root:not(.fy-dark) .jg-pill { background: linear-gradient(180deg, #0f1a24, #0a1119); }
 
@@ -6163,10 +6265,95 @@ p, .lede, .p-note {
   border-color: var(--jg-border-strong);
 }
 
-/* Disabled controls stay readable (WCAG-friendly): mute by saturation, keep text legible */
+/* Disabled controls stay readable (WCAG-friendly): muted raised surface, thin border, legible text */
 button:disabled,
 [role="button"][aria-disabled="true"] {
   opacity: 1;
-  filter: saturate(0.35);
+  filter: none;
   cursor: not-allowed;
+  background-color: var(--jg-surface-raised, #151D24);
+  border-color: rgb(255 255 255 / 0.12);
+  color: var(--jg-text-secondary, #94A3B8);
+  box-shadow: none;
+}
+
+/* ── Quiet Luxury staff layer: tactile motion, skeleton, a11y ── */
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+  html[data-theme="daylight"] {
+    color-scheme: light;
+  }
+  .jg-num,
+  [data-numeric="true"] {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* GPU-only tactile press for spring actions (nav tabs, FAB, icon buttons) */
+.jg-action-spring {
+  transition:
+    transform var(--jg-dur-tactile) var(--jg-ease),
+    border-color var(--jg-dur-border) ease,
+    background-color var(--jg-dur-border) ease,
+    box-shadow var(--jg-dur-border) ease;
+}
+.jg-action-spring:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Skeleton shimmer placeholder while icons/images load */
+.jg-icon-skeleton {
+  position: relative;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--jg-surface-raised, #151D24);
+}
+.jg-icon-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 20%,
+    rgb(255 255 255 / 0.07) 50%,
+    transparent 80%
+  );
+  animation: jg-skeleton-shimmer 1.4s var(--jg-ease) infinite;
+}
+@keyframes jg-skeleton-shimmer {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+/* Skeleton shimmer for plain <img> icons (background-position variant) */
+.jg-img-skeleton {
+  background-color: var(--jg-surface-raised, #151D24);
+  background-image: linear-gradient(
+    100deg,
+    transparent 20%,
+    rgb(255 255 255 / 0.07) 50%,
+    transparent 80%
+  );
+  background-size: 200% 100%;
+  animation: jg-img-shimmer 1.4s linear infinite;
+}
+@keyframes jg-img-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+
+/* Subtle pulse — leading status dot only (LIVE SYNC etc.): keyframes tuned above */
+
+/* Global reduced-motion guard */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
