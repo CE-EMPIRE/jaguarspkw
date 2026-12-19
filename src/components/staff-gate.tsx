@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { Delete, Loader2 } from "lucide-react";
 import { BadgeIcon, CleanWordmark } from "@/components/ui/badge-icon";
+import { getStorefrontHref } from "@/lib/domain-mode";
 import { safeSessionStorageSet } from "@/lib/ops-validators";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import { announceVoice } from "@/lib/voice";
@@ -26,6 +27,8 @@ export function isBackofficePath(pathname: string) {
 
 export const STAFF_TOKEN_KEY = "jg-staff-token";
 export const STAFF_EVENT = "jg-staff-change";
+/** One-shot notice shown above the PIN screen (e.g. session expired). */
+export const STAFF_NOTICE_KEY = "jg-staff-notice";
 export type StaffSession = { token: string; expiresAt: number; role?: "staff" | "owner" };
 
 function msgOf(e: unknown) {
@@ -289,6 +292,7 @@ export function StaffGate({
 }) {
   const [state, setState] = useState<"loading" | "locked" | "open">("loading");
   const [mode, setMode] = useState<{ previewPin: string | null; configured: boolean } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isStaffPath = isBackofficePath(pathname);
   const getModeRef = useRef(getMode);
@@ -298,6 +302,17 @@ export function StaffGate({
     if (!isStaffPath) return;
 
     let active = true;
+    const readNotice = () => {
+      try {
+        const n = sessionStorage.getItem(STAFF_NOTICE_KEY);
+        if (n) {
+          sessionStorage.removeItem(STAFF_NOTICE_KEY);
+          if (active) setNotice(n);
+        }
+      } catch {
+        /* ignore restricted storage */
+      }
+    };
     const syncCookieAndStorage = async () => {
       const cachedMode = readCachedPinMode();
       if (cachedMode && active) setMode(cachedMode);
@@ -314,12 +329,16 @@ export function StaffGate({
         setState("open");
       } else if (!local) {
         setState("locked");
+        readNotice();
       }
     };
 
     void syncCookieAndStorage();
     const checkLocal = () => {
-      if (active) setState(readStaffSession() ? "open" : "locked");
+      if (!active) return;
+      const open = Boolean(readStaffSession());
+      setState(open ? "open" : "locked");
+      if (!open) readNotice();
     };
     window.addEventListener(STAFF_EVENT, checkLocal);
     window.addEventListener("focus", checkLocal);
@@ -337,7 +356,7 @@ export function StaffGate({
       id="staff-gate"
     >
       <a
-        href="https://jaguarspk.vercel.app/"
+        href={getStorefrontHref("/")}
         id="staff-back-home"
         className="fixed top-3 left-3 z-40 inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#00D4FF]/30 bg-[#131C20]/90 px-2.5 py-0.5 text-[11px] font-bold text-[#F1F6F4] no-underline shadow-md transition hover:border-[#A6FF00] active:scale-95 md:top-6 md:left-6 md:min-h-11 md:px-3.5 md:py-1 md:text-xs"
       >
@@ -357,16 +376,27 @@ export function StaffGate({
           <Loader2 className="animate-spin" />
         </div>
       ) : !mode.configured ? (
-        <p className="mt-6 text-sm font-medium text-[#9AB0A8]">ยังไม่ได้ตั้งรหัส PIN ในระบบ</p>
+        <p id="staff-off" className="mt-6 text-sm font-medium text-[#9AB0A8]">ยังไม่ได้ตั้งรหัส PIN ในระบบ</p>
       ) : (
-        <PinScreen
-          previewPin={mode.previewPin}
-          onUnlock={(s) => {
-            writeStaffSession(s);
-            setState("open");
-            window.dispatchEvent(new Event(STAFF_EVENT));
-          }}
-        />
+        <>
+          {notice && (
+            <p
+              role="status"
+              id="staff-notice"
+              className="mt-4 max-w-sm rounded-xl border border-amber-400/45 bg-amber-400/15 px-4 py-2 text-center text-xs font-bold text-amber-200"
+            >
+              {notice}
+            </p>
+          )}
+          <PinScreen
+            previewPin={mode.previewPin}
+            onUnlock={(s) => {
+              writeStaffSession(s);
+              setState("open");
+              window.dispatchEvent(new Event(STAFF_EVENT));
+            }}
+          />
+        </>
       )}
     </div>
   );

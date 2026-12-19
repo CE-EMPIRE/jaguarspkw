@@ -5,6 +5,9 @@ import {
   LEGACY_OWNER_VIEWS,
   OWNER_VIEWS,
   resolveStaffView,
+  withStaffPick,
+  withStaffView,
+  withoutStaffPick,
 } from "./staff-views.ts";
 import {
   BOIL_TAB_COLORS,
@@ -93,5 +96,33 @@ describe("staff-views contract", () => {
     assert.deepEqual(Object.keys(LEDGER_TAB_COLORS), ["overview", "expense", "advance", "history"]);
     assert.deepEqual(Object.keys(PERK_TAB_COLORS), ["giveaway", "freebie", "quota"]);
     assert.deepEqual(Object.keys(BOIL_TAB_COLORS), ["pot", "cost_sheet"]);
+  });
+});
+
+describe("staff search-param transitions", () => {
+  it("withStaffView sets the workspace, drops pagination, and clears pick outside stamp", () => {
+    assert.deepEqual(withStaffView({ view: "dash", page: 3 }, "ledger"), { view: "ledger" });
+    assert.deepEqual(
+      withStaffView({ view: "stamp", pick: "M001", page: 2 }, "stock"),
+      { view: "stock" },
+    );
+    // stamping keeps the pick so the member console survives the switch
+    assert.deepEqual(withStaffView({ view: "dash", pick: "M001" }, "stamp"), {
+      view: "stamp",
+      pick: "M001",
+    });
+  });
+
+  it("withStaffPick opens stamp and records the member, dropping pagination", () => {
+    assert.deepEqual(withStaffPick({ view: "pos", page: 4 }, "M001"), {
+      view: "stamp",
+      pick: "M001",
+    });
+  });
+
+  it("withoutStaffPick removes only the pick and is a no-op when absent", () => {
+    assert.deepEqual(withoutStaffPick({ view: "stamp", pick: "M001" }), { view: "stamp" });
+    const prev = { view: "stamp" } as const;
+    assert.equal(withoutStaffPick(prev), prev);
   });
 });

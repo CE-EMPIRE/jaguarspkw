@@ -43,6 +43,14 @@ describe("domain-mode (Storefront vs Member Stamp Card Domain vs Backoffice Doma
     );
   });
 
+  it("returns the Customer Storefront (not the backoffice itself) from backoffice hosts", () => {
+    // Regression: the /staff "back to home" link must never loop back into /staff.
+    assert.equal(getStorefrontHref("/", "jaguarspk-ops.vercel.app"), "https://jaguarspk.vercel.app/");
+    assert.equal(getStorefrontHref("/", "staff.jaguarspk.com"), "https://jaguarspk.com/");
+    // The storefront host itself keeps relative URLs.
+    assert.equal(getStorefrontHref("/", "jaguarspk.vercel.app"), "/");
+  });
+
   it("supports ?portal=1 query mode for dedicated stamp card shell preview", () => {
     assert.equal(isMemberPortalMode("jaguarspk.vercel.app", "?portal=1"), true);
     assert.equal(isMemberPortalMode("jaguarspk.vercel.app", ""), false);

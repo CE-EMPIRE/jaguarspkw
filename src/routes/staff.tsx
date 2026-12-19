@@ -1,20 +1,23 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
-import { getStaffMode } from "@/lib/loyalty-api";
 import { parsePageParam } from "@/lib/ops-validators";
 import { playSfx, unlockSfx } from "@/lib/sfx";
-import { isLegacyOrOwnerView, type LegacyOwnerView } from "@/lib/staff-views";
 import {
-  PinScreen,
-  STAFF_TOKEN_KEY,
-  fetchStaffPinStatus,
+  isLegacyOrOwnerView,
+  withStaffPick,
+  withStaffView,
+  withoutStaffPick,
+  type LegacyOwnerView,
+  type StaffSearchShape,
+} from "@/lib/staff-views";
+import {
+  STAFF_NOTICE_KEY,
   logoutStaffSession,
-  readCachedPinMode,
   readStaffSession,
   type StaffSession,
 } from "@/components/staff-gate";
-import { BadgeIcon, CleanWordmark } from "@/components/ui/badge-icon";
+import { BadgeIcon } from "@/components/ui/badge-icon";
 import { JaguarOwnerDashboard } from "@/components/ui/jaguar-owner-dashboard";
 import { prefetchAllStaffCoreTabs } from "@/lib/staff-query";
 
@@ -24,11 +27,7 @@ const StaffMemberConsole = lazy(() =>
   })),
 );
 
-export type StaffSearchParams = {
-  view?: LegacyOwnerView;
-  pick?: string;
-  page?: number;
-};
+export type StaffSearchParams = StaffSearchShape;
 
 export const Route = createFileRoute("/staff")({
   validateSearch: (s: Record<string, unknown>): StaffSearchParams => {
@@ -71,14 +70,6 @@ function isExpired(msg: string) {
   return msg.includes("PIN ใหม่");
 }
 
-function safeSaveSession(session: StaffSession) {
-  try {
-    sessionStorage.setItem(STAFF_TOKEN_KEY, JSON.stringify(session));
-  } catch {
-    /* ignore storage write errors in restricted browsing contexts */
-  }
-}
-
 function safeReadStaffName(): string {
   try {
     return sessionStorage.getItem(NAME_KEY) ?? "";
@@ -111,44 +102,17 @@ function BackofficeLoadingFallback({ label = "กำลังโหลดระ�
   );
 }
 
+/**
+ * The PIN gate itself lives in the global `StaffGate` (`__root.tsx`), which
+ * locks every backoffice path before this route ever renders. This page only
+ * consumes the stored session; when it is gone, StaffGate shows the PIN screen.
+ */
 function StaffPage() {
-  const [mode, setMode] = useState<{ configured: boolean; previewPin: string | null } | null>(null);
-  const [session, setSession] = useState<StaffSession | null>(null);
-  const [ready, setReady] = useState(false);
+  const [session, setSession] = useState<StaffSession | null>(() => readStaffSession());
   const [toast, setToast] = useState<Toast>(null);
 
   useEffect(() => {
     unlockSfx();
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    const cachedMode = readCachedPinMode();
-    const local = readStaffSession();
-    if (cachedMode) setMode(cachedMode);
-    if (local) {
-      setSession(local);
-      setMode((prev) => prev ?? cachedMode ?? { configured: true, previewPin: null });
-      setReady(true);
-    } else if (cachedMode) {
-      setReady(true);
-    }
-    fetchStaffPinStatus(getStaffMode)
-      .then((status) => {
-        if (!active) return;
-        setMode({ configured: status.configured, previewPin: status.previewPin });
-        if (status.session) {
-          safeSaveSession(status.session);
-          setSession(status.session);
-        }
-        setReady(true);
-      })
-      .catch(() => {
-        if (active) setReady(true);
-      });
-    return () => {
-      active = false;
-    };
   }, []);
 
   // Wave-staggered SWR & chunk prefetch after PIN unlock keeps first paint fast and bottom tabs instant
@@ -170,80 +134,21 @@ function StaffPage() {
   }, []);
 
   const handleExpired = useCallback(() => {
+    // StaffGate unmounts this page on lock, so hand it the expiry reason to
+    // display above the PIN screen instead of a toast that would never show.
+    try {
+      sessionStorage.setItem(STAFF_NOTICE_KEY, "หมดเวลาใช้งาน กรุณาใส่ PIN ใหม่");
+    } catch {
+      /* ignore restricted storage */
+    }
     logout();
-    setToast({ msg: "หมดเวลาใช้งาน กรุณาใส่ PIN ใหม่", error: true });
   }, [logout]);
 
+  if (!session) return null;
+
   return (
-    <div
-      id={session ? undefined : "staff-gate"}
-      className={
-        session
-          ? "min-h-dvh w-full p-0"
-          : "relative flex min-h-dvh w-full flex-col items-center justify-center bg-[#0B1114] px-4 pt-24 pb-16 text-[#F1F6F4] md:pt-16"
-      }
-    >
-      {!session && (
-        <>
-          <Link
-            to="/"
-            onClick={() => playSfx("tap")}
-            className="fixed top-3 left-3 z-40 inline-flex min-h-9 items-center gap-1.5 rounded-full border border-white/15 bg-[#131C20]/90 px-2.5 py-0.5 text-[11px] font-bold text-[#F1F6F4] no-underline shadow-sm transition hover:border-[#A6FF00] active:scale-95 md:top-6 md:left-6 md:min-h-11 md:px-3.5 md:py-1 md:text-xs"
-            id="staff-back"
-          >
-            <BadgeIcon name="ui-back" size="sm" />
-            <span>กลับหน้าหลัก</span>
-          </Link>
-          <div className="hidden md:block">
-            <CleanWordmark showAvatar showCrown />
-          </div>
-          <p className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[#00E676]/35 bg-[#131C20]/92 px-3 py-1 text-[11px] font-extrabold text-[#A6FF00] md:mt-4">
-            <BadgeIcon name="ui-unlock" size="2xs" />
-            <span>JAGUAR SPK · ระบบหลังบ้านหน้าร้าน</span>
-          </p>
-          <h1 className="mt-2 font-display text-2xl font-bold tracking-tight text-white">เข้าสู่ระบบพนักงาน &amp; เจ้าของร้าน</h1>
-        </>
-      )}
-
-      {!ready || !mode ? (
-        <div
-          role="status"
-          aria-busy="true"
-          className="mt-10 flex items-center justify-center gap-2 text-sm font-medium text-[#9AB0A8]"
-        >
-          <Loader2 className="animate-spin text-[#00E676]" size={18} />
-          <span>กำลังตรวจสอบสิทธิ์...</span>
-        </div>
-      ) : !mode.configured ? (
-        <div className="mx-auto mt-8 w-full max-w-sm rounded-[24px] border border-white/15 bg-[#131C20] p-6 text-left shadow-sm" id="staff-off">
-          <p className="font-display text-lg font-bold text-white">ระบบพนักงานยังไม่เปิด</p>
-          <p className="mt-2 text-sm text-[#9AB0A8]">
-            เจ้าของร้านต้องตั้งรหัส PIN พนักงาน (ตัวเลข 4–12 หลัก) ในการตั้งค่าโปรเจกต์ก่อน
-          </p>
-        </div>
-      ) : session ? (
-        <Console
-          session={session}
-          onLogout={logout}
-          onExpired={handleExpired}
-          setToast={setToast}
-        />
-      ) : (
-        <PinScreen
-          previewPin={mode.previewPin}
-          onUnlock={(s) => {
-            const normalized: StaffSession = {
-              token: s.token,
-              expiresAt: s.expiresAt,
-              role: s.role ?? (s.token.startsWith("owner.") ? "owner" : "staff"),
-            };
-            safeSaveSession(normalized);
-            void prefetchAllStaffCoreTabs(normalized.token, true);
-            setSession(normalized);
-          }}
-        />
-      )}
-
+    <div className="min-h-dvh w-full p-0">
+      <Console session={session} onLogout={logout} onExpired={handleExpired} setToast={setToast} />
       {toast && (
         <div className={`toast ${toast.error ? "is-error" : ""}`} role="status" id="staff-toast">
           {toast.msg}
@@ -322,45 +227,29 @@ function Console({
       const nextSeq = pickSeqRef.current;
       setTab("stamp");
       setPickedMember({ key: clean, seq: nextSeq });
-      if (page !== undefined) {
-        void navigate({
-          search: (prev) => {
-            const next: StaffSearchParams = { ...prev, view: "stamp" };
-            delete next.page;
-            return next;
-          },
-          replace: true,
-        });
-      }
+      // Self-authored: keep the route-pick effect from applying it twice.
+      lastRoutePickRef.current = clean;
+      void navigate({ search: (prev) => withStaffPick(prev, clean), replace: true });
     },
-    [navigate, page],
+    [navigate],
   );
 
   const handlePickConsumed = useCallback(() => {
     setPickedMember(null);
-  }, []);
+    lastRoutePickRef.current = undefined;
+    void navigate({ search: (prev) => withoutStaffPick(prev), replace: true });
+  }, [navigate]);
 
   const handleViewChange = useCallback(
     (nextView: LegacyOwnerView) => {
       setTab((prev) => (prev === nextView ? prev : nextView));
       if (nextView !== "stamp") {
-        setPickedMember((prev) => (prev === null ? prev : null));
+        setPickedMember(null);
+        lastRoutePickRef.current = undefined;
       }
-      if (page !== undefined) {
-        void navigate({
-          search: (prev) => {
-            const next: StaffSearchParams = { ...prev, view: nextView };
-            delete next.page;
-            if (nextView !== "stamp") {
-              delete next.pick;
-            }
-            return next;
-          },
-          replace: true,
-        });
-      }
+      void navigate({ search: (prev) => withStaffView(prev, nextView), replace: true });
     },
-    [navigate, page],
+    [navigate],
   );
 
   const stampConsole = (
