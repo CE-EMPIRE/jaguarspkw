@@ -142,6 +142,96 @@ export function KpiBentoGrid({ cards }: { cards: KpiBentoCard[] }) {
   );
 }
 
+export interface SalesBreakdownData {
+  total: number;
+  orderCount: number;
+  avgBill: number;
+  channels: { cash: number; qr: number; delivery: number };
+}
+
+const BREAKDOWN_CHANNELS = [
+  { key: "cash", label: "เงินสด", color: "var(--jg-pos-emerald)" },
+  { key: "qr", label: "โอน QR", color: "var(--jg-qr-blue)" },
+  { key: "delivery", label: "เดลิเวอรี่", color: "var(--jg-amber-tea)" },
+] as const;
+
+export function SalesBreakdownDonut({ data }: { data: SalesBreakdownData | null }) {
+  const total = data?.total ?? 0;
+  const parts = data
+    ? BREAKDOWN_CHANNELS.map((c) => ({ ...c, value: Math.max(0, data.channels[c.key]) }))
+    : [];
+  const sum = parts.reduce((acc, p) => acc + p.value, 0);
+  let offset = 0;
+  return (
+    <JgCard id="staff-sales-breakdown" className="jg-card--compact" aria-label="สรุปสัดส่วนรายรับ">
+      <JgSectionHeader
+        title="สรุปสัดส่วนรายรับ (Sales Breakdown)"
+        action={<JgPill tone="slate">24 ชม.</JgPill>}
+      />
+      {!data || sum <= 0 ? (
+        <p className="py-4 text-center font-sans text-xs text-[var(--jg-text-secondary)]">
+          ยังไม่มีข้อมูลยอดขายในช่วงนี้
+        </p>
+      ) : (
+        <>
+          <div className="flex items-center gap-4">
+            <div className="relative size-28 shrink-0">
+              <svg viewBox="0 0 42 42" className="size-full -rotate-90" aria-hidden="true">
+                <circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--jg-border)" strokeWidth="6" />
+                {parts.map((p) => {
+                  const pct = (p.value / sum) * 100;
+                  const dash = `${pct} ${100 - pct}`;
+                  const dashoffset = 100 - offset;
+                  offset += pct;
+                  if (pct <= 0) return null;
+                  return (
+                    <circle
+                      key={p.key}
+                      cx="21"
+                      cy="21"
+                      r="15.9155"
+                      fill="none"
+                      stroke={p.color}
+                      strokeWidth="6"
+                      strokeDasharray={dash}
+                      strokeDashoffset={dashoffset}
+                    />
+                  );
+                })}
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="jg-num text-sm font-bold text-[var(--jg-text-primary)]">{baht(total)}</span>
+                <span className="font-sans text-[9px] text-[var(--jg-text-secondary)]">ยอดขายรวม</span>
+              </div>
+            </div>
+            <ul className="flex min-w-0 flex-1 flex-col gap-1.5">
+              {parts.map((p) => {
+                const pct = sum > 0 ? Math.round((p.value / sum) * 100) : 0;
+                return (
+                  <li key={p.key} className="flex items-center justify-between gap-2 text-[11px]">
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: p.color }} />
+                      <span className="truncate font-sans text-[var(--jg-text-secondary)]">{p.label}</span>
+                    </span>
+                    <span className="jg-num shrink-0 font-bold text-[var(--jg-text-primary)]">
+                      {baht(p.value)} <span className="font-sans font-normal text-[var(--jg-text-secondary)]">({pct}%)</span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+          <p className="mt-2 border-t border-[var(--jg-border)] pt-2 text-right font-sans text-[11px] text-[var(--jg-text-secondary)]">
+            บิลทั้งหมด <span className="jg-num font-bold text-[var(--jg-text-primary)]">{data.orderCount}</span> บิล
+            <span className="mx-1.5">•</span>
+            เฉลี่ย/บิล <span className="jg-num font-bold text-[var(--jg-text-primary)]">{baht(data.avgBill)}</span>
+          </p>
+        </>
+      )}
+    </JgCard>
+  );
+}
+
 export function QuickActionsRow({
   onNavigate,
 }: {
@@ -149,9 +239,9 @@ export function QuickActionsRow({
 }) {
   const actions: { view: "pos" | "ledger" | "stock" | "shift"; label: string; accent: string }[] = [
     { view: "pos", label: "ขาย/POS", accent: "var(--jg-pos-emerald)" },
-    { view: "ledger", label: "ลงจ่าย", accent: "var(--jg-danger-coral)" },
-    { view: "stock", label: "ซื้อของ", accent: "var(--jg-stock-purple)" },
-    { view: "shift", label: "ปิดกะ", accent: "var(--jg-qr-blue)" },
+    { view: "ledger", label: "ลงจ่าย (รายจ่าย)", accent: "var(--jg-danger-coral)" },
+    { view: "stock", label: "ซื้อของ / สต็อก", accent: "var(--jg-system-silver)" },
+    { view: "shift", label: "ปิดกะ / สรุป", accent: "var(--jg-safe-gold)" },
   ];
   return (
     <div id="staff-quick-actions" className="grid grid-cols-4 gap-2">
@@ -161,7 +251,7 @@ export function QuickActionsRow({
           tone="ghost"
           onClick={() => onNavigate(a.view)}
           style={{ borderColor: a.accent, color: a.accent }}
-          className="jg-btn--compact min-h-11 whitespace-nowrap px-1 text-xs"
+          className="jg-btn--compact min-h-12 whitespace-normal px-1 text-center text-[11px] font-bold leading-snug"
         >
           {a.label}
         </JgButton>
@@ -234,31 +324,43 @@ export interface ShiftCashReconcileProps {
 export function ShiftCashReconcile(p: ShiftCashReconcileProps) {
   const expected = p.openingFloat + p.cashSalesIn - p.cashExpensesOut - p.counterWithdrawalsOut;
   const discrepancy = Math.round(expected - p.cashExpected);
-  const rows: [string, string][] = [
-    ["ยอดเปิดเก๊ะ", baht(p.openingFloat)],
-    ["+ รับเงินสดหน้าร้าน", baht(p.cashSalesIn)],
-    ["- รายจ่ายเงินสด", baht(p.cashExpensesOut)],
-    ["- เบิกเงินสดเคาน์เตอร์", baht(p.counterWithdrawalsOut)],
+  const matched = discrepancy === 0;
+  const equation: [string, string][] = [
+    ["เงินทอนเริ่มต้น", baht(p.openingFloat)],
+    ["+ รับเงินสด", baht(p.cashSalesIn)],
+    ["− รายจ่าย", baht(p.cashExpensesOut)],
+    ["− เบิกเคาน์เตอร์", baht(p.counterWithdrawalsOut)],
   ];
   return (
     <JgCard id="staff-shift-cash-reconcile" className="jg-card--compact" aria-label="กระทบยอดเงินสดปิดกะ">
       <JgSectionHeader
-        title="กระทบยอดเงินสดกะปัจจุบัน"
-        action={<JgPill tone="slate">กะปัจจุบัน</JgPill>}
+        title="ตรวจสอบสถานะการการเงิน (Reconciliation)"
+        action={
+          <JgPill tone={matched ? "emerald" : "coral"}>{matched ? "ตรงระบบ" : "ไม่ตรง"}</JgPill>
+        }
       />
-      <dl className="flex flex-col gap-1">
-        {rows.map(([label, value]) => (
-          <div key={label} className="flex items-center justify-between gap-2">
-            <dt className="font-sans text-xs text-[var(--jg-text-secondary)]">{label}</dt>
-            <dd className="jg-num text-xs font-bold">{value}</dd>
-          </div>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        {equation.map(([label, value]) => (
+          <span key={label} className="inline-flex items-baseline gap-1 font-sans text-[11px]">
+            <span className="text-[var(--jg-text-secondary)]">{label}</span>
+            <span className="jg-num font-bold text-[var(--jg-text-primary)]">{value}</span>
+          </span>
         ))}
-        <div className="mt-1 flex items-center justify-between gap-2 border-t border-[var(--jg-border)] pt-2">
-          <dt className="font-sans text-xs font-semibold">เงินสดตามระบบควรมี</dt>
-          <dd className="jg-num text-sm font-bold text-[var(--jg-pos-emerald)]">{baht(expected)}</dd>
-        </div>
-      </dl>
-      {discrepancy !== 0 && (
+        <span className="inline-flex items-baseline gap-1 font-sans text-[11px]">
+          <span className="font-bold">=</span>
+          <span className="text-[var(--jg-text-secondary)]">ยอดเงินในระบบ</span>
+          <span className="jg-num font-bold text-[var(--jg-pos-emerald)]">{baht(expected)}</span>
+        </span>
+      </div>
+      <p className="mt-1 font-sans text-[11px] text-[var(--jg-text-secondary)]">
+        เงินสดตามเซิร์ฟเวอร์ <span className="jg-num font-bold text-[var(--jg-text-primary)]">{baht(p.cashExpected)}</span>
+      </p>
+      {matched ? (
+        <p className="mt-2 flex items-center gap-1.5 font-sans text-[11px] font-semibold text-[var(--jg-pos-emerald)]">
+          <span aria-hidden="true">✓</span>
+          <span>เงินสดจริงในเก๊ะ &amp; เซฟ: ครบถ้วน (ตรงระบบ)</span>
+        </p>
+      ) : (
         <div
           role="alert"
           className="jg-card jg-card--compact mt-2 flex items-center gap-2 font-sans text-[11px] font-semibold text-[var(--jg-danger-coral)]"

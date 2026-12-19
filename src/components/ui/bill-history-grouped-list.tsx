@@ -1,5 +1,5 @@
 import type { FeedItem } from "@/lib/ledger-api";
-import type { StructuredBillView } from "@/lib/bill-format";
+import { fmtBillClock, type StructuredBillView } from "@/lib/bill-format";
 import { badgeIconSrc } from "@/lib/badge-icons";
 import { BILL_HISTORY_GROUPS, classifyBillHistoryRow } from "@/lib/bill-history-groups";
 import { JaguarMiniIcon } from "@/components/ui/jaguar-mini-icon";
@@ -80,6 +80,7 @@ export function BillHistoryGroupedList({
                         <div className="flex min-w-0 items-center gap-2">
                           <span className="jg-num shrink-0 text-[11px] font-bold text-[var(--jg-text-secondary)]">#{row.seqNo}</span>
                           <span className="jg-num truncate text-[11px] text-[var(--jg-text-secondary)]">{row.bill.billCode ?? row.item.label}</span>
+                          <span className="jg-num shrink-0 text-[11px] text-[var(--jg-text-secondary)]">{fmtBillClock(row.item.at)} น.</span>
                         </div>
                         <div className="flex shrink-0 items-center gap-2">
                           <span className="jg-num text-sm font-bold" style={{ color: group.color }}>
@@ -104,6 +105,12 @@ export function BillHistoryGroupedList({
                           alt=""
                         />
                         <span className="truncate font-sans text-xs font-semibold text-[var(--jg-text-primary)]">{row.item.label}</span>
+                        <span
+                          className="jg-pill ml-auto shrink-0 px-1.5 py-0.5 text-[10px]"
+                          style={{ color: group.color, borderColor: group.color }}
+                        >
+                          {row.bill.paymentLabel}
+                        </span>
                       </div>
                       {row.bill.lines.length > 0 && (
                         <ul className="mt-2 grid gap-1 pl-7">
