@@ -40,7 +40,9 @@ import { BrandStatusBadge } from "@/components/ui/brand-locked-assets";
 import { OpenUnifiedHistoryButton } from "@/components/ui/open-unified-history-button";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import { announceVoice } from "@/lib/voice";
-import { BRAND_ASSETS, getModernProductIcon } from "@/lib/brand-assets";
+import { BRAND_ASSETS } from "@/lib/brand-assets";
+import { resolveMiniIconForName } from "@/lib/bill-format";
+import { JaguarMiniIcon } from "@/components/ui/jaguar-mini-icon";
 import { PRODUCT_CAT_COLORS } from "@/lib/domain-colors";
 
 type Toast = { msg: string; error?: boolean } | null;
@@ -1011,15 +1013,12 @@ export function StaffStockPanel({
                   const it = row.original;
                   return (
                     <div className="flex items-center gap-2.5">
-                      <img
-                        src={getModernProductIcon(it.id, it.cat)}
-                        alt=""
-                        aria-hidden="true"
-                        width={32}
-                        height={32}
-                        loading="lazy"
-                        decoding="async"
-                        className="size-8 shrink-0 object-contain"
+                      <JaguarMiniIcon
+                        name={it.name}
+                        src={resolveMiniIconForName(it.name, it.id)}
+                        productPhotoUrl={it.image.startsWith("/brand/menu/") || it.image.startsWith("/brand/menu-v2/") ? it.image : undefined}
+                        size="nav"
+                        alt={it.name}
                       />
                       <div>
                         <p className="font-display text-xs font-extrabold text-[var(--fy-fg)]">{it.name}</p>
@@ -1198,17 +1197,13 @@ export function StaffStockPanel({
                 />
                 {/* Top Info Row with Modern Product PNG */}
                 <div className="flex items-start gap-3">
-                  <div className="grid size-14 shrink-0 place-items-center rounded-2xl border border-[var(--fy-border)] bg-[#111D16] p-1.5">
-                    <img
-                      src={getModernProductIcon(it.id, it.cat)}
-                      alt={it.name}
-                      width={44}
-                      height={44}
-                      loading="lazy"
-                      decoding="async"
-                      className="size-11 object-contain"
-                    />
-                  </div>
+                  <JaguarMiniIcon
+                    name={it.name}
+                    src={resolveMiniIconForName(it.name, it.id)}
+                    productPhotoUrl={it.image.startsWith("/brand/menu/") || it.image.startsWith("/brand/menu-v2/") ? it.image : undefined}
+                    size="thumb"
+                    alt={it.name}
+                  />
 
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
