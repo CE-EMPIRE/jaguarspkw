@@ -7,7 +7,6 @@ import {
   JgKpiTile,
   JgPill,
   JgSectionHeader,
-  type JgButtonTone,
   type JgTone,
 } from "@/components/ui/jaguar-executive";
 
@@ -148,19 +147,20 @@ export function QuickActionsRow({
 }: {
   onNavigate: (view: "pos" | "ledger" | "stock" | "shift") => void;
 }) {
-  const actions: { view: "pos" | "ledger" | "stock" | "shift"; label: string; tone: JgButtonTone }[] = [
-    { view: "pos", label: "ขาย/POS", tone: "primary" },
-    { view: "ledger", label: "ลงจ่าย", tone: "gold" },
-    { view: "stock", label: "ซื้อของ", tone: "purple" },
-    { view: "shift", label: "ปิดกะ", tone: "blue" },
+  const actions: { view: "pos" | "ledger" | "stock" | "shift"; label: string; accent: string }[] = [
+    { view: "pos", label: "ขาย/POS", accent: "var(--jg-pos-emerald)" },
+    { view: "ledger", label: "ลงจ่าย", accent: "var(--jg-danger-coral)" },
+    { view: "stock", label: "ซื้อของ", accent: "var(--jg-stock-purple)" },
+    { view: "shift", label: "ปิดกะ", accent: "var(--jg-qr-blue)" },
   ];
   return (
     <div id="staff-quick-actions" className="grid grid-cols-4 gap-2">
       {actions.map((a) => (
         <JgButton
           key={a.view}
-          tone={a.tone}
+          tone="ghost"
           onClick={() => onNavigate(a.view)}
+          style={{ borderColor: a.accent, color: a.accent }}
           className="jg-btn--compact min-h-11 whitespace-nowrap px-1 text-xs"
         >
           {a.label}

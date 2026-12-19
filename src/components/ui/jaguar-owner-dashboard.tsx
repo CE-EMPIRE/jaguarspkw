@@ -63,7 +63,7 @@ import {
 import { JaguarIcon3D } from "@/components/ui/jaguar-icon-3d";
 import { MoneyBagMiniIcon } from "@/components/ui/transaction-history";
 import { resolveMiniIconForName, shortenBillItemName } from "@/lib/bill-format";
-import { QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import {
   staffUpdateOrder,
   staffUpdateOrderStatus,
@@ -104,6 +104,7 @@ import type { PocketBalances } from "@/lib/batch-constants";
 import { MENU } from "@/lib/catalog";
 import { ORDER_FILTER_COLORS } from "@/lib/domain-colors";
 import { classifyOrderPayment, summarizeOrderTotals } from "@/lib/sales-totals";
+import { staffSalesAnalysis } from "@/lib/analysis-api";
 import {
   fetchStaffDashboard,
   fetchStaffOrders,
@@ -954,7 +955,13 @@ function JaguarOwnerDashboardInner({
     );
   }, [orders, deferredSearch]);
 
-  const salesTotals = useMemo(() => summarizeOrderTotals(orders), [orders]);
+  const sales24hQuery = useQuery({
+    queryKey: STAFF_QUERY_KEYS.salesAnalysis(),
+    queryFn: () => staffSalesAnalysis({ data: { token, period: "daily" } }),
+    enabled: Boolean(token),
+    staleTime: 15_000,
+  });
+  const sales24h = sales24hQuery.data?.analysis;
   const recentBills = useMemo(
     () =>
       orders
@@ -1035,16 +1042,18 @@ function JaguarOwnerDashboardInner({
                 {
                   id: "sales",
                   title: "ยอดขายรวม",
-                  valueThb: salesTotals.net,
-                  periodLabel: "สะสม",
+                  valueThb: sales24h?.totalRevenue ?? dash?.todayRevenue ?? 0,
+                  periodLabel: "24 ชม.",
                   tone: "lime",
-                  channelBar: {
-                    cash: salesTotals.cash,
-                    transfer: salesTotals.transfer,
-                    other: salesTotals.other,
-                    total: salesTotals.net,
-                  },
-                  footer: `${salesTotals.count} บิล`,
+                  channelBar: sales24h
+                    ? {
+                        cash: sales24h.channels.cash.revenue,
+                        transfer: sales24h.channels.qr.revenue,
+                        other: sales24h.channels.delivery.revenue,
+                        total: sales24h.totalRevenue,
+                      }
+                    : undefined,
+                  footer: sales24h ? `${sales24h.orderCount} บิล` : "24 ชม.",
                 },
                 {
                   id: "profit",
