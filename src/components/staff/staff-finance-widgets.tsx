@@ -140,10 +140,10 @@ export function QuickActionsRow({
   onNavigate: (view: "pos" | "ledger" | "stock" | "shift") => void;
 }) {
   const actions = [
-    { view: "pos" as const, label: "ขาย/POS" },
-    { view: "ledger" as const, label: "ลงจ่าย" },
-    { view: "stock" as const, label: "ซื้อของ" },
-    { view: "shift" as const, label: "ปิดกะ" },
+    { view: "pos" as const, label: "ขาย/POS", variant: "jg-btn-lime" },
+    { view: "ledger" as const, label: "ลงจ่าย", variant: "jg-btn-gold" },
+    { view: "stock" as const, label: "ซื้อของ", variant: "jg-btn-orbit" },
+    { view: "shift" as const, label: "ปิดกะ", variant: "jg-btn-blue" },
   ];
   return (
     <div id="staff-quick-actions" className="grid grid-cols-4 gap-2">
@@ -152,7 +152,7 @@ export function QuickActionsRow({
           key={a.view}
           type="button"
           onClick={() => onNavigate(a.view)}
-          className="whitespace-nowrap rounded-xl border border-[#A6FF00]/35 bg-[#A6FF00]/10 px-1 py-2.5 font-sans text-xs font-semibold text-[#A6FF00] transition active:scale-[0.97]"
+          className={`jg-btn ${a.variant} whitespace-nowrap rounded-xl px-1 py-2.5 text-xs`}
         >
           {a.label}
         </button>
