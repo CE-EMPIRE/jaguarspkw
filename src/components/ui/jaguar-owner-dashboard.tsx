@@ -992,7 +992,7 @@ function JaguarOwnerDashboardInner({
   return (
     <div
       className={`fy-root jg-app min-h-dvh overflow-x-clip ${theme === "dark" ? "fy-dark" : ""}`}
-      style={{ "--fy-a": FY_ACCENT } as CSSProperties}
+      style={{ "--fy-a": FY_ACCENT, backgroundColor: "var(--jg-canvas, #090D12)" } as CSSProperties}
       data-eye="jaguar"
       data-staff-theme={theme}
       data-v43-backdrop={theme === "dark" ? "true" : undefined}
