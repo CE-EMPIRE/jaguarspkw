@@ -268,6 +268,7 @@ export interface BillTicketItem {
 }
 
 const CHANNEL_LABEL = { cash: "เงินสด", transfer: "โอน", other: "อื่นๆ" } as const;
+const TICKET_CHANNEL_COLORS = { cash: "#00A651", transfer: "#0088FF", other: "#EF4444" } as const;
 
 export function BillTicketList({ bills, onViewAll }: { bills: BillTicketItem[]; onViewAll: () => void }) {
   return (
@@ -289,11 +290,15 @@ export function BillTicketList({ bills, onViewAll }: { bills: BillTicketItem[]; 
           {bills.map((bill) => {
             const channel = classifyOrderPayment(bill.area);
             return (
-              <li key={bill.code} className="jg-ticket flex items-center justify-between gap-2 px-3 py-2.5">
+              <li
+                key={bill.code}
+                className="jg-ticket flex items-center justify-between gap-2 px-3 py-2.5"
+                style={{ "--ticket-accent": TICKET_CHANNEL_COLORS[channel] } as React.CSSProperties}
+              >
                 <div className="flex min-w-0 items-center gap-2">
                   <span
                     className="size-2 shrink-0 rounded-full"
-                    style={{ backgroundColor: CHANNEL_COLORS[channel] }}
+                    style={{ backgroundColor: TICKET_CHANNEL_COLORS[channel] }}
                     aria-label={CHANNEL_LABEL[channel]}
                   />
                   <div className="min-w-0">

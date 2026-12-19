@@ -198,7 +198,7 @@ export function StaffLayout({
   }, [drawerOpen]);
   const [compactHeader, setCompactHeader] = useState(false);
   const [landmarks, setLandmarks] = useState<SmartLandmark[]>([]);
-  const { speakingText, voiceMuted, toggleVoice } = useVoiceAnnouncer();
+  const { speakingText } = useVoiceAnnouncer();
   const activeBottomTab = drawerOpen ? "menu" : resolveActiveBottomTab(activeView);
   const isDark = theme === "dark";
   const isWriteOn = writeEnabled ?? (isOwner || shiftRunning);
@@ -526,28 +526,6 @@ export function StaffLayout({
               <span className="hidden sm:inline">เงินสด</span>
               <AnimatedMoney value={cashDisplay} className="font-sans font-black" />
               <CyberSparkleGif size={12} className="hidden sm:block" />
-            </button>
-
-            <button
-              type="button"
-              id="staff-voice-toggle-btn"
-              onClick={toggleVoice}
-              title={
-                voiceMuted
-                  ? "เสียงผู้หญิงแจ้งเตือนปิดอยู่ (แตะเพื่อเปิด)"
-                  : "เสียงผู้หญิงแจ้งเตือนเปิดอยู่ (แตะเพื่อปิด)"
-              }
-              aria-label={voiceMuted ? "เปิดเสียงผู้หญิงแจ้งเตือน" : "ปิดเสียงผู้หญิงแจ้งเตือน"}
-              className={`jg-action-spring inline-flex min-h-8 items-center gap-1 rounded-xl border px-1.5 py-1 text-[11px] font-extrabold sm:min-h-8.5 sm:px-2 ${
-                voiceMuted
-                  ? "border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg-m)] opacity-75"
-                  : speakingText
-                    ? "jg-voice-live-pill text-[#00E676]"
-                    : "border-[#00E676]/45 bg-[#00E676]/12 text-[#00E676]"
-              }`}
-            >
-              <JaguarIcon3D name="sound-alert-toggle" size="xs" alt="เสียง" className={voiceMuted ? "opacity-45 grayscale" : ""} />
-              <span className="hidden 2xl:inline">{voiceMuted ? "ปิดเสียงพูด" : "เสียงพูด AI"}</span>
             </button>
 
             {onRefresh && (

@@ -1037,7 +1037,7 @@ function JaguarOwnerDashboardInner({
               <div className="flex min-h-[104px] flex-wrap items-center justify-between gap-3 px-4 py-4">
                 <div>
                   <p className="jg-heading text-lg font-bold text-[var(--jg-text-primary)]">JAGUAR SPK · ภาพรวมร้าน</p>
-                  <p className="mt-1 font-sans text-xs text-[var(--jg-text-secondary)]">Executive Dark · live operations & reconciliation</p>
+                  <p className="mt-1 font-sans text-xs text-[var(--jg-text-secondary)]">แผงควบคุมพนักงาน · เปิดตลอด 24 ชม.</p>
                 </div>
                 <span className="jg-pill jg-pill--emerald">LIVE 24 ชม.</span>
               </div>

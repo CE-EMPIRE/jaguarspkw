@@ -55,7 +55,7 @@ export function JaguarCenterFabNavbar({
                   onClick={() => onSelectTab(slot)}
                   aria-label={slot.labelTh}
                   aria-current={isActive ? "page" : undefined}
-                  className="group relative -mt-8 flex flex-col items-center focus:outline-none"
+                  className="group relative -mt-5 flex flex-col items-center focus:outline-none"
                 >
                   <span
                     className={`relative rounded-full p-1 ${
@@ -66,7 +66,7 @@ export function JaguarCenterFabNavbar({
                   >
                     <JaguarIcon3D
                       name={slot.icon}
-                      size={52}
+                      size={40}
                       variant="fab-orb"
                       active={isActive}
                       glow={false}

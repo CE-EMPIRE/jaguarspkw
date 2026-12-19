@@ -286,17 +286,9 @@ body .fy-root.jg-app {
   border-color: var(--jg-border-strong);
 }
 
-.jg-kpi-accent {
-  position: absolute;
-  inset: 0 0 auto;
-  height: 2px;
-  background: var(--jg-kpi-accent);
-}
-
 .jg-ticket {
   background-color: var(--jg-card);
   border-color: var(--jg-border);
-  border-left-color: var(--jg-pos-emerald);
 }
 
 body .fy-root.fy-dark[data-staff-theme="dark"] {
