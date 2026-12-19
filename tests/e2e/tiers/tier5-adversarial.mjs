@@ -634,7 +634,10 @@ export const tier5Tests = [
       // 1) Ledger addExpense Enter x2 (50ms apart)
       await withPage(runCtx, { viewport: VIEWPORTS.DESKTOP_1440 }, async (page, telemetry) => {
         await unlockBackoffice(page, runCtx, { role: "owner", view: "ledger" });
-        const amtInput = page.locator('section.led-card form input[inputmode="decimal"]').first();
+        const expenseTab = page.getByRole("tab", { name: /บันทึกรายจ่าย/ }).first();
+        await expenseTab.waitFor({ state: "visible", timeout: 8000 });
+        await expenseTab.click();
+        const amtInput = page.locator("#ledger-expense-amount").first();
         assert(await waitVisible(amtInput, 10000), "[T5-04] Ledger expense amount input not found.");
 
         let ledgerPosts = 0;
@@ -820,12 +823,20 @@ export const tier5Tests = [
         },
         async (page, telemetry) => {
         await ensureOrdersFixtureIfEmpty(page);
-        await unlockBackoffice(page, runCtx, { role: "owner", view: "dash" });
+        await unlockBackoffice(page, runCtx, { role: "owner", view: "ledger" });
+        const historyTab = page.getByRole("tab", { name: /สแกนสลิป & ประวัติ/ }).first();
+        await historyTab.waitFor({ state: "visible", timeout: 8000 });
+        await historyTab.click();
+
+        // Timeline rows hide actions behind the tx-actions toggle — reveal them first.
+        const rowActions = page.locator('button[id^="tx-actions-"]').first();
+        await rowActions.waitFor({ state: "visible", timeout: 8000 });
+        await rowActions.click();
 
         const editBtn = page.locator('button[id^="tx-edit-"]').first();
         assert(
           await waitVisible(editBtn, 12000),
-          "[T5-05] Expected at least one tx-edit-* button on /staff?view=dash.",
+          "[T5-05] Expected at least one tx-edit-* button on /staff?view=ledger.",
         );
         await editBtn.click();
 
