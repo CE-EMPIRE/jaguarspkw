@@ -32,9 +32,11 @@ import { playSfx, unlockSfx } from "@/lib/sfx";
 import { ThaiCashBreakdownStrip } from "@/components/ui/thai-cash";
 import { JaguarDataTable } from "@/components/ui/lazy-staff-modules";
 import { BadgeIcon } from "@/components/ui/badge-icon";
+import { BillHistoryGroupedList } from "@/components/ui/bill-history-grouped-list";
+import { JaguarMiniIcon } from "@/components/ui/jaguar-mini-icon";
 
 export type TxFilter = "all" | "cash" | "qr" | "income" | "expense" | "slip";
-export type TxViewMode = "timeline" | "table";
+export type TxViewMode = "grouped" | "timeline" | "table";
 
 export interface TxEditPayload {
   item: FeedItem;
@@ -211,7 +213,7 @@ export function TransactionHistoryList({
   emptyText?: string;
 }) {
   const [filter, setFilter] = useState<TxFilter>("all");
-  const [viewMode, setViewMode] = useState<TxViewMode>("timeline");
+  const [viewMode, setViewMode] = useState<TxViewMode>("grouped");
   const [q, setQ] = useState("");
   const [showNotesOnAll, setShowNotesOnAll] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -485,17 +487,7 @@ export function TransactionHistoryList({
                   key={`${ln.shortName}-${idx}`}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2 py-0.5 text-xs font-bold text-[var(--fy-fg)]"
                 >
-                  <span className="jg-mini-icon-pod grid size-5.5 shrink-0 place-items-center rounded-md border border-white/15 p-0.5">
-                    <img
-                      src={ln.iconSrc}
-                      alt=""
-                      width={18}
-                      height={18}
-                      loading="lazy"
-                      decoding="async"
-                      className="jg-mini-icon-img size-4 object-contain"
-                    />
-                  </span>
+                  <JaguarMiniIcon name={ln.rawName} src={ln.iconSrc} size="chip" alt="" />
                   <span>{ln.shortName}</span>
                   <span className="font-mono text-[11px] text-[#FFC400]">×{ln.qty}</span>
                 </span>
@@ -566,9 +558,7 @@ export function TransactionHistoryList({
       {/* Top Bar: Compact Title + View Switcher + Collapse Toggle */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <div className="jg-mini-icon-pod jg-3d-tile grid size-8.5 shrink-0 place-items-center rounded-xl border border-[#00E676]/40 bg-[#00E676]/14 text-[#00E676]">
-            <ReceiptText size={16} />
-          </div>
+          <BadgeIcon name="ui-ledger" size="sm" />
           <div>
             <div className="flex items-center gap-1.5">
               <h2 className="font-display text-sm font-extrabold tracking-tight text-[var(--fy-fg)] sm:text-base">
@@ -593,12 +583,28 @@ export function TransactionHistoryList({
                   onClick={() => {
                     unlockSfx();
                     playSfx("tap");
+                    setViewMode("grouped");
+                  }}
+                  id="tx-view-grouped"
+                  className={`inline-flex min-h-7.5 items-center gap-1 rounded-lg px-2.5 text-[11px] font-extrabold transition ${
+                    viewMode === "grouped"
+                      ? "bg-[var(--jg-card-elevated)] text-[var(--jg-text-primary)]"
+                      : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
+                  }`}
+                >
+                  จัดกลุ่มหัวข้อ
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    unlockSfx();
+                    playSfx("tap");
                     setViewMode("timeline");
                   }}
                   id="tx-view-timeline"
                   className={`inline-flex min-h-7.5 items-center gap-1 rounded-lg px-2.5 text-[11px] font-extrabold transition ${
                     viewMode === "timeline"
-                      ? "bg-[#A6FF00] text-[#050816]"
+                      ? "bg-[var(--jg-card-elevated)] text-[var(--jg-text-primary)]"
                       : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
                   }`}
                 >
@@ -614,7 +620,7 @@ export function TransactionHistoryList({
                   id="tx-view-table"
                   className={`inline-flex min-h-7.5 items-center gap-1 rounded-lg px-2.5 text-[11px] font-extrabold transition ${
                     viewMode === "table"
-                      ? "bg-[#A6FF00] text-[#050816]"
+                      ? "bg-[var(--jg-card-elevated)] text-[var(--jg-text-primary)]"
                       : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
                   }`}
                 >
@@ -743,6 +749,16 @@ export function TransactionHistoryList({
                 emptyText={emptyText}
               />
             </div>
+          ) : viewMode === "grouped" ? (
+            <BillHistoryGroupedList
+              rows={filtered}
+              canEdit={canEdit}
+              emptyText={emptyText}
+              onEditRow={(row) => {
+                setViewMode("timeline");
+                openEditor(row.item);
+              }}
+            />
           ) : groupedByDay.length === 0 ? (
             <div className="mt-3 flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[var(--fy-border)] bg-[var(--fy-surface-2)] py-8 text-center text-xs text-[var(--fy-fg-m)]">
               <img
@@ -922,17 +938,7 @@ export function TransactionHistoryList({
                                     className="flex items-center justify-between gap-2 text-xs"
                                   >
                                     <div className="flex min-w-0 items-center gap-2">
-                                      <span className="grid size-7 shrink-0 place-items-center rounded-lg border border-white/12 bg-white/5">
-                                        <img
-                                          src={ln.iconSrc}
-                                          alt=""
-                                          width={22}
-                                          height={22}
-                                          loading="lazy"
-                                          decoding="async"
-                                          className="jg-mini-icon-img size-5.5 shrink-0 object-contain"
-                                        />
-                                      </span>
+                                      <JaguarMiniIcon name={ln.rawName} src={ln.iconSrc} size="nav" alt="" />
                                       <span className="truncate font-semibold text-[#f1f6f4]">{ln.shortName}</span>
                                     </div>
                                     <div className="flex shrink-0 items-center gap-1.5 font-sans tabular-nums">

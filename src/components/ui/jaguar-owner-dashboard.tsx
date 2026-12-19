@@ -119,6 +119,8 @@ import {
   staffQueryClient,
 } from "@/lib/staff-query";
 import { JaguarOwnerExecutive } from "@/components/ui/jaguar-owner-executive";
+import { JgHeroBanner } from "@/components/ui/jaguar-decor";
+import { JaguarMiniIcon } from "@/components/ui/jaguar-mini-icon";
 import { OpenUnifiedHistoryButton } from "@/components/ui/open-unified-history-button";
 import { BRAND_ASSETS, getModernProductIcon } from "@/lib/brand-assets";
 import { STAFF_NAVIGATE_VIEW_EVENT } from "@/lib/history-hub";
@@ -1027,9 +1029,18 @@ function JaguarOwnerDashboardInner({
         onOpenQuickWorkingCapital={() => setQuickWcOpen(true)}
         onLogout={onLogout}
       >
-        {/* Mobile-only finance overview: alert strip → Bento KPI → quick actions → shift reconcile → bill tickets */}
+        {/* Finance overview: alert strip → Bento KPI → quick actions → shift reconcile → bill tickets */}
         {resolved.view === "dash" && (
-          <div id="staff-mobile-finance-overview" className="mb-4 flex flex-col gap-3 md:hidden">
+          <div id="staff-mobile-finance-overview" className="mb-4 flex flex-col gap-3">
+            <JgHeroBanner>
+              <div className="flex min-h-[104px] flex-wrap items-center justify-between gap-3 px-4 py-4">
+                <div>
+                  <p className="jg-heading text-lg font-bold text-[var(--jg-text-primary)]">JAGUAR SPK · STAFF OPS</p>
+                  <p className="mt-1 font-sans text-xs text-[var(--jg-text-secondary)]">Executive Dark · live operations & reconciliation</p>
+                </div>
+                <span className="jg-pill jg-pill--emerald">LIVE 24 ชม.</span>
+              </div>
+            </JgHeroBanner>
             <StaffAlertStrip items={staffAlertItems} />
             <KpiBentoGrid
               cards={[
@@ -1150,6 +1161,7 @@ function JaguarOwnerDashboardInner({
                 aria-hidden={!(!route.drawerView && route.primaryTab === "dash")}
                 data-keepalive-tab="dash"
               >
+                <div className="hidden md:block">
                 <KeepAliveFreeze
                   active={!route.drawerView && route.primaryTab === "dash"}
                   deps={[isOwner, theme, dash, orders, completionPct, maxBar, quickPockets, token, staffName]}
@@ -1204,6 +1216,7 @@ function JaguarOwnerDashboardInner({
                     }
                   />
                 </KeepAliveFreeze>
+                </div>
               </div>
             )}
 
@@ -1870,19 +1883,7 @@ function JaguarOwnerDashboardInner({
                                               className="flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs"
                                             >
                                               <span className="flex min-w-0 items-center gap-2 font-bold text-[var(--fy-fg)]">
-                                                {miniImg && (
-                                                  <span className="jg-mini-icon-pod grid size-7 shrink-0 place-items-center rounded-lg border border-white/15 p-0.5">
-                                                    <img
-                                                      src={miniImg}
-                                                      alt=""
-                                                      width={24}
-                                                      height={24}
-                                                      loading="lazy"
-                                                      decoding="async"
-                                                      className="jg-mini-icon-img size-5.5 shrink-0 object-contain"
-                                                    />
-                                                  </span>
-                                                )}
+                                                <JaguarMiniIcon name={it.name} src={miniImg} size="chip" alt="" />
                                                 <span className="truncate">{shortName}</span>
                                               </span>
                                               <div className="flex shrink-0 items-center gap-1.5">

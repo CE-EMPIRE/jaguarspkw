@@ -59,7 +59,10 @@ import type { StockRow } from "@/lib/stock.server";
 import { DOMAIN_STYLES, PRODUCT_CAT_COLORS } from "@/lib/domain-colors";
 import { createPortal } from "react-dom";
 import { normalizeJaguarProductName } from "@/lib/asset-map";
+import { JAGUAR_MINI_ICONS, resolveJaguarMiniIcon } from "@/lib/iconMap";
 import { JaguarIcon3D } from "@/components/ui/jaguar-icon-3d";
+import { JgGarnish } from "@/components/ui/jaguar-decor";
+import { JaguarMiniIcon } from "@/components/ui/jaguar-mini-icon";
 
 type PosCat = "all" | "bottle" | "promo_gy" | "flower" | "smoke" | "addon" | "combo";
 
@@ -201,7 +204,15 @@ const SECTION_META: Record<
   },
 };
 
-function posProductImageFor(id: string, cat: Exclude<PosCat, "all">, fallback: string): string {
+function posProductImageFor(
+  id: string,
+  cat: Exclude<PosCat, "all">,
+  fallback: string,
+  name: string,
+): string {
+  if (fallback?.startsWith("/brand/menu/") || fallback?.startsWith("/brand/menu-v2/")) return fallback;
+  const semanticIcon = resolveJaguarMiniIcon(name);
+  if (semanticIcon !== JAGUAR_MINI_ICONS.GENERIC_FALLBACK) return semanticIcon;
   if (fallback && fallback.startsWith("/assets/icons/pos_mini/")) return fallback;
   if (!POS_SKU_CUE[id] && fallback) return fallback;
   return getPosMiniIcon(id, cat);
@@ -404,7 +415,7 @@ export function JaguarPosCounter({
       sub: m.tag,
       price: m.price,
       cat: m.cat,
-      image: posProductImageFor(m.id, m.cat, m.image),
+      image: posProductImageFor(m.id, m.cat, m.image, m.name),
       inStock: m.inStock,
       stockQty: m.stockQty,
       stockLow: m.stockLow,
@@ -898,7 +909,7 @@ export function JaguarPosCounter({
             id="pos-sticky-checkout"
             className="pointer-events-none fixed inset-x-0 bottom-[calc(6.75rem+env(safe-area-inset-bottom,0px))] z-[35] mx-auto max-w-[430px] px-3 md:hidden"
           >
-            <div className="pointer-events-auto flex items-center gap-2 rounded-2xl border border-white/[0.16] bg-[#071118]/92 p-2 shadow-[0_10px_30px_rgba(0,0,0,0.6)] backdrop-blur-2xl">
+            <div className="jg-card-elevated pointer-events-auto flex items-center gap-2 !rounded-2xl !p-2">
               <button
                 type="button"
                 onClick={() => document.getElementById("pos-register")?.scrollIntoView({ behavior: "smooth", block: "start" })}
@@ -915,7 +926,7 @@ export function JaguarPosCounter({
                 id="pos-sticky-cash"
                 disabled={busy}
                 onClick={() => void checkout({ method: "cash" })}
-                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#00B14F] px-3.5 text-sm font-black text-white shadow-[0_0_16px_rgba(0,177,79,0.45)] active:scale-95 disabled:opacity-50"
+                className="jg-btn jg-btn--primary min-h-11 rounded-xl px-3.5 text-sm font-black active:translate-y-px disabled:opacity-50"
               >
                 รับเงินสด
               </button>
@@ -924,7 +935,7 @@ export function JaguarPosCounter({
                 id="pos-sticky-qr"
                 disabled={busy}
                 onClick={() => void checkout({ method: "qr" })}
-                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#0088FF] px-3.5 text-sm font-black text-white shadow-[0_0_16px_rgba(0,136,255,0.45)] active:scale-95 disabled:opacity-50"
+                className="jg-btn jg-btn--blue min-h-11 rounded-xl px-3.5 text-sm font-black active:translate-y-px disabled:opacity-50"
               >
                 โอน QR
               </button>
@@ -1035,6 +1046,7 @@ export function JaguarPosCounter({
           {quickTop3.length > 0 && (
             <div className="grid gap-1.5" data-smart-section="ขายด่วน 3 อันดับ">
               <div className="flex items-center justify-between px-0.5">
+                <JgGarnish className="!static !size-8 !opacity-60" />
                 <span className="text-[11px] font-extrabold text-[var(--jg-gold)]">
                   ★ ขายด่วน 3 อันดับแรก (แตะ 1 ครั้งเข้าบิล)
                 </span>
@@ -1079,17 +1091,13 @@ export function JaguarPosCounter({
                           aria-hidden="true"
                           className={`pointer-events-none absolute inset-y-1.5 left-0 w-[3px] rounded-r-full ${catColor.sectionBarCls}`}
                         />
-                        <span className="jg-mini-icon-pod grid size-9 shrink-0 place-items-center rounded-xl border border-white/15 p-1 sm:size-10">
-                          <img
-                            src={item.image}
-                            alt={normalizeJaguarProductName(item.name)}
-                            width={40}
-                            height={40}
-                            loading="eager"
-                            decoding="async"
-                            className="jg-mini-icon-img size-7 shrink-0 object-contain sm:size-8"
-                          />
-                        </span>
+                        <JaguarMiniIcon
+                          name={item.name}
+                          src={item.image}
+                          size="kpi"
+                          alt={normalizeJaguarProductName(item.name)}
+                          loading="eager"
+                        />
                         <div className="w-full min-w-0 flex-1">
                           <p className="truncate text-[11px] font-extrabold leading-tight text-[var(--fy-fg)]">
                             {normalizeJaguarProductName(item.name)}
@@ -1121,7 +1129,6 @@ export function JaguarPosCounter({
               (t) => t.id === "all" || cat === t.id || catalog.some((p) => p.cat === t.id),
             ).map((t) => {
               const on = cat === t.id;
-              const pc = PRODUCT_CAT_COLORS[t.id] ?? PRODUCT_CAT_COLORS.all;
               const count =
                 t.id === "all" ? catalog.length : catalog.filter((p) => p.cat === t.id).length;
               return (
@@ -1137,13 +1144,11 @@ export function JaguarPosCounter({
                   id={`pos-cat-${t.id}`}
                   className={`inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold whitespace-nowrap transition active:scale-95 ${
                     on
-                      ? `${pc.activeCls} shadow-[0_0_14px_rgba(166,255,0,0.28)]`
-                      : "!border-white/[0.12] !bg-white/[0.06] !text-white/90 backdrop-blur-md"
+                      ? "border-[var(--jg-border-strong)] bg-[var(--jg-card-elevated)] text-[var(--jg-text-primary)]"
+                      : "border-[var(--jg-border)] bg-[var(--jg-card)] text-[var(--jg-text-secondary)]"
                   }`}
                 >
-                  <span className="jg-mini-icon-pod grid size-5.5 shrink-0 place-items-center rounded-md border border-white/15 p-0.5">
-                    <img src={t.icon} alt="" width={18} height={18} loading="lazy" decoding="async" className="jg-mini-icon-img size-4 shrink-0 object-contain" />
-                  </span>
+                  <JaguarMiniIcon name={t.label} src={t.icon} size="chip" alt="" />
                   <span>{t.label}</span>
                   {t.gy && <GreenYellowChips size="xs" />}
                   <span
@@ -1200,9 +1205,7 @@ export function JaguarPosCounter({
                         aria-hidden="true"
                         className={`h-4 w-1 shrink-0 rounded-full ${gc.sectionBarCls}`}
                       />
-                      <span className="jg-mini-icon-pod grid size-6.5 shrink-0 place-items-center rounded-lg border border-white/15 p-0.5">
-                        <img src={group.meta.icon} alt="" width={22} height={22} loading="lazy" decoding="async" className="jg-mini-icon-img size-5 shrink-0 object-contain" />
-                      </span>
+                      <JaguarMiniIcon name={group.meta.title} src={group.meta.icon} size="nav" alt="" />
                       <h2 className={`flex items-center gap-1.5 truncate text-xs font-extrabold ${gc.sectionTextCls}`}>
                         <span>{group.meta.title}</span>
                         {group.meta.gy && <GreenYellowChips size="xs" />}
@@ -1262,17 +1265,13 @@ export function JaguarPosCounter({
                               </span>
                             )}
 
-                            <span className="jg-mini-icon-pod grid size-10 shrink-0 place-items-center rounded-xl border border-white/15 p-1 sm:size-11">
-                              <img
-                                src={item.image}
-                                alt={normalizeJaguarProductName(item.name)}
-                                width={44}
-                                height={44}
-                                className="jg-mini-icon-img size-8 shrink-0 object-contain transition-transform duration-150 group-hover:scale-108 sm:size-9"
-                                loading="lazy"
-                                decoding="async"
-                              />
-                            </span>
+                            <JaguarMiniIcon
+                              name={item.name}
+                              src={item.image}
+                              size="thumb"
+                              alt={normalizeJaguarProductName(item.name)}
+                              className="transition-transform duration-150 group-hover:scale-108"
+                            />
 
                             <div className="min-w-0 flex-1">
                               <p
@@ -1477,16 +1476,7 @@ export function JaguarPosCounter({
                   key={item.id}
                   className="jg-notched-bill flex items-center justify-between gap-2 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card-muted)] p-1.5"
                 >
-                  <span className="jg-mini-icon-pod grid size-9 shrink-0 place-items-center rounded-lg border border-white/15 p-0.5">
-                    <img
-                      src={item.image}
-                      alt=""
-                      width={36}
-                      height={36}
-                      decoding="async"
-                      className="jg-mini-icon-img size-7.5 shrink-0 object-contain"
-                    />
-                  </span>
+                  <JaguarMiniIcon name={item.name} src={item.image} size="chip" alt="" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-xs font-bold text-[var(--fy-fg)]">
                       {normalizeJaguarProductName(item.name)}

@@ -276,6 +276,40 @@ export function StaffBoilPanel({
 
       {tab === "pot" ? (
         <>
+          <section
+            id="boil-sop-flow"
+            className="jg-card border-l-[3px] !border-l-[var(--jg-stock-purple)]"
+            aria-label="JG01 3-step brewing flow"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <BadgeIcon name="pot-boil" size="md" />
+                <div>
+                  <h2 className="jg-heading text-sm font-semibold text-[var(--jg-text-primary)]">JG01 · 3-step brewing flow</h2>
+                  <p className="font-sans text-[11px] text-[var(--jg-text-secondary)]">เตรียมวัตถุดิบ → ต้มน้ำชาใส 95°C → บรรจุใส</p>
+                </div>
+              </div>
+              <span className="jg-pill jg-pill--amber">natural amber tea</span>
+            </div>
+            <div className="mt-3 grid grid-cols-3 gap-2">
+              {([
+                { no: "01", label: "เตรียม", icon: "raw-leaf", color: "var(--jg-stock-purple)" },
+                { no: "02", label: "ต้ม 95°C", icon: "pot-boil", color: "var(--jg-amber-tea)" },
+                { no: "03", label: "บรรจุใส", icon: "raw-bottles", color: "var(--jg-qr-blue)" },
+              ] as const).map((step) => (
+                <div key={step.no} className="rounded-xl border border-[var(--jg-border)] bg-[var(--jg-card-elevated)] p-2.5">
+                  <div className="flex items-center gap-2">
+                    <BadgeIcon name={step.icon} size="sm" />
+                    <div>
+                      <span className="jg-num block text-[10px] font-bold" style={{ color: step.color }}>{step.no}</span>
+                      <p className="font-sans text-[11px] font-semibold text-[var(--jg-text-primary)]">{step.label}</p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
           {/* 4-Card KPI Summary Strip with ic-temperature, ic-boil-timer, ic-bottle-yield, ic-cost-calculator */}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <div className="relative overflow-hidden rounded-2xl border border-orange-400/32 bg-[#17110A] p-3.5 sm:p-4">
@@ -378,13 +412,16 @@ export function StaffBoilPanel({
                     <div
                       key={row.flavor}
                       className={`rounded-xl border p-3 ${
-                        low ? "border-amber-400/50 bg-[#1B170B]" : "border-white/10 bg-[#07100B]"
+                        low ? "border-[var(--jg-danger-coral)] bg-[var(--jg-danger-coral-muted)]" : "border-[var(--jg-border)] bg-[var(--jg-card)]"
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="inline-flex items-center gap-2 text-xs font-extrabold text-white">
                           <BadgeIcon name={FLAVOR_ICON[row.flavor]} size="sm" />
                           {row.label}
+                          {low && (
+                            <span className="jg-pill jg-pill--coral !px-2 !py-0.5 !text-[10px]">ใกล้หมด</span>
+                          )}
                         </span>
                         <span
                           className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
@@ -403,7 +440,7 @@ export function StaffBoilPanel({
                         </div>
                         <div className="rounded-lg bg-[#0C1510] px-2 py-1.5">
                           <span className="block text-[#94A3B8]">คงเหลือ</span>
-                          <b className={`font-sans tabular-nums ${low ? "text-amber-300" : "text-[#00A651]"}`}>
+                          <b className={`font-sans tabular-nums ${low ? "text-[var(--jg-danger-coral)]" : "text-[var(--jg-pos-emerald)]"}`}>
                             {row.currentStock} ขวด
                           </b>
                         </div>
