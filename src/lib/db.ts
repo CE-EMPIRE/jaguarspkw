@@ -85,6 +85,20 @@ function toSql(run: Run): Sql {
   return sql;
 }
 
+type TxExecutor = <T>(fn: (tx: Sql) => Promise<T>) => Promise<T>;
+const txExecutors = new WeakMap<Sql, TxExecutor>();
+
+/**
+ * Run `fn` inside a single database transaction bound to one connection.
+ * All queries must use the provided `tx` Sql handle — using the outer `sql`
+ * inside `fn` would escape the transaction on pooled backends.
+ */
+export async function withTransaction<T>(sql: Sql, fn: (tx: Sql) => Promise<T>): Promise<T> {
+  const executor = txExecutors.get(sql);
+  if (!executor) throw new Error("withTransaction: Sql handle does not support transactions");
+  return executor(fn);
+}
+
 function createNeonSql(): Promise<Sql> {
   globalRef.__pgSqlPromise__ ??= (async () => {
     // Regular Postgres driver: node-postgres (`pg`) — works directly with Neon's
@@ -102,10 +116,29 @@ function createNeonSql(): Promise<Sql> {
     pool.on("error", (err) => {
       console.error("[db:pool]", err);
     });
-    return toSql(async <T>(text: string, params: unknown[]) => {
+    const sql = toSql(async <T>(text: string, params: unknown[]) => {
       const res = await pool.query(text, params);
       return res.rows as T[];
     });
+    txExecutors.set(sql, async (fn) => {
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const tx = toSql(async <T>(text: string, params: unknown[]) => {
+          const res = await client.query(text, params);
+          return res.rows as T[];
+        });
+        const result = await fn(tx);
+        await client.query("COMMIT");
+        return result;
+      } catch (err) {
+        await client.query("ROLLBACK").catch(() => {});
+        throw err;
+      } finally {
+        client.release();
+      }
+    });
+    return sql;
   })().catch((err) => {
     globalRef.__pgSqlPromise__ = undefined;
     throw err;
@@ -180,10 +213,20 @@ async function createPgliteSql(): Promise<Sql> {
   globalRef.__pgliteMigrateChain__ = pass;
   await pass;
 
-  return toSql(async <T>(text: string, params: unknown[]) => {
+  const sql = toSql(async <T>(text: string, params: unknown[]) => {
     const result = await pg.query<T>(text, params);
     return result.rows;
   });
+  txExecutors.set(sql, async (fn) =>
+    pg.transaction(async (tx) => {
+      const txSql = toSql(async <T>(text: string, params: unknown[]) => {
+        const result = await tx.query<T>(text, params);
+        return result.rows;
+      });
+      return fn(txSql);
+    }),
+  );
+  return sql;
 }
 
 let sqlPromise: Promise<Sql> | null = null;

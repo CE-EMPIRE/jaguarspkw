@@ -109,6 +109,41 @@ describe("financial reconciliation invariants (PGLite)", () => {
     assert.equal(v.stockPurchases, 15);
   });
 
+  it("8. withTransaction commits order+stock atomically and rolls back both on failure", async () => {
+    const { getSql, withTransaction } = await import("./db.ts");
+    const sql = await getSql();
+    await sql`delete from orders`;
+    await sql`delete from stock_levels`;
+    await sql`insert into stock_levels (item_id, cost, qty) values ('red', 10, 5)`;
+    await sql`
+      insert into orders (order_code, items_json, total, status, area)
+      values ('TX-1', ${JSON.stringify([{ id: "red", qty: 2 }])}, 100, 'delivered', 'เงินสด')`;
+
+    // Cancel + restore stock commit together.
+    await withTransaction(sql, async (tx) => {
+      await tx`update orders set status = 'cancelled' where order_code = 'TX-1'`;
+      await tx`update stock_levels set qty = qty + 2 where item_id = 'red'`;
+    });
+    let [o] = await sql<{ status: string }>`select status from orders where order_code = 'TX-1'`;
+    let [s] = await sql<{ qty: number }>`select qty from stock_levels where item_id = 'red'`;
+    assert.equal(o.status, "cancelled");
+    assert.equal(Number(s.qty), 7);
+
+    // Reopen + deduct, then fail: BOTH changes must roll back (no cancelled order with unrestored stock).
+    await assert.rejects(
+      withTransaction(sql, async (tx) => {
+        await tx`update orders set status = 'delivered' where order_code = 'TX-1'`;
+        await tx`update stock_levels set qty = qty - 2 where item_id = 'red'`;
+        throw new Error("simulated stock failure");
+      }),
+      /simulated stock failure/,
+    );
+    [o] = await sql<{ status: string }>`select status from orders where order_code = 'TX-1'`;
+    [s] = await sql<{ qty: number }>`select qty from stock_levels where item_id = 'red'`;
+    assert.equal(o.status, "cancelled");
+    assert.equal(Number(s.qty), 7);
+  });
+
   it("7. aggregateOrderRevenueCogs resolves bundle/flower unit costs in SQL", async () => {
     const { getSql } = await import("./db.ts");
     const { aggregateOrderRevenueCogs } = await import("./ledger.server.ts");

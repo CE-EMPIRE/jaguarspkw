@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { authMiddleware } from "./auth/middleware.ts";
-import { getSql, type Sql } from "./db.ts";
+import { getSql, withTransaction, type Sql } from "./db.ts";
 import { MENU, type MenuCat, type MenuItem } from "./catalog.ts";
 import type { PosMemberSnapshot } from "./loyalty-api.ts";
 import { resolveProductUnitMeta } from "./sales-analysis.ts";
@@ -236,6 +236,8 @@ async function syncOrderStockOnStatusChange(
     }
   } catch (e) {
     console.error(shouldRestore ? "restore stock" : "rededuct stock", e);
+    // Rethrow so the surrounding transaction rolls back the order status change too.
+    throw e;
   }
 }
 
@@ -426,32 +428,37 @@ export const staffUpdateOrderStatus = createServerFn({ method: "POST" })
     const { assertStaff } = await import("./staff.server.ts");
     assertStaff(data.token);
     if (!data.orderCode) throw new Error("รหัสออเดอร์ไม่ถูกต้อง");
+    const orderCode = data.orderCode;
     const sql = await getSql();
-    const rows = await sql<OrderUpdateRow>`
-      with prev as (
-        select id, status as prev_status, items_json as prev_items_json
-        from orders
-        where order_code = ${data.orderCode}
-        for update
-      )
-      update orders o
-      set status = ${data.status},
-          staff_label = coalesce(${data.staffLabel}, o.staff_label),
-          updated_at = now()
-      from prev
-      where o.id = prev.id
-      returning o.id, o.order_code, o.items_json, o.total, o.status, o.area, o.note, o.staff_label,
-                o.created_at::text as created_at, o.updated_at::text as updated_at,
-                prev.prev_status, prev.prev_items_json`;
-    if (!rows[0]) throw new Error(`ไม่พบออเดอร์ ${data.orderCode}`);
-    await syncOrderStockOnStatusChange(
-      sql,
-      rows[0].prev_status,
-      rows[0].status,
-      rows[0].prev_items_json,
-      data.orderCode,
-      data.staffLabel,
-    );
+    // Order status + stock restore/re-deduct commit atomically: any failure rolls back both.
+    const rows = await withTransaction(sql, async (tx) => {
+      const updated = await tx<OrderUpdateRow>`
+        with prev as (
+          select id, status as prev_status, items_json as prev_items_json
+          from orders
+          where order_code = ${orderCode}
+          for update
+        )
+        update orders o
+        set status = ${data.status},
+            staff_label = coalesce(${data.staffLabel}, o.staff_label),
+            updated_at = now()
+        from prev
+        where o.id = prev.id
+        returning o.id, o.order_code, o.items_json, o.total, o.status, o.area, o.note, o.staff_label,
+                  o.created_at::text as created_at, o.updated_at::text as updated_at,
+                  prev.prev_status, prev.prev_items_json`;
+      if (!updated[0]) throw new Error(`ไม่พบออเดอร์ ${orderCode}`);
+      await syncOrderStockOnStatusChange(
+        tx,
+        updated[0].prev_status,
+        updated[0].status,
+        updated[0].prev_items_json,
+        orderCode,
+        data.staffLabel,
+      );
+      return updated;
+    });
     const { invalidatePublicCaches, runInBackground } = await import("./bg-task.server.ts");
     invalidatePublicCaches();
     if (process.env.TELEGRAM_BOT_TOKEN?.trim()) {
@@ -642,34 +649,38 @@ export const staffUpdateOrder = createServerFn({ method: "POST" })
     const { assertOwner } = await import("./staff.server.ts");
     assertOwner(data.token);
     const sql = await getSql();
-    const rows = await sql<OrderUpdateRow>`
-      with prev as (
-        select id, status as prev_status, items_json as prev_items_json
-        from orders
-        where order_code = ${data.orderCode}
-        for update
-      )
-      update orders o
-      set total = ${data.total},
-          area = ${data.area},
-          note = ${data.note},
-          status = coalesce(${data.status ?? null}::text, o.status),
-          staff_label = coalesce(${data.staffLabel}, o.staff_label),
-          updated_at = now()
-      from prev
-      where o.id = prev.id
-      returning o.id, o.order_code, o.items_json, o.total, o.status, o.area, o.note, o.staff_label,
-                o.created_at::text as created_at, o.updated_at::text as updated_at,
-                prev.prev_status, prev.prev_items_json`;
-    if (!rows[0]) throw new Error(`ไม่พบออเดอร์ ${data.orderCode}`);
-    await syncOrderStockOnStatusChange(
-      sql,
-      rows[0].prev_status,
-      rows[0].status,
-      rows[0].prev_items_json,
-      data.orderCode,
-      data.staffLabel,
-    );
+    // Order edit + stock sync commit atomically: any failure rolls back both.
+    const rows = await withTransaction(sql, async (tx) => {
+      const updated = await tx<OrderUpdateRow>`
+        with prev as (
+          select id, status as prev_status, items_json as prev_items_json
+          from orders
+          where order_code = ${data.orderCode}
+          for update
+        )
+        update orders o
+        set total = ${data.total},
+            area = ${data.area},
+            note = ${data.note},
+            status = coalesce(${data.status ?? null}::text, o.status),
+            staff_label = coalesce(${data.staffLabel}, o.staff_label),
+            updated_at = now()
+        from prev
+        where o.id = prev.id
+        returning o.id, o.order_code, o.items_json, o.total, o.status, o.area, o.note, o.staff_label,
+                  o.created_at::text as created_at, o.updated_at::text as updated_at,
+                  prev.prev_status, prev.prev_items_json`;
+      if (!updated[0]) throw new Error(`ไม่พบออเดอร์ ${data.orderCode}`);
+      await syncOrderStockOnStatusChange(
+        tx,
+        updated[0].prev_status,
+        updated[0].status,
+        updated[0].prev_items_json,
+        data.orderCode,
+        data.staffLabel,
+      );
+      return updated;
+    });
     const { invalidatePublicCaches, runInBackground } = await import("./bg-task.server.ts");
     invalidatePublicCaches();
     if (process.env.TELEGRAM_BOT_TOKEN?.trim()) {
