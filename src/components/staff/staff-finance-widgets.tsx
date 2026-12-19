@@ -81,7 +81,7 @@ export function KpiBentoGrid({ cards }: { cards: KpiBentoCard[] }) {
         return (
           <section
             key={card.id}
-            className="fy-card relative overflow-hidden rounded-2xl p-3"
+            className="jg-glass relative overflow-hidden rounded-2xl p-3"
             style={{ borderColor: `${tone}55` }}
             aria-label={card.title}
           >
@@ -193,7 +193,7 @@ export function BillTicketList({ bills, onViewAll }: { bills: BillTicketItem[]; 
             return (
               <li
                 key={bill.code}
-                className="jg-notched-bill fy-card flex items-center justify-between gap-2 px-3 py-2.5"
+                className="jg-ticket flex items-center justify-between gap-2 px-3 py-2.5"
               >
                 <div className="flex min-w-0 items-center gap-2">
                   <span
