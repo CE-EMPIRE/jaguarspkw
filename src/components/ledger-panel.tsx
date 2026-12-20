@@ -937,7 +937,7 @@ export function StaffLedgerPanel({
 
       <section className="grid min-w-0 gap-2 rounded-xl border border-white/10 bg-[#0A120E] p-2.5 sm:grid-cols-[auto_minmax(180px,1fr)_auto] sm:items-center sm:p-3" aria-label="การทำรายการบัญชี">
         <div className="grid grid-cols-2 gap-2 sm:flex">
-          <button type="button" onClick={() => { unlockSfx(); playSfx("tap"); setTab("expense"); }} className="min-h-11 rounded-xl bg-[#A6FF00] px-3 text-xs font-black text-[#0A1F14] active:scale-[.98]">+ เพิ่มรายการ</button>
+          <button type="button" onClick={() => { unlockSfx(); playSfx("tap"); setTab("expense"); }} className="min-h-11 rounded-xl bg-[#A6FF00] px-3 text-xs font-black text-[#0A1F14] active:scale-[.98]"><BadgeIcon name="ui-new-bill" size="xs" /> เพิ่มรายการ</button>
           <button type="button" onClick={() => { unlockSfx(); playSfx("tap"); setTab("history"); window.setTimeout(() => ocrInputRef.current?.click(), 0); }} className="min-h-11 rounded-xl border border-white/15 bg-white/5 px-3 text-xs font-extrabold text-white active:scale-[.98]">สแกนสลิป OCR</button>
         </div>
         <label className="sr-only" htmlFor="ledger-quick-search">ค้นหารายการบัญชี</label>
@@ -949,7 +949,7 @@ export function StaffLedgerPanel({
             ))}
           </div>
           <button type="button" id="ledger-export-csv-main" disabled={!s?.feed?.length} aria-label="ส่งออกบัญชี CSV ตามช่วงเวลาที่เลือก" onClick={() => exportLedgerCsv()} className="min-h-11 rounded-xl border border-white/15 bg-white/5 px-3 text-xs font-extrabold text-white disabled:opacity-45">
-            <img src={BRAND_ASSETS.extra_ops.export_csv} alt="" aria-hidden="true" width={16} height={16} className="mr-1 inline size-4 object-contain" />CSV
+            <BadgeIcon name="ui-export" size="xs" /> CSV
           </button>
         </div>
       </section>
