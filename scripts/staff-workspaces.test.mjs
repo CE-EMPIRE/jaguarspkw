@@ -17,11 +17,13 @@ function compile(relativePath, replacements = {}) {
   return `data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`;
 }
 const controls = compile("../src/components/ui/staff-svg-controls.tsx");
+const atmosphere = compile("../src/lib/staff-atmosphere.ts");
 const registry = compile("../src/lib/staff-workspaces.ts");
 const { STAFF_WORKSPACES } = await import(registry);
 const { StaffWorkspaceNavigation } = await import(
   compile("../src/components/staff/staff-workspace-navigation.tsx", {
     "../../lib/staff-workspaces": registry,
+    "../../lib/staff-atmosphere": atmosphere,
     "../ui/staff-svg-controls": controls,
   })
 );
@@ -85,10 +87,28 @@ test("Telegram service artwork is local, compact and free of executable SVG cont
 
 test("button embellishment preserves labels and provides a reduced-motion override", () => {
   const css = readFileSync(new URL("../src/styles/staff-workspaces-2027.css", import.meta.url), "utf8");
-  const cue = css.slice(css.indexOf("/* Adapted line-slide cue"));
+  const cue = css.slice(css.indexOf("/* Adapted line-slide cue"), css.indexOf("/* Attached atmosphere packs"));
   assert.match(cue, /pointer-events: none/);
   assert.match(cue, /focus-visible/);
   assert.match(cue, /prefers-reduced-motion: reduce/);
   assert.match(cue, /transition: none/);
   assert.doesNotMatch(cue, /animation:|content: attr/);
+});
+
+
+test("staff atmosphere covers every workspace with local responsive assets", async () => {
+  const { staffAtmosphere, STAFF_AMBIENT_FX } = await import(atmosphere);
+  for (const item of STAFF_WORKSPACES) {
+    const pair = staffAtmosphere(item.view);
+    for (const src of [pair.desktop, pair.mobile]) {
+      assert.ok(readFileSync(new URL(`../public${src}`, import.meta.url)).length > 1000, src);
+    }
+  }
+  for (const src of Object.values(STAFF_AMBIENT_FX)) assert.ok(readFileSync(new URL(`../public${src}`, import.meta.url)).length > 1000);
+  const css = readFileSync(new URL("../src/styles/staff-workspaces-2027.css", import.meta.url), "utf8");
+  const scope = css.slice(css.indexOf("/* Attached atmosphere packs"));
+  assert.match(scope, /prefers-reduced-motion: reduce/);
+  assert.match(scope, /animation: none/);
+  assert.match(scope, /1100ms ease-out 1 both/);
+  assert.doesNotMatch(scope, /infinite/);
 });

@@ -1,3 +1,4 @@
+import { staffAtmosphere, STAFF_AMBIENT_FX } from "../../lib/staff-atmosphere";
 import { useId, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { ArrowRight, Search, X } from "../ui/staff-svg-controls";
@@ -189,8 +190,17 @@ export function StaffWorkspaceHeading({
   onHome: () => void;
 }) {
   const workspace = findStaffWorkspace(activeView);
+  const atmosphere = staffAtmosphere(activeView);
   return (
-    <header className="sw-workspace-heading" data-tone={workspace.tone}>
+    <header className="sw-workspace-heading sw-atmosphere" data-tone={workspace.tone}>
+      <div key={atmosphere.key} className="sw-atmosphere-art" aria-hidden="true">
+        <picture>
+          <source media="(max-width: 767px)" srcSet={atmosphere.mobile} />
+          <img src={atmosphere.desktop} alt="" width={1440} height={320} decoding="async" />
+        </picture>
+        <img className="sw-atmosphere-silk" src={STAFF_AMBIENT_FX.silk} alt="" width={1280} height={720} decoding="async" />
+        <img className="sw-atmosphere-shimmer" src={STAFF_AMBIENT_FX.shimmer} alt="" width={512} height={512} decoding="async" />
+      </div>
       <div>
         <p className="sw-eyebrow">
           JAGUAR SPK <span aria-hidden="true">/</span>{" "}

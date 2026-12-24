@@ -581,3 +581,20 @@ a.sw-menu-card { text-decoration: none; touch-action: manipulation; }
 @media (prefers-reduced-motion: reduce) {
   .sw-card-action::after { transition: none; }
 }
+
+/* Attached atmosphere packs: staff heading only, never behind financial data. */
+.sw-atmosphere {
+  position: relative; overflow: hidden; border-radius: var(--sw-radius);
+  border: 1px solid var(--sf-line); padding: 28px 24px; margin-bottom: 24px;
+  background: var(--sf-surface); min-height: 164px;
+}
+.sw-atmosphere > :not(.sw-atmosphere-art) { position: relative; z-index: 1; }
+.sw-atmosphere-art { position: absolute; inset: 0; pointer-events: none; }
+.sw-atmosphere-art picture, .sw-atmosphere-art picture img { width: 100%; height: 100%; display: block; }
+.sw-atmosphere-art picture img { object-fit: cover; object-position: center; opacity: .22; }
+.sw-atmosphere-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--sf-surface) 10%, color-mix(in srgb, var(--sf-surface) 96%, transparent) 55%, color-mix(in srgb, var(--sf-surface) 40%, transparent)); }
+.sw-atmosphere-silk { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .035; }
+.sw-atmosphere-shimmer { position: absolute; right: 0; top: 0; width: 40%; height: 100%; object-fit: cover; opacity: 0; animation: sw-heading-glint 1100ms ease-out 1 both; }
+@keyframes sw-heading-glint { 0% { opacity: 0; transform: translateX(-12%); } 35% { opacity: .13; } 100% { opacity: 0; transform: translateX(12%); } }
+@media (max-width: 767px) { .sw-atmosphere { padding: 22px 16px; min-height: 160px; } }
+@media (prefers-reduced-motion: reduce) { .sw-atmosphere-shimmer { animation: none; display: none; } }
