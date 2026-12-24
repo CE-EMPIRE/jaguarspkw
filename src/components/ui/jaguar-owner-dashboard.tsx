@@ -1,3 +1,4 @@
+import { groupSalesBills } from "@/lib/bill-display-groups";
 import { STAFF_REFERENCE_ICONS as REF_ICONS } from "@/lib/staff-reference-icons";
 /**
  * JAGUAR SPK — Owner & Staff Command Dashboard
@@ -1517,8 +1518,17 @@ function JaguarOwnerDashboardInner({
                         }
 
                         return (
-                          <div className="grid min-w-0 grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
-                            {visibleList.map((o, idx) => {
+                          <div className="sw-bill-groups" id="orders-bill-groups">
+                            <p className="sw-bill-help">จัดบิลตามสถานะก่อน แล้วแยกช่องทางรับเงิน · ยอดบิลยกเลิกไม่นับรวมยอดขาย</p>
+                            {groupSalesBills(visibleList).map((billGroup) => (
+                              <section key={billGroup.id} className="sw-bill-section" aria-labelledby={`orders-group-${billGroup.id}`}>
+                                <header className="sw-bill-section-head">
+                                  <BadgeIcon name={billGroup.icon} size="lg" />
+                                  <div><h3 id={`orders-group-${billGroup.id}`}>{billGroup.label}</h3><p>{billGroup.note}</p></div>
+                                  <div className="sw-bill-section-total"><strong>{billGroup.rows.length} บิล</strong><span>฿{(billGroup.id === "cancelled" ? billGroup.totals.cancelledTotal : billGroup.totals.net).toLocaleString("th-TH")}</span></div>
+                                </header>
+                                <div className="grid min-w-0 grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
+                            {billGroup.rows.map((o, idx) => {
                               const seqNo = seqByCode.get(o.orderCode) ?? visibleList.length - idx;
                               const isBusy = busyCode === o.orderCode;
                               const isEditingThis = editingOrder?.code === o.orderCode;
@@ -1526,7 +1536,7 @@ function JaguarOwnerDashboardInner({
                               const isTransfer = classifyOrderPayment(o.area) === "transfer";
                               const isPosOrPaid =
                                 isTransfer || /หน้าร้าน|pos|เงินสด|cash/i.test(areaStr) || o.status === "delivered";
-                              const payShortLabel = isTransfer ? "เงินโอน" : "เงินสด";
+                              const payShortLabel = isTransfer ? "เงินโอน" : classifyOrderPayment(o.area) === "cash" ? "เงินสด" : "ช่องทางอื่น";
                               const paySubChannel = /หน้าร้าน|เคาน์เตอร์|pos/i.test(areaStr)
                                 ? isTransfer
                                   ? "QR / ธนาคาร"
@@ -2001,6 +2011,9 @@ function JaguarOwnerDashboardInner({
                                 </article>
                               );
                             })}
+                                </div>
+                              </section>
+                            ))}
                           </div>
                         );
                       })()

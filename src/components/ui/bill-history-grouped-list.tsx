@@ -49,8 +49,16 @@ export function BillHistoryGroupedList({
   return (
     <div id="tx-grouped-history" className="jg-bill-view-panel mt-3 grid gap-3">
       {BILL_HISTORY_GROUPS.map((group) => {
-        const groupRows = rows.filter((row) => classifyBillHistoryRow(row.item, row.bill) === group.id);
+        const groupRows = rows.filter((row) => classifyBillHistoryRow(row.item, row.bill) === group.id)
+          .sort((a, b) => (a.item.category?.trim() || "ไม่ระบุหมวด").localeCompare(b.item.category?.trim() || "ไม่ระบุหมวด", "th"));
+        const income = groupRows.filter((row) => row.item.kind === "income").reduce((sum, row) => sum + row.item.amount, 0);
+        const expense = groupRows.filter((row) => row.item.kind === "expense").reduce((sum, row) => sum + row.item.amount, 0);
         if (groupRows.length === 0) return null;
+        const categoryCounts = new Map<string, number>();
+        for (const entry of groupRows) {
+          const category = entry.item.category?.trim() || "ไม่ระบุหมวด";
+          categoryCounts.set(category, (categoryCounts.get(category) ?? 0) + 1);
+        }
 
         return (
           <section
@@ -66,7 +74,7 @@ export function BillHistoryGroupedList({
                   {group.title}
                 </h3>
                 <p className="font-sans text-[11px] text-[var(--jg-text-secondary)]">
-                  {groupRows.length} รายการ · {group.shortTitle}
+                  {groupRows.length} รายการ · รับ ฿{income.toLocaleString("th-TH")} · จ่าย ฿{expense.toLocaleString("th-TH")}
                 </p>
               </div>
               <span
@@ -81,7 +89,10 @@ export function BillHistoryGroupedList({
               </span>
             </header>
             <ul className="divide-y divide-[var(--jg-border)]">
-              {groupRows.map((row) => {
+              {groupRows.map((row, rowIndex) => {
+                const category = row.item.category?.trim() || "ไม่ระบุหมวด";
+                const startsCategory = rowIndex === 0 || category !== (groupRows[rowIndex - 1].item.category?.trim() || "ไม่ระบุหมวด");
+
                 const editable = Boolean(
                   canEdit && onEditRow && (row.item.id != null || row.item.orderCode),
                 );
@@ -93,6 +104,7 @@ export function BillHistoryGroupedList({
                     data-group={group.id}
                     data-payment={row.bill.paymentGroup}
                   >
+                    {startsCategory && <div className="sw-bill-category"><strong>{category}</strong><span>{categoryCounts.get(category)} รายการ</span></div>}
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex min-w-0 items-center gap-2">
                         <span className="jg-num shrink-0 text-[11px] font-bold text-[var(--jg-text-secondary)]">
@@ -140,7 +152,7 @@ export function BillHistoryGroupedList({
                           {row.item.label}
                         </p>
                         <p className="truncate font-sans text-[11px] text-[var(--jg-text-secondary)]">
-                          {row.bill.actorName}
+                          หมวด: {category} · {row.bill.actorName}
                           {row.bill.paymentSubLabel ? ` · ${row.bill.paymentSubLabel}` : ""}
                         </p>
                       </div>
