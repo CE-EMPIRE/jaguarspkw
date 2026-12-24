@@ -62,3 +62,13 @@ test("selected theSVG controls retain a viewBox, configurable size, and currentC
     assert.doesNotMatch(html, /<script|<image|javascript:/g);
   }
 });
+
+
+test("task sections expose native deep links and announce search results", () => {
+  const html = renderToStaticMarkup(React.createElement(StaffWorkspaceNavigation, props));
+  for (const item of STAFF_WORKSPACES) assert.ok(html.includes(`href="/staff?view=${item.view}"`), item.view);
+  assert.equal((html.match(/class="sw-task-section"/g) ?? []).length, 6);
+  assert.match(html, /aria-live="polite"/);
+  assert.match(html, /name="workspace-search"/);
+  assert.match(html, /autoComplete="off"/);
+});

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { describe, it } from "node:test";
-import { STAFF_WORKSPACES, filterStaffWorkspaces, findStaffWorkspace } from "./staff-workspaces.ts";
+import { groupStaffWorkspaces, STAFF_WORKSPACE_SECTIONS, STAFF_WORKSPACES, filterStaffWorkspaces, findStaffWorkspace } from "./staff-workspaces.ts";
 import {
   OWNER_VIEWS,
   consolidateStaffView,
@@ -52,5 +52,24 @@ describe("direct staff workspaces", () => {
       assert.equal(route.drawerView, undefined);
     }
     assert.equal(consolidateStaffView("logs").drawerView, "logs");
+  });
+});
+
+
+describe("task-oriented visual sections", () => {
+  it("groups every destination exactly once without hiding or removing any task", () => {
+    const groups = groupStaffWorkspaces();
+    assert.equal(groups.length, 6);
+    assert.equal(groups.length, STAFF_WORKSPACE_SECTIONS.length);
+    const views = groups.flatMap((group) => group.items.map((item) => item.view));
+    assert.equal(new Set(views).size, STAFF_WORKSPACES.length);
+    assert.deepEqual([...views].sort(), STAFF_WORKSPACES.map((item) => item.view).sort());
+  });
+  it("search returns only matching groups and preserves their direct destinations", () => {
+    const groups = groupStaffWorkspaces("ตู้เซฟ");
+    assert.equal(groups.length, 1);
+    assert.equal(groups[0].id, "money");
+    assert.ok(groups[0].items.some((item) => item.view === "vault"));
+    assert.equal(groupStaffWorkspaces("no-such-workspace").length, 0);
   });
 });

@@ -358,6 +358,7 @@ export function StaffLayout({
       data-backoffice="true"
       data-v43-backdrop={isDark ? "true" : undefined}
     >
+      <a className="sw-skip-link" href="#staff-main-content">ข้ามไปพื้นที่ทำงาน</a>
       {/* ── Top Command Bar (Instrument Frame): brand · status · 5-tab rail · utilities ── */}
       <header
         ref={headerRef}
@@ -567,7 +568,7 @@ export function StaffLayout({
           />
           <p className="sw-sidebar-note">เลือกเมนูเพื่อเริ่มงาน<br />ทุกหน้าบันทึกตามสิทธิ์เดิมของคุณ</p>
         </aside>
-        <main ref={mainRef} className="sf-main sw-main jg-safe-scroll-pad">
+        <main ref={mainRef} id="staff-main-content" tabIndex={-1} className="sf-main sw-main jg-safe-scroll-pad">
           <StaffWorkspaceHeading activeView={activeView} onHome={() => handleSelect("dash")} />
           {activeView === "dash" && (
             <StaffWorkspaceNavigation
