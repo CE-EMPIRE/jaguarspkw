@@ -130,6 +130,7 @@ import {
   ShiftCashReconcile,
   StaffAlertStrip,
 } from "@/components/staff/staff-finance-widgets";
+import { StaffMemberPulse } from "@/components/staff/staff-member-pulse";
 
 function getProductMiniImage(id: string, name: string): string | null {
   const byId = MENU.find((m) => m.id === id);
@@ -1088,6 +1089,13 @@ function JaguarOwnerDashboardInner({
               />
             )}
             <BillTicketList bills={recentBills} onViewAll={() => onViewChange("orders")} />
+            <section className="fy-card rounded-2xl p-3" aria-label="สมาชิก VIP และแต้มสะสม">
+              <StaffMemberPulse
+                dash={dash}
+                onPickMember={onPickMember}
+                onOpenMembers={() => onViewChange("stamp")}
+              />
+            </section>
           </div>
         )}
         {/* Calm Incoming Order Notification Bar */}
@@ -1146,7 +1154,9 @@ function JaguarOwnerDashboardInner({
             {/* TAB 1: ภาพรวม (Overview Executive) */}
             {mountedTabs.has("dash") && (
               <div
-                className={!route.drawerView && route.primaryTab === "dash" ? "block min-w-0" : "hidden"}
+                // On phones the compact mobile finance overview above is the dashboard,
+                // so the dense desktop executive only renders from `md` up.
+                className={!route.drawerView && route.primaryTab === "dash" ? "hidden min-w-0 md:block" : "hidden"}
                 aria-hidden={!(!route.drawerView && route.primaryTab === "dash")}
                 data-keepalive-tab="dash"
               >

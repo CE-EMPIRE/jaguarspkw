@@ -30,9 +30,10 @@ const CartSheet = lazy(() =>
 export function ShopShell({ children }: { children: ReactNode }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   if (isBackofficePath(path)) {
+    // StaffLayout renders the single <main> landmark for the backoffice.
     return (
       <div className="min-h-dvh" data-backoffice="true">
-        <main>{children}</main>
+        {children}
       </div>
     );
   }

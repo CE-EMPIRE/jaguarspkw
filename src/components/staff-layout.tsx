@@ -4,6 +4,7 @@ import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowUp,
   Compass,
+  Crown,
   History,
   LayoutGrid,
   Moon,
@@ -134,6 +135,39 @@ function resolveActiveBottomTab(view: LegacyOwnerView): BottomBarTabId {
   return "menu";
 }
 
+/**
+ * Mobile 5-slot dock keys come from STAFF_CENTER_FAB_NAV_ITEMS
+ * (overview / ledger / pos / stock / menu), so map each workspace view onto
+ * its slot: ledger+vault → ลงรายจ่าย, stock+boil+menu → คลังสต็อก, and the
+ * drawer-only workspaces → เมนู. `shift` has no dock slot, so nothing lights up.
+ */
+function resolveMobileFabKey(view: LegacyOwnerView, drawerOpen: boolean): string {
+  if (drawerOpen) return "menu";
+  switch (view) {
+    case "dash":
+      return "overview";
+    case "ledger":
+    case "vault":
+      return "ledger";
+    case "pos":
+    case "orders":
+    case "perks":
+    case "staffbuy":
+      return "pos";
+    case "stock":
+    case "boil":
+    case "menu":
+      return "stock";
+    case "stamp":
+    case "bot":
+    case "settings":
+    case "logs":
+      return "menu";
+    default:
+      return "";
+  }
+}
+
 interface SmartLandmark {
   label: string;
   el: HTMLElement;
@@ -174,6 +208,7 @@ export function StaffLayout({
   const [landmarks, setLandmarks] = useState<SmartLandmark[]>([]);
   const { speakingText, voiceMuted, toggleVoice } = useVoiceAnnouncer();
   const activeBottomTab = drawerOpen ? "menu" : resolveActiveBottomTab(activeView);
+  const activeMobileFabKey = resolveMobileFabKey(activeView, drawerOpen);
   const isDark = theme === "dark";
   const isWriteOn = writeEnabled ?? (isOwner || shiftRunning);
   const staffDisplayName = staffName.trim();
@@ -358,7 +393,7 @@ export function StaffLayout({
             <button
               type="button"
               onClick={() => handleSelect("dash")}
-              className="flex min-w-0 items-center gap-2 rounded-xl text-left transition active:scale-[0.98]"
+              className="flex shrink-0 items-center gap-2 rounded-xl text-left transition active:scale-[0.98]"
             >
               <img
                 src="/brand/logo-hd-2026/logo-clean-2026.webp"
@@ -366,7 +401,9 @@ export function StaffLayout({
                 width={120}
                 height={60}
                 decoding="async"
-                className={`w-auto shrink-0 object-contain transition-all ${compactHeader ? "h-6.5" : "h-7.5"}`}
+                className={`w-auto shrink-0 object-contain transition-all ${
+                  compactHeader ? "h-5 sm:h-6.5" : "h-6 sm:h-7.5"
+                }`}
               />
               <div className="hidden min-w-0 lg:block">
                 <p className="truncate text-xs font-extrabold tracking-tight">
@@ -402,18 +439,23 @@ export function StaffLayout({
             </span>
 
             {isWriteOn ? (
-              <StatusPill
-                status={syncState}
-                id="staff-live-pill"
-                className={syncState === "sync-error" ? "inline-flex" : "hidden sm:inline-flex"}
-                onClick={
-                  syncState === "sync-error"
-                    ? () => void queryClient.invalidateQueries()
-                    : undefined
-                }
-              />
+              // `.jg-pill` sets `display: inline-flex`, which beats Tailwind's
+              // `hidden`, so hide the wrapper instead to keep the mobile header compact.
+              <span className={syncState === "sync-error" ? "inline-flex" : "hidden sm:inline-flex"}>
+                <StatusPill
+                  status={syncState}
+                  id="staff-live-pill"
+                  onClick={
+                    syncState === "sync-error"
+                      ? () => void queryClient.invalidateQueries()
+                      : undefined
+                  }
+                />
+              </span>
             ) : (
-              <StatusPill status="pin" label="READ ONLY" id="staff-live-pill" className="hidden sm:inline-flex" />
+              <span className="hidden sm:inline-flex">
+                <StatusPill status="pin" label="READ ONLY" id="staff-live-pill" />
+              </span>
             )}
           </div>
 
@@ -618,7 +660,7 @@ export function StaffLayout({
         <Suspense fallback={null}>
           <JaguarCenterFabNavbar
             mode="staff"
-            activeKey={activeBottomTab === "dash" ? "overview" : activeBottomTab}
+            activeKey={activeMobileFabKey}
             orderBadgeCount={activeOrders}
             onOpenActionSheet={() => {
               unlockSfx();
@@ -627,7 +669,15 @@ export function StaffLayout({
             }}
             onSelectTab={(slot) => {
               const view: LegacyOwnerView | null =
-                slot.key === "overview" ? "dash" : slot.key === "orders" ? "orders" : slot.key === "pos" ? "pos" : slot.key === "shift" ? "shift" : null;
+                slot.key === "overview"
+                  ? "dash"
+                  : slot.key === "ledger"
+                    ? "ledger"
+                    : slot.key === "pos"
+                      ? "pos"
+                      : slot.key === "stock"
+                        ? "stock"
+                        : null;
               if (view) handleSelect(view);
             }}
           />
@@ -675,6 +725,15 @@ export function StaffLayout({
                     className="inline-flex min-h-9 items-center rounded-xl border border-[#FFC400]/40 bg-[#FFC400]/10 px-2.5 text-xs font-extrabold text-[#FFC400]"
                   >
                     ส่งออก CSV
+                  </button>
+                  <button
+                    type="button"
+                    id="drawer-btn-members"
+                    onPointerEnter={() => handlePrefetch("stamp")}
+                    onClick={() => handleSelect("stamp")}
+                    className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-[#FFC400]/40 bg-[#FFC400]/10 px-2.5 text-xs font-extrabold text-[#FFC400]"
+                  >
+                    <Crown size={12} /> สมาชิก VIP &amp; ปั๊มแต้ม
                   </button>
                   <button
                     type="button"

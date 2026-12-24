@@ -18,6 +18,7 @@ import {
 import { BRAND_ASSETS, getModernProductIcon } from "@/lib/brand-assets";
 import { readStaffSession } from "@/components/staff-gate";
 import { StaffCyberDivider } from "@/components/staff-layout";
+import { StaffMemberPulse } from "@/components/staff/staff-member-pulse";
 import { CyberLiveRadarGif } from "@/components/ui/cyber-motion-badges";
 import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/lazy-staff-modules";
 import { JaguarDonutChart } from "@/components/ui/jaguar-donut-chart";
@@ -121,15 +122,26 @@ function baht(n: number): string {
   return `฿${Math.round(Number(n) || 0).toLocaleString("th-TH")}`;
 }
 
+function compactBaht(n: number): string {
+  const v = Math.round(Number(n) || 0);
+  if (Math.abs(v) >= 1_000_000) return `฿${(v / 1_000_000).toFixed(1)}M`;
+  if (Math.abs(v) >= 100_000) return `฿${Math.round(v / 1000)}k`;
+  if (Math.abs(v) >= 1_000) return `฿${(v / 1000).toFixed(1)}k`;
+  return `฿${v.toLocaleString("th-TH")}`;
+}
+
 export function JaguarOwnerExecutive({
   isOwner = true,
   theme = "dark",
   dash,
   orders,
+  completionPct = 0,
+  maxBar,
   pockets: propPockets,
   onOpenQuickWorkingCapital,
   onPocketsUpdated,
   onViewChange,
+  onPickMember,
   onExportCsv,
   onEditOrder,
   token,
@@ -165,7 +177,7 @@ export function JaguarOwnerExecutive({
   const [financeModalTab, setFinanceModalTab] = useState<FinanceControlTab | null>(null);
   const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({});
 
-  const ALL_EXEC_SECTIONS = ["time", "finance", "quickGrid", "units"] as const;
+  const ALL_EXEC_SECTIONS = ["time", "finance", "units", "trend"] as const;
   const allExecCollapsed = ALL_EXEC_SECTIONS.every((k) => Boolean(collapsedSections[k]));
   const toggleSection = (key: string) => {
     unlockSfx();
@@ -178,7 +190,7 @@ export function JaguarOwnerExecutive({
     if (allExecCollapsed) {
       setCollapsedSections({});
     } else {
-      setCollapsedSections({ time: true, finance: true, quickGrid: true, units: true });
+      setCollapsedSections({ time: true, finance: true, units: true, trend: true });
     }
   };
 
@@ -389,6 +401,21 @@ export function JaguarOwnerExecutive({
     return all.filter((r) => r.unitKind === unitFilter);
   }, [analysis, unitFilter]);
 
+  const weeklyBars = useMemo(() => dash?.weeklyBars ?? [], [dash]);
+  const weekTotals = useMemo(
+    () =>
+      weeklyBars.reduce(
+        (acc, bar) => ({
+          revenue: acc.revenue + (bar.revenue || 0),
+          orders: acc.orders + (bar.orders || 0),
+          stamps: acc.stamps + (bar.stamps || 0),
+        }),
+        { revenue: 0, orders: 0, stamps: 0 },
+      ),
+    [weeklyBars],
+  );
+  const barMax = Math.max(1, maxBar ?? 0, ...weeklyBars.map((bar) => bar.revenue || 0));
+
   const quickTxFeed: FeedItem[] = useMemo(() => {
     if (ledger?.feed?.length) return ledger.feed.slice(0, 12);
     return orders.slice(0, 10).map<FeedItem>((o) => {
@@ -529,6 +556,29 @@ export function JaguarOwnerExecutive({
           </button>
         </div>
       </section>
+
+      {(analysisQuery.isError || ledgerQuery.isError || pocketsQuery.isError) && (
+        <div
+          role="alert"
+          id="overview-query-error"
+          className={`flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-rose-500/45 bg-rose-500/10 px-3 py-2 text-xs font-bold ${
+            isDark ? "text-rose-300" : "text-rose-700"
+          }`}
+        >
+          <span>โหลดข้อมูลภาพรวมไม่ครบ บางตัวเลขอาจไม่เป็นปัจจุบัน</span>
+          <button
+            type="button"
+            onClick={() => {
+              void analysisQuery.refetch();
+              void ledgerQuery.refetch();
+              void pocketsQuery.refetch();
+            }}
+            className="inline-flex min-h-8 items-center rounded-lg border border-rose-400/50 bg-rose-500/15 px-2.5 text-[11px] font-extrabold"
+          >
+            ลองโหลดใหม่
+          </button>
+        </div>
+      )}
 
       {/* 2. 2-Tier Time Filter (Collapsible) */}
       <section
@@ -1175,6 +1225,108 @@ export function JaguarOwnerExecutive({
               </div>
             )}
           </>
+        )}
+      </section>
+
+      {/* 5b. 7-Day Sales Trend + Member / Stamp Pulse (member & weekly data from staffDashboard) */}
+      <section
+        aria-label="แนวโน้มยอดขาย 7 วันและกิจกรรมสมาชิก"
+        data-smart-section="แนวโน้ม 7 วัน & สมาชิก"
+        className={`rounded-2xl p-3 sm:p-3.5 ${cardSurface}`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-xs font-extrabold sm:text-sm">แนวโน้ม 7 วัน &amp; กิจกรรมสมาชิก VIP</h2>
+            <p className={`text-[10.5px] font-semibold ${mutedText}`}>
+              ยอดขายรายวันย้อนหลัง 7 วัน · แต้มวันนี้ · แตะชื่อสมาชิกเพื่อเปิดบัตรและตอกแต้ม
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-bold ${subSurface}`}>
+              จัดส่งวันนี้ {dash?.todayDelivered ?? 0} สำเร็จ · รอส่ง {dash?.activeOrders ?? 0} · ปิดแล้ว {completionPct}%
+            </span>
+            <button
+              type="button"
+              id="overview-toggle-trend"
+              aria-expanded={!collapsedSections.trend}
+              onClick={() => toggleSection("trend")}
+              className={`inline-flex min-h-7 items-center gap-0.5 rounded-lg px-2 text-[10.5px] font-bold ${subSurface}`}
+            >
+              {collapsedSections.trend ? <ChevronDown size={12} /> : <ChevronUp size={12} />}
+              <span>{collapsedSections.trend ? "กาง" : "ย่อ"}</span>
+            </button>
+          </div>
+        </div>
+
+        {!collapsedSections.trend && (
+          <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-12">
+            <div className={`min-w-0 rounded-2xl p-3 lg:col-span-7 ${subSurface}`}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-xs font-extrabold">ยอดขาย 7 วันล่าสุด</h3>
+                <span className={`font-mono text-[10.5px] font-bold tabular-nums ${mutedText}`}>
+                  รวม {baht(weekTotals.revenue)} · {weekTotals.orders} บิล · แต้ม +{weekTotals.stamps}
+                </span>
+              </div>
+              {weeklyBars.length === 0 ? (
+                <p className={`mt-3 rounded-xl border border-dashed border-[var(--fy-border)] px-3 py-4 text-center text-[11px] font-semibold ${mutedText}`}>
+                  ยังไม่มีข้อมูลยอดขายย้อนหลัง
+                </p>
+              ) : (
+                <div className="mt-3 flex items-end gap-1.5 sm:gap-2" role="list" aria-label="ยอดขายรายวัน 7 วันล่าสุด">
+                  {weeklyBars.map((bar, i) => {
+                    const isToday = i === weeklyBars.length - 1;
+                    const pct = Math.min(100, Math.round(((bar.revenue || 0) / barMax) * 100));
+                    return (
+                      <div
+                        key={bar.full}
+                        role="listitem"
+                        title={`${bar.full}: ${baht(bar.revenue)} · ${bar.orders} บิล · ${bar.stamps} แต้ม`}
+                        className="flex min-w-0 flex-1 flex-col items-center gap-1"
+                      >
+                        <span
+                          className={`font-mono text-[9.5px] font-bold tabular-nums ${
+                            isToday ? "text-[#A6FF00]" : mutedText
+                          }`}
+                        >
+                          {compactBaht(bar.revenue)}
+                        </span>
+                        <div
+                          aria-hidden="true"
+                          className="flex h-24 w-full items-end justify-center rounded-lg bg-[var(--fy-muted)] p-1"
+                        >
+                          <div
+                            className={`w-full max-w-7 rounded-md ${
+                              isToday
+                                ? "bg-gradient-to-t from-[#00A651] to-[#A6FF00]"
+                                : "bg-gradient-to-t from-[#0F766E] to-[#34D399]"
+                            }`}
+                            style={{ height: `${Math.max(bar.revenue > 0 ? 6 : 2, pct)}%` }}
+                          />
+                        </div>
+                        <span
+                          className={`max-w-full truncate text-[10.5px] font-bold ${
+                            isToday ? "text-[#A6FF00]" : mutedText
+                          }`}
+                        >
+                          {isToday ? "วันนี้" : bar.day}
+                        </span>
+                        <span className="font-mono text-[9.5px] tabular-nums text-[var(--fy-fg-m)]">
+                          {bar.orders} บิล
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+            <div className={`min-w-0 rounded-2xl p-3 lg:col-span-5 ${subSurface}`}>
+              <StaffMemberPulse
+                dash={dash}
+                onPickMember={onPickMember}
+                onOpenMembers={() => onViewChange("stamp")}
+              />
+            </div>
+          </div>
         )}
       </section>
 
