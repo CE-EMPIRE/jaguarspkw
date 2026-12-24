@@ -3,6 +3,7 @@
  * Direct 1-tap 11-workspace command center wired directly to Postgres & server functions.
  */
 import "@/styles/backoffice-fy.css";
+import "@/styles/staff-dashboard.css";
 import "@/styles/backoffice-eye.css";
 import "@/styles/backoffice-cyber.css";
 import {
@@ -1089,7 +1090,7 @@ function JaguarOwnerDashboardInner({
               />
             )}
             <BillTicketList bills={recentBills} onViewAll={() => onViewChange("orders")} />
-            <section className="fy-card rounded-2xl p-3" aria-label="สมาชิก VIP และแต้มสะสม">
+            <section className="dash-card" aria-label="สมาชิก VIP และแต้มสะสม">
               <StaffMemberPulse
                 dash={dash}
                 onPickMember={onPickMember}

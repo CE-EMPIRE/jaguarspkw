@@ -117,7 +117,7 @@ export function JaguarDonutChart({
     return (
       <div
         id={id}
-        className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[var(--fy-border)] bg-[#060B08] p-4 text-center text-xs text-[#94A3B8]"
+        className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[var(--fy-border)] bg-[var(--fy-muted)] p-4 text-center text-xs text-[var(--fy-fg-m)]"
       >
         <img
           src="/brand/mascot/3064.webp"

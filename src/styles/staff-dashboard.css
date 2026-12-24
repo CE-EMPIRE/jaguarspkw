@@ -1,0 +1,570 @@
+/* ==========================================================================
+   JAGUAR SPK — Staff dashboard overview (/staff · ภาพรวม)
+   One calm surface system + semantic tokens shared by the desktop overview
+   (JaguarOwnerExecutive) and the mobile finance widgets.
+   ========================================================================== */
+
+.fy-root {
+  --dash-card: #ffffff;
+  --dash-card-2: #f3f7f4;
+  --dash-inset: #eef4f0;
+  --dash-border: rgba(11, 19, 22, 0.1);
+  --dash-border-strong: rgba(11, 19, 22, 0.22);
+  --dash-text: #0b1316;
+  --dash-muted: #46594f;
+  --dash-faint: #5f7369;
+  --dash-track: rgba(11, 19, 22, 0.08);
+  --dash-income: #047857;
+  --dash-expense: #be123c;
+  --dash-gold: #96610a;
+  --dash-info: #0369a1;
+  --dash-accent: #059669;
+  --dash-accent-soft: rgba(5, 150, 105, 0.12);
+  --dash-on-accent: #ffffff;
+  --dash-shadow: 0 1px 2px rgba(11, 19, 22, 0.05), 0 10px 28px -22px rgba(11, 19, 22, 0.3);
+}
+
+.fy-root.fy-dark {
+  --dash-card: #101a20;
+  --dash-card-2: #16262e;
+  --dash-inset: #0c151a;
+  --dash-border: rgba(255, 255, 255, 0.09);
+  --dash-border-strong: rgba(255, 255, 255, 0.2);
+  --dash-text: #f3f8f6;
+  --dash-muted: #a9c0b7;
+  --dash-faint: #8aa298;
+  --dash-track: rgba(255, 255, 255, 0.1);
+  --dash-income: #4ade80;
+  --dash-expense: #fb7185;
+  --dash-gold: #fbbf24;
+  --dash-info: #38bdf8;
+  --dash-accent: #34d399;
+  --dash-accent-soft: rgba(52, 211, 153, 0.14);
+  --dash-on-accent: #03150d;
+  --dash-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+}
+
+/* Surfaces */
+.dash-card {
+  background: var(--dash-card);
+  border: 1px solid var(--dash-border);
+  border-radius: 18px;
+  padding: 16px;
+  color: var(--dash-text);
+  box-shadow: var(--dash-shadow);
+}
+
+@media (min-width: 640px) {
+  .dash-card {
+    padding: 20px;
+  }
+}
+
+.dash-panel {
+  background: var(--dash-card-2);
+  border: 1px solid var(--dash-border);
+  border-radius: 14px;
+  padding: 14px;
+  color: var(--dash-text);
+}
+
+.dash-inset {
+  background: var(--dash-inset);
+  border: 1px solid var(--dash-border);
+  border-radius: 12px;
+}
+
+/* Type */
+.dash-title {
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--dash-text);
+}
+
+.dash-sub {
+  font-size: 0.75rem;
+  line-height: 1.5;
+  font-weight: 500;
+  color: var(--dash-muted);
+}
+
+.dash-label {
+  font-size: 0.75rem;
+  line-height: 1.4;
+  font-weight: 700;
+  color: var(--dash-muted);
+}
+
+.dash-eyebrow {
+  font-size: 0.6875rem;
+  line-height: 1.4;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dash-faint);
+}
+
+.dash-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-income {
+  color: var(--dash-income);
+}
+
+.dash-expense {
+  color: var(--dash-expense);
+}
+
+.dash-gold {
+  color: var(--dash-gold);
+}
+
+.dash-info {
+  color: var(--dash-info);
+}
+
+.dash-muted {
+  color: var(--dash-muted);
+}
+
+/* Controls */
+.dash-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--dash-border);
+  background: var(--dash-card-2);
+  color: var(--dash-text);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease,
+    color 140ms ease,
+    transform 140ms ease;
+}
+
+.dash-btn:hover {
+  border-color: var(--dash-border-strong);
+}
+
+.dash-btn:active {
+  transform: scale(0.98);
+}
+
+.dash-btn-primary {
+  border-color: transparent;
+  background: var(--dash-accent);
+  color: var(--dash-on-accent);
+}
+
+.dash-btn-primary:hover {
+  filter: brightness(1.06);
+}
+
+.dash-btn-ghost {
+  background: transparent;
+}
+
+.dash-btn-block {
+  width: 100%;
+  min-height: 44px;
+}
+
+.dash-btn-sm {
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 9px;
+}
+
+.dash-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--dash-border);
+  background: var(--dash-card-2);
+  color: var(--dash-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease,
+    color 140ms ease;
+}
+
+.dash-chip:hover {
+  border-color: var(--dash-border-strong);
+  color: var(--dash-text);
+}
+
+.dash-chip[aria-pressed="true"],
+.dash-chip.is-active {
+  border-color: transparent;
+  background: var(--dash-accent);
+  color: var(--dash-on-accent);
+}
+
+.dash-chip:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.dash-chip-static {
+  cursor: default;
+}
+
+.dash-seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--dash-inset);
+  border: 1px solid var(--dash-border);
+}
+
+.dash-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 9px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--dash-muted);
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+
+.dash-seg-btn:hover {
+  color: var(--dash-text);
+}
+
+.dash-seg-btn[aria-pressed="true"] {
+  background: var(--dash-accent);
+  color: var(--dash-on-accent);
+}
+
+/* KPI card */
+.dash-kpi {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--dash-card-2);
+  border: 1px solid var(--dash-border);
+  color: var(--dash-text);
+}
+
+.dash-kpi-label {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--dash-muted);
+}
+
+.dash-kpi-value {
+  font-size: 1.5rem;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--dash-text);
+  overflow-wrap: anywhere;
+}
+
+.dash-kpi-value.is-income {
+  color: var(--dash-income);
+}
+
+.dash-kpi-value.is-expense {
+  color: var(--dash-expense);
+}
+
+.dash-kpi-value.is-gold {
+  color: var(--dash-gold);
+}
+
+.dash-kpi-value.is-info {
+  color: var(--dash-info);
+}
+
+.dash-kpi-sub {
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--dash-muted);
+}
+
+/* Icon pod */
+.dash-pod {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--dash-card);
+  border: 1px solid var(--dash-border);
+}
+
+.dash-pod img {
+  display: block;
+  object-fit: contain;
+}
+
+/* Interactive rows */
+.dash-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 12px;
+  text-align: left;
+  border-radius: 12px;
+  border: 1px solid var(--dash-border);
+  background: var(--dash-card-2);
+  color: var(--dash-text);
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+button.dash-row {
+  cursor: pointer;
+}
+
+button.dash-row:hover {
+  border-color: var(--dash-border-strong);
+}
+
+.dash-divider {
+  height: 1px;
+  background: var(--dash-border);
+  border: 0;
+}
+
+/* Progress bars */
+.dash-track {
+  height: 6px;
+  width: 100%;
+  border-radius: 999px;
+  background: var(--dash-track);
+  overflow: hidden;
+}
+
+.dash-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--dash-accent);
+}
+
+.dash-fill.is-income {
+  background: var(--dash-income);
+}
+
+.dash-fill.is-info {
+  background: var(--dash-info);
+}
+
+.dash-fill.is-gold {
+  background: var(--dash-gold);
+}
+
+/* Table */
+.dash-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+
+.dash-table th {
+  padding: 10px 12px;
+  text-align: left;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--dash-muted);
+  background: var(--dash-card-2);
+  border-bottom: 1px solid var(--dash-border);
+}
+
+.dash-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--dash-border);
+  color: var(--dash-text);
+  vertical-align: middle;
+}
+
+.dash-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.dash-table th.is-num,
+.dash-table td.is-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-table tbody tr {
+  transition: background-color 120ms ease;
+}
+
+.dash-table tbody tr.is-clickable {
+  cursor: pointer;
+}
+
+.dash-table tbody tr.is-clickable:hover {
+  background: var(--dash-card-2);
+}
+
+/* 7-day bars */
+.dash-bar-col {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.dash-bar-area {
+  display: flex;
+  height: 112px;
+  width: 100%;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--dash-inset);
+}
+
+.dash-bar {
+  width: 100%;
+  max-width: 28px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--dash-accent) 42%, var(--dash-track));
+}
+
+.dash-bar.is-today {
+  background: var(--dash-accent);
+}
+
+/* Live indicator */
+.dash-live-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--dash-income);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--dash-income) 22%, transparent);
+}
+
+.dash-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-delta.is-up {
+  background: var(--dash-accent-soft);
+  color: var(--dash-income);
+}
+
+.dash-delta.is-down {
+  background: color-mix(in srgb, var(--dash-expense) 14%, transparent);
+  color: var(--dash-expense);
+}
+
+.dash-alert {
+  border: 1px solid color-mix(in srgb, var(--dash-expense) 40%, transparent);
+  background: color-mix(in srgb, var(--dash-expense) 10%, transparent);
+  color: var(--dash-expense);
+}
+
+.dash-alert-warn {
+  border: 1px solid color-mix(in srgb, var(--dash-gold) 40%, transparent);
+  background: color-mix(in srgb, var(--dash-gold) 10%, transparent);
+  color: var(--dash-gold);
+}
+
+.dash-kpi-value.is-accent {
+  color: var(--dash-accent);
+}
+
+.dash-quick-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 68px;
+  padding: 10px 4px;
+  border-radius: 14px;
+  border: 1px solid var(--dash-border);
+  background: var(--dash-card-2);
+  color: var(--dash-text);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease,
+    transform 140ms ease;
+}
+
+.dash-quick-action:hover {
+  border-color: var(--dash-border-strong);
+}
+
+.dash-quick-action:active {
+  transform: scale(0.98);
+}
+
+.dash-rank {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--dash-card);
+  border: 1px solid var(--dash-border);
+  font-size: 0.6875rem;
+  font-weight: 800;
+  color: var(--dash-muted);
+}
+
+/* Visible keyboard focus for every interactive control in the overview */
+[data-overview-root] :is(button, a[href], [role="button"]):focus-visible,
+#staff-mobile-finance-overview :is(button, a[href], [role="button"]):focus-visible {
+  outline: 2px solid var(--dash-accent);
+  outline-offset: 2px;
+}
