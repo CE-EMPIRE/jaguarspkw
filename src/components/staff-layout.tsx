@@ -1,3 +1,4 @@
+import { StaffCommandOverview } from "./staff/staff-command-overview";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useIsFetching, useQueryClient } from "@tanstack/react-query";
@@ -30,6 +31,7 @@ import "@/styles/jaguar-staff-ops-bugfix-v43.css";
 import "@/styles/staff-layers.css";
 import "@/styles/staff-flow-v5.css";
 import "@/styles/staff-workspaces-2027.css";
+import "@/styles/staff-command-redesign.css";
 
 // Load the complete mobile menu dialog only when it is first opened.
 const JaguarStaffMenuSheet = lazy(() => import("@/components/ui/jaguar-staff-menu-sheet"));
@@ -166,6 +168,8 @@ export function StaffLayout({
   token = "",
   activeOrders = 0,
   lowStockCount = 0,
+  todayRevenue,
+  todayStamps,
   counterCashBalance,
   workingCapitalBalance,
   safeBalance,
@@ -356,6 +360,7 @@ export function StaffLayout({
       className={`fy-root min-h-dvh w-full ${isDark ? "fy-dark" : ""}`}
       data-staff-theme={theme}
       data-backoffice="true"
+      data-dashboard-design="command-2027"
       data-v43-backdrop={isDark ? "true" : undefined}
     >
       <a className="sw-skip-link" href="#staff-main-content">ข้ามไปพื้นที่ทำงาน</a>
@@ -571,6 +576,18 @@ export function StaffLayout({
         <main ref={mainRef} id="staff-main-content" tabIndex={-1} className="sf-main sw-main jg-safe-scroll-pad">
           <StaffWorkspaceHeading activeView={activeView} onHome={() => handleSelect("dash")} />
           {activeView === "dash" && (
+            <StaffCommandOverview
+              todayRevenue={todayRevenue}
+              todayStamps={todayStamps}
+              activeOrders={activeOrders}
+              lowStockCount={lowStockCount}
+              counterCashBalance={counterCashBalance}
+              loading={loading}
+              onSelect={handleSelect}
+            />
+          )}
+          <div className="sw-content">{children}</div>
+          {activeView === "dash" && (
             <StaffWorkspaceNavigation
               activeView={activeView}
               onSelect={handleSelect}
@@ -579,7 +596,6 @@ export function StaffLayout({
               lowStockCount={lowStockCount}
             />
           )}
-          <div className="sw-content">{children}</div>
         </main>
       </div>
 
