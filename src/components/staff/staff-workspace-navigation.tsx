@@ -206,8 +206,8 @@ export function StaffWorkspaceHeading({
           JAGUAR SPK <span aria-hidden="true">/</span>{" "}
           {activeView === "dash" ? "COMMAND CENTER" : "WORKSPACE"}
         </p>
-        <h1>{activeView === "dash" ? "พร้อมสำหรับวันทำงานที่ดี" : workspace.label}</h1>
-        <p>{activeView === "dash" ? "ทุกงานแยกชัด ทุกยอดเชื่อมถึงกัน" : workspace.description}</p>
+        <h1>{activeView === "dash" ? "ศูนย์ควบคุมร้าน" : workspace.label}</h1>
+        <p>{activeView === "dash" ? "ยอดวันนี้ งานที่ต้องดูแล และทุกการเคลื่อนไหวในร้าน" : workspace.description}</p>
       </div>
       {activeView === "dash" ? (
         <span className="sw-edition">

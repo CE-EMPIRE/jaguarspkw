@@ -524,10 +524,10 @@ export function JaguarOwnerExecutive({
             </span>
             <div className="min-w-0">
               <p className="dash-eyebrow">JAGUAR SPK · ภาพรวมร้าน</p>
-              <h1 className="mt-0.5 flex min-w-0 items-center gap-1.5 text-base font-extrabold leading-snug text-[var(--dash-text)] sm:text-lg">
+              <h2 className="mt-0.5 flex min-w-0 items-center gap-1.5 text-base font-extrabold leading-snug text-[var(--dash-text)] sm:text-lg">
                 <MapPin size={16} className="dash-income shrink-0" />
                 <span className="truncate">สาขา ซอยบุญศิริ 6 · ปากน้ำ สมุทรปราการ</span>
-              </h1>
+              </h2>
               <p className="dash-sub mt-0.5">
                 {staffName || "พนักงานหน้าร้าน"} · {isOwner ? "เจ้าของร้าน" : "พนักงาน"}
               </p>

@@ -598,3 +598,14 @@ a.sw-menu-card { text-decoration: none; touch-action: manipulation; }
 @keyframes sw-heading-glint { 0% { opacity: 0; transform: translateX(-12%); } 35% { opacity: .13; } 100% { opacity: 0; transform: translateX(12%); } }
 @media (max-width: 767px) { .sw-atmosphere { padding: 22px 16px; min-height: 160px; } }
 @media (prefers-reduced-motion: reduce) { .sw-atmosphere-shimmer { animation: none; display: none; } }
+
+/* Bills: prominent, always-expanded status/channel groups and category bands. */
+.sw-bill-groups { display: grid; gap: 24px; min-width: 0; }
+.sw-bill-help { margin: 0; color: var(--sf-ink-2); font-size: 12px; line-height: 1.7; }
+.sw-bill-section { min-width: 0; border: 1px solid var(--sf-line-strong); border-radius: 20px; background: var(--sf-surface-2); padding: 16px; }
+.sw-bill-section-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-bottom: 16px; margin-bottom: 16px; border-bottom: 1px solid var(--sf-line-strong); }
+.sw-bill-section-head h3 { margin: 0; font-size: 17px; line-height: 1.5; font-weight: 800; color: var(--sf-ink); }
+.sw-bill-section-head p { margin: 4px 0 0; font-size: 12px; color: var(--sf-ink-2); }
+.sw-bill-section-total { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-variant-numeric: tabular-nums; color: var(--sf-ink); }
+.sw-bill-section-total span { font-size: 20px; font-weight: 800; }
+.sw-bill-category { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 12px; margin: 0 0 12px; border-left: 4px solid var(--jg-group-accent, var(--sf-emerald)); border-radius: 8px; background: var(--sf-surface-2); color: var(--sf-ink); font-size: 12px; }
