@@ -164,3 +164,59 @@ export function filterStaffWorkspaces(query: string): readonly StaffWorkspace[] 
       )
     : STAFF_WORKSPACES;
 }
+
+/** Visual sections only: every destination remains one click away. */
+export const STAFF_WORKSPACE_SECTIONS = [
+  {
+    id: "overview",
+    label: "ภาพรวมและตรวจสอบ",
+    description: "ดูสถานการณ์ร้านและค้นหารายการย้อนหลัง",
+    views: ["dash", "logs"],
+  },
+  {
+    id: "sales",
+    label: "ขายและออเดอร์",
+    description: "เปิดบิลหน้าร้านและดูแลออเดอร์ลูกค้า",
+    views: ["pos", "orders"],
+  },
+  {
+    id: "money",
+    label: "เงินและปิดกะ",
+    description: "บัญชีร้าน ตู้เซฟ และตรวจยอดสิ้นกะ",
+    views: ["ledger", "vault", "shift"],
+  },
+  {
+    id: "inventory",
+    label: "สินค้าและการผลิต",
+    description: "คงเหลือ ต้นทุนผลิต เมนูและราคา",
+    views: ["stock", "boil", "menu"],
+  },
+  {
+    id: "people",
+    label: "สมาชิกและพนักงาน",
+    description: "แต้มลูกค้า แจก แถม และสิทธิ์พนักงาน",
+    views: ["stamp", "perks", "freebie", "quota", "staffbuy"],
+  },
+  {
+    id: "system",
+    label: "ระบบและการแจ้งเตือน",
+    description: "Telegram และการตั้งค่าหลังบ้าน",
+    views: ["bot", "settings"],
+  },
+] as const satisfies readonly {
+  id: string;
+  label: string;
+  description: string;
+  views: readonly LegacyOwnerView[];
+}[];
+
+export function groupStaffWorkspaces(query = "") {
+  const matches = new Map(filterStaffWorkspaces(query).map((item) => [item.view, item]));
+  return STAFF_WORKSPACE_SECTIONS.map((section) => ({
+    ...section,
+    items: section.views.flatMap((view) => {
+      const item = matches.get(view);
+      return item ? [item] : [];
+    }),
+  })).filter((section) => section.items.length > 0);
+}

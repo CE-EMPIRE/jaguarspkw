@@ -16,11 +16,13 @@ function compile(relativePath, replacements = {}) {
   );
   return `data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`;
 }
+const controls = compile("../src/components/ui/staff-svg-controls.tsx");
 const registry = compile("../src/lib/staff-workspaces.ts");
 const { STAFF_WORKSPACES } = await import(registry);
 const { StaffWorkspaceNavigation } = await import(
   compile("../src/components/staff/staff-workspace-navigation.tsx", {
     "../../lib/staff-workspaces": registry,
+    "../ui/staff-svg-controls": controls,
   })
 );
 
@@ -47,4 +49,46 @@ test("home, sidebar and open mobile menu do not duplicate IDs or description ref
   assert.equal(new Set(ids).size, ids.length);
   const described = [...html.matchAll(/aria-describedby="([^"]+)"/g)].map((match) => match[1]);
   for (const id of described) assert.ok(ids.includes(id), id);
+});
+
+test("selected Eva outline controls retain a viewBox, configurable size, and currentColor", async () => {
+  const glyphs = await import(controls);
+  for (const name of ["Search", "X", "ArrowRight", "ChevronDown", "ChevronUp"]) {
+    const html = renderToStaticMarkup(React.createElement(glyphs[name], { size: 22, className: "test-control" }));
+    assert.match(html, /viewBox="0 0 24 24"/);
+    assert.match(html, /width="22"/);
+    assert.match(html, /fill="currentColor"/);
+    assert.match(html, /aria-hidden="true"/);
+    assert.match(html, /stroke="none"/);
+    assert.doesNotMatch(html, /<style|class="cls-|id="Layer/);
+    assert.doesNotMatch(html, /<script|<image|javascript:/g);
+  }
+});
+
+
+test("task sections expose native deep links and announce search results", () => {
+  const html = renderToStaticMarkup(React.createElement(StaffWorkspaceNavigation, props));
+  for (const item of STAFF_WORKSPACES) assert.ok(html.includes(`href="/staff?view=${item.view}"`), item.view);
+  assert.equal((html.match(/class="sw-task-section"/g) ?? []).length, 6);
+  assert.match(html, /aria-live="polite"/);
+  assert.match(html, /name="workspace-search"/);
+  assert.match(html, /autoComplete="off"/);
+});
+
+test("Telegram service artwork is local, compact and free of executable SVG content", () => {
+  const svg = readFileSync(new URL("../public/assets/icons/brands/telegram.svg", import.meta.url), "utf8");
+  assert.ok(Buffer.byteLength(svg) < 1024);
+  assert.match(svg, /aria-label="Telegram"/);
+  assert.match(svg, /viewBox="0 0 512 512"/);
+  assert.doesNotMatch(svg, /<script|<foreignObject|<image|\bon\w+=|javascript:/i);
+});
+
+test("button embellishment preserves labels and provides a reduced-motion override", () => {
+  const css = readFileSync(new URL("../src/styles/staff-workspaces-2027.css", import.meta.url), "utf8");
+  const cue = css.slice(css.indexOf("/* Adapted line-slide cue"));
+  assert.match(cue, /pointer-events: none/);
+  assert.match(cue, /focus-visible/);
+  assert.match(cue, /prefers-reduced-motion: reduce/);
+  assert.match(cue, /transition: none/);
+  assert.doesNotMatch(cue, /animation:|content: attr/);
 });

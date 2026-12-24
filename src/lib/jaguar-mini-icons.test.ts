@@ -16,7 +16,7 @@ describe("JAGUAR mini icon single source", () => {
     assert.equal(resolveJaguarMiniIcon("ฝาเทา"), resolveJaguarMiniIcon("ฝาเงิน"));
   });
 
-  it("resolves น้ำแข็ง and ค่าน้ำแข็ง to the existing ice-cube PNG", () => {
+  it("resolves น้ำแข็ง and ค่าน้ำแข็ง to the reference ice-cube artwork", () => {
     for (const name of ["น้ำแข็ง", "ค่าน้ำแข็ง"]) {
       const src = resolveJaguarMiniIcon(name);
       assert.equal(src, JAGUAR_MINI_ICONS["ice-cube"]);
@@ -37,9 +37,9 @@ describe("JAGUAR mini icon single source", () => {
     assert.ok(existsSync(publicPath(src)), `missing ${src}`);
   });
 
-  it("keeps every mapped PNG present in public", () => {
+  it("keeps every mapped mini icon present in public", () => {
     for (const src of Object.values(JAGUAR_MINI_ICONS)) {
-      if (src.endsWith(".png")) assert.ok(existsSync(publicPath(src)), `missing ${src}`);
+      assert.ok(existsSync(publicPath(src)), `missing ${src}`);
     }
   });
 });

@@ -1,3 +1,4 @@
+import { STAFF_REFERENCE_ICONS as REF_ICONS } from "@/lib/staff-reference-icons";
 /**
  * JAGUAR SPK — Owner & Staff Command Dashboard
  * Direct 1-tap 11-workspace command center wired directly to Postgres & server functions.
@@ -1240,7 +1241,7 @@ function JaguarOwnerDashboardInner({
                     >
                     <MedallionSectionHeader
                       domain="ops"
-                      icon={BRAND_ASSETS.ops_modern.orders_list}
+                      icon={REF_ICONS.history}
                       title="รายการบิลขายหน้าร้าน & สั่งจอง"
                       subtitle="ตรวจสอบบิลขายหน้าร้าน กระทบยอดเงินสด / โอน QR และจัดการคิวรับสินค้า"
                       badge={`${filteredOrders.filter((o) => o.status !== "cancelled").length} บิล`}
@@ -2023,7 +2024,7 @@ function JaguarOwnerDashboardInner({
                   <div className={route.ledgerSub === "ledger" ? "grid min-w-0 grid-cols-1 gap-3.5" : "hidden"} id="staff-ledger-panel">
                     <MedallionSectionHeader
                       domain="finance"
-                      icon={BRAND_ASSETS.ops_modern.expense_out}
+                      icon={REF_ICONS.expense}
                       title="บัญชีรายรับ-รายจ่าย & สำรองทุน"
                       subtitle="JAGUAR SPK · สำรองทุนเชื่อมยอดโอนลูกค้าอัตโนมัติ รายจ่ายแยกหมวด และสำรองจ่าย นอต/หนอน"
                       badge="อัปเดตสด"
@@ -2045,7 +2046,7 @@ function JaguarOwnerDashboardInner({
                   <div className={route.ledgerSub === "vault" ? "grid min-w-0 grid-cols-1 gap-3.5" : "hidden"} id="staff-vault-panel">
                     <MedallionSectionHeader
                       domain="finance"
-                      icon={BRAND_ASSETS.ops_modern.shift_safe}
+                      icon={REF_ICONS.safe}
                       title="ตู้เซฟ & บริหารการเงินร้าน"
                       subtitle="JAGUAR SPK · แก้ไขยอดเงินในเซฟ เติม/เบิกเซฟ โยกเงินกับเก๊ะ และตัดยอดจากปิดกะ"
                       badge={canManageFinance ? "จัดการได้ทันที" : "ดูอย่างเดียว"}
@@ -2083,7 +2084,7 @@ function JaguarOwnerDashboardInner({
                   <div className={route.stockSub === "stock" ? "grid min-w-0 grid-cols-1 gap-3.5" : "hidden"} id="staff-stock-panel">
                     <MedallionSectionHeader
                       domain="ops"
-                      icon={BRAND_ASSETS.ops_modern.stock_crate}
+                      icon={REF_ICONS.stock}
                       title="คลังสต็อก (18 SKU)"
                       subtitle="JAGUAR SPK · ผูกสต็อกครบ 100% ตัดกรัมกัญชาและเซตโปรเขียว-เหลืองอัตโนมัติ"
                       badge="สต็อกสด 18 SKU"
@@ -2106,7 +2107,7 @@ function JaguarOwnerDashboardInner({
                   <div className={route.stockSub === "boil" ? "grid min-w-0 grid-cols-1 gap-3.5" : "hidden"} id="staff-boil-panel">
                     <MedallionSectionHeader
                       domain="production"
-                      icon={BRAND_ASSETS.ops_modern.herbal_boiler}
+                      icon={REF_ICONS.pot}
                       title="คำนวณหม้อต้ม & ต้นทุน"
                       subtitle="JAGUAR SPK · คำนวณต้นทุนต่อขวด วางแผนผลิต และนำเข้าสต็อกอัตโนมัติ"
                       badge="หม้อต้ม 1L"
@@ -2187,7 +2188,7 @@ function JaguarOwnerDashboardInner({
                     <span>กลับหน้าภาพรวม</span>
                   </button>
                   <span className="text-[11px] font-bold text-[var(--fy-fg-m)]">
-                    พื้นที่ทำงาน · ศูนย์บัญชาการ Telegram Cyber-Chill
+                    <img src="/assets/icons/brands/telegram.svg" alt="" width={20} height={20} className="inline-block align-middle" />{" "}Telegram · ศูนย์แจ้งเตือน
                   </span>
                 </div>
                 <KeepAliveFreeze
@@ -2265,7 +2266,7 @@ function JaguarOwnerDashboardInner({
                   <div className="grid min-w-0 grid-cols-1 gap-4" id="staff-settings-panel">
                     <MedallionSectionHeader
                       domain="system"
-                      icon={BRAND_ASSETS.extra_ops.settings}
+                      icon={REF_ICONS.settings}
                       title="ตั้งค่าระบบ & ศูนย์ตั้งต้นการเงิน"
                       subtitle="JAGUAR SPK · ตั้งต้นยอดเซฟ สำรองทุน แคชเชียร์ เสียงแจ้งเตือน และข้อมูลพนักงาน"
                       badge={theme === "dark" ? "Matte Dark #0B1114" : "Daylight Paper #F6FAF7"}

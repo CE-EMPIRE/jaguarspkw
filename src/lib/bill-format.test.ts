@@ -5,6 +5,7 @@ import {
   resolveMiniIconForName,
   shortenBillItemName,
 } from "./bill-format.ts";
+import { STAFF_REFERENCE_ICONS } from "./staff-reference-icons.ts";
 import type { FeedItem } from "./ledger-api.ts";
 
 describe("Space-Action Bill Formatter (bill-format)", () => {
@@ -102,6 +103,6 @@ describe("Space-Action Bill Formatter (bill-format)", () => {
     assert.equal(parsed.paymentGroup, "expense");
     assert.equal(parsed.paymentLabel, "จ่ายเงินสด");
     assert.equal(parsed.actorName, "พนักงานกะ");
-    assert.equal(parsed.lines[0]?.iconSrc, "/icons/minicons/ice-cube.png");
+    assert.equal(parsed.lines[0]?.iconSrc, STAFF_REFERENCE_ICONS.ice);
   });
 });
