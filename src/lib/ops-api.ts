@@ -87,6 +87,8 @@ export type StaffDashboardData = {
   todayRevenue: number;
   topMembers: {
     memberCode: string;
+    /** Name/nickname/code accepted by `staffLookup` to open that member's card. */
+    lookupKey: string;
     totalStamps: number;
     kratomPoints: number;
     cannabisPoints: number;
@@ -742,11 +744,7 @@ export const staffDashboard = createServerFn({ method: "POST" })
             case when u.email like '%@member.jaguarspk.app' then split_part(u.email, '@', 1) else null end,
             m.member_code
           ) as member_label,
-          coalesce(
-            case when u.email like '%@member.jaguarspk.app' then split_part(u.email, '@', 1) else null end,
-            nullif(trim(u.name), ''),
-            m.member_code
-          ) as lookup_key,
+          m.user_id as lookup_key,
           coalesce((select sum(e.delta) from stamp_events e where e.user_id = m.user_id and e.action = 'stamp'), 0)::text as total_stamps,
           coalesce((select b.points from stamp_balances b where b.user_id = m.user_id and b.kind = 'kratom'), 0)::text as kratom_pts,
           coalesce((select b.points from stamp_balances b where b.user_id = m.user_id and b.kind = 'cannabis'), 0)::text as cannabis_pts,
@@ -830,6 +828,7 @@ export const staffDashboard = createServerFn({ method: "POST" })
       todayRevenue: Number(orderSummary?.revenue ?? 0),
       topMembers: topRows.map((r) => ({
         memberCode: r.member_label,
+        lookupKey: r.lookup_key || r.member_label,
         totalStamps: Number(r.total_stamps),
         kratomPoints: Number(r.kratom_pts),
         cannabisPoints: Number(r.cannabis_pts),
