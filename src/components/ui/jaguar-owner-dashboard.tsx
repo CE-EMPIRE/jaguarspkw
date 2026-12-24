@@ -6,6 +6,7 @@ import "@/styles/backoffice-fy.css";
 import "@/styles/staff-dashboard.css";
 import "@/styles/backoffice-eye.css";
 import "@/styles/backoffice-cyber.css";
+import "@/styles/staff-flow-v5.css";
 import {
   lazy,
   memo,
@@ -279,11 +280,7 @@ function SubTabBar<T extends string>({
   onHover?: (id: T) => void;
 }) {
   return (
-    <div
-      role="tablist"
-      aria-label={ariaLabel}
-      className="inline-flex w-fit max-w-full flex-wrap items-center gap-1 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-1 shadow-2xs"
-    >
+    <div role="tablist" aria-label={ariaLabel} className="sf-subtabs">
       {options.map((opt) => {
         const active = value === opt.id;
         return (
@@ -299,18 +296,12 @@ function SubTabBar<T extends string>({
               playSfx("filter");
               onChange(opt.id);
             }}
-            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-4 text-xs font-extrabold transition active:scale-[0.98] ${
-              active
-                ? "border border-[#10B981]/50 bg-[#A6FF00] text-[#0B1114]"
-                : "text-[var(--fy-fg-m)] hover:bg-[var(--fy-surface-2)] hover:text-[var(--fy-fg)]"
-            }`}
+            className={`sf-subtab ${active ? "is-active" : ""}`}
           >
             {opt.icon && <BadgeIcon name={opt.icon} size="xs" />}
             <span>{opt.label}</span>
             {opt.badge !== undefined && opt.badge > 0 && (
-              <span className="ml-0.5 inline-flex min-w-4 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[10px] font-black text-white">
-                {opt.badge}
-              </span>
+              <span className="sf-subtab-badge">{opt.badge}</span>
             )}
           </button>
         );
@@ -1244,7 +1235,7 @@ function JaguarOwnerDashboardInner({
                       id="pos-mode-switcher"
                       role="tablist"
                       aria-label="โหมดการขาย POS"
-                      className="inline-flex w-fit max-w-full flex-wrap items-center gap-1 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-surface-2)] p-1"
+                      className="sf-subtabs"
                     >
                       {(
                         [
@@ -1285,13 +1276,7 @@ function JaguarOwnerDashboardInner({
                               if (m.perksTab) setPerksInitialTab(m.perksTab);
                               onViewChange(m.view);
                             }}
-                            className={`min-h-[34px] rounded-lg px-3 text-xs font-extrabold transition active:scale-95 ${
-                              on
-                                ? m.key === "quota"
-                                  ? "bg-[#B266FF] text-white"
-                                  : "bg-[#FFC400] text-[#0B1114]"
-                                : "text-[var(--fy-fg-m)] hover:text-[var(--fy-fg)]"
-                            }`}
+                            className={`sf-subtab ${on ? "is-active" : ""}`}
                           >
                             {m.label}
                           </button>

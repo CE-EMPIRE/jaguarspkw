@@ -1,34 +1,35 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowUp,
   Compass,
   Crown,
-  History,
+  LayoutDashboard,
   LayoutGrid,
   Moon,
   Pencil,
+  ReceiptText,
   RefreshCw,
+  ScanBarcode,
+  Search,
   Sun,
+  Vault,
   Volume2,
   VolumeX,
-  X,
-} from "@/components/staff/StaffLucide3DBridge";
-import { CyberSparkleGif } from "@/components/ui/cyber-motion-badges";
+  type LucideIcon,
+} from "lucide-react";
 import { JaguarStaffProfileSwitcher } from "@/components/staff/JaguarStaffProfileSwitcher";
-import { JaguarIcon3D } from "@/components/ui/jaguar-icon-3d";
 import { BRAND_ASSETS } from "@/lib/brand-assets";
-import { channelForView } from "@/lib/staff-channels";
-import { StatusPill } from "@/components/ui/status-pill";
 import { AnimatedMoney } from "@/components/ui/animated-money";
 import { prefetchStaffTab } from "@/lib/staff-query";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import { announceVoice, preloadHotVoices, useVoiceAnnouncer } from "@/lib/voice";
-import type { LegacyOwnerView, OwnerView } from "@/lib/staff-views";
+import type { LegacyOwnerView } from "@/lib/staff-views";
 import "@/styles/backoffice-cyber.css";
 import "@/styles/jaguar-staff-ops-bugfix-v43.css";
 import "@/styles/staff-layers.css";
+import "@/styles/staff-flow-v5.css";
 
 // Sheet + channel grid carry the motion runtime — load only when the menu first opens.
 const JaguarStaffMenuSheet = lazy(() => import("@/components/ui/jaguar-staff-menu-sheet"));
@@ -82,6 +83,14 @@ export const PRIMARY_5_NAV: readonly StaffBottomTabMeta[] = [
     icon: BRAND_ASSETS.extra_ops.settings,
   },
 ];
+
+const NAV_TAB_ICONS: Record<BottomBarTabId, LucideIcon> = {
+  dash: LayoutDashboard,
+  orders: ReceiptText,
+  pos: ScanBarcode,
+  shift: Vault,
+  menu: LayoutGrid,
+};
 
 export interface StaffLayoutProps {
   isOwner: boolean;
@@ -201,6 +210,7 @@ export function StaffLayout({
   children,
 }: StaffLayoutProps) {
   const headerRef = useRef<HTMLElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [sheetMounted, setSheetMounted] = useState(false);
   useEffect(() => {
@@ -281,6 +291,15 @@ export function StaffLayout({
     };
   }, []);
 
+  // Replay the workspace enter transition each time the active view changes.
+  useEffect(() => {
+    const main = mainRef.current;
+    if (!main || typeof window === "undefined") return;
+    main.classList.remove("sf-view-enter");
+    void main.offsetWidth;
+    main.classList.add("sf-view-enter");
+  }, [activeView]);
+
   // Scan visible [data-smart-section] landmarks inside the currently active (non-hidden) tab
   const refreshLandmarks = useCallback(() => {
     if (typeof document === "undefined") return;
@@ -342,8 +361,6 @@ export function StaffLayout({
     }
   };
 
-  const activeChannel = channelForView(activeView);
-
   const handlePrefetch = (view?: LegacyOwnerView) => {
     if (!view || !token) return;
     prefetchStaffTab(view, token);
@@ -378,121 +395,78 @@ export function StaffLayout({
       data-backoffice="true"
       data-v43-backdrop={isDark ? "true" : undefined}
     >
-      {/* ── Top Header Bar (Auto-Compacting on Scroll + Logo + Write Status Badge + 5 Desktop Tabs + Gold Cash Capsule + เมนู 4×2) ── */}
+      {/* ── Top Command Bar (Instrument Frame): brand · status · 5-tab rail · utilities ── */}
       <header
         ref={headerRef}
-        className={`jg-layer-header sticky top-0 border-b backdrop-blur-md transition-all duration-150 ${
-          isDark
-            ? "border-white/10 bg-[#0B1114]/88 text-[#F1F6F4]"
-            : "border-[#0B1114]/10 bg-[#F6FAF7]/86 text-[#0B1114]"
-        }`}
+        data-compact={compactHeader}
+        className="sf-header jg-layer-header sticky top-0"
       >
-        {activeChannel && (
-          <div
-            id="staff-channel-accent"
-            data-channel={activeChannel.id}
-            className="jg-channel-accent pointer-events-none absolute inset-x-0 bottom-0 h-[3px]"
-            style={{ ["--jg-ch" as string]: activeChannel.color }}
-            aria-hidden="true"
-          />
-        )}
-        {!compactHeader && (
-          <div className="pointer-events-none h-1.5 w-full overflow-hidden opacity-85" aria-hidden="true">
-            <img
-              src={BRAND_ASSETS.decor_staff.header_ribbon}
-              alt=""
-              width={1024}
-              height={106}
-              decoding="async"
-              className="h-full w-full object-cover"
-            />
-          </div>
-        )}
-
-        <div
-          className={`mx-auto flex max-w-[1440px] items-center justify-between gap-2 px-3 transition-all duration-150 sm:px-5 lg:px-6 ${
-            compactHeader ? "py-1" : "py-1.5"
-          }`}
-        >
-          {/* Left: Brand Logo + Write Mode Status Badge */}
-          <div className="flex min-w-0 items-center gap-2">
+        <div className="sf-header-row mx-auto max-w-[1440px]">
+          <div className="sf-brand">
             <button
               type="button"
               onClick={() => handleSelect("dash")}
-              className="flex shrink-0 items-center gap-2 rounded-xl text-left transition active:scale-[0.98]"
+              className="sf-brand-btn"
+              aria-label="JAGUAR SPK — กลับหน้าภาพรวม"
             >
               <img
-                src="/brand/logo-hd-2026/logo-clean-2026.webp"
+                src="/brand/logo-hd-2026/clean-wordmark.png"
                 alt="JAGUAR SPK"
-                width={120}
-                height={60}
+                width={680}
+                height={180}
                 decoding="async"
-                className={`w-auto shrink-0 object-contain transition-all ${
-                  compactHeader ? "h-5 sm:h-6.5" : "h-6 sm:h-7.5"
-                }`}
+                className="sf-logo"
               />
-              <div className="hidden min-w-0 lg:block">
-                <p className="truncate text-xs font-extrabold tracking-tight">
-                  JAGUAR SPK · Backoffice
-                </p>
-                {!compactHeader && (
-                  <p
-                    className={`truncate text-[10px] font-semibold ${
-                      isDark ? "text-[#9AB0A8]" : "text-[#40544B]"
-                    }`}
-                  >
-                    {isOwner ? "เจ้าของร้าน" : "พนักงานกะ"}{staffDisplayName ? ` · ${staffDisplayName}` : ""}
-                  </p>
-                )}
-              </div>
+              <span className="sf-brand-text">
+                <span className="sf-brand-name">Backoffice Console</span>
+                <span className="sf-brand-sub">
+                  {isOwner ? "เจ้าของร้าน" : "พนักงานกะ"}
+                  {staffDisplayName ? ` · ${staffDisplayName}` : ""}
+                </span>
+              </span>
             </button>
 
             <span
               id="staff-header-write-badge"
               role="status"
               aria-label={isWriteOn ? "โหมดบันทึกข้อมูลเปิดอยู่ (WRITE ON)" : "โหมดอ่านอย่างเดียว (READ ONLY)"}
-              className={`inline-flex shrink-0 select-none items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-black tracking-tight sm:px-2 sm:text-[11px] ${
-                isWriteOn
-                  ? "border-[#A6FF00]/45 bg-[#A6FF00]/12 text-[#A6FF00]"
-                  : "border-[#FF5A5F]/45 bg-[#FF5A5F]/12 text-[#FF5A5F]"
-              }`}
+              className={`sf-chip sf-chip--write ${isWriteOn ? "is-on" : "is-off"}`}
             >
-              <span
-                aria-hidden="true"
-                className={`size-1.5 rounded-full ${isWriteOn ? "bg-[#A6FF00] shadow-[0_0_8px_#A6FF00]" : "bg-[#FF5A5F]"}`}
-              />
-              {isWriteOn ? "WRITE ON" : "READ ONLY"}
+              <span className="sf-chip-dot" aria-hidden="true" />
+              <span className="sf-chip-label">{isWriteOn ? "WRITE ON" : "READ ONLY"}</span>
             </span>
 
-            {isWriteOn ? (
-              // `.jg-pill` sets `display: inline-flex`, which beats Tailwind's
-              // `hidden`, so hide the wrapper instead to keep the mobile header compact.
-              <span className={syncState === "sync-error" ? "inline-flex" : "hidden sm:inline-flex"}>
-                <StatusPill
-                  status={syncState}
+            {isWriteOn &&
+              (syncState === "sync-error" ? (
+                <button
+                  type="button"
                   id="staff-live-pill"
-                  onClick={
-                    syncState === "sync-error"
-                      ? () => void queryClient.invalidateQueries()
-                      : undefined
-                  }
-                />
-              </span>
-            ) : (
-              <span className="hidden sm:inline-flex">
-                <StatusPill status="pin" label="READ ONLY" id="staff-live-pill" />
-              </span>
-            )}
+                  onClick={() => void queryClient.invalidateQueries()}
+                  aria-label="ซิงก์ข้อมูลใหม่"
+                  className="sf-chip sf-chip--sync is-error"
+                >
+                  <span className="sf-chip-dot" aria-hidden="true" />
+                  <span className="sf-chip-label">SYNC ERR</span>
+                </button>
+              ) : (
+                <span
+                  id="staff-live-pill"
+                  role="status"
+                  className={`sf-chip sf-chip--sync ${syncState === "syncing" ? "is-syncing" : "is-live"}`}
+                >
+                  <span className="sf-chip-dot" aria-hidden="true" />
+                  <span className="sf-chip-label">
+                    {syncState === "syncing" ? "SYNCING" : "LIVE SYNC"}
+                  </span>
+                </span>
+              ))}
           </div>
 
-          {/* Center: Desktop 5-Tab Pill Dock */}
-          <nav
-            aria-label="แถบเมนูหลัก 5 หมวด"
-            className="hidden items-center gap-1 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-1 md:flex"
-          >
+          <nav aria-label="แถบเมนูหลัก 5 หมวด" className="sf-nav">
             {PRIMARY_5_NAV.map((tab) => {
               const active = activeBottomTab === tab.id;
               const badge = badgeForTab(tab.id);
+              const TabIcon = NAV_TAB_ICONS[tab.id];
               return (
                 <button
                   key={tab.id}
@@ -502,38 +476,19 @@ export function StaffLayout({
                   onPointerEnter={() => handlePrefetch(tab.targetView)}
                   onTouchStart={() => handlePrefetch(tab.targetView)}
                   aria-current={active ? "page" : undefined}
-                  className={`jg-action-spring relative inline-flex min-h-8.5 items-center gap-1.5 rounded-xl px-3 py-1 text-xs font-extrabold ${
-                    active
-                      ? isDark
-                        ? "border border-[#00D4FF]/60 bg-gradient-to-r from-[#00D4FF]/20 to-[#00E676]/15 text-[#A6FF00] shadow-xs"
-                        : "border border-[#059669]/45 bg-[#059669]/14 text-[#065F46]"
-                      : isDark
-                        ? "border border-transparent text-[#9AB0A8] hover:bg-white/5 hover:text-white"
-                        : "border border-transparent text-[#40544B] hover:bg-black/5 hover:text-[#0B1114]"
-                  }`}
+                  aria-label={tab.label}
+                  title={tab.label}
+                  className="sf-tab"
                 >
-                  <img
-                    src={tab.icon}
-                    alt=""
-                    aria-hidden="true"
-                    width={20}
-                    height={20}
-                    decoding="async"
-                    className={`size-4.5 shrink-0 object-contain transition-transform ${active ? "scale-110" : ""}`}
-                  />
-                  <span className="whitespace-nowrap">{tab.label}</span>
-                  {badge > 0 && (
-                    <span className="ml-0.5 inline-flex min-w-4 items-center justify-center rounded-full bg-[#FF3B5C] px-1 text-[10px] font-black text-white">
-                      {badge}
-                    </span>
-                  )}
+                  <TabIcon size={17} strokeWidth={1.9} aria-hidden="true" />
+                  <span className="sf-tab-label">{tab.label}</span>
+                  {badge > 0 && <span className="sf-tab-badge">{badge}</span>}
                 </button>
               );
             })}
           </nav>
 
-          {/* Right: Gold Cash Capsule + Unified History Hub + Voice + Refresh + เมนู 4×2 Trigger */}
-          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+          <div className="sf-actions">
             <JaguarStaffProfileSwitcher
               isOwner={isOwner}
               staffName={staffName}
@@ -550,21 +505,12 @@ export function StaffLayout({
                 }
               }}
               onPointerEnter={() => handlePrefetch("shift")}
-              className="jg-gold-cash-pill jg-action-spring inline-flex min-h-8 items-center gap-1 rounded-full px-2 py-1 text-[11px] font-extrabold sm:min-h-8.5 sm:gap-1.5 sm:px-3 sm:text-xs"
+              className="sf-cash"
               title="ยอดเงินสดเก๊ะ & กระเป๋าเงินร้าน"
+              aria-label={`เงินสดในเก๊ะ ${cashDisplay.toLocaleString("th-TH")} บาท`}
             >
-              <img
-                src={BRAND_ASSETS.extra_ops.cash_in_hand}
-                alt=""
-                aria-hidden="true"
-                width={18}
-                height={18}
-                decoding="async"
-                className="size-3.5 shrink-0 object-contain sm:size-4"
-              />
               <span className="hidden sm:inline">เงินสด</span>
-              <AnimatedMoney value={cashDisplay} className="font-sans font-black" />
-              <CyberSparkleGif size={12} className="hidden sm:block" />
+              <AnimatedMoney value={cashDisplay} className="sf-cash-amt" />
             </button>
 
             <button
@@ -577,16 +523,14 @@ export function StaffLayout({
                   : "เสียงผู้หญิงแจ้งเตือนเปิดอยู่ (แตะเพื่อปิด)"
               }
               aria-label={voiceMuted ? "เปิดเสียงผู้หญิงแจ้งเตือน" : "ปิดเสียงผู้หญิงแจ้งเตือน"}
-              className={`jg-action-spring inline-flex min-h-8 items-center gap-1 rounded-xl border px-1.5 py-1 text-[11px] font-extrabold sm:min-h-8.5 sm:px-2 ${
-                voiceMuted
-                  ? "border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg-m)] opacity-75"
-                  : speakingText
-                    ? "jg-voice-live-pill text-[#00E676]"
-                    : "border-[#00E676]/45 bg-[#00E676]/12 text-[#00E676]"
-              }`}
+              aria-pressed={!voiceMuted}
+              className={`sf-iconbtn ${voiceMuted ? "is-muted" : speakingText ? "is-live" : ""}`}
             >
-              <JaguarIcon3D name="sound-alert-toggle" size="xs" alt="เสียง" className={voiceMuted ? "opacity-45 grayscale" : ""} />
-              <span className="hidden 2xl:inline">{voiceMuted ? "ปิดเสียงพูด" : "เสียงพูด AI"}</span>
+              {voiceMuted ? (
+                <VolumeX size={17} aria-hidden="true" />
+              ) : (
+                <Volume2 size={17} aria-hidden="true" />
+              )}
             </button>
 
             {onRefresh && (
@@ -598,36 +542,30 @@ export function StaffLayout({
                   onRefresh();
                 }}
                 aria-label="รีเฟรชข้อมูลหลังบ้าน"
-                className="jg-action-spring inline-flex size-8 items-center justify-center rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] sm:size-8.5"
+                className="sf-iconbtn sf-iconbtn--refresh"
               >
-                <JaguarIcon3D name="data-refresh-sync" size="xs" alt="รีเฟรช" className={loading ? "animate-spin" : ""} />
+                <RefreshCw size={16} className={loading ? "animate-spin" : ""} aria-hidden="true" />
               </button>
             )}
-
           </div>
         </div>
 
-        {/* Live Thai Female Voice Notification Equalizer Pill */}
+        {/* Live Thai female voice notification */}
         {speakingText && (
-          <div
-            id="staff-voice-speaking-banner"
-            role="status"
-            aria-live="polite"
-            className="mx-auto max-w-[1440px] px-3 pb-1.5 sm:px-5 lg:px-6"
-          >
-            <div className="jg-voice-live-pill jg-pop-in flex items-center justify-between gap-2.5 rounded-xl px-3 py-1 text-xs font-extrabold">
+          <div id="staff-voice-speaking-banner" role="status" aria-live="polite" className="sf-voice">
+            <div className="sf-voice-pill jg-pop-in">
               <div className="flex min-w-0 items-center gap-2">
                 <span className="inline-flex h-3.5 items-end gap-[2px]" aria-hidden="true">
-                  <span className="jg-gif-eq-bar h-3.5 w-[2.5px] rounded-full bg-[#00E676]" />
-                  <span className="jg-gif-eq-bar jg-gif-eq-bar-2 h-2.5 w-[2.5px] rounded-full bg-[#A6FF00]" />
-                  <span className="jg-gif-eq-bar jg-gif-eq-bar-3 h-3.5 w-[2.5px] rounded-full bg-[#00D4FF]" />
+                  <span className="jg-gif-eq-bar h-3.5 w-[2.5px] rounded-full bg-[#cdf25a]" />
+                  <span className="jg-gif-eq-bar jg-gif-eq-bar-2 h-2.5 w-[2.5px] rounded-full bg-[#cdf25a]/70" />
+                  <span className="jg-gif-eq-bar jg-gif-eq-bar-3 h-3.5 w-[2.5px] rounded-full bg-[#cdf25a]" />
                 </span>
                 <span className="truncate">เสียงแจ้งเตือน: “{speakingText}”</span>
               </div>
               <button
                 type="button"
                 onClick={() => announceVoice("pos_stamp_sale", { force: true, delayMs: 0 })}
-                className="hidden shrink-0 rounded-lg border border-[#00E676]/40 bg-[#00E676]/15 px-2 py-0.5 text-[10px] font-black text-[#00E676] sm:inline-flex"
+                className="hidden shrink-0 rounded-lg border border-[#cdf25a]/40 bg-[#cdf25a]/15 px-2 py-0.5 text-[10px] font-bold text-[#cdf25a] sm:inline-flex"
               >
                 ฟังซ้ำ
               </button>
@@ -635,49 +573,28 @@ export function StaffLayout({
           </div>
         )}
 
-        {/* Subtle Cyber Header Divider Frame (Hidden when auto-compacted on scroll) */}
-        {!compactHeader && (
-          <div className="pointer-events-none h-1.5 w-full overflow-hidden opacity-75" aria-hidden="true">
-            <img
-              src={BRAND_ASSETS.decor_staff.divider}
-              alt=""
-              width={1024}
-              height={56}
-              loading="lazy"
-              decoding="async"
-              className="mx-auto h-full w-full max-w-[1440px] object-contain"
-            />
-          </div>
-        )}
-
-        {/* Optional contextual search bar */}
+        {/* Contextual search, aligned to the command bar grid */}
         {showSearch && onSearchChange && (
-          <div className="mx-auto max-w-[1440px] px-3 pb-2 sm:px-5 lg:px-6">
-            <label className="relative block">
-              <img
-                src={BRAND_ASSETS.extra_ops.search}
-                alt=""
-                aria-hidden="true"
-                width={16}
-                height={16}
-                loading="lazy"
-                decoding="async"
-                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 object-contain opacity-85"
-              />
+          <div className="sf-search">
+            <label className="sf-search-field">
+              <Search size={16} strokeWidth={2} className="sf-search-ico" aria-hidden="true" />
               <input
                 type="search"
                 value={search}
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder="ค้นหาสินค้า, รหัสบิล, สมาชิก..."
-                className="h-9 w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] pr-3 pl-9.5 text-sm font-medium outline-none focus:border-[#00D4FF]/70"
+                aria-label="ค้นหาสินค้า รหัสบิล สมาชิก"
               />
             </label>
           </div>
         )}
       </header>
 
-      {/* ── Main Content Stage (1440x900 2-col ready, 390x844 overflow-x = 0) ── */}
-      <main className="jg-safe-scroll-pad mx-auto w-full max-w-[1440px] px-3 pt-3 sm:px-5 sm:pt-4 lg:px-6 lg:pb-[calc(6rem+env(safe-area-inset-bottom))]">
+      {/* ── Main Content Stage ── */}
+      <main
+        ref={mainRef}
+        className="sf-main jg-safe-scroll-pad mx-auto w-full max-w-[1440px] px-3 pt-3 sm:px-5 sm:pt-4 lg:px-6"
+      >
         {children}
       </main>
 
@@ -742,13 +659,13 @@ export function StaffLayout({
               }
             }}
             footer={
-              <div className="mt-3 grid gap-2 border-t border-white/10 pt-3 text-white">
-                <div className="flex flex-wrap items-center gap-1.5">
+              <div className="sf-foot">
+                <div className="sf-foot-row">
                   <button
                     type="button"
                     id="drawer-btn-export-csv"
                     onClick={() => handleSelect("ledger", "jg-export-ledger-csv")}
-                    className="inline-flex min-h-9 items-center rounded-xl border border-[#FFC400]/40 bg-[#FFC400]/10 px-2.5 text-xs font-extrabold text-[#FFC400]"
+                    className="sf-foot-btn"
                   >
                     ส่งออก CSV
                   </button>
@@ -757,18 +674,18 @@ export function StaffLayout({
                     id="drawer-btn-members"
                     onPointerEnter={() => handlePrefetch("stamp")}
                     onClick={() => handleSelect("stamp")}
-                    className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-[#FFC400]/40 bg-[#FFC400]/10 px-2.5 text-xs font-extrabold text-[#FFC400]"
+                    className="sf-foot-btn is-amber"
                   >
-                    <Crown size={12} /> สมาชิก VIP &amp; ปั๊มแต้ม
+                    <Crown size={13} aria-hidden="true" /> สมาชิก VIP &amp; ปั๊มแต้ม
                   </button>
                   <button
                     type="button"
                     id="drawer-btn-manage-menu"
                     onPointerEnter={() => handlePrefetch("menu")}
                     onClick={() => handleSelect("menu")}
-                    className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-[#A6FF00]/40 bg-[#A6FF00]/10 px-2.5 text-xs font-extrabold text-[#A6FF00]"
+                    className="sf-foot-btn is-emerald"
                   >
-                    <Pencil size={12} /> แก้ไข/ลบเมนูสินค้า
+                    <Pencil size={13} aria-hidden="true" /> แก้ไข/ลบเมนูสินค้า
                   </button>
                   {onToggleTheme && (
                     <button
@@ -779,9 +696,13 @@ export function StaffLayout({
                         playSfx("tap");
                         onToggleTheme();
                       }}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-2.5 text-xs font-bold"
+                      className="sf-foot-btn"
                     >
-                      {isDark ? <Sun size={13} className="text-[#FFC400]" /> : <Moon size={13} className="text-[#059669]" />}
+                      {isDark ? (
+                        <Sun size={13} aria-hidden="true" />
+                      ) : (
+                        <Moon size={13} aria-hidden="true" />
+                      )}
                       <span>{isDark ? "โหมดสว่าง" : "โหมดมืด"}</span>
                     </button>
                   )}
@@ -790,16 +711,17 @@ export function StaffLayout({
                       type="button"
                       id="admin-sfx-toggle"
                       onClick={onToggleSound}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] px-2.5 text-xs font-bold"
+                      className="sf-foot-btn"
                     >
-                      {soundOn ? <Volume2 size={13} className="text-[#00E676]" /> : <VolumeX size={13} className="opacity-60" />}
+                      {soundOn ? (
+                        <Volume2 size={13} aria-hidden="true" />
+                      ) : (
+                        <VolumeX size={13} aria-hidden="true" />
+                      )}
                       <span>{soundOn ? "เสียงเปิด" : "เสียงปิด"}</span>
                     </button>
                   )}
-                  <Link
-                    to="/"
-                    className="inline-flex min-h-9 items-center rounded-xl border border-white/15 bg-white/[0.06] px-2.5 text-xs font-bold opacity-90"
-                  >
+                  <Link to="/" className="sf-foot-btn">
                     หน้าร้าน (/)
                   </Link>
                   <button
@@ -809,33 +731,29 @@ export function StaffLayout({
                       setDrawerOpen(false);
                       onLogout();
                     }}
-                    className="inline-flex min-h-9 items-center rounded-xl border border-[#FF5A5F]/45 bg-[#FF5A5F]/15 px-2.5 text-xs font-extrabold text-[#FF5A5F]"
+                    className="sf-foot-btn is-danger"
                   >
                     ล็อกกะ
                   </button>
                 </div>
-                <div
-                  id="staff-smart-scroll-menu"
-                  className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-white/10 bg-white/[0.04] p-2"
-                  aria-label="เลื่อนอัจฉริยะข้ามหมวด"
-                >
-                  <span className="inline-flex items-center gap-1 px-1 text-[11px] font-black text-white/60">
-                    <Compass size={12} /> เลื่อนอัจฉริยะ
+                <div id="staff-smart-scroll-menu" className="sf-jump" aria-label="เลื่อนอัจฉริยะข้ามหมวด">
+                  <span className="sf-jump-label">
+                    <Compass size={12} aria-hidden="true" /> เลื่อนอัจฉริยะ
                   </span>
                   <button
                     type="button"
                     id="staff-scroll-top-btn"
                     onClick={() => jumpTo("top")}
-                    className="inline-flex min-h-7.5 items-center gap-1 rounded-full border border-[#FFC400]/45 bg-[#FFC400]/12 px-2.5 py-0.5 text-[11px] font-extrabold text-[#FFC400]"
+                    className="sf-jump-chip is-top"
                   >
-                    <ArrowUp size={12} /> บนสุด
+                    <ArrowUp size={12} aria-hidden="true" /> บนสุด
                   </button>
                   {landmarks.map((lm) => (
                     <button
                       key={lm.label}
                       type="button"
                       onClick={() => jumpTo(lm.el)}
-                      className="inline-flex min-h-7.5 items-center rounded-full border border-white/15 px-2.5 py-0.5 text-[11px] font-extrabold hover:border-[#00E676]/60"
+                      className="sf-jump-chip"
                     >
                       {lm.label}
                     </button>

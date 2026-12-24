@@ -60,7 +60,7 @@ import { JaguarDonutChart } from "@/components/ui/jaguar-donut-chart";
 import { BrandPngButton, BrandStatusBadge } from "@/components/ui/brand-locked-assets";
 import { BadgeIcon, type BadgeIconName } from "@/components/ui/badge-icon";
 import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/lazy-staff-modules";
-import { DOMAIN_STYLES, LEDGER_TAB_COLORS } from "@/lib/domain-colors";
+import { DOMAIN_STYLES } from "@/lib/domain-colors";
 import { BRAND_ASSETS } from "@/lib/brand-assets";
 import { fireActionFx } from "@/lib/action-fx";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -809,19 +809,14 @@ export function StaffLedgerPanel({
       {/* Compact ledger navigation */}
       <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="shrink-0 text-sm font-black text-white">Ledger</span>
-          <span className="hidden text-xs text-[#94A3B8] sm:inline">รอบกะ</span>
+          <span className="shrink-0 text-sm font-extrabold text-[var(--sf-ink)]">บัญชีร้าน</span>
+          <span className="hidden text-xs text-[var(--sf-ink-3)] sm:inline">รอบกะ</span>
         </div>
       </div>
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-        <div
-          className="flex min-w-0 max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto rounded-2xl border border-white/10 bg-[#0A120E] p-1 sm:flex-wrap"
-          role="tablist"
-          aria-label="หมวดงานบัญชี"
-        >
+        <div className="sf-subtabs" role="tablist" aria-label="หมวดงานบัญชี">
           {TABS.map((t) => {
             const on = tab === t.id;
-            const tc = LEDGER_TAB_COLORS[t.id];
             return (
               <button
                 key={t.id}
@@ -834,21 +829,11 @@ export function StaffLedgerPanel({
                   playSfx("filter");
                   setTab(t.id);
                 }}
-                className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold whitespace-nowrap transition active:scale-95 ${
-                  on ? tc.activeCls : tc.idleCls
-                }`}
+                className={`sf-subtab ${on ? "is-active" : ""}`}
               >
                 <BadgeIcon name={t.icon} size="xs" />
                 <span>{t.label}</span>
-                {t.badge && (
-                  <span
-                    className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-black ${
-                      on ? "bg-[#050816]/85 text-white" : "bg-[#38BDF8]/20 text-[#7DD3FC]"
-                    }`}
-                  >
-                    {t.badge}
-                  </span>
-                )}
+                {t.badge && <span className="sf-subtab-badge">{t.badge}</span>}
               </button>
             );
           })}
@@ -856,8 +841,8 @@ export function StaffLedgerPanel({
 
         <div className="flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto pb-1">
           <details className="shrink-0">
-            <summary className="min-h-10 cursor-pointer list-none rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-extrabold text-white">เครื่องมือเพิ่มเติม</summary>
-            <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-[#0A120E] p-2">
+            <summary className="sf-foot-btn cursor-pointer list-none">เครื่องมือเพิ่มเติม</summary>
+            <div className="sf-jump mt-2">
           <button
             type="button"
             id="ledger-open-finance-controls"
@@ -935,30 +920,30 @@ export function StaffLedgerPanel({
         </div>
       </div>
 
-      <section className="grid min-w-0 gap-2 rounded-xl border border-white/10 bg-[#0A120E] p-2.5 sm:grid-cols-[auto_minmax(180px,1fr)_auto] sm:items-center sm:p-3" aria-label="การทำรายการบัญชี">
+      <section className="grid min-w-0 gap-2 rounded-2xl border border-[var(--sf-line)] bg-[var(--sf-surface)] p-2.5 sm:grid-cols-[auto_minmax(180px,1fr)_auto] sm:items-center sm:p-3" aria-label="การทำรายการบัญชี">
         <div className="grid grid-cols-2 gap-2 sm:flex">
-          <button type="button" onClick={() => { unlockSfx(); playSfx("tap"); setTab("expense"); }} className="min-h-11 rounded-xl bg-[#A6FF00] px-3 text-xs font-black text-[#0A1F14] active:scale-[.98]"><BadgeIcon name="ui-new-bill" size="xs" /> เพิ่มรายการ</button>
-          <button type="button" onClick={() => { unlockSfx(); playSfx("tap"); setTab("history"); window.setTimeout(() => ocrInputRef.current?.click(), 0); }} className="min-h-11 rounded-xl border border-white/15 bg-white/5 px-3 text-xs font-extrabold text-white active:scale-[.98]">สแกนสลิป OCR</button>
+          <button type="button" onClick={() => { unlockSfx(); playSfx("tap"); setTab("expense"); }} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[var(--sf-emerald)] px-3 text-xs font-bold text-white active:scale-[.98]"><BadgeIcon name="ui-new-bill" size="xs" /> เพิ่มรายการ</button>
+          <button type="button" onClick={() => { unlockSfx(); playSfx("tap"); setTab("history"); window.setTimeout(() => ocrInputRef.current?.click(), 0); }} className="sf-foot-btn min-h-11 justify-center">สแกนสลิป OCR</button>
         </div>
         <label className="sr-only" htmlFor="ledger-quick-search">ค้นหารายการบัญชี</label>
-        <input id="ledger-quick-search" type="search" value={historySearch} onChange={(event) => { setHistorySearch(event.target.value); setTab("history"); }} placeholder="ค้นหารายการ / หมวดหมู่" className="h-11 min-w-0 rounded-xl border border-white/15 bg-black/20 px-3 text-sm text-white placeholder:text-white/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A6FF00]" />
+        <input id="ledger-quick-search" type="search" value={historySearch} onChange={(event) => { setHistorySearch(event.target.value); setTab("history"); }} placeholder="ค้นหารายการ / หมวดหมู่" className="h-11 min-w-0 rounded-xl border border-[var(--sf-line)] bg-[var(--sf-surface-2)] px-3 text-sm text-[var(--sf-ink)] placeholder:text-[var(--sf-ink-3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sf-emerald)]" />
         <div className="grid grid-cols-[1fr_auto] gap-2 sm:flex sm:items-center">
-          <div className="grid grid-cols-3 rounded-xl border border-white/10 bg-black/20 p-1" aria-label="ช่วงเวลาส่งออก">
+          <div className="grid grid-cols-3 gap-1 rounded-xl border border-[var(--sf-line)] bg-[var(--sf-surface-2)] p-1" aria-label="ช่วงเวลาส่งออก">
             {([{ id: "today", label: "วันนี้" }, { id: "7d", label: "7 วัน" }, { id: "30d", label: "30 วัน" }] as const).map((period) => (
-              <button key={period.id} type="button" aria-pressed={eco.query.preset === period.id} onClick={() => eco.set({ preset: period.id, from: null, to: null })} className={`min-h-9 rounded-lg px-2 text-[11px] font-bold ${eco.query.preset === period.id ? "bg-[#A6FF00] text-[#0A1F14]" : "text-white/75 hover:bg-white/10"}`}>{period.label}</button>
+              <button key={period.id} type="button" aria-pressed={eco.query.preset === period.id} onClick={() => eco.set({ preset: period.id, from: null, to: null })} className={`min-h-9 rounded-lg px-2 text-[11px] font-semibold transition ${eco.query.preset === period.id ? "bg-[var(--sf-ink)] text-[var(--sf-surface)]" : "text-[var(--sf-ink-2)] hover:text-[var(--sf-ink)]"}`}>{period.label}</button>
             ))}
           </div>
-          <button type="button" id="ledger-export-csv-main" disabled={!s?.feed?.length} aria-label="ส่งออกบัญชี CSV ตามช่วงเวลาที่เลือก" onClick={() => exportLedgerCsv()} className="min-h-11 rounded-xl border border-white/15 bg-white/5 px-3 text-xs font-extrabold text-white disabled:opacity-45">
+          <button type="button" id="ledger-export-csv-main" disabled={!s?.feed?.length} aria-label="ส่งออกบัญชี CSV ตามช่วงเวลาที่เลือก" onClick={() => exportLedgerCsv()} className="sf-foot-btn min-h-11 justify-center disabled:opacity-45">
             <BadgeIcon name="ui-export" size="xs" /> CSV
           </button>
         </div>
       </section>
 
       <details className="fy-card group" id="ledger-filter-details">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-xs font-bold text-white/80 [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-xs font-semibold text-[var(--sf-ink)] [&::-webkit-details-marker]:hidden">
           <span>ตัวกรองรายงานเพิ่มเติม · สาขา / ความละเอียด</span>
-          <span className="text-xs text-white/50 group-open:hidden">แตะเพื่อเปิด</span>
-          <span className="hidden text-xs text-white/50 group-open:inline">แตะเพื่อย่อ</span>
+          <span className="text-xs text-[var(--sf-ink-3)] group-open:hidden">แตะเพื่อเปิด</span>
+          <span className="hidden text-xs text-[var(--sf-ink-3)] group-open:inline">แตะเพื่อย่อ</span>
         </summary>
         <div className="border-t border-white/10 p-2 sm:p-3"><EcosystemFilterBar showBranch showGranularity /></div>
       </details>
