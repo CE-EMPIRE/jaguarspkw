@@ -2188,7 +2188,7 @@ function JaguarOwnerDashboardInner({
                     <span>กลับหน้าภาพรวม</span>
                   </button>
                   <span className="text-[11px] font-bold text-[var(--fy-fg-m)]">
-                    พื้นที่ทำงาน · ศูนย์บัญชาการ Telegram Cyber-Chill
+                    <img src="/assets/icons/brands/telegram.svg" alt="" width={20} height={20} className="inline-block align-middle" />{" "}Telegram · ศูนย์แจ้งเตือน
                   </span>
                 </div>
                 <KeepAliveFreeze

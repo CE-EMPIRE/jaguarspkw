@@ -565,3 +565,19 @@ a.sw-menu-card { text-decoration: none; touch-action: manipulation; }
 .sw-skip-link { position: fixed; top: 8px; left: 8px; z-index: 200; transform: translateY(-180%); padding: 12px 18px; background: var(--sf-surface); color: var(--sf-ink); border: 2px solid var(--sw-focus); border-radius: 12px; font-weight: 700; }
 .sw-skip-link:focus { transform: none; }
 .sw-directory button:focus-visible, .sf-sheet-close:focus-visible { outline: 2px solid var(--sw-focus); outline-offset: 3px; }
+
+/* Adapted line-slide cue from UI Buttons (MIT; public/licenses/ui-buttons-MIT.txt).
+   A decorative transform only: labels never move, duplicate or disappear. */
+.sw-card-action { position: relative; }
+.sw-card-action::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -5px; height: 2px;
+  background: currentColor; transform: scaleX(0); transform-origin: left center;
+  transition: transform 180ms ease; pointer-events: none;
+}
+.sw-menu-card:focus-visible .sw-card-action::after { transform: scaleX(1); }
+@media (hover: hover) {
+  .sw-menu-card:hover .sw-card-action::after { transform: scaleX(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sw-card-action::after { transition: none; }
+}

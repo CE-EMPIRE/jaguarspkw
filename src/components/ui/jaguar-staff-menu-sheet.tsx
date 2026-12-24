@@ -116,8 +116,7 @@ export function JaguarBottomActionSheet({
 
         {footer ? <div className="sf-sheet-foot">{footer}</div> : null}
         <p className="sf-sheet-note">
-          UI icons by <a href="https://thesvg.org" target="_blank" rel="noreferrer">thesvg</a>
-          {" · "}<a href="/licenses/thesvg-ui-icons-license.md">CC BY 4.0</a>
+          UI controls: Eva Icons · <a href="/licenses/staff-ui-sources.md">เครดิตและใบอนุญาต</a>
         </p>
       </div>
     </div>,
