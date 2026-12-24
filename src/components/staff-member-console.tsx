@@ -1816,7 +1816,7 @@ function EditMemberModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="staff-edit-member-title"
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/65 p-0 backdrop-blur-[2px] outline-none sm:items-center sm:p-4"
+      className="jg-layer-modal fixed inset-0 flex items-end justify-center bg-black/65 p-0 backdrop-blur-[2px] outline-none sm:items-center sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget && !saving) {
           playSfx("tap");
@@ -2280,7 +2280,7 @@ function RegisterMemberModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="staff-register-member-title"
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/65 p-0 backdrop-blur-[2px] outline-none sm:items-center sm:p-4"
+      className="jg-layer-modal fixed inset-0 flex items-end justify-center bg-black/65 p-0 backdrop-blur-[2px] outline-none sm:items-center sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget && !saving) {
           playSfx("tap");

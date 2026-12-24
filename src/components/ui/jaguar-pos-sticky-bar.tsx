@@ -93,7 +93,7 @@ export function JaguarPosStickyCheckoutBar({
 
   return (
     <div
-      className={`fixed inset-x-0 bottom-[78px] z-30 mx-auto max-w-[430px] px-3 ${className}`.trim()}
+      className={`jg-layer-float fixed inset-x-0 bottom-[78px] mx-auto max-w-[430px] px-3 ${className}`.trim()}
     >
       <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#A6FF00]/45 bg-[#081812]/95 p-2 shadow-[0_-8px_28px_rgba(0,0,0,0.72),0_0_20px_rgba(0,166,81,0.24)] backdrop-blur-xl">
         <div className="flex min-w-0 items-center gap-2 pl-1">

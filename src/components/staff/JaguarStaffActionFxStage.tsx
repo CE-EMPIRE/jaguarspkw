@@ -157,7 +157,7 @@ export const JaguarStaffActionFxStage: React.FC = () => {
       key={burst.id}
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 top-14 z-[90] flex justify-center px-3"
+      className="jg-layer-fx pointer-events-none fixed inset-x-0 top-14 flex justify-center px-3"
     >
       <div
         className="relative flex items-center gap-3 overflow-hidden rounded-2xl border bg-[#050816]/92 px-4 py-2.5 shadow-2xl backdrop-blur-xl"

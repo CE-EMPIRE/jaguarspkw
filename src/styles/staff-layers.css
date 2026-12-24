@@ -1,0 +1,99 @@
+/* JAGUAR SPK — Staff UI layer scale.
+ * Single source of truth for stacking order and sticky-header offsets across
+ * every /staff view, menu, sheet and portal overlay. Values are plain numbers
+ * so they can be used both as z-index and in calc().
+ */
+
+:root {
+  --jg-z-sticky: 20;
+  --jg-z-header: 30;
+  --jg-z-float: 35;
+  --jg-z-dock: 40;
+  --jg-z-sheet: 50;
+  --jg-z-modal: 60;
+  --jg-z-toast: 80;
+  --jg-z-fx: 90;
+  --jg-z-gate: 120;
+
+  /* Written at runtime by StaffLayout from the measured sticky header height. */
+  --jg-sticky-offset: 0px;
+}
+
+/* Anchor jumps (menu editor, smart-jump, POS register, in-page links) land
+ * below the sticky header instead of underneath it. */
+html.jg-has-staff-header {
+  /* 20px keeps the anchor clear even after the header auto-compacts. */
+  scroll-padding-top: calc(var(--jg-sticky-offset, 0px) + 20px);
+}
+
+.jg-layer-sticky {
+  z-index: var(--jg-z-sticky);
+}
+
+.jg-layer-header {
+  z-index: var(--jg-z-header);
+}
+
+.jg-layer-float {
+  z-index: var(--jg-z-float);
+}
+
+.jg-layer-dock {
+  z-index: var(--jg-z-dock);
+}
+
+.jg-layer-sheet {
+  z-index: var(--jg-z-sheet);
+}
+
+.jg-layer-modal {
+  z-index: var(--jg-z-modal);
+}
+
+.jg-layer-toast {
+  z-index: var(--jg-z-toast);
+}
+
+.jg-layer-fx {
+  z-index: var(--jg-z-fx);
+}
+
+/* In-flow sticky bars (e.g. stock batch-check bar) park just below the header. */
+.jg-sticky-under-header {
+  position: sticky;
+  top: calc(var(--jg-sticky-offset, 0px) + 8px);
+  z-index: var(--jg-z-sticky);
+}
+
+@keyframes jg-sheet-scrim-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes jg-sheet-panel-up {
+  from {
+    transform: translate3d(0, 100%, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.jg-sheet-scrim {
+  animation: jg-sheet-scrim-in 160ms ease-out both;
+}
+
+.jg-sheet-panel {
+  animation: jg-sheet-panel-up 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jg-sheet-scrim,
+  .jg-sheet-panel {
+    animation: none;
+  }
+}

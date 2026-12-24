@@ -35,7 +35,7 @@ export function JaguarCenterFabNavbar({
     <nav
       id={mode === "staff" ? "staff-bottom-tabbar" : undefined}
       aria-label={mode === "staff" ? "แถบนำทางพนักงาน" : "แถบนำทางหน้าร้าน"}
-      className={`fixed inset-x-0 bottom-0 z-40 mx-auto max-w-[430px] px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 pointer-events-none ${className}`.trim()}
+      className={`jg-layer-dock fixed inset-x-0 bottom-0 mx-auto max-w-[430px] px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 pointer-events-none ${className}`.trim()}
     >
       <div className="pointer-events-auto relative grid grid-cols-5 items-end rounded-[22px] border border-emerald-300/[0.16] bg-[linear-gradient(180deg,rgba(12,27,20,0.96),rgba(5,11,8,0.98))] px-1.5 pb-1.5 pt-2 shadow-[0_-8px_32px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.14)] backdrop-blur-2xl">
         {slots.map((slot) => {

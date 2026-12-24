@@ -1,4 +1,5 @@
-import React, { type ReactNode } from "react";
+import React, { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import {
   STAFF_ACTION_SHEET_3_GROUPS,
   JAGUAR_TONE_STYLES,
@@ -24,26 +25,74 @@ export function JaguarBottomActionSheet({
   footer,
   headerNote,
 }: JaguarBottomActionSheetProps) {
-  if (!open) return null;
+  const panelRef = useRef<HTMLDivElement>(null);
 
-  return (
+  // The sheet owns the page while open: freeze background scroll, move focus
+  // into the sheet, and hand focus back to the trigger when it closes.
+  useEffect(() => {
+    if (!open || typeof document === "undefined") return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const body = document.body;
+    const prevOverflow = body.style.overflow;
+    const prevPaddingRight = body.style.paddingRight;
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+    body.style.overflow = "hidden";
+    if (scrollbarWidth > 0) body.style.paddingRight = `${scrollbarWidth}px`;
+    const focusTimer = window.setTimeout(() => panelRef.current?.focus({ preventScroll: true }), 0);
+    return () => {
+      window.clearTimeout(focusTimer);
+      body.style.overflow = prevOverflow;
+      body.style.paddingRight = prevPaddingRight;
+      previouslyFocused?.focus?.({ preventScroll: true });
+    };
+  }, [open]);
+
+  if (!open || typeof document === "undefined") return null;
+
+  const handlePanelKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== "Tab") return;
+    const panel = panelRef.current;
+    if (!panel) return;
+    const focusable = Array.from(
+      panel.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ),
+    );
+    if (focusable.length === 0) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const active = document.activeElement;
+    if (event.shiftKey && (active === first || active === panel)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
+
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm"
+      className="jg-layer-sheet jg-sheet-scrim fixed inset-0 flex items-end justify-center bg-black/70 backdrop-blur-sm"
       id="staff-menu-drawer"
       role="dialog"
       aria-modal="true"
-      aria-label="เมนูจัดการระบบหลังร้าน"
+      aria-labelledby="staff-menu-drawer-title"
       onClick={onClose}
     >
       <div
-        id="staff-channel-grid" className="max-h-[92dvh] w-full max-w-[430px] overflow-y-auto overscroll-contain rounded-t-[28px] border-t border-white/[0.16] bg-gradient-to-b from-[#0D1F10]/98 to-[#050816]/98 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-16px_48px_rgba(0,0,0,0.85)]"
+        ref={panelRef}
+        tabIndex={-1}
+        id="staff-channel-grid"
+        className="jg-sheet-panel max-h-[92dvh] w-full max-w-[430px] overflow-y-auto overscroll-contain rounded-t-[28px] border-t border-white/[0.16] bg-gradient-to-b from-[#0D1F10]/98 to-[#050816]/98 px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[0_-16px_48px_rgba(0,0,0,0.85)] outline-none"
         onClick={(e) => e.stopPropagation()}
+        onKeyDown={handlePanelKeyDown}
       >
         {/* Drag Handle & Header */}
         <div className="mx-auto mb-2.5 h-1.5 w-11 rounded-full bg-white/20" />
         <div className="mb-3 flex items-center justify-between">
           <div>
-            <h2 className="text-base font-extrabold tracking-tight text-white">
+            <h2 id="staff-menu-drawer-title" className="text-base font-extrabold tracking-tight text-white">
               เมนูระบบหลังร้าน · JAGUAR SPK
             </h2>
             <p className="text-xs text-white/60">
@@ -113,7 +162,8 @@ export function JaguarBottomActionSheet({
         </div>
         {footer}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

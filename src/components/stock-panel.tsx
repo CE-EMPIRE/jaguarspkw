@@ -918,50 +918,52 @@ export function StaffStockPanel({
           </div>
         </div>
 
-        {/* Sticky Batch Physical Check Summary Bar when checkMode is active */}
-        {canEdit && checkMode && (
-          <div
-            className="sticky top-16 z-30 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#A6FF00]/45 bg-[#0C1510] p-3 shadow-md"
-            id="stock-batch-bar"
-          >
-            <div className="min-w-0 flex-1">
-              <p className="inline-flex items-center gap-1.5 text-xs font-extrabold text-white">
-                <BadgeIcon name="ui-verify" size="xs" />
-                <span>โหมดเช็กสต๊อกหน้าร้าน: กด − / + หรือพิมพ์ยอดที่นับได้จริงในแต่ละการ์ดด้านล่าง</span>
-              </p>
-              <p className="mt-0.5 text-[11px] text-[#94A3B8]">
-                แก้ไขแล้ว <b className="font-mono tabular-nums text-[#A6FF00]">{changedDraftEntries.length}</b> รายการ
-                {changedDraftEntries.length > 0 &&
-                  ` (${changedDraftEntries
-                    .slice(0, 3)
-                    .map((c) => `${c.item.name}: ${c.before}→${c.after} ${c.item.unit}`)
-                    .join(", ")}${changedDraftEntries.length > 3 ? " ..." : ""})`}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                type="text"
-                value={checkNote}
-                onChange={(e) => setCheckNote(e.target.value)}
-                placeholder="หมายเหตุ (เช่น เช็กกะดึก)"
-                maxLength={80}
-                className="min-h-[42px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3.5 text-base text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-[#A6FF00] focus:outline-none sm:text-xs"
-                id="stock-batch-note"
-              />
-              <button
-                type="button"
-                disabled={changedDraftEntries.length === 0 || batchBusy}
-                onClick={() => void submitBatchCheck()}
-                id="stock-batch-save"
-                className="fy-pill-btn !min-h-[42px] !px-4 !text-xs disabled:opacity-40"
-              >
-                {batchBusy ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
-                ยืนยันบันทึก {changedDraftEntries.length} รายการ
-              </button>
-            </div>
-          </div>
-        )}
       </div>
+
+      {/* Sticky Batch Physical Check Summary Bar when checkMode is active.
+          Sits directly under the panel root so it stays pinned for the whole list. */}
+      {canEdit && checkMode && (
+        <div
+          className="jg-sticky-under-header flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#A6FF00]/45 bg-[#0C1510] p-3 shadow-lg"
+          id="stock-batch-bar"
+        >
+          <div className="min-w-0 flex-1">
+            <p className="inline-flex items-center gap-1.5 text-xs font-extrabold text-white">
+              <BadgeIcon name="ui-verify" size="xs" />
+              <span>โหมดเช็กสต๊อกหน้าร้าน: กด − / + หรือพิมพ์ยอดที่นับได้จริงในแต่ละการ์ดด้านล่าง</span>
+            </p>
+            <p className="mt-0.5 text-[11px] text-[#94A3B8]">
+              แก้ไขแล้ว <b className="font-mono tabular-nums text-[#A6FF00]">{changedDraftEntries.length}</b> รายการ
+              {changedDraftEntries.length > 0 &&
+                ` (${changedDraftEntries
+                  .slice(0, 3)
+                  .map((c) => `${c.item.name}: ${c.before}→${c.after} ${c.item.unit}`)
+                  .join(", ")}${changedDraftEntries.length > 3 ? " ..." : ""})`}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              value={checkNote}
+              onChange={(e) => setCheckNote(e.target.value)}
+              placeholder="หมายเหตุ (เช่น เช็กกะดึก)"
+              maxLength={80}
+              className="min-h-[42px] rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-3.5 text-base text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-[#A6FF00] focus:outline-none sm:text-xs"
+              id="stock-batch-note"
+            />
+            <button
+              type="button"
+              disabled={changedDraftEntries.length === 0 || batchBusy}
+              onClick={() => void submitBatchCheck()}
+              id="stock-batch-save"
+              className="fy-pill-btn !min-h-[42px] !px-4 !text-xs disabled:opacity-40"
+            >
+              {batchBusy ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
+              ยืนยันบันทึก {changedDraftEntries.length} รายการ
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* 3A. Sortable Data Table View */}
       {viewMode === "table" ? (

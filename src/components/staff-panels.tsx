@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import {
   ArchiveRestore,
   ChevronDown,
@@ -142,6 +142,7 @@ export function StaffMenuPanel({
   const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState("");
   const [showDeletedTray, setShowDeletedTray] = useState(false);
+  const [formFocusTick, setFormFocusTick] = useState(0);
   const actionLockRef = useRef(false);
 
   const [id, setId] = useState("");
@@ -157,6 +158,17 @@ export function StaffMenuPanel({
   const [inStock, setInStock] = useState(true);
 
   const formSubcats = subcatsForCat(subcatSnap.subcats, cat);
+
+  // Anchor the edit/create form after it has actually rendered (the old
+  // requestAnimationFrame ran before commit) and honor the sticky header
+  // offset via html scroll-padding-top.
+  useEffect(() => {
+    if (formFocusTick === 0) return;
+    const form = document.getElementById("staff-menu-form");
+    if (!form) return;
+    form.scrollIntoView({ behavior: "smooth", block: "start" });
+    form.focus({ preventScroll: true });
+  }, [formFocusTick]);
 
   const filteredActiveMenu = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -190,11 +202,7 @@ export function StaffMenuPanel({
     setImage(item.image || getPosMiniIcon(item.id, item.cat));
     setNote(item.note);
     setInStock(item.inStock);
-    if (typeof window !== "undefined") {
-      window.requestAnimationFrame(() =>
-        document.getElementById("staff-menu-form")?.scrollIntoView({ behavior: "smooth", block: "nearest" }),
-      );
-    }
+    setFormFocusTick((tick) => tick + 1);
   };
 
   const openNew = (presetCat: MenuCat = "bottle", presetSubcat = "") => {
@@ -214,11 +222,7 @@ export function StaffMenuPanel({
     setImage(defaultImageForCat(presetCat));
     setNote("");
     setInStock(true);
-    if (typeof window !== "undefined") {
-      window.requestAnimationFrame(() =>
-        document.getElementById("staff-menu-form")?.scrollIntoView({ behavior: "smooth", block: "nearest" }),
-      );
-    }
+    setFormFocusTick((tick) => tick + 1);
   };
 
   /** 0ms Optimistic Save (Create or Edit) */
@@ -818,8 +822,9 @@ export function StaffMenuPanel({
       {canEdit && (editing || creating) && (
         <form
           onSubmit={save}
-          className="fy-card jg-pop-in relative grid min-w-0 grid-cols-1 gap-3.5 overflow-hidden border-[#00D4FF]/55 p-4 sm:p-5"
+          className="fy-card jg-pop-in relative grid min-w-0 grid-cols-1 gap-3.5 overflow-hidden border-[#00D4FF]/55 p-4 focus:outline-none sm:p-5"
           id="staff-menu-form"
+          tabIndex={-1}
         >
           <span
             aria-hidden="true"

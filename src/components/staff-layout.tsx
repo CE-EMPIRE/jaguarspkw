@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import {
@@ -28,6 +28,7 @@ import { announceVoice, preloadHotVoices, useVoiceAnnouncer } from "@/lib/voice"
 import type { LegacyOwnerView, OwnerView } from "@/lib/staff-views";
 import "@/styles/backoffice-cyber.css";
 import "@/styles/jaguar-staff-ops-bugfix-v43.css";
+import "@/styles/staff-layers.css";
 
 // Sheet + channel grid carry the motion runtime — load only when the menu first opens.
 const JaguarStaffMenuSheet = lazy(() => import("@/components/ui/jaguar-staff-menu-sheet"));
@@ -199,6 +200,7 @@ export function StaffLayout({
   onLogout,
   children,
 }: StaffLayoutProps) {
+  const headerRef = useRef<HTMLElement>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [sheetMounted, setSheetMounted] = useState(false);
   useEffect(() => {
@@ -234,6 +236,29 @@ export function StaffLayout({
 
   useEffect(() => {
     preloadHotVoices();
+  }, []);
+
+  // Publish the live sticky header height so anchored content (menu editor,
+  // smart-jump, sticky bars, in-page scrollIntoView) always lands below it.
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header || typeof window === "undefined") return;
+    const docEl = document.documentElement;
+    const publish = () => {
+      const h = Math.round(header.getBoundingClientRect().height);
+      docEl.style.setProperty("--jg-sticky-offset", `${h}px`);
+    };
+    docEl.classList.add("jg-has-staff-header");
+    publish();
+    const observer = new ResizeObserver(publish);
+    observer.observe(header);
+    window.addEventListener("orientationchange", publish);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("orientationchange", publish);
+      docEl.classList.remove("jg-has-staff-header");
+      docEl.style.removeProperty("--jg-sticky-offset");
+    };
   }, []);
 
   // Auto-compact sticky header & show Scroll-to-Top button smoothly via passive rAF scroll listener
@@ -355,7 +380,8 @@ export function StaffLayout({
     >
       {/* ── Top Header Bar (Auto-Compacting on Scroll + Logo + Write Status Badge + 5 Desktop Tabs + Gold Cash Capsule + เมนู 4×2) ── */}
       <header
-        className={`sticky top-0 z-30 border-b backdrop-blur-md transition-all duration-150 ${
+        ref={headerRef}
+        className={`jg-layer-header sticky top-0 border-b backdrop-blur-md transition-all duration-150 ${
           isDark
             ? "border-white/10 bg-[#0B1114]/88 text-[#F1F6F4]"
             : "border-[#0B1114]/10 bg-[#F6FAF7]/86 text-[#0B1114]"
@@ -656,7 +682,7 @@ export function StaffLayout({
       </main>
 
       {/* ── Mobile bottom dock: 5 slots with notched neon-green POS FAB in the center ── */}
-      <div className="md:hidden">
+      <div className="jg-layer-dock md:hidden">
         <Suspense fallback={null}>
           <JaguarCenterFabNavbar
             mode="staff"
