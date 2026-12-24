@@ -1,57 +1,26 @@
 import React, { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import {
-  Boxes,
-  ChevronRight,
-  CookingPot,
-  Landmark,
-  QrCode,
-  ReceiptText,
-  ScanBarcode,
-  Send,
-  Vault,
-  Wallet,
-  X,
-  type LucideIcon,
-} from "lucide-react";
-import { STAFF_ACTION_SHEET_3_GROUPS } from "../../lib/asset-map";
+import { X } from "lucide-react";
+import { StaffWorkspaceNavigation } from "../staff/staff-workspace-navigation";
+import type { StaffWorkspaceNavigationProps } from "../staff/staff-workspace-navigation";
 
-export interface JaguarBottomActionSheetProps {
+export interface JaguarBottomActionSheetProps extends Omit<StaffWorkspaceNavigationProps, "onSelect" | "variant"> {
+  onSelectView: StaffWorkspaceNavigationProps["onSelect"];
   open: boolean;
   onClose: () => void;
-  onSelectAction: (actionKey: string) => void;
   /** Slim utility footer (theme / sound / storefront / smart-jump). */
   footer?: ReactNode;
   headerNote?: string;
 }
 
-const ACTION_ICONS: Record<string, LucideIcon> = {
-  "pos-new": ScanBarcode,
-  "qr-scan": QrCode,
-  "check-orders": ReceiptText,
-  "shift-close": Vault,
-  expense: Wallet,
-  "safe-drawer": Landmark,
-  "stock-count": Boxes,
-  "jg01-recipe": CookingPot,
-  "telegram-alert": Send,
-};
-
-const GROUP_TONE: Record<string, "emerald" | "gold" | "slate"> = {
-  emerald: "emerald",
-  gold: "gold",
-  purple: "slate",
-};
-
-/**
- * Locked Staff 3-Group Action Sheet (9 core actions, zero duplicates).
- * Flow v5: light/dark surface sheet, grouped command rows, bottom sheet on
- * phones and a centered command dialog from tablet up.
- */
 export function JaguarBottomActionSheet({
   open,
   onClose,
-  onSelectAction,
+  activeView,
+  onSelectView,
+  onPrefetch,
+  activeOrders,
+  lowStockCount,
   footer,
   headerNote,
 }: JaguarBottomActionSheetProps) {
@@ -114,7 +83,7 @@ export function JaguarBottomActionSheet({
         ref={panelRef}
         tabIndex={-1}
         id="staff-channel-grid"
-        className="sf-sheet jg-sheet-panel"
+        className="sf-sheet sw-sheet jg-sheet-panel"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handlePanelKeyDown}
       >
@@ -122,12 +91,12 @@ export function JaguarBottomActionSheet({
 
         <header className="sf-sheet-head">
           <div className="min-w-0">
-            <p className="sf-sheet-kicker">JAGUAR SPK · คำสั่งด่วน</p>
+            <p className="sf-sheet-kicker">JAGUAR SPK · WORKSPACES</p>
             <h2 id="staff-menu-drawer-title" className="sf-sheet-title">
-              เมนูหลังร้าน
+              ทุกงานหลังร้าน
             </h2>
             <p className="sf-sheet-note">
-              {headerNote ?? "3 หมวดหลัก · 9 คำสั่งด่วน ไม่มีปุ่มซ้ำ"}
+              {headerNote ?? "เลือกงานได้โดยตรง ไม่ต้องผ่านหมวดย่อย"}
             </p>
           </div>
           <button type="button" onClick={onClose} aria-label="ปิดเมนู" className="sf-sheet-close">
@@ -136,44 +105,13 @@ export function JaguarBottomActionSheet({
         </header>
 
         <div className="sf-sheet-body">
-          {STAFF_ACTION_SHEET_3_GROUPS.map((group) => (
-            <section
-              key={group.groupKey}
-              className="sf-group"
-              data-tone={GROUP_TONE[group.tone] ?? "emerald"}
-            >
-              <h3 className="sf-group-title">
-                <span className="sf-group-dot" aria-hidden="true" />
-                {group.titleTh}
-              </h3>
-              <div className="sf-rows">
-                {group.items.map((item) => {
-                  const ActionIcon = ACTION_ICONS[item.key] ?? ChevronRight;
-                  return (
-                    <button
-                      key={item.key}
-                      type="button"
-                      id={`menu-tile-${item.key}`}
-                      onClick={() => {
-                        onSelectAction(item.key);
-                        onClose();
-                      }}
-                      className="sf-row"
-                    >
-                      <span className="sf-row-ico" aria-hidden="true">
-                        <ActionIcon size={18} strokeWidth={1.9} />
-                      </span>
-                      <span className="sf-row-text">
-                        <span className="sf-row-label">{item.labelTh}</span>
-                        <span className="sf-row-sub">{item.sublabelTh}</span>
-                      </span>
-                      <ChevronRight size={16} className="sf-row-chev" aria-hidden="true" />
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-          ))}
+          <StaffWorkspaceNavigation
+            activeView={activeView}
+            onSelect={(view) => { onSelectView(view); onClose(); }}
+            onPrefetch={onPrefetch}
+            activeOrders={activeOrders}
+            lowStockCount={lowStockCount}
+          />
         </div>
 
         {footer ? <div className="sf-sheet-foot">{footer}</div> : null}

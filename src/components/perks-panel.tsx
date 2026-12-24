@@ -24,6 +24,7 @@ export function StaffPerksPanel({
   staffName,
   initialTab = "giveaway",
   canEdit = true,
+  standalone = false,
   onError,
   setToast,
 }: {
@@ -31,11 +32,13 @@ export function StaffPerksPanel({
   staffName: string;
   initialTab?: PerkTab;
   canEdit?: boolean;
+  standalone?: boolean;
   onError: (e: unknown) => void;
   setToast: (t: Toast) => void;
 }) {
   const eco = useEcosystemFilter();
-  const [tab, setTab] = useState<PerkTab>(initialTab);
+  const [selectedTab, setTab] = useState<PerkTab>(initialTab);
+  const tab = standalone ? initialTab : selectedTab;
   const [data, setData] = useState<PerksListResult | null>(null);
   const [stock, setStock] = useState<StockRow[]>(() => getCachedStaffStock()?.items ?? []);
   const [itemId, setItemId] = useState("red");
@@ -164,7 +167,7 @@ export function StaffPerksPanel({
     <div className="grid grid-cols-1 min-w-0 gap-4" data-panel="perks">
       <EcosystemFilterBar employees={employees} showEmployee showCategory showBranch />
 
-      <div className="grid grid-cols-3 gap-2">
+      {!standalone && <div className="grid grid-cols-3 gap-2">
         {TABS.map((t) => {
           const kindStat = data?.totalsByKind[t.id];
           const tc = PERK_TAB_COLORS[t.id];
@@ -195,7 +198,7 @@ export function StaffPerksPanel({
             </button>
           );
         })}
-      </div>
+      </div>}
 
       <section className="rounded-2xl border border-[rgba(0,166,81,0.28)] bg-[#0C1510] p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">

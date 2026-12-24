@@ -1,0 +1,172 @@
+import { useId, useState } from "react";
+import { ArrowRight, Check, Search, X } from "lucide-react";
+import {
+  filterStaffWorkspaces,
+  findStaffWorkspace,
+  STAFF_WORKSPACES,
+} from "../../lib/staff-workspaces";
+import type { LegacyOwnerView } from "../../lib/staff-views";
+
+export interface StaffWorkspaceNavigationProps {
+  activeView: LegacyOwnerView;
+  onSelect: (view: LegacyOwnerView) => void;
+  onPrefetch?: (view: LegacyOwnerView) => void;
+  activeOrders?: number;
+  lowStockCount?: number;
+  variant?: "cards" | "rail";
+}
+
+export function StaffWorkspaceNavigation({
+  activeView,
+  onSelect,
+  onPrefetch,
+  activeOrders = 0,
+  lowStockCount = 0,
+  variant = "cards",
+}: StaffWorkspaceNavigationProps) {
+  const [query, setQuery] = useState("");
+  const id = useId();
+  const items = filterStaffWorkspaces(query);
+  const isRail = variant === "rail";
+
+  return (
+    <section className={`sw-directory sw-directory--${variant}`} aria-label="เมนูงานหลังบ้าน">
+      {!isRail && (
+        <div className="sw-directory-heading">
+          <div>
+            <p className="sw-eyebrow">WORKSPACE / 2027</p>
+            <h2>แต่ละงาน ชัดเจนในปุ่มเดียว</h2>
+            <p>เลือกงานที่ต้องการ · เปิดตรงถึงหน้าทำงาน ไม่ต้องหาในหมวดซ้อน</p>
+          </div>
+          <span className="sw-count">{STAFF_WORKSPACES.length} เมนูตรง</span>
+        </div>
+      )}
+      {isRail && (
+        <p className="sw-rail-caption">
+          พื้นที่ทำงาน <span>{STAFF_WORKSPACES.length}</span>
+        </p>
+      )}
+      <div className="sw-search">
+        <Search size={17} aria-hidden="true" />
+        <input
+          id={`${id}-search`}
+          type="search"
+          aria-label="ค้นหาเมนูงาน"
+          aria-controls={`${id}-items`}
+          placeholder="ค้นหาเมนู เช่น ตู้เซฟ, ราคา…"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+        {query && (
+          <button type="button" onClick={() => setQuery("")} aria-label="ล้างคำค้นเมนู">
+            <X size={16} />
+          </button>
+        )}
+      </div>
+      <nav
+        id={`${id}-items`}
+        className="sw-menu-grid"
+        aria-label={isRail ? "เมนูตรงทุกงาน" : "เลือกพื้นที่ทำงาน"}
+      >
+        {items.map((item, index) => {
+          const active = item.view === activeView;
+          const badge =
+            item.view === "orders" ? activeOrders : item.view === "stock" ? lowStockCount : 0;
+          const badgeText = item.view === "stock" ? "สินค้าใกล้หมด" : "ออเดอร์ค้าง";
+          return (
+            <button
+              key={item.view}
+              type="button"
+              id={`${id}-view-${item.view}`}
+              data-staff-view={item.view}
+              aria-label={item.label}
+              className={`sw-menu-card ${active ? "is-current" : ""}`}
+              data-tone={item.tone}
+              aria-current={active ? "page" : undefined}
+              aria-describedby={`${id}-${item.view}-description`}
+              onClick={() => onSelect(item.view)}
+              onPointerEnter={() => onPrefetch?.(item.view)}
+              onFocus={() => onPrefetch?.(item.view)}
+            >
+              <span className="sw-card-top">
+                <span className="sw-menu-icon">
+                  <img
+                    src={item.icon}
+                    alt=""
+                    width={40}
+                    height={40}
+                    decoding="async"
+                    loading="lazy"
+                  />
+                </span>
+                {!isRail && (
+                  <span className="sw-card-index">{String(index + 1).padStart(2, "0")}</span>
+                )}
+                {badge > 0 && (
+                  <span className="sw-menu-badge" aria-label={`${badgeText} ${badge} รายการ`}>
+                    {badge}
+                  </span>
+                )}
+              </span>
+              <span className="sw-menu-copy">
+                <span className="sw-menu-title">{item.label}</span>
+                <span className="sw-menu-description" id={`${id}-${item.view}-description`}>
+                  {item.description}
+                </span>
+              </span>
+              {!isRail && (
+                <span className="sw-card-action">
+                  {active ? "กำลังเปิดหน้านี้" : item.action}
+                  {active ? (
+                    <Check size={15} aria-hidden="true" />
+                  ) : (
+                    <ArrowRight size={15} aria-hidden="true" />
+                  )}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </nav>
+      {items.length === 0 && (
+        <p className="sw-empty" role="status">
+          ไม่พบเมนู “{query}”{" "}
+          <button type="button" onClick={() => setQuery("")}>
+            แสดงทุกเมนู
+          </button>
+        </p>
+      )}
+    </section>
+  );
+}
+
+export function StaffWorkspaceHeading({
+  activeView,
+  onHome,
+}: {
+  activeView: LegacyOwnerView;
+  onHome: () => void;
+}) {
+  const workspace = findStaffWorkspace(activeView);
+  return (
+    <header className="sw-workspace-heading" data-tone={workspace.tone}>
+      <div>
+        <p className="sw-eyebrow">
+          JAGUAR SPK <span aria-hidden="true">/</span>{" "}
+          {activeView === "dash" ? "COMMAND CENTER" : "WORKSPACE"}
+        </p>
+        <h1>{activeView === "dash" ? "พร้อมสำหรับวันทำงานที่ดี" : workspace.label}</h1>
+        <p>{activeView === "dash" ? "ทุกงานแยกชัด ทุกยอดเชื่อมถึงกัน" : workspace.description}</p>
+      </div>
+      {activeView === "dash" ? (
+        <span className="sw-edition">
+          OPS <strong>27</strong>
+        </span>
+      ) : (
+        <button type="button" className="sw-home-link" onClick={onHome}>
+          ดูทุกเมนู <ArrowRight size={16} aria-hidden="true" />
+        </button>
+      )}
+    </header>
+  );
+}

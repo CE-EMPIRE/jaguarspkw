@@ -13,6 +13,8 @@ export type OwnerView =
   | "menu"
   | "stock"
   | "boil"
+  | "freebie"
+  | "quota"
   | "perks"
   | "staffbuy"
   | "ledger"
@@ -35,6 +37,8 @@ export const OWNER_VIEWS: readonly OwnerView[] = [
   "stock",
   "boil",
   "perks",
+  "freebie",
+  "quota",
   "staffbuy",
   "ledger",
   "vault",
@@ -61,7 +65,7 @@ export function resolveStaffView(raw?: string | null): { view: OwnerView; subTab
   return { view: "dash" };
 }
 
-// ── Consolidated 14 -> 5 Backoffice Primary Tabs ────────────────────────────
+// Internal keep-alive buckets. Visible navigation uses the direct workspace registry.
 export type PrimaryStaffTab = "dash" | "pos" | "ledger" | "stock" | "shift";
 export type PosSubTab = "sale" | "orders";
 export type PosSaleMode = "normal" | "perks" | "staffbuy";
@@ -82,8 +86,8 @@ export type ConsolidatedStaffRoute = {
 };
 
 /**
- * Maps any of the 14 legacy OwnerView URLs (+ "logs") cleanly into
- * the 5 primary consolidated workspaces or overflow ≡ drawer views.
+ * Retains the existing panel cache buckets behind independent workspace URLs.
+ * These buckets are implementation details, not nested menus in the UI.
  */
 export function consolidateStaffView(raw?: string | null): ConsolidatedStaffRoute {
   const resolved = resolveStaffView(raw);
@@ -103,6 +107,8 @@ export function consolidateStaffView(raw?: string | null): ConsolidatedStaffRout
       return { ...base, primaryTab: "pos", posSub: "sale", posMode: "normal" };
     case "orders":
       return { ...base, primaryTab: "pos", posSub: "orders", posMode: "normal" };
+    case "freebie":
+    case "quota":
     case "perks":
       return { ...base, primaryTab: "pos", posSub: "sale", posMode: "perks" };
     case "staffbuy":
