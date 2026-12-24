@@ -1,0 +1,166 @@
+import type { LegacyOwnerView } from "./staff-views.ts";
+
+export type WorkspaceTone = "mint" | "sky" | "gold" | "neutral";
+export interface StaffWorkspace {
+  view: LegacyOwnerView;
+  label: string;
+  description: string;
+  action: string;
+  icon: string;
+  tone: WorkspaceTone;
+}
+
+/** One destination per task, shared by the sidebar, home cards and mobile menu. */
+export const STAFF_WORKSPACES: readonly StaffWorkspace[] = [
+  {
+    view: "dash",
+    label: "ภาพรวมร้าน",
+    description: "ดูยอดขาย กำไร และความเคลื่อนไหวของร้าน",
+    action: "ดูภาพรวม",
+    icon: "/icons/3d/staff-chart.webp",
+    tone: "mint",
+  },
+  {
+    view: "pos",
+    label: "ขายหน้าร้าน",
+    description: "เลือกสินค้า รับเงิน และเปิดบิลขายใหม่",
+    action: "เปิดบิลขาย",
+    icon: "/icons/3d/staff-pos.webp",
+    tone: "mint",
+  },
+  {
+    view: "orders",
+    label: "ออเดอร์ลูกค้า",
+    description: "รับออเดอร์ อัปเดตจัดส่ง และตรวจรายการบิล",
+    action: "จัดการออเดอร์",
+    icon: "/icons/3d/staff-delivery.webp",
+    tone: "sky",
+  },
+  {
+    view: "ledger",
+    label: "รายรับ–รายจ่าย",
+    description: "บันทึกรายการเงินเข้า เงินออก และสำรองจ่าย",
+    action: "เปิดบัญชีร้าน",
+    icon: "/icons/3d/ui-ledger.webp",
+    tone: "gold",
+  },
+  {
+    view: "vault",
+    label: "ตู้เซฟ",
+    description: "ตรวจยอด เติม–เบิก และโยกเงินกับเก๊ะตามสิทธิ์",
+    action: "เปิดตู้เซฟ",
+    icon: "/icons/3d/exp-safe.webp",
+    tone: "gold",
+  },
+  {
+    view: "shift",
+    label: "สรุปและปิดกะ",
+    description: "นับเงินสด ตรวจส่วนต่าง และบันทึกยอดปิดกะ",
+    action: "ตรวจยอดกะ",
+    icon: "/icons/3d/ui-shift.webp",
+    tone: "gold",
+  },
+  {
+    view: "stock",
+    label: "สต็อกสินค้า",
+    description: "ตรวจคงเหลือ รับของเข้า และปรับจำนวนสินค้า",
+    action: "เปิดคลังสินค้า",
+    icon: "/icons/3d/ui-box-in.webp",
+    tone: "sky",
+  },
+  {
+    view: "boil",
+    label: "หม้อต้มและต้นทุน",
+    description: "วางแผนผลิต คำนวณต้นทุน และนำเข้าสต็อก",
+    action: "วางแผนผลิต",
+    icon: "/icons/3d/pot-boil.webp",
+    tone: "sky",
+  },
+  {
+    view: "menu",
+    label: "สินค้าและราคา",
+    description: "เพิ่ม–แก้สินค้า ตั้งราคา และเปิด–ปิดการขาย",
+    action: "จัดการสินค้า",
+    icon: "/icons/3d/ui-store.webp",
+    tone: "sky",
+  },
+  {
+    view: "stamp",
+    label: "สมาชิกและแต้ม",
+    description: "ค้นหาสมาชิก ปั๊มแต้ม และดูข้อมูลลูกค้า",
+    action: "เปิดรายชื่อสมาชิก",
+    icon: "/icons/3d/ui-crown.webp",
+    tone: "mint",
+  },
+  {
+    view: "perks",
+    label: "แจกสินค้า",
+    description: "บันทึกแจกฟรีหรือให้ชิม พร้อมตัดสต็อกจริง",
+    action: "บันทึกการแจก",
+    icon: "/icons/3d/pt-plus-gold.webp",
+    tone: "mint",
+  },
+  {
+    view: "freebie",
+    label: "ของแถมลูกค้า",
+    description: "ระบุของแถมตามโปรโมชันและผู้รับสินค้า",
+    action: "บันทึกของแถม",
+    icon: "/icons/3d/pt-plus-neon.webp",
+    tone: "mint",
+  },
+  {
+    view: "quota",
+    label: "โควต้าพนักงาน",
+    description: "บันทึกโควต้า เลือกยอดจ่าย และตัดสต็อก",
+    action: "บันทึกโควต้า",
+    icon: "/icons/3d/ui-stamp.webp",
+    tone: "mint",
+  },
+  {
+    view: "staffbuy",
+    label: "พนักงานซื้อราคาทุน",
+    description: "เปิดรายการซื้อราคาทุน ระบุจำนวนและยอดเงิน",
+    action: "บันทึกซื้อราคาทุน",
+    icon: "/icons/3d/ui-cash.webp",
+    tone: "gold",
+  },
+  {
+    view: "logs",
+    label: "ประวัติทั้งหมด",
+    description: "ค้นหาย้อนหลังและตรวจรายการจากทุกระบบ",
+    action: "ค้นหาประวัติ",
+    icon: "/icons/3d/ui-calendar.webp",
+    tone: "neutral",
+  },
+  {
+    view: "bot",
+    label: "Telegram",
+    description: "ตรวจสถานะบอทและการแจ้งเตือนของร้าน",
+    action: "เปิดศูนย์แจ้งเตือน",
+    icon: "/icons/3d/ui-telegram.webp",
+    tone: "neutral",
+  },
+  {
+    view: "settings",
+    label: "ตั้งค่าระบบ",
+    description: "ตั้งต้นการเงิน เสียงแจ้งเตือน และข้อมูลผู้ใช้กะ",
+    action: "เปิดการตั้งค่า",
+    icon: "/icons/3d/ui-gear.webp",
+    tone: "neutral",
+  },
+];
+
+export function findStaffWorkspace(view: LegacyOwnerView): StaffWorkspace {
+  return STAFF_WORKSPACES.find((item) => item.view === view) ?? STAFF_WORKSPACES[0];
+}
+
+export function filterStaffWorkspaces(query: string): readonly StaffWorkspace[] {
+  const key = query.trim().toLocaleLowerCase("th-TH");
+  return key
+    ? STAFF_WORKSPACES.filter((item) =>
+        `${item.label} ${item.description} ${item.action} ${item.view}`
+          .toLocaleLowerCase("th-TH")
+          .includes(key),
+      )
+    : STAFF_WORKSPACES;
+}
