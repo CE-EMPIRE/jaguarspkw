@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
-import { ArrowRight, Check, Search, X } from "lucide-react";
+import { Check } from "lucide-react";
+import { ArrowRight, Search, X } from "../ui/staff-svg-controls";
 import {
   filterStaffWorkspaces,
   findStaffWorkspace,

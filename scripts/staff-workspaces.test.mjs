@@ -16,11 +16,13 @@ function compile(relativePath, replacements = {}) {
   );
   return `data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`;
 }
+const controls = compile("../src/components/ui/staff-svg-controls.tsx");
 const registry = compile("../src/lib/staff-workspaces.ts");
 const { STAFF_WORKSPACES } = await import(registry);
 const { StaffWorkspaceNavigation } = await import(
   compile("../src/components/staff/staff-workspace-navigation.tsx", {
     "../../lib/staff-workspaces": registry,
+    "../ui/staff-svg-controls": controls,
   })
 );
 
@@ -47,4 +49,16 @@ test("home, sidebar and open mobile menu do not duplicate IDs or description ref
   assert.equal(new Set(ids).size, ids.length);
   const described = [...html.matchAll(/aria-describedby="([^"]+)"/g)].map((match) => match[1]);
   for (const id of described) assert.ok(ids.includes(id), id);
+});
+
+test("selected theSVG controls retain a viewBox, configurable size, and currentColor", async () => {
+  const glyphs = await import(controls);
+  for (const name of ["Search", "X", "ArrowRight", "ChevronDown", "ChevronUp"]) {
+    const html = renderToStaticMarkup(React.createElement(glyphs[name], { size: 22, className: "test-control" }));
+    assert.match(html, /viewBox="0 0 24 24"/);
+    assert.match(html, /width="22"/);
+    assert.match(html, /stroke="currentColor"/);
+    assert.match(html, /aria-hidden="true"/);
+    assert.doesNotMatch(html, /<script|<image|javascript:/g);
+  }
 });

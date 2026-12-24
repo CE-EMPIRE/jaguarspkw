@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { X } from "lucide-react";
+import { X } from "./staff-svg-controls";
 import { StaffWorkspaceNavigation } from "../staff/staff-workspace-navigation";
 import type { StaffWorkspaceNavigationProps } from "../staff/staff-workspace-navigation";
 
@@ -100,7 +100,7 @@ export function JaguarBottomActionSheet({
             </p>
           </div>
           <button type="button" onClick={onClose} aria-label="ปิดเมนู" className="sf-sheet-close">
-            <X size={18} strokeWidth={2} aria-hidden="true" />
+            <X size={18} aria-hidden="true" />
           </button>
         </header>
 
@@ -115,6 +115,10 @@ export function JaguarBottomActionSheet({
         </div>
 
         {footer ? <div className="sf-sheet-foot">{footer}</div> : null}
+        <p className="sf-sheet-note">
+          UI icons by <a href="https://thesvg.org" target="_blank" rel="noreferrer">thesvg</a>
+          {" · "}<a href="/licenses/thesvg-ui-icons-license.md">CC BY 4.0</a>
+        </p>
       </div>
     </div>,
     document.body,

@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from "react";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronUp } from "./staff-svg-controls";
 import type { ReactNode } from "react";
 import { DOMAIN_STYLES, type DomainId } from "@/lib/domain-colors";
 import { playSfx, unlockSfx } from "@/lib/sfx";
