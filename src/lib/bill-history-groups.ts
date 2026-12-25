@@ -3,12 +3,12 @@ import type { StructuredBillView } from "./bill-format.ts";
 import type { BadgeIconName } from "./badge-icons.ts";
 
 export const BILL_HISTORY_GROUPS = [
-  { id: "cash", title: "01 · ขายเงินสดหน้าร้าน", shortTitle: "เงินสด", color: "var(--jg-pos-emerald)", icon: "staff-pos" },
-  { id: "qr", title: "02 · โอน / PromptPay QR", shortTitle: "โอน QR", color: "var(--jg-qr-blue)", icon: "ui-qr-scan" },
-  { id: "beverage", title: "03 · เครื่องดื่ม & ขวดใส", shortTitle: "เครื่องดื่ม", color: "var(--jg-amber-tea)", icon: "raw-bottles" },
-  { id: "expense", title: "04 · รายจ่าย & ค่าน้ำแข็ง", shortTitle: "รายจ่าย/น้ำแข็ง", color: "var(--jg-danger-coral)", icon: "raw-ice" },
-  { id: "shift", title: "05 · ปิดกะ & ตู้เซฟ", shortTitle: "ปิดกะ/เซฟ", color: "var(--jg-safe-gold)", icon: "exp-safe" },
-  { id: "stock_boil", title: "06 · สต๊อก & หม้อต้ม JG01", shortTitle: "สต๊อก/JG01", color: "var(--jg-stock-purple)", icon: "pot-boil" },
+  { id: "cash", title: "01 · ขายเงินสดหน้าร้าน", shortTitle: "เงินสด", color: "var(--dom-sales)", icon: "staff-pos" },
+  { id: "qr", title: "02 · โอน / PromptPay QR", shortTitle: "โอน QR", color: "var(--dom-ops)", icon: "ui-qr-scan" },
+  { id: "beverage", title: "03 · เครื่องดื่ม & ขวดใส", shortTitle: "เครื่องดื่ม", color: "var(--dom-prod)", icon: "raw-bottles" },
+  { id: "expense", title: "04 · รายจ่าย & ค่าน้ำแข็ง", shortTitle: "รายจ่าย/น้ำแข็ง", color: "var(--dom-finance)", icon: "raw-ice" },
+  { id: "shift", title: "05 · ปิดกะ & ตู้เซฟ", shortTitle: "ปิดกะ/เซฟ", color: "var(--dom-finance)", icon: "exp-safe" },
+  { id: "stock_boil", title: "06 · สต๊อก & หม้อต้ม JG01", shortTitle: "สต๊อก/JG01", color: "var(--dom-people)", icon: "pot-boil" },
 ] as const satisfies readonly { id: string; title: string; shortTitle: string; color: string; icon: BadgeIconName }[];
 
 export type BillHistoryGroupId = (typeof BILL_HISTORY_GROUPS)[number]["id"];

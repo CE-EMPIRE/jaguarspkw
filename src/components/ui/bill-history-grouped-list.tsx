@@ -101,7 +101,7 @@ export function BillHistoryGroupedList({
                 return (
                   <li
                     key={row.item.key}
-                    className="jg-bill-group-row p-3"
+                    className="jg-bill-group-row sf-reveal p-3"
                     data-group={group.id}
                     data-payment={row.bill.paymentGroup}
                   >

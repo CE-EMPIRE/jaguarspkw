@@ -68,7 +68,7 @@ import {
 } from "@/components/staff/StaffLucide3DBridge";
 import { JaguarIcon3D } from "@/components/ui/jaguar-icon-3d";
 import { MoneyBagMiniIcon } from "@/components/ui/transaction-history";
-import { resolveMiniIconForName, shortenBillItemName } from "@/lib/bill-format";
+import { computeDailyBillSeq, resolveMiniIconForName, shortenBillItemName } from "@/lib/bill-format";
 import { QueryClientProvider } from "@tanstack/react-query";
 import {
   staffUpdateOrder,
@@ -892,14 +892,25 @@ function JaguarOwnerDashboardInner({
   }, [orders, deferredSearch]);
 
   const salesTotals = useMemo(() => summarizeOrderTotals(orders), [orders]);
-  const recentBills = useMemo(
-    () =>
-      orders
-        .filter((o) => o.status !== "cancelled")
-        .slice(0, 8)
-        .map((o) => ({ code: o.orderCode, total: o.total, area: o.area, at: o.createdAt })),
-    [orders],
-  );
+  const recentBills = useMemo(() => {
+    const live = orders.filter((o) => o.status !== "cancelled");
+    const seq = computeDailyBillSeq(
+      live,
+      (o) => o.orderCode,
+      (o) => o.createdAt,
+    );
+    return live.slice(0, 8).map((o) => ({
+      code: o.orderCode,
+      total: o.total,
+      area: o.area,
+      at: o.createdAt,
+      note: o.note,
+      staffLabel: o.staffLabel,
+      vipTag: o.vipTag,
+      items: o.items,
+      seqNo: seq.get(o.orderCode) ?? 0,
+    }));
+  }, [orders]);
   const staffAlertItems = useMemo(() => {
     const items: { severity: "error" | "warn"; text: string }[] = [];
     const counter = quickPockets?.counterCash.available;
@@ -1091,7 +1102,14 @@ function JaguarOwnerDashboardInner({
 
         {resolved.view === "dash" && (
           <div id="staff-desktop-next-actions" className="mb-4 hidden md:block">
-            <QuickActionsRow onNavigate={(v) => onViewChange(v)} />
+            <div className="grid gap-3">
+              <QuickActionsRow onNavigate={(v) => onViewChange(v)} />
+              <BillTicketList
+                id="staff-bill-ticket-list-desktop"
+                bills={recentBills}
+                onViewAll={() => onViewChange("orders")}
+              />
+            </div>
           </div>
         )}
 

@@ -42,6 +42,17 @@ describe("bill history six-category classifier", () => {
       ["cash", "qr", "beverage", "expense", "shift", "stock_boil"],
     );
     assert.equal(new Set(BILL_HISTORY_GROUPS.map((group) => group.id)).size, 6);
+    assert.deepEqual(
+      BILL_HISTORY_GROUPS.map((group) => group.color),
+      [
+        "var(--dom-sales)",
+        "var(--dom-ops)",
+        "var(--dom-prod)",
+        "var(--dom-finance)",
+        "var(--dom-finance)",
+        "var(--dom-people)",
+      ],
+    );
   });
 
   it("sorts grouped bills newest first with a stable key tie-break", () => {
