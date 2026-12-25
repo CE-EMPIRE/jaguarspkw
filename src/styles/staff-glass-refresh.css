@@ -46,10 +46,10 @@
 }
 
 .fy-root[data-backoffice] .sf-brand-name {
-  background: linear-gradient(180deg, #e8ff8a, #a6ff00 55%, #ffc400);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  background: none;
+  -webkit-background-clip: unset;
+  background-clip: unset;
+  color: #f3f8f6;
 }
 
 .fy-root[data-backoffice] .sf-tab[data-slot="dash"],
@@ -58,14 +58,46 @@
 .fy-root[data-backoffice] .sf-tab[data-slot="shift"] { --sw-accent: var(--dom-finance); }
 .fy-root[data-backoffice] .sf-tab[data-slot="menu"] { --sw-accent: var(--dom-people); }
 
-.fy-root[data-backoffice] .sf-tab[aria-current="page"],
-.fy-root[data-backoffice] .sf-tab[aria-expanded="true"] {
-  color: #06170f;
-  background: color-mix(in srgb, var(--sw-accent, #a6ff00) 78%, #ffffff);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    0 8px 18px -12px color-mix(in srgb, var(--sw-accent, #a6ff00) 70%, transparent);
+html .fy-root[data-backoffice] .sf-tab {
+  border: 1px solid transparent;
 }
+
+html .fy-root[data-backoffice] .sf-tab[aria-current="page"],
+html .fy-root[data-backoffice] .sf-tab[aria-expanded="true"] {
+  color: #f3f8f6 !important;
+  border-color: color-mix(in srgb, var(--sw-accent, var(--dom-sales)) 48%, transparent) !important;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--sw-accent, var(--dom-sales)) 22%, rgba(16, 36, 28, 0.9)), rgba(8, 18, 14, 0.94)) !important;
+  background-color: transparent !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+  transform: none;
+}
+
+html .fy-root[data-backoffice] .sf-tab[aria-current="page"] > svg,
+html .fy-root[data-backoffice] .sf-tab[aria-expanded="true"] > svg {
+  background: color-mix(in srgb, var(--sw-accent, var(--dom-sales)) 18%, rgba(8, 18, 14, 0.7)) !important;
+  color: #f3f8f6 !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sw-accent, var(--dom-sales)) 42%, transparent) !important;
+}
+
+html .fy-root[data-backoffice] .sf-chip.is-on,
+html .fy-root[data-backoffice] .sf-chip.is-live,
+html .fy-root[data-backoffice] .sf-chip.is-syncing,
+html .fy-root[data-backoffice] .sf-chip.is-off,
+html .fy-root[data-backoffice] .sf-chip.is-error {
+  border: 1px solid color-mix(in srgb, var(--chip-accent, var(--dom-sales)) 46%, transparent) !important;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--chip-accent, var(--dom-sales)) 18%, rgba(16, 36, 28, 0.88)), rgba(8, 18, 14, 0.92)) !important;
+  background-color: transparent !important;
+  color: #f3f8f6 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+}
+
+html .fy-root[data-backoffice] .sf-chip.is-on { --chip-accent: var(--dom-sales); }
+html .fy-root[data-backoffice] .sf-chip.is-live { --chip-accent: var(--dom-ops); }
+html .fy-root[data-backoffice] .sf-chip.is-syncing { --chip-accent: var(--dom-finance); }
+html .fy-root[data-backoffice] .sf-chip.is-off,
+html .fy-root[data-backoffice] .sf-chip.is-error { --chip-accent: #fb7185; }
 
 .fy-root[data-backoffice].fy-dark .sf-cash {
   border-color: var(--jg-gold-line);
@@ -412,7 +444,38 @@ html .fy-root[data-backoffice] #ledger-shortcut-boil { --pos-act: var(--dom-prod
 html .fy-root[data-backoffice] #pos-pay-cash,
 html .fy-root[data-backoffice] #pos-checkout,
 html .fy-root[data-backoffice] #pos-jump-to-checkout,
+html .fy-root[data-backoffice] #pos-cash-exact,
 #pos-sticky-cash { --pos-act: #10b981; }
+
+html .fy-root[data-backoffice] #pos-cash-exact,
+html .fy-root[data-backoffice] #pos-cash-mode-keypad,
+html .fy-root[data-backoffice] #pos-cash-mode-notes {
+  border: 1px solid color-mix(in srgb, var(--pos-act, var(--dom-sales)) 42%, transparent) !important;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--pos-act, var(--dom-sales)) 22%, rgba(16, 36, 28, 0.88)), rgba(8, 18, 14, 0.92)) !important;
+  background-color: transparent !important;
+  color: #f3f8f6 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+}
+
+html .fy-root[data-backoffice] #pos-cash-mode-notes { --pos-act: var(--dom-finance); }
+
+html .fy-root[data-backoffice] :is(#pos-cash-mode-keypad, #pos-cash-mode-notes):not([class*="bg-"]) {
+  border-color: rgba(166, 255, 0, 0.16) !important;
+  background:
+    linear-gradient(180deg, rgba(16, 36, 28, 0.55), rgba(8, 18, 14, 0.78)) !important;
+  color: #c9ddd4 !important;
+}
+
+html .fy-root[data-backoffice] #pos-clear,
+html .fy-root[data-backoffice] .jg-clean-btn-danger {
+  border: 1px solid color-mix(in srgb, #fb7185 48%, transparent) !important;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, #fb7185 18%, rgba(16, 36, 28, 0.88)), rgba(8, 18, 14, 0.92)) !important;
+  background-color: transparent !important;
+  color: #ffd5dc !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+}
 
 #pos-sticky-checkout {
   --dom-sales: #10b981;
