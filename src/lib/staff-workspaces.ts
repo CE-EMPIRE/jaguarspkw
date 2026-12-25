@@ -17,7 +17,7 @@ export const STAFF_WORKSPACES: readonly StaffWorkspace[] = [
     label: "ภาพรวมร้าน",
     description: "ดูยอดขาย กำไร และความเคลื่อนไหวของร้าน",
     action: "ดูภาพรวม",
-    icon: "/icons/3d/staff-chart.webp",
+    icon: "/assets/ui/user-style/fintech-ops/ops-chart-emerald-glass.webp",
     tone: "mint",
   },
   {
@@ -25,15 +25,15 @@ export const STAFF_WORKSPACES: readonly StaffWorkspace[] = [
     label: "ขายหน้าร้าน",
     description: "เลือกสินค้า รับเงิน และเปิดบิลขายใหม่",
     action: "เปิดบิลขาย",
-    icon: "/icons/3d/staff-pos.webp",
+    icon: "/assets/ui/user-style/staff-pos/pos-terminal-emerald-gold.webp",
     tone: "mint",
   },
   {
     view: "orders",
     label: "ออเดอร์ลูกค้า",
-    description: "รับออเดอร์ อัปเดตจัดส่ง และตรวจรายการบิล",
+    description: "รับออเดอร์ อัปเดตสถานะ และตรวจรายการบิล",
     action: "จัดการออเดอร์",
-    icon: "/icons/3d/staff-delivery.webp",
+    icon: "/assets/ui/user-style/staff-pos/scanner-gun-qr-slip.webp",
     tone: "sky",
   },
   {
@@ -41,7 +41,7 @@ export const STAFF_WORKSPACES: readonly StaffWorkspace[] = [
     label: "รายรับ–รายจ่าย",
     description: "บันทึกรายการเงินเข้า เงินออก และสำรองจ่าย",
     action: "เปิดบัญชีร้าน",
-    icon: "/icons/3d/ui-ledger.webp",
+    icon: "/assets/ui/user-style/staff-pos/coins-stack-24k-gold.webp",
     tone: "gold",
   },
   {
@@ -49,7 +49,7 @@ export const STAFF_WORKSPACES: readonly StaffWorkspace[] = [
     label: "ตู้เซฟ",
     description: "ตรวจยอด เติม–เบิก และโยกเงินกับเก๊ะตามสิทธิ์",
     action: "เปิดตู้เซฟ",
-    icon: "/icons/3d/exp-safe.webp",
+    icon: "/assets/ui/user-style/fintech-ops/ops-safe-box-24k.webp",
     tone: "gold",
   },
   {
@@ -57,7 +57,7 @@ export const STAFF_WORKSPACES: readonly StaffWorkspace[] = [
     label: "สรุปและปิดกะ",
     description: "นับเงินสด ตรวจส่วนต่าง และบันทึกยอดปิดกะ",
     action: "ตรวจยอดกะ",
-    icon: "/icons/3d/ui-shift.webp",
+    icon: "/assets/ui/user-style/staff-pos/padlock-shift-24k-gold.webp",
     tone: "gold",
   },
   {
@@ -65,7 +65,7 @@ export const STAFF_WORKSPACES: readonly StaffWorkspace[] = [
     label: "สต็อกสินค้า",
     description: "ตรวจคงเหลือ รับของเข้า และปรับจำนวนสินค้า",
     action: "เปิดคลังสินค้า",
-    icon: "/icons/3d/ui-box-in.webp",
+    icon: "/assets/ui/user-style/fintech-ops/ops-stock-pallet-purple.webp",
     tone: "sky",
   },
   {
@@ -73,7 +73,7 @@ export const STAFF_WORKSPACES: readonly StaffWorkspace[] = [
     label: "หม้อต้มและต้นทุน",
     description: "วางแผนผลิต คำนวณต้นทุน และนำเข้าสต็อก",
     action: "วางแผนผลิต",
-    icon: "/icons/3d/pot-boil.webp",
+    icon: "/assets/ui/user-style/fintech-ops/ops-brewing-pot.webp",
     tone: "sky",
   },
   {
@@ -89,7 +89,7 @@ export const STAFF_WORKSPACES: readonly StaffWorkspace[] = [
     label: "สมาชิกและแต้ม",
     description: "ค้นหาสมาชิก ปั๊มแต้ม และดูข้อมูลลูกค้า",
     action: "เปิดรายชื่อสมาชิก",
-    icon: "/icons/3d/ui-crown.webp",
+    icon: "/assets/ui/user-style/staff-pos/vip-card-crown-glass.webp",
     tone: "mint",
   },
   {
@@ -121,7 +121,7 @@ export const STAFF_WORKSPACES: readonly StaffWorkspace[] = [
     label: "พนักงานซื้อราคาทุน",
     description: "เปิดรายการซื้อราคาทุน ระบุจำนวนและยอดเงิน",
     action: "บันทึกซื้อราคาทุน",
-    icon: "/icons/3d/ui-cash.webp",
+    icon: "/assets/ui/user-style/fintech-ops/ops-cash-drawer-thai.webp",
     tone: "gold",
   },
   {
@@ -129,7 +129,7 @@ export const STAFF_WORKSPACES: readonly StaffWorkspace[] = [
     label: "ประวัติทั้งหมด",
     description: "ค้นหาย้อนหลังและตรวจรายการจากทุกระบบ",
     action: "ค้นหาประวัติ",
-    icon: "/icons/3d/ui-calendar.webp",
+    icon: "/assets/ui/user-style/fintech-ops/ops-folder-audit-blue.webp",
     tone: "neutral",
   },
   {
@@ -137,7 +137,7 @@ export const STAFF_WORKSPACES: readonly StaffWorkspace[] = [
     label: "Telegram",
     description: "ตรวจสถานะบอทและการแจ้งเตือนของร้าน",
     action: "เปิดศูนย์แจ้งเตือน",
-    icon: "/icons/3d/ui-telegram.webp",
+    icon: "/assets/ui/user-style/fintech-ops/ops-telegram-bell.webp",
     tone: "neutral",
   },
   {
@@ -145,7 +145,7 @@ export const STAFF_WORKSPACES: readonly StaffWorkspace[] = [
     label: "ตั้งค่าระบบ",
     description: "ตั้งต้นการเงิน เสียงแจ้งเตือน และข้อมูลผู้ใช้กะ",
     action: "เปิดการตั้งค่า",
-    icon: "/icons/3d/ui-gear.webp",
+    icon: "/assets/ui/user-style/fintech-ops/ops-settings-gear-lock.webp",
     tone: "neutral",
   },
 ];

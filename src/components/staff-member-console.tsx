@@ -61,13 +61,13 @@ const KIND_META: Record<
   }
 > = {
   kratom: {
-    label: "บัตรน้ำกระท่อม 1L",
+    label: "บัตรน้ำสมุนไพร 1L",
     shortLabel: "น้ำ 1L",
     icon: "/icons/3d/krt-red.webp",
     passClass: "pass-kratom",
   },
   cannabis: {
-    label: "บัตรกัญชา",
+    label: "บัตรดอกคัดเกรด",
     shortLabel: "ดอก",
     icon: "/icons/3d/cnb-cat.webp",
     passClass: "pass-flower",
@@ -1079,8 +1079,8 @@ export function StaffMemberConsole({
                             }
                             aria-label={
                               kratomFull
-                                ? `แลกฟรีบัตรน้ำกระท่อมให้ ${row.displayName}`
-                                : `ปั๊ม +1 บัตรน้ำกระท่อมให้ ${row.displayName}`
+                                ? `แลกฟรีบัตรน้ำสมุนไพรให้ ${row.displayName}`
+                                : `ปั๊ม +1 บัตรน้ำสมุนไพรให้ ${row.displayName}`
                             }
                             className={
                               kratomFull
@@ -1119,8 +1119,8 @@ export function StaffMemberConsole({
                             }
                             aria-label={
                               cannabisFull
-                                ? `แลกฟรีบัตรกัญชาให้ ${row.displayName}`
-                                : `ปั๊ม +1 บัตรกัญชาให้ ${row.displayName}`
+                                ? `แลกฟรีบัตรดอกคัดเกรดให้ ${row.displayName}`
+                                : `ปั๊ม +1 บัตรดอกคัดเกรดให้ ${row.displayName}`
                             }
                             className={
                               cannabisFull
@@ -1768,12 +1768,12 @@ function EditMemberModal({
 
       if (!Number.isInteger(kratomPoints) || kratomPoints < 0 || kratomPoints > STAMP_GOAL) {
         playSfx("error");
-        setLocalError(`แต้มน้ำกระท่อมต้องเป็นจำนวนเต็ม 0–${STAMP_GOAL}`);
+        setLocalError(`แต้มน้ำสมุนไพรต้องเป็นจำนวนเต็ม 0–${STAMP_GOAL}`);
         return;
       }
       if (!Number.isInteger(cannabisPoints) || cannabisPoints < 0 || cannabisPoints > STAMP_GOAL) {
         playSfx("error");
-        setLocalError(`แต้มกัญชาต้องเป็นจำนวนเต็ม 0–${STAMP_GOAL}`);
+        setLocalError(`แต้มดอกคัดเกรดต้องเป็นจำนวนเต็ม 0–${STAMP_GOAL}`);
         return;
       }
       if (kratomPoints !== target.kratomPoints) nextKratom = kratomPoints;
@@ -1992,15 +1992,15 @@ function EditMemberModal({
               <div className="grid grid-cols-1 min-w-0 gap-2 sm:grid-cols-2">
                 <PointStepper
                   name="kratomPoints"
-                  label="น้ำกระท่อม 1L"
-                  ariaLabel="จำนวนแต้มกระท่อม น้ำกระท่อม 1L"
+                  label="น้ำสมุนไพร 1L"
+                  ariaLabel="จำนวนแต้มน้ำสมุนไพร 1L"
                   value={kratomPoints}
                   onChange={setKratomPoints}
                 />
                 <PointStepper
                   name="cannabisPoints"
-                  label="กัญชา"
-                  ariaLabel="จำนวนแต้มกัญชา"
+                  label="ดอกคัดเกรด"
+                  ariaLabel="จำนวนแต้มดอกคัดเกรด"
                   value={cannabisPoints}
                   onChange={setCannabisPoints}
                 />
@@ -2011,7 +2011,7 @@ function EditMemberModal({
                   น้ำ 1L: <b className="font-mono text-[var(--fy-fg)]">{target.kratomPoints}/10</b>
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 py-1">
-                  กัญชา: <b className="font-mono text-[var(--fy-fg)]">{target.cannabisPoints}/10</b>
+                  ดอกคัดเกรด: <b className="font-mono text-[var(--fy-fg)]">{target.cannabisPoints}/10</b>
                 </span>
               </div>
             )}

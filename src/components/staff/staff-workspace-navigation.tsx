@@ -9,6 +9,7 @@ import {
   STAFF_WORKSPACES,
 } from "../../lib/staff-workspaces";
 import type { LegacyOwnerView } from "../../lib/staff-views";
+import { getViewDomain } from "../../lib/domain-colors";
 
 export interface StaffWorkspaceNavigationProps {
   activeView: LegacyOwnerView;
@@ -43,7 +44,7 @@ export function StaffWorkspaceNavigation({
       {!isRail && (
         <div className="sw-directory-heading">
           <div>
-            <p className="sw-eyebrow">WORKSPACE / 2027</p>
+            <p className="sw-eyebrow">พื้นที่ทำงานร้าน</p>
             <h2>เลือกงานได้ไว เห็นภาพรวมชัด</h2>
             <p>แบ่งพื้นที่ตามงานจริง · ทุกเมนูเปิดตรง ไม่มีหมวดซ้อน</p>
           </div>
@@ -107,6 +108,7 @@ export function StaffWorkspaceNavigation({
                     aria-label={item.label}
                     className={`sw-menu-card ${active ? "is-current" : ""}`}
                     data-tone={item.tone}
+                    data-domain={getViewDomain(item.view)}
                     aria-current={active ? "page" : undefined}
                     aria-describedby={`${id}-${item.view}-description`}
                     onClick={(event) => {
@@ -192,7 +194,11 @@ export function StaffWorkspaceHeading({
   const workspace = findStaffWorkspace(activeView);
   const atmosphere = staffAtmosphere(activeView);
   return (
-    <header className="sw-workspace-heading sw-atmosphere" data-tone={workspace.tone}>
+    <header
+      className="sw-workspace-heading sw-atmosphere"
+      data-tone={workspace.tone}
+      data-domain={getViewDomain(activeView)}
+    >
       <div key={atmosphere.key} className="sw-atmosphere-art" aria-hidden="true">
         <picture>
           <source media="(max-width: 767px)" srcSet={atmosphere.mobile} />
@@ -204,14 +210,14 @@ export function StaffWorkspaceHeading({
       <div>
         <p className="sw-eyebrow">
           JAGUAR SPK <span aria-hidden="true">/</span>{" "}
-          {activeView === "dash" ? "COMMAND CENTER" : "WORKSPACE"}
+          {activeView === "dash" ? "ศูนย์งานร้าน" : "พื้นที่ทำงาน"}
         </p>
         <h1>{activeView === "dash" ? "พร้อมสำหรับวันทำงานที่ดี" : workspace.label}</h1>
         <p>{activeView === "dash" ? "ทุกงานแยกชัด ทุกยอดเชื่อมถึงกัน" : workspace.description}</p>
       </div>
       {activeView === "dash" ? (
         <span className="sw-edition">
-          OPS <strong>27</strong>
+          เปิด <strong>24</strong>
         </span>
       ) : (
         <button type="button" className="sw-home-link" onClick={onHome}>

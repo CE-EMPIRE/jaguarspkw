@@ -1,0 +1,272 @@
+/* Staff-only glass chrome refresh.
+   Scoped to the back office so the customer shop, cart, and public pages stay unchanged.
+   Uses the existing 6-domain pigments and lime/gold lines; no second palette. */
+
+.fy-root[data-backoffice],
+#staff-gate {
+  --jg-glass: rgba(8, 18, 14, 0.62);
+  --jg-glass-strong: rgba(6, 14, 11, 0.78);
+  --jg-glass-line: rgba(166, 255, 0, 0.22);
+  --jg-gold-line: rgba(255, 196, 0, 0.42);
+  --dom-sales: #10b981;
+  --dom-ops: #38bdf8;
+  --dom-finance: #ffc400;
+  --dom-prod: #fb923c;
+  --dom-people: #c084fc;
+  --dom-system: #818cf8;
+}
+
+.fy-root[data-backoffice] [data-domain="sales"] { --sw-accent: var(--dom-sales); --dock-pig: #cdf25a; --dock-ink: #14210c; }
+.fy-root[data-backoffice] [data-domain="ops"] { --sw-accent: var(--dom-ops); --dock-pig: #6fd2f7; --dock-ink: #05222f; }
+.fy-root[data-backoffice] [data-domain="finance"] { --sw-accent: var(--dom-finance); --dock-pig: #f0ba4c; --dock-ink: #1a1204; }
+.fy-root[data-backoffice] [data-domain="production"] { --sw-accent: var(--dom-prod); --dock-pig: #fb923c; --dock-ink: #221000; }
+.fy-root[data-backoffice] [data-domain="people"] { --sw-accent: var(--dom-people); --dock-pig: #c9a8ff; --dock-ink: #1a0d33; }
+.fy-root[data-backoffice] [data-domain="system"] { --sw-accent: var(--dom-system); --dock-pig: #818cf8; --dock-ink: #0d1024; }
+
+.fy-root[data-backoffice].fy-dark .sf-header,
+#staff-gate {
+  background: linear-gradient(180deg, rgba(10, 24, 18, 0.78), rgba(6, 14, 11, 0.7));
+  border-bottom: 1px solid var(--jg-glass-line);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  box-shadow:
+    0 16px 36px -24px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.fy-root[data-backoffice] .sf-header.is-scrolled,
+.fy-root[data-backoffice].fy-dark .sf-header[data-compact="true"] {
+  background: var(--jg-glass-strong);
+  border-bottom-color: var(--jg-gold-line);
+}
+
+.fy-root[data-backoffice] .sf-logo {
+  height: 26px;
+  filter: drop-shadow(0 0 10px rgba(166, 255, 0, 0.18));
+}
+
+.fy-root[data-backoffice] .sf-brand-name {
+  background: linear-gradient(180deg, #e8ff8a, #a6ff00 55%, #ffc400);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.fy-root[data-backoffice] .sf-tab[data-slot="dash"],
+.fy-root[data-backoffice] .sf-tab[data-slot="pos"] { --sw-accent: var(--dom-sales); }
+.fy-root[data-backoffice] .sf-tab[data-slot="orders"] { --sw-accent: var(--dom-ops); }
+.fy-root[data-backoffice] .sf-tab[data-slot="shift"] { --sw-accent: var(--dom-finance); }
+.fy-root[data-backoffice] .sf-tab[data-slot="menu"] { --sw-accent: var(--dom-people); }
+
+.fy-root[data-backoffice] .sf-tab[aria-current="page"],
+.fy-root[data-backoffice] .sf-tab[aria-expanded="true"] {
+  color: #06170f;
+  background: color-mix(in srgb, var(--sw-accent, #a6ff00) 78%, #ffffff);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 8px 18px -12px color-mix(in srgb, var(--sw-accent, #a6ff00) 70%, transparent);
+}
+
+.fy-root[data-backoffice].fy-dark .sf-cash {
+  border-color: var(--jg-gold-line);
+  background: linear-gradient(180deg, rgba(255, 196, 0, 0.2), rgba(255, 196, 0, 0.08));
+  color: #ffe08a;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.fy-root[data-backoffice].fy-dark .fy-card,
+.fy-root[data-backoffice].fy-dark .dash-card,
+.fy-root[data-backoffice].fy-dark .dash-kpi,
+.fy-root[data-backoffice] .sw-workspace-heading,
+.fy-root[data-backoffice] .sw-directory--cards,
+.fy-root[data-backoffice] .sw-menu-card,
+#staff-gate .rounded-\[24px\] {
+  border: 1px solid rgba(166, 255, 0, 0.14);
+  background: linear-gradient(180deg, rgba(16, 36, 28, 0.72), rgba(8, 18, 14, 0.78));
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 18px 34px -26px rgba(0, 0, 0, 0.75);
+}
+
+.fy-root[data-backoffice] .sw-workspace-heading {
+  padding: 16px 18px;
+  border-radius: 22px;
+}
+
+.fy-root[data-backoffice] .sw-directory--cards {
+  border-radius: 24px;
+}
+
+.fy-root[data-backoffice] .sw-menu-card {
+  border-radius: 18px;
+  border-color: rgba(255, 196, 0, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 0 0 1px rgba(166, 255, 0, 0.12),
+    0 16px 28px -22px rgba(0, 0, 0, 0.7);
+}
+
+.fy-root[data-backoffice]:not(.fy-dark) .sw-menu-card,
+.fy-root[data-backoffice]:not(.fy-dark) .sw-workspace-heading,
+.fy-root[data-backoffice]:not(.fy-dark) .sw-directory--cards {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.86), rgba(241, 245, 240, 0.92));
+  color: var(--sf-ink);
+}
+
+.fy-root[data-backoffice].fy-dark .sf-iconbtn,
+#staff-gate #staff-back-home,
+#staff-gate .pinpad button {
+  border: 1px solid rgba(255, 196, 0, 0.28);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(8, 18, 14, 0.55));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+#staff-gate .pin-ok-btn {
+  border-color: rgba(166, 255, 0, 0.55);
+  background: linear-gradient(180deg, #d8ff6a, #a6ff00);
+  color: #041208;
+}
+
+.fy-root[data-backoffice] .sf-iconbtn.is-live {
+  border-color: rgba(166, 255, 0, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 0 12px rgba(166, 255, 0, 0.22);
+}
+
+.fy-root[data-backoffice] .jg-staff-btn-primary-cyber {
+  border: 1px solid rgba(166, 255, 0, 0.45);
+  background: linear-gradient(180deg, #d8ff6a, #a6ff00 58%, #7dcc00);
+  color: #041208;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 10px 20px -14px rgba(166, 255, 0, 0.7);
+}
+
+.fy-root[data-backoffice] .sw-menu-card.is-current {
+  border-color: color-mix(in srgb, var(--sw-accent) 55%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 0 0 1px color-mix(in srgb, var(--sw-accent) 28%, transparent),
+    0 16px 28px -20px color-mix(in srgb, var(--sw-accent) 45%, transparent);
+}
+
+.fy-root[data-backoffice] .sw-menu-icon {
+  background: color-mix(in srgb, var(--sw-accent) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sw-accent) 28%, transparent);
+}
+
+.fy-root[data-backoffice] .sw-workspace-heading h1,
+.fy-root[data-backoffice] .sw-menu-title {
+  letter-spacing: -0.02em;
+}
+
+.sf-dock-wrap--staff {
+  max-width: none;
+  padding: 0 12px calc(max(12px, env(safe-area-inset-bottom)));
+}
+
+.sf-dock--glass {
+  overflow: visible;
+  border-radius: 26px;
+  border: 1px solid rgba(166, 255, 0, 0.22);
+  background: linear-gradient(180deg, rgba(14, 32, 24, 0.72), rgba(6, 14, 11, 0.82));
+  box-shadow:
+    0 -10px 36px -16px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 0 0 1px rgba(255, 196, 0, 0.08);
+  backdrop-filter: blur(24px) saturate(170%);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+}
+
+.sf-dock--glass .sf-dock-tab[data-domain="sales"] {
+  --dock-pig: var(--dom-sales, #10b981);
+  --dock-ink: #06170f;
+}
+
+.sf-dock--glass .sf-dock-tab[data-domain="ops"] {
+  --dock-pig: var(--dom-ops, #38bdf8);
+  --dock-ink: #05222f;
+}
+
+.sf-dock--glass .sf-dock-tab[data-domain="finance"] {
+  --dock-pig: var(--dom-finance, #ffc400);
+  --dock-ink: #1a1204;
+}
+
+.sf-dock--glass .sf-dock-tab[data-domain="people"] {
+  --dock-pig: var(--dom-people, #c084fc);
+  --dock-ink: #1a0d33;
+}
+
+.sf-dock--glass .sf-dock-tab.is-active {
+  color: var(--dock-ink, #06170f);
+}
+
+.sf-dock--glass .sf-dock-tab.is-active .sf-dock-ico {
+  background: color-mix(in srgb, var(--dock-pig, #a6ff00) 82%, #ffffff);
+  color: var(--dock-ink, #06170f);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.sf-dock--glass .sf-dock-ico img,
+.sf-dock--glass .sf-dock-fab-btn img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+.sf-dock--glass .sf-dock-fab-btn {
+  width: 58px;
+  height: 58px;
+  border-radius: 999px;
+  clip-path: none;
+  color: #14210c;
+  background:
+    radial-gradient(circle at 30% 25%, #f4ffb0 0%, #cdf25a 42%, #8ed42a 100%);
+  box-shadow:
+    0 0 0 3px rgba(8, 18, 14, 0.92),
+    0 0 0 5px rgba(255, 196, 0, 0.55),
+    0 12px 24px -10px rgba(166, 255, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.sf-dock--glass .sf-dock-fab-btn img {
+  width: 34px;
+  height: 34px;
+}
+
+.sf-dock--glass .sf-dock-fab.is-active .sf-dock-fab-btn {
+  box-shadow:
+    0 0 0 3px rgba(8, 18, 14, 0.92),
+    0 0 0 5px rgba(166, 255, 0, 0.7),
+    0 14px 28px -8px rgba(166, 255, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.sf-dock--glass .sf-dock-fab-lbl {
+  color: #ffe08a;
+}
+
+@media (max-width: 1099px) {
+  .fy-root[data-backoffice] .sw-main,
+  .fy-root[data-backoffice] .sf-main,
+  .fy-root[data-backoffice] main {
+    padding-bottom: calc(176px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (min-width: 1100px) {
+  .sf-dock-wrap--staff {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-dock--glass .sf-dock-fab-btn,
+  .fy-root[data-backoffice] .sw-menu-card {
+    transition: none;
+  }
+}

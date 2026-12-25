@@ -22,7 +22,7 @@ const STAFF_BUY_CATS: { key: string; label: string; icon: BadgeIconName; gy?: bo
   { key: "all", label: "ทุกหมวด", icon: "ui-list" },
   { key: "bottle", label: "สมุนไพร 1L", icon: "krt-red" },
   { key: "promo_gy", label: "โปรเขียว-เหลือง", icon: "pro-cat-gy", gy: true },
-  { key: "flower", label: "ดอกกัญชา", icon: "cnb-cat" },
+  { key: "flower", label: "ดอกคัดเกรด", icon: "cnb-cat" },
   { key: "smoke", label: "บุหรี่", icon: "smk-vess-red" },
   { key: "extra", label: "ชุดคอมโบ", icon: "set-combo150" },
 ];

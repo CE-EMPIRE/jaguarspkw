@@ -65,6 +65,15 @@ export function normalizeJaguarProductName(rawName: string | null | undefined): 
     .trim();
 }
 
+/** Staff-only labels: keep ฝาแดง / ฝาเงิน / ฝาไก่ without rewriting the public menu. */
+export function staffProductDisplayName(rawName: string | null | undefined): string {
+  return normalizeJaguarProductName(rawName)
+    .replace(/สูตรแดง/g, "ฝาแดง")
+    .replace(/สูตรเงิน/g, "ฝาเงิน")
+    .replace(/สูตรไก่/g, "ฝาไก่")
+    .replace(/สูตรเทา/g, "ฝาเงิน");
+}
+
 /**
  * Automatically hides empty product categories on POS & Storefront tabs.
  */
@@ -617,11 +626,11 @@ export interface JaguarNavSlot {
 }
 
 export const STAFF_CENTER_FAB_NAV_ITEMS: readonly JaguarNavSlot[] = [
-  { key: "overview", labelTh: "ภาพรวม", href: "/staff?tab=overview", icon: "sales-overview" },
-  { key: "ledger", labelTh: "ลงรายจ่าย", href: "/staff?tab=ledger", icon: "expense-log" },
-  { key: "pos", labelTh: "POS ขาย", href: "/staff?tab=pos", icon: "fab-staff-pos-orb", isCenterFab: true },
-  { key: "stock", labelTh: "คลังสต๊อก", href: "/staff?tab=stock", icon: "stock-inventory" },
-  { key: "menu", labelTh: "เมนู", href: "#staff-action-sheet", icon: "shift-lock", isActionSheetTrigger: true },
+  { key: "overview", labelTh: "ภาพรวม", href: "/staff?view=dash", icon: "sales-overview" },
+  { key: "orders", labelTh: "ออเดอร์", href: "/staff?view=orders", icon: "history-9cats" },
+  { key: "pos", labelTh: "POS ขาย", href: "/staff?view=pos", icon: "fab-staff-pos-orb", isCenterFab: true },
+  { key: "shift", labelTh: "ปิดกะ", href: "/staff?view=shift", icon: "shift-lock" },
+  { key: "menu", labelTh: "ทุกเมนู", href: "#staff-action-sheet", icon: "shift-lock", isActionSheetTrigger: true },
 ] as const;
 
 export const MEMBER_CENTER_FAB_NAV_ITEMS: readonly JaguarNavSlot[] = [

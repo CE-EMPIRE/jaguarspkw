@@ -41,6 +41,7 @@ import { OpenUnifiedHistoryButton } from "@/components/ui/open-unified-history-b
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import { announceVoice } from "@/lib/voice";
 import { BRAND_ASSETS, getModernProductIcon } from "@/lib/brand-assets";
+import { staffProductDisplayName } from "@/lib/asset-map";
 import { PRODUCT_CAT_COLORS } from "@/lib/domain-colors";
 
 type Toast = { msg: string; error?: boolean } | null;
@@ -162,7 +163,7 @@ const MOVE_META: Record<
 
 const CAT_LABELS: Record<string, string> = {
   bottle: "น้ำสมุนไพร 1 ลิตร",
-  flower: "ดอกกัญชา (กรัม G)",
+  flower: "ดอกคัดเกรด (กรัม G)",
   smoke: "บุหรี่ซอง",
   addon: "มิกเซอร์ & เสริม",
 };
@@ -273,7 +274,7 @@ export function StaffStockPanel({
         prev ? { ...prev, items: prev.items.filter((row) => row.id !== it.id) } : prev,
       );
       shop.optimisticDeleteMenu(it.id, false);
-      setToast({ msg: `ลบเมนู "${it.name}" ออกจากรายการขายและสต็อกแล้ว (กู้คืนได้ในหน้าจัดการเมนู)` });
+      setToast({ msg: `ลบเมนู "${staffProductDisplayName(it.name)}" ออกจากรายการขายและสต็อกแล้ว (กู้คืนได้ในหน้าจัดการเมนู)` });
 
       try {
         await staffDeleteMenuItem({ data: { token, id: it.id, permanent: false } });
@@ -364,7 +365,7 @@ export function StaffStockPanel({
       if (catFilter === "out" && (!it.tracked || it.qty > 0)) return false;
       if (catFilter === "untracked" && it.tracked) return false;
       if (!combinedQuery) return true;
-      return `${it.name} ${it.id} ${it.cat}`.toLowerCase().includes(combinedQuery);
+      return `${staffProductDisplayName(it.name)} ${it.id} ${it.cat}`.toLowerCase().includes(combinedQuery);
     });
     const urgencyRank = (it: StockRow) => (!it.tracked ? 3 : it.qty <= 0 ? 0 : it.qty <= it.low ? 1 : 2);
     return [...list].sort((a, b) => {
@@ -523,7 +524,7 @@ export function StaffStockPanel({
         const st = !it.tracked ? "ยังไม่ผูกสต๊อก" : it.qty <= 0 ? "ของหมด" : it.qty <= it.low ? "ใกล้หมด" : "พร้อมขาย";
         return [
           it.id,
-          it.name,
+          staffProductDisplayName(it.name),
           it.cat,
           it.tracked ? "ติดตาม" : "ไม่จำกัด",
           it.tracked ? it.qty : 0,
@@ -567,7 +568,7 @@ export function StaffStockPanel({
     { id: "all", label: "ทั้งหมด", count: items.length, icon: "ui-list" },
     { id: "bottle", label: "น้ำสมุนไพร 1L", count: items.filter((i) => i.cat === "bottle").length, icon: "krt-red" },
     { id: "promo_gy", label: "โปรเขียว-เหลือง", count: items.filter((i) => i.cat === "promo_gy").length, icon: "pro-cat-gy", gy: true },
-    { id: "flower", label: "ดอกกัญชา (G)", count: items.filter((i) => i.cat === "flower").length, icon: "cnb-top-bud" },
+    { id: "flower", label: "ดอกคัดเกรด (G)", count: items.filter((i) => i.cat === "flower").length, icon: "cnb-top-bud" },
     { id: "smoke", label: "บุหรี่ซอง", count: items.filter((i) => i.cat === "smoke").length, icon: "smk-krongthip" },
     { id: "addon", label: "มิกเซอร์ & เสริม", count: items.filter((i) => i.cat === "addon").length, icon: "raw-syrup" },
     { id: "low", label: "ใกล้หมด", count: lowItems.length, warn: true, icon: "ui-hourglass" },
@@ -711,7 +712,7 @@ export function StaffStockPanel({
               )}
             </div>
             <p className="mt-0.5 text-[11px] text-[#94A3B8]">
-              น้ำสมุนไพร 1L (ขวด) · ดอกกัญชาตัดคลังรวมเป็นกรัม (G) · บุหรี่ซอง · มิกเซอร์ &amp; เสริม
+              น้ำสมุนไพร 1L (ขวด) · ดอกคัดเกรดตัดคลังรวมเป็นกรัม (G) · บุหรี่ซอง · มิกเซอร์ &amp; เสริม
             </p>
           </div>
 
@@ -978,7 +979,7 @@ export function StaffStockPanel({
                   ["รหัสสินค้า", "ชื่อสินค้า", "หมวด", "คงเหลือ", "หน่วย", "ทุน/หน่วย", "ราคาขาย", "% Margin"],
                   selected.map((it) => [
                     it.id,
-                    it.name,
+                    staffProductDisplayName(it.name),
                     it.cat,
                     it.tracked ? it.qty : 0,
                     it.unit,
@@ -1018,7 +1019,7 @@ export function StaffStockPanel({
                         className="size-8 shrink-0 object-contain"
                       />
                       <div>
-                        <p className="font-display text-xs font-extrabold text-[var(--fy-fg)]">{it.name}</p>
+                        <p className="font-display text-xs font-extrabold text-[var(--fy-fg)]">{staffProductDisplayName(it.name)}</p>
                         <code className="text-[10px] text-[#94A3B8]">
                           {it.id} · หน่วย: {it.unit}
                           {it.packGrams > 1 ? ` (ตัด ${it.packGrams}G/แพ็ก จากคลัง ${it.sharedPoolId ?? it.id})` : ""}
@@ -1197,7 +1198,7 @@ export function StaffStockPanel({
                   <div className="grid size-14 shrink-0 place-items-center rounded-2xl border border-[var(--fy-border)] bg-[#111D16] p-1.5">
                     <img
                       src={getModernProductIcon(it.id, it.cat)}
-                      alt={it.name}
+                      alt={staffProductDisplayName(it.name)}
                       width={44}
                       height={44}
                       loading="lazy"
@@ -1240,7 +1241,7 @@ export function StaffStockPanel({
                     </div>
 
                     <p className="mt-1 line-clamp-2 font-display text-sm font-extrabold leading-snug text-[var(--fy-fg)]">
-                      {it.name}
+                      {staffProductDisplayName(it.name)}
                     </p>
                     <p className="font-sans tabular-nums text-[11px] text-[#94A3B8]">
                       ขาย ฿{it.price}
@@ -1344,7 +1345,7 @@ export function StaffStockPanel({
                           setDraftQty(it.id, draftVal - 1);
                         }}
                         className="grid size-11 min-h-[44px] min-w-[44px] place-items-center rounded-xl border border-[var(--fy-border)] bg-[#0C1510] text-white active:scale-95"
-                        aria-label={`ลดยอดนับ ${it.name}`}
+                        aria-label={`ลดยอดนับ ${staffProductDisplayName(it.name)}`}
                       >
                         <Minus size={14} />
                       </button>
@@ -1376,7 +1377,7 @@ export function StaffStockPanel({
                           setDraftQty(it.id, draftVal + 1);
                         }}
                         className="grid size-11 min-h-[44px] min-w-[44px] place-items-center rounded-xl bg-[#A6FF00] text-[#050816] active:scale-95"
-                        aria-label={`เพิ่มยอดนับ ${it.name}`}
+                        aria-label={`เพิ่มยอดนับ ${staffProductDisplayName(it.name)}`}
                       >
                         <Plus size={14} />
                       </button>

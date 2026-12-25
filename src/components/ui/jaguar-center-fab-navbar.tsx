@@ -1,13 +1,5 @@
 import React from "react";
 import {
-  Boxes,
-  LayoutDashboard,
-  LayoutGrid,
-  ScanBarcode,
-  Wallet,
-  type LucideIcon,
-} from "lucide-react";
-import {
   STAFF_CENTER_FAB_NAV_ITEMS,
   MEMBER_CENTER_FAB_NAV_ITEMS,
   type JaguarNavSlot,
@@ -18,44 +10,67 @@ export interface JaguarCenterFabNavbarProps {
   mode: "staff" | "member";
   activeKey: string;
   orderBadgeCount?: number;
+  menuBadgeCount?: number;
   cartBadgeCount?: number;
   onSelectTab: (slot: JaguarNavSlot) => void;
   onOpenActionSheet?: () => void;
   className?: string;
 }
 
-const STAFF_DOCK_ICONS: Record<string, LucideIcon> = {
-  overview: LayoutDashboard,
-  ledger: Wallet,
-  pos: ScanBarcode,
-  stock: Boxes,
-  menu: LayoutGrid,
+const STAFF_DOCK_ART: Record<string, string> = {
+  overview: "/assets/ui/user-style/fintech-ops/ops-chart-emerald-glass.webp",
+  orders: "/assets/ui/user-style/staff-pos/scanner-gun-qr-slip.webp",
+  pos: "/assets/ui/user-style/staff-pos/pos-terminal-emerald-gold.webp",
+  shift: "/assets/ui/user-style/staff-pos/padlock-shift-24k-gold.webp",
+  menu: "/icons/3d/ui-menu.webp",
 };
 
+const STAFF_DOCK_DOMAIN: Record<string, string> = {
+  overview: "sales",
+  orders: "ops",
+  pos: "sales",
+  shift: "finance",
+  menu: "people",
+};
+
+function staffTabId(key: string): string {
+  return key === "overview" ? "dash" : key;
+}
+
 /**
- * Staff dock — Instrument Frame (flow v5.1 pigment keys).
- * Ink frame, line icons and a notched citrus POS key. Each slot keeps its own
- * pigment on the icon well; the active slot becomes a solid coloured key that
- * lifts out of the dock instead of sitting inside a track.
+ * Staff dock — locked Center FAB glass bar.
+ * POS stays the raised center action; side slots keep the 6-domain pigments.
  */
-function StaffInstrumentDock({
+function StaffGlassFabDock({
   activeKey,
   orderBadgeCount = 0,
+  menuBadgeCount = 0,
   onSelectTab,
   onOpenActionSheet,
 }: Pick<
   JaguarCenterFabNavbarProps,
-  "activeKey" | "orderBadgeCount" | "onSelectTab" | "onOpenActionSheet"
+  "activeKey" | "orderBadgeCount" | "menuBadgeCount" | "onSelectTab" | "onOpenActionSheet"
 >) {
   return (
-    <nav id="staff-bottom-tabbar" aria-label="แถบนำทางพนักงาน" className="sf-dock-wrap">
-      <div className="sf-dock">
+    <nav
+      id="staff-bottom-tabbar"
+      aria-label="แถบนำทางพนักงาน"
+      className="sf-dock-wrap sf-dock-wrap--staff"
+      data-center-fab="true"
+    >
+      <div className="sf-dock sf-dock--glass">
         {STAFF_CENTER_FAB_NAV_ITEMS.map((slot) => {
           const isActive = activeKey === slot.key;
+          const domain = STAFF_DOCK_DOMAIN[slot.key] ?? "sales";
+          const art = STAFF_DOCK_ART[slot.key] ?? STAFF_DOCK_ART.menu;
 
           if (slot.isCenterFab) {
             return (
-              <div key={slot.key} className={`sf-dock-fab ${isActive ? "is-active" : ""}`}>
+              <div
+                key={slot.key}
+                className={`sf-dock-fab ${isActive ? "is-active" : ""}`}
+                data-domain={domain}
+              >
                 <span className="sf-dock-fab-ring">
                   <button
                     type="button"
@@ -65,7 +80,7 @@ function StaffInstrumentDock({
                     aria-current={isActive ? "page" : undefined}
                     className="sf-dock-fab-btn"
                   >
-                    <ScanBarcode size={23} strokeWidth={2.1} aria-hidden="true" />
+                    <img src={art} alt="" width={34} height={34} decoding="async" />
                   </button>
                   {orderBadgeCount > 0 && (
                     <span
@@ -83,13 +98,14 @@ function StaffInstrumentDock({
             );
           }
 
-          const Icon = STAFF_DOCK_ICONS[slot.key] ?? LayoutGrid;
+          const badge =
+            slot.key === "orders" ? orderBadgeCount : slot.key === "menu" ? menuBadgeCount : 0;
 
           return (
             <button
               key={slot.key}
               type="button"
-              id={`staff-bottom-tab-${slot.key === "overview" ? "dash" : slot.key}`}
+              id={`staff-bottom-tab-${staffTabId(slot.key)}`}
               onClick={() => {
                 if (slot.isActionSheetTrigger && onOpenActionSheet) {
                   onOpenActionSheet();
@@ -101,10 +117,12 @@ function StaffInstrumentDock({
               aria-label={slot.labelTh}
               aria-haspopup={slot.isActionSheetTrigger ? "dialog" : undefined}
               data-slot={slot.key}
+              data-domain={domain}
               className={`sf-dock-tab ${isActive ? "is-active" : ""}`}
             >
               <span className="sf-dock-ico">
-                <Icon size={20} strokeWidth={1.9} aria-hidden="true" />
+                <img src={art} alt="" width={22} height={22} decoding="async" />
+                {badge > 0 && <b className="sf-dock-badge">{badge}</b>}
               </span>
               <span className="sf-dock-lbl">{slot.labelTh}</span>
             </button>
@@ -117,13 +135,14 @@ function StaffInstrumentDock({
 
 /**
  * Locked 5-Slot Center FAB Bottom Dock.
- * Staff `/staff` → Instrument Frame dock (ink frame, line icons, notched citrus POS key).
+ * Staff `/staff` → glass Center FAB with POS as the raised middle action.
  * Member `/` → unchanged royal-gold cart dock with 3D artwork.
  */
 export function JaguarCenterFabNavbar({
   mode,
   activeKey,
   orderBadgeCount = 0,
+  menuBadgeCount = 0,
   cartBadgeCount = 0,
   onSelectTab,
   onOpenActionSheet,
@@ -131,9 +150,10 @@ export function JaguarCenterFabNavbar({
 }: JaguarCenterFabNavbarProps) {
   if (mode === "staff") {
     return (
-      <StaffInstrumentDock
+      <StaffGlassFabDock
         activeKey={activeKey}
         orderBadgeCount={orderBadgeCount}
+        menuBadgeCount={menuBadgeCount}
         onSelectTab={onSelectTab}
         onOpenActionSheet={onOpenActionSheet}
       />

@@ -78,7 +78,7 @@ const UNIT_META: {
   {
     key: "gram",
     label: "กรัม",
-    title: "ดอกกัญชาคัดเกรด",
+    title: "ดอกคัดเกรด",
     icon: BRAND_ASSETS.products_modern.flower_jar,
   },
   {

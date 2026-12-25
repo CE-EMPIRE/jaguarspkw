@@ -30,7 +30,7 @@ function formatWhen(raw: string | null, withDate = false): string {
   return (withDate ? SHORT_DATE_FMT : CLOCK_FMT).format(date);
 }
 
-const KIND_LABEL: Record<string, string> = { kratom: "กระท่อม", cannabis: "กัญชา" };
+const KIND_LABEL: Record<string, string> = { kratom: "น้ำสมุนไพร", cannabis: "ดอกคัดเกรด" };
 
 const ACTION_META: Record<string, { label: string; tone: "in" | "out" | "adjust" }> = {
   stamp: { label: "ปั๊มแต้ม", tone: "in" },
@@ -123,8 +123,8 @@ export function StaffMemberPulse({ dash, onPickMember, onOpenMembers }: StaffMem
                     <span className="min-w-0 text-left">
                       <span className="dash-num block truncate text-[13px] font-bold">{m.memberCode}</span>
                       <span className="dash-sub block truncate !text-[11px]">
-                        แต้ม {m.totalStamps.toLocaleString("th-TH")} · กระท่อม{" "}
-                        {m.kratomPoints.toLocaleString("th-TH")} · กัญชา {m.cannabisPoints.toLocaleString("th-TH")}
+                        แต้ม {m.totalStamps.toLocaleString("th-TH")} · น้ำสมุนไพร{" "}
+                        {m.kratomPoints.toLocaleString("th-TH")} · ดอกคัดเกรด {m.cannabisPoints.toLocaleString("th-TH")}
                       </span>
                     </span>
                   </span>
