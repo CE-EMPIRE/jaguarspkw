@@ -8,6 +8,22 @@ export interface StaffWorkspace {
   action: string;
   icon: string;
   tone: WorkspaceTone;
+  /** Extra search terms for tasks that live as tabs inside this destination. */
+  keywords?: string;
+}
+
+/**
+ * Views that are tabs of one real panel, not separate destinations.
+ * Deep links (`?view=freebie`, `?view=quota`) keep working and land on the
+ * merged destination; navigation only ever shows the destination once.
+ */
+export const STAFF_WORKSPACE_ALIASES: Partial<Record<LegacyOwnerView, LegacyOwnerView>> = {
+  freebie: "perks",
+  quota: "perks",
+};
+
+export function canonicalStaffWorkspaceView(view: LegacyOwnerView): LegacyOwnerView {
+  return STAFF_WORKSPACE_ALIASES[view] ?? view;
 }
 
 /** One destination per task, shared by the sidebar, home cards and mobile menu. */
@@ -94,27 +110,12 @@ export const STAFF_WORKSPACES: readonly StaffWorkspace[] = [
   },
   {
     view: "perks",
-    label: "แจกสินค้า",
-    description: "บันทึกแจกฟรีหรือให้ชิม พร้อมตัดสต็อกจริง",
-    action: "บันทึกการแจก",
+    label: "แจก แถม และโควต้า",
+    description: "แจกฟรี/ให้ชิม ของแถมตามโปร และโควต้าพนักงาน — เลือกหมวดในหน้าเดียว ตัดสต็อกจริงทุกครั้งที่บันทึก",
+    action: "บันทึกแจก แถม หรือโควต้า",
     icon: "/icons/3d/pt-plus-gold.webp",
     tone: "mint",
-  },
-  {
-    view: "freebie",
-    label: "ของแถมลูกค้า",
-    description: "ระบุของแถมตามโปรโมชันและผู้รับสินค้า",
-    action: "บันทึกของแถม",
-    icon: "/icons/3d/pt-plus-neon.webp",
-    tone: "mint",
-  },
-  {
-    view: "quota",
-    label: "โควต้าพนักงาน",
-    description: "บันทึกโควต้า เลือกยอดจ่าย และตัดสต็อก",
-    action: "บันทึกโควต้า",
-    icon: "/icons/3d/ui-stamp.webp",
-    tone: "mint",
+    keywords: "แจกสินค้า แจกฟรี ให้ชิม ของแถมลูกค้า แถม โปรโมชัน โควต้าพนักงาน โควต้า perks freebie quota",
   },
   {
     view: "staffbuy",
@@ -151,14 +152,15 @@ export const STAFF_WORKSPACES: readonly StaffWorkspace[] = [
 ];
 
 export function findStaffWorkspace(view: LegacyOwnerView): StaffWorkspace {
-  return STAFF_WORKSPACES.find((item) => item.view === view) ?? STAFF_WORKSPACES[0];
+  const canonical = canonicalStaffWorkspaceView(view);
+  return STAFF_WORKSPACES.find((item) => item.view === canonical) ?? STAFF_WORKSPACES[0];
 }
 
 export function filterStaffWorkspaces(query: string): readonly StaffWorkspace[] {
   const key = query.trim().toLocaleLowerCase("th-TH");
   return key
     ? STAFF_WORKSPACES.filter((item) =>
-        `${item.label} ${item.description} ${item.action} ${item.view}`
+        `${item.label} ${item.description} ${item.action} ${item.view} ${item.keywords ?? ""}`
           .toLocaleLowerCase("th-TH")
           .includes(key),
       )
@@ -195,7 +197,7 @@ export const STAFF_WORKSPACE_SECTIONS = [
     id: "people",
     label: "สมาชิกและพนักงาน",
     description: "แต้มลูกค้า แจก แถม และสิทธิ์พนักงาน",
-    views: ["stamp", "perks", "freebie", "quota", "staffbuy"],
+    views: ["stamp", "perks", "staffbuy"],
   },
   {
     id: "system",
