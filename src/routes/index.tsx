@@ -14,6 +14,8 @@ import { useMenuSubcats } from "@/lib/menu-subcats-store";
 import { BRAND_ASSETS, getModernProductIcon } from "@/lib/brand-assets";
 import { CyberLiveRadarGif } from "@/components/ui/cyber-motion-badges";
 import { isItemVisibleOnStorefront } from "@/lib/storefront-visibility";
+import { useScrollReveal } from "@/components/ui/holo-tilt";
+import { flyToCart } from "@/lib/fly-to-cart";
 
 const TeslaMarketingShowcase = lazy(() =>
   import("@/components/tesla-marketing-showcase").then((m) => ({ default: m.TeslaMarketingShowcase })),
@@ -184,27 +186,16 @@ function Home() {
   const filterMountedRef = useRef(false);
   const gridRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const els = document.querySelectorAll<HTMLElement>("[data-reveal]");
-    if (els.length === 0) return;
-    if (typeof IntersectionObserver === "undefined") {
-      els.forEach((el) => el.classList.add("is-in"));
-      return;
-    }
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (e.isIntersecting) {
-            e.target.classList.add("is-in");
-            io.unobserve(e.target);
-          }
-        }
-      },
-      { threshold: 0.05 },
-    );
-    els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, [filter, subcatSel, visibility]);
+  useScrollReveal(
+    [
+      filter,
+      subcatSel,
+      subcatSnap.subcats.length,
+      Object.keys(subcatSnap.assignments).length,
+      visibility.hiddenCategories.join(","),
+      visibility.showComboPromo ? "1" : "0",
+    ].join("|"),
+  );
 
   useEffect(() => {
     setHydrated(true);
@@ -447,12 +438,15 @@ function Home() {
             aria-label="โปรโมชันพิเศษหน้าร้าน"
             className="mt-4"
           >
-            <div className="relative overflow-hidden rounded-2xl border border-[#A6FF00]/25 bg-[#050816] shadow-[0_18px_40px_-16px_rgba(0,0,0,0.8)]">
+            <div
+              data-reveal=""
+              className="relative overflow-hidden rounded-2xl border border-[#A6FF00]/25 bg-[#050816] shadow-[0_18px_40px_-16px_rgba(0,0,0,0.8)]"
+            >
               {visibility.showComboPromo && promoSlide === 0 ? (
                 <div
                   key="slide-combo-150"
                   id="promo-slide-combo-150"
-                  className="relative min-h-[188px] w-full bg-cover bg-right bg-no-repeat sm:min-h-[230px]"
+                  className="promo-slide relative min-h-[188px] w-full bg-cover bg-right bg-no-repeat sm:min-h-[230px]"
                   style={{
                     backgroundImage: `url(${BRAND_ASSETS.banners.combo_150})`,
                   }}
@@ -487,7 +481,7 @@ function Home() {
                 <div
                   key="slide-vip-10plus1"
                   id="promo-slide-vip-10plus1"
-                  className="relative min-h-[188px] w-full bg-cover bg-right bg-no-repeat sm:min-h-[230px]"
+                  className="promo-slide relative min-h-[188px] w-full bg-cover bg-right bg-no-repeat sm:min-h-[230px]"
                   style={{
                     backgroundImage: `url(${BRAND_ASSETS.banners.vip_10plus1})`,
                   }}
@@ -583,6 +577,7 @@ function Home() {
         {/* ── Menu (3D Dimensional JAGUAR SPK Showcase Banner + Live Grid) ── */}
         <section id="menu" className="section wall wall-menu !mt-5" aria-labelledby="menu-title">
           <div
+            data-reveal=""
             className="relative overflow-hidden rounded-3xl border border-[#A6FF00]/30 bg-[#07150C]/90 px-4 py-4 sm:px-6 sm:py-5"
             style={{
               boxShadow:
@@ -733,7 +728,7 @@ function Home() {
             />
           )}
 
-          <div ref={gridRef} className="p-grid mt-1">
+          <div ref={gridRef} key={`${filter}:${activeSubcat}`} className="p-grid mt-1">
             {visible.map((item, i) => (
               <ProductCard
                 key={item.id}
@@ -859,7 +854,10 @@ function Home() {
                     <button
                       type="button"
                       className="btn btn-gold"
-                      onClick={() => {
+                      onClick={(e) => {
+                        flyToCart(
+                          e.currentTarget.closest(".panel.combo")?.querySelector<HTMLElement>(".combo-media img"),
+                        );
                         try {
                           localStorage.setItem("jg-combo-choice", `${comboFormula} + ${comboFlower}`);
                         } catch {
@@ -892,7 +890,7 @@ function Home() {
         {/* ── How it works (Walk-In Storefront) ── */}
         {visibility.showHowItWorks && (
           <section className="section" aria-labelledby="how-title">
-            <div className="panel rider">
+            <div className="panel rider" data-reveal="">
               <div className="rider-art">
                 <img
                   src="/brand/mascot/3062.webp"
@@ -914,8 +912,13 @@ function Home() {
                     { n: "01", icon: "/icons/3d/krt-red.webp", t: "เลือกเมนูที่ชอบ", d: "ดูเมนูสดใหม่หรือกดจองคิวไว้ล่วงหน้า" },
                     { n: "02", icon: "/icons/3d/pro-cat-gy.webp", t: "แวะรับที่หน้าร้าน", d: "ซอยบุญศิริ 6 เปิดต้อนรับ 24 ชม. ทุกวัน" },
                     { n: "03", icon: "/icons/3d/fin-cashier.webp", t: "ชำระเงินสด หรือ โอน QR", d: "สะสมแต้ม 10 แถม 1 ทันทีทุกขวดและทุกถุง" },
-                  ].map((s) => (
-                    <li key={s.n} className="step">
+                  ].map((s, i) => (
+                    <li
+                      key={s.n}
+                      className="step"
+                      data-reveal=""
+                      style={{ "--reveal-delay": `${140 + i * 95}ms` } as CSSProperties}
+                    >
                       <img src={s.icon} alt="" width={128} height={128} loading="lazy" decoding="async" />
                       <div>
                         <p className="step-n">ขั้นตอน {s.n}</p>
@@ -942,11 +945,15 @@ function Home() {
 
         {/* ── Footer ── */}
         <footer className="section pb-6">
-          <div className="flex flex-wrap items-center gap-3">
+          <div data-reveal="" className="flex flex-wrap items-center gap-3">
             <CleanWordmark showAvatar showCrown />
             <p className="text-xs text-muted">หน้าร้านเปิด 24 ชม. · ซอยบุญศิริ 6 สมุทรปราการ</p>
           </div>
-          <div className="mt-5 grid gap-2 text-sm sm:grid-cols-3">
+          <div
+            data-reveal=""
+            className="mt-5 grid gap-2 text-sm sm:grid-cols-3"
+            style={{ "--reveal-delay": "90ms" } as CSSProperties}
+          >
             <a href={MAPS_URL} target="_blank" rel="noopener noreferrer" className="btn btn-ghost justify-start" id="footer-map">
               <MapPin size={16} className="text-gold" /> 97/56 ซอยบุญศิริ 6
             </a>
@@ -989,7 +996,7 @@ function ClubSection() {
   const points = my.card?.balances ?? { kratom: 0, cannabis: 0 };
   return (
     <section className="section wall wall-club" aria-labelledby="club-title">
-      <div className="flex items-center justify-between gap-3">
+      <div data-reveal="" className="flex items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="mb-1.5 flex items-center gap-2">
             <img
@@ -1075,8 +1082,20 @@ const QtyStepper = memo(function QtyStepper({ id, qty, label }: { id: string; qt
       <button type="button" aria-label={`ลด ${label}`} onClick={() => cart.remove(id)} id={`qty-minus-${id}`}>
         <Minus size={15} />
       </button>
-      <span aria-live="polite">{qty}</span>
-      <button type="button" aria-label={`เพิ่ม ${label}`} onClick={() => cart.add(id)} id={`qty-plus-${id}`}>
+      <span aria-live="polite">
+        <span key={qty} className="jg-qty-pop">
+          {qty}
+        </span>
+      </span>
+      <button
+        type="button"
+        aria-label={`เพิ่ม ${label}`}
+        onClick={(e) => {
+          flyToCart(e.currentTarget.closest(".p-card, .panel.combo")?.querySelector<HTMLElement>("img.p-img, .combo-media img"));
+          cart.add(id);
+        }}
+        id={`qty-plus-${id}`}
+      >
         <Plus size={15} />
       </button>
     </div>
@@ -1121,8 +1140,9 @@ const ProductCard = memo(function ProductCard({
     };
   }, []);
 
-  const handleAdd = () => {
+  const handleAdd = (trigger: HTMLElement) => {
     if (!activeItem.inStock) return;
+    flyToCart(trigger.closest(".p-card")?.querySelector<HTMLElement>("img.p-img"));
     setBurstKey((k) => k + 1);
     setPulsing(true);
     if (pulseTimerRef.current !== undefined) window.clearTimeout(pulseTimerRef.current);
@@ -1148,7 +1168,7 @@ const ProductCard = memo(function ProductCard({
     <article
       data-cat={activeItem.cat}
       data-reveal=""
-      className={`p-card transition-all duration-150 ${isTopHot ? "is-hot-card" : ""} ${!activeItem.inStock ? "opacity-65" : ""} ${
+      className={`p-card transition-all duration-150 ${isTopHot ? "is-hot-card" : ""} ${!activeItem.inStock ? "is-out-card" : ""} ${
         pulsing ? "scale-[0.97] !border-amber-400 ring-4 ring-emerald-400/50" : ""
       }`}
       style={{ "--reveal-delay": `${(index % 4) * 65}ms` } as CSSProperties}
@@ -1279,7 +1299,7 @@ const ProductCard = memo(function ProductCard({
                 type="button"
                 className="jg-cyber-cta-primary"
                 aria-label={`เพิ่ม ${activeItem.name} ลงตะกร้า`}
-                onClick={handleAdd}
+                onClick={(e) => handleAdd(e.currentTarget)}
                 id={`add-${activeItem.id}`}
               >
                 <Plus size={14} className="text-[#A6FF00]" />
@@ -1303,7 +1323,8 @@ const ComboMenuCard = memo(function ComboMenuCard({ index, existingCount }: { in
   const spanMd = existingCount % 3 === 0 ? 3 : 3 - (existingCount % 3);
   const spanLg = existingCount % 4 === 0 ? 4 : 4 - (existingCount % 4);
 
-  const handleAdd = () => {
+  const handleAdd = (trigger: HTMLElement) => {
+    flyToCart(trigger.closest(".p-card")?.querySelector<HTMLElement>("img.p-img"));
     setBurstKey((k) => k + 1);
     setPulsing(true);
     window.setTimeout(() => setPulsing(false), 220);
@@ -1421,7 +1442,7 @@ const ComboMenuCard = memo(function ComboMenuCard({ index, existingCount }: { in
                 type="button"
                 className="jg-cyber-cta-primary"
                 aria-label={`เพิ่ม ${COMBO.name} ลงตะกร้า`}
-                onClick={handleAdd}
+                onClick={(e) => handleAdd(e.currentTarget)}
                 id="add-combo-150-card"
               >
                 <Plus size={14} className="text-[#A6FF00]" />
@@ -1483,7 +1504,7 @@ function PassCard({
       <div className="relative z-10">
         <div className="pips" aria-label={`${points} จาก ${STAMP_GOAL} แต้ม`}>
           {Array.from({ length: STAMP_GOAL }, (_, i) => (
-            <i key={i} className={i < points ? "on" : ""} />
+            <i key={i} className={i < points ? "on" : ""} style={{ "--pip-i": i } as CSSProperties} />
           ))}
         </div>
         <p className="mt-2 flex items-center gap-1 text-sm text-white/90">

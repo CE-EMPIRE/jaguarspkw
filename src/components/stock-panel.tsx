@@ -717,37 +717,31 @@ export function StaffStockPanel({
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Cards vs Table View Switcher (ui-list / ui-table) */}
-            <div className="inline-flex rounded-full border border-[var(--fy-border)] bg-[#111D16] p-1">
+            <div className="sf-subtabs" role="group" aria-label="มุมมองสต็อก">
               <button
                 type="button"
+                aria-pressed={viewMode === "cards"}
                 onClick={() => {
                   unlockSfx();
                   playSfx("tap");
                   setViewMode("cards");
                 }}
                 id="stock-view-cards"
-                className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 text-xs font-extrabold transition ${
-                  viewMode === "cards"
-                    ? "bg-sky-400 text-[#050816]"
-                    : "text-[#94A3B8] hover:text-white"
-                }`}
+                className={`sf-subtab ${viewMode === "cards" ? "is-active" : ""}`}
               >
                 <BadgeIcon name="ui-list" size="2xs" />
                 <span>การ์ด</span>
               </button>
               <button
                 type="button"
+                aria-pressed={viewMode === "table"}
                 onClick={() => {
                   unlockSfx();
                   playSfx("tap");
                   setViewMode("table");
                 }}
                 id="stock-view-table"
-                className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 text-xs font-extrabold transition ${
-                  viewMode === "table"
-                    ? "bg-sky-400 text-[#050816]"
-                    : "text-[#94A3B8] hover:text-white"
-                }`}
+                className={`sf-subtab ${viewMode === "table" ? "is-active" : ""}`}
               >
                 <BadgeIcon name="ui-table" size="2xs" />
                 <span>ตาราง</span>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 
 export interface DonutSlice {
   id: string;
@@ -115,16 +115,38 @@ export function JaguarDonutChart({
 
   if (total <= 0 || normalized.length === 0) {
     return (
-      <div
-        id={id}
-        className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[var(--fy-border)] bg-[var(--fy-muted)] p-4 text-center text-xs text-[var(--fy-fg-m)]"
-      >
-        <img
-          src="/brand/mascot/3064.webp"
-          alt=""
-          className="h-16 w-16 object-contain opacity-90"
-        />
-        <span>{emptyText}</span>
+      <div id={id} className="jgc-empty">
+        <div className="jgc-empty-ring" aria-hidden="true">
+          <svg viewBox="0 0 176 176" className="size-full">
+            <circle
+              cx="88"
+              cy="88"
+              r="64"
+              fill="none"
+              stroke="var(--sf-line-strong, var(--fy-border-strong))"
+              strokeWidth="15"
+              strokeDasharray="3 8"
+              strokeLinecap="round"
+              opacity="0.45"
+            />
+          </svg>
+          <img src="/brand/mascot/3064.webp" alt="" className="jgc-empty-mascot" />
+          <span className="jgc-empty-sweep" />
+        </div>
+        <div className="jgc-empty-copy">
+          <p className="jgc-empty-title">{emptyText}</p>
+          <p className="jgc-empty-hint">
+            ปิดบิลแรกของกะแล้วสัดส่วนรายรับ-รายจ่ายจะถูกวาดที่นี่ทันที
+          </p>
+          <ul className="jgc-empty-legend" aria-hidden="true">
+            {[64, 84, 46].map((w, i) => (
+              <li key={i} style={{ "--i": i } as CSSProperties}>
+                <span className="jgc-empty-dot" />
+                <span className="jgc-empty-bar" style={{ width: `${w}%` }} />
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     );
   }

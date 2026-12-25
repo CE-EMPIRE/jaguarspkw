@@ -444,6 +444,7 @@ export function StaffLayout({
                   aria-haspopup={tab.id === "menu" ? "dialog" : undefined}
                   aria-label={tab.label}
                   title={tab.label}
+                  data-slot={tab.id}
                   className="sf-tab"
                 >
                   <TabIcon size={17} strokeWidth={1.9} aria-hidden="true" />

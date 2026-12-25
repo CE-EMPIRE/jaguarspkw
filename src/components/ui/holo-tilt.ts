@@ -136,15 +136,17 @@ export function useScrollReveal(depKey?: string) {
       return;
     }
 
+    // Only trust an intersecting entry. Sections marked `content-visibility: auto`
+    // report a zeroed rect for their skipped children in the first observer pass,
+    // which would otherwise read as "already at the top of the viewport".
     const observer = new window.IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting || entry.boundingClientRect.top <= window.innerHeight * 0.94) {
-            const el = entry.target as HTMLElement;
-            el.removeAttribute("data-reveal-pending");
-            el.setAttribute("data-revealed", "true");
-            observer.unobserve(el);
-          }
+          if (!entry.isIntersecting) continue;
+          const el = entry.target as HTMLElement;
+          el.removeAttribute("data-reveal-pending");
+          el.setAttribute("data-revealed", "true");
+          observer.unobserve(el);
         }
       },
       {
@@ -155,7 +157,8 @@ export function useScrollReveal(depKey?: string) {
 
     for (const el of nodes) {
       const rect = el.getBoundingClientRect();
-      if (rect.top <= foldLimit) {
+      const measurable = rect.width > 0 && rect.height > 0;
+      if (measurable && rect.top <= foldLimit) {
         el.removeAttribute("data-reveal-pending");
         el.setAttribute("data-revealed", "true");
       } else {

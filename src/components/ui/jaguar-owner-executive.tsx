@@ -130,7 +130,7 @@ function CollapseButton({
   onToggle: () => void;
 }) {
   return (
-    <button type="button" id={id} aria-expanded={expanded} onClick={onToggle} className="dash-btn dash-btn-sm">
+    <button type="button" id={id} aria-expanded={expanded} onClick={onToggle} className="sf-section-toggle">
       {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
       <span>{expanded ? "ย่อ" : "ขยาย"}</span>
     </button>
@@ -543,7 +543,7 @@ export function JaguarOwnerExecutive({
               type="button"
               onClick={() => onViewChange("orders")}
               onMouseEnter={() => effectiveToken && prefetchStaffTab("orders", effectiveToken)}
-              className="dash-chip"
+              className="dash-chip is-tone-sky"
             >
               <img
                 src={BRAND_ASSETS.ops_modern.orders_list}
@@ -559,7 +559,7 @@ export function JaguarOwnerExecutive({
             <button
               type="button"
               onClick={() => onViewChange("stamp")}
-              className="dash-chip"
+              className="dash-chip is-tone-violet"
             >
               <Sparkles size={14} className="dash-gold" />
               <span>แต้มวันนี้ +{dash?.todayStamps ?? 0}</span>
@@ -568,7 +568,7 @@ export function JaguarOwnerExecutive({
               type="button"
               id="overview-collapse-all-btn"
               onClick={toggleAllSections}
-              className="dash-btn dash-btn-sm"
+              className="sf-section-toggle"
             >
               {allExecCollapsed ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
               <span>{allExecCollapsed ? "ขยายทั้งหมด" : "ย่อทั้งหมด"}</span>
@@ -732,7 +732,11 @@ export function JaguarOwnerExecutive({
                 icon={BRAND_ASSETS.extra_ops.total_expenses}
                 sub={`ต้นทุนขาย (COGS) ${baht(cogs)}`}
                 footer={
-                  <button type="button" onClick={openExpenseLedger} className="dash-btn dash-btn-sm">
+                  <button
+                    type="button"
+                    onClick={openExpenseLedger}
+                    className="dash-btn dash-btn-sm is-tone-amber"
+                  >
                     ดูรายการจ่าย
                     <ChevronRight size={13} />
                   </button>
@@ -757,7 +761,11 @@ export function JaguarOwnerExecutive({
                 icon={BRAND_ASSETS.extra_ops.pending_capital}
                 sub="เงินพักทุนสีทองพร้อมใช้"
                 footer={
-                  <button type="button" onClick={() => onOpenQuickWorkingCapital?.()} className="dash-btn dash-btn-sm">
+                  <button
+                    type="button"
+                    onClick={() => onOpenQuickWorkingCapital?.()}
+                    className="dash-btn dash-btn-sm is-tone-lime"
+                  >
                     ดูเงินพักทุน
                     <ChevronRight size={13} />
                   </button>
@@ -766,9 +774,9 @@ export function JaguarOwnerExecutive({
             </div>
 
             <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
-              <div className="dash-panel min-w-0 lg:col-span-7">
+              <div className="dash-panel flex min-w-0 flex-col lg:col-span-7">
                 <h3 className="dash-label text-[var(--dash-text)]">สัดส่วนการรับ-จ่ายในช่วงนี้</h3>
-                <div className="mt-3">
+                <div className="mt-3 flex min-h-0 flex-1">
                   <JaguarDonutChart
                     slices={donutSlices}
                     centerTitle="สัดส่วนเงิน"
@@ -1208,7 +1216,7 @@ export function JaguarOwnerExecutive({
               <span>ศูนย์รวมประวัติทั้งหมด</span>
             </button>
             {onExportCsv && (
-              <button type="button" onClick={onExportCsv} className="dash-btn dash-btn-block">
+              <button type="button" onClick={onExportCsv} className="dash-btn dash-btn-block is-tone-sky">
                 <img
                   src={BRAND_ASSETS.extra_ops.export_csv}
                   alt=""
@@ -1222,7 +1230,7 @@ export function JaguarOwnerExecutive({
                 <span>ดาวน์โหลดรายงานยอดขาย CSV</span>
               </button>
             )}
-            <button type="button" onClick={() => onViewChange("shift")} className="dash-btn dash-btn-block">
+            <button type="button" onClick={() => onViewChange("shift")} className="dash-btn dash-btn-block is-tone-amber">
               <img
                 src={BRAND_ASSETS.ops_modern.shift_safe}
                 alt=""

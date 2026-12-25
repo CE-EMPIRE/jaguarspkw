@@ -6329,6 +6329,87 @@ button:disabled,
 
 /* Subtle pulse — leading status dot only (LIVE SYNC etc.): keyframes tuned above */
 
+/* ═══════════════════════════════════════════════════════════════════════
+   JAGUAR SPK · STOREFRONT ORDER PAGE MOTION LAYER
+   Scroll reveal · filter-swap cards · promo slide · fly-to-cart ·
+   quantity/total pops · cart sheet rows
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* Out-of-stock cards keep their dimmed look through the reveal */
+.p-card.is-out-card { opacity: 0.65; }
+.p-card.is-out-card[data-reveal-pending="true"] { opacity: 0; }
+.p-card.is-out-card[data-reveal][data-revealed="true"] { opacity: 0.65; }
+
+/* Promo banner slide swap */
+@keyframes jgPromoSlideIn {
+  from { opacity: 0; transform: translate3d(22px, 0, 0) scale(1.015); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+.promo-slide { animation: jgPromoSlideIn 460ms var(--ease-out-quint) both; }
+
+/* Loyalty pips light up one by one once the pass card lands */
+@keyframes jgPipOn {
+  from { transform: scale(0.35); opacity: 0.15; }
+  60% { transform: scale(1.35); opacity: 1; }
+  to { transform: scale(1); opacity: 1; }
+}
+.pass[data-reveal][data-revealed="true"] .pips i.on {
+  animation: jgPipOn 300ms var(--ease-out-quint) backwards;
+  animation-delay: calc(var(--pip-i, 0) * 45ms + 380ms);
+}
+
+/* Quantity number pops whenever it changes */
+@keyframes jgQtyPop {
+  0% { transform: translateY(42%) scale(0.72); opacity: 0; }
+  60% { transform: translateY(-8%) scale(1.14); opacity: 1; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+.jg-qty-pop { display: inline-block; }
+.stepper .jg-qty-pop {
+  min-width: 0;
+  padding: 0;
+  animation: jgQtyPop 280ms var(--ease-out-quint) both;
+}
+
+/* Product image that swoops from its card into the cart button */
+.jg-fly-to-cart {
+  position: fixed;
+  z-index: 90;
+  pointer-events: none;
+  object-fit: contain;
+  border-radius: 999px;
+  filter: drop-shadow(0 12px 18px rgb(0 0 0 / 0.5));
+  will-change: transform, opacity;
+}
+
+/* Cart sheet: rows slide in staggered, totals + order code pop */
+@keyframes jgLineIn {
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.line-row.jg-line-in {
+  animation: jgLineIn 340ms var(--ease-out-quint) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+@keyframes jgTotalPop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+.jg-total-pop {
+  display: inline-block;
+  transform-origin: right center;
+  animation: jgTotalPop 340ms var(--ease-out-quint);
+}
+
+@keyframes jgOrderCodeIn {
+  0% { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.97); }
+  60% { transform: translate3d(0, 0, 0) scale(1.02); }
+  100% { opacity: 1; transform: none; }
+}
+.jg-order-code-in { animation: jgOrderCodeIn 420ms var(--ease-out-quint) both; }
+
 /* Global reduced-motion guard */
 @media (prefers-reduced-motion: reduce) {
   *,

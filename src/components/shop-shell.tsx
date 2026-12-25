@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
@@ -22,6 +22,7 @@ import { hasGateSessionMarker } from "@/lib/auth/gate-session-marker";
 import { getStorefrontHref, isMemberPortalMode } from "@/lib/domain-mode";
 import { Jaguar3DPill } from "@/components/ui/jaguar-3d-kit";
 import { BadgeIcon, CleanWordmark } from "@/components/ui/badge-icon";
+import { CART_LANDED_EVENT } from "@/lib/fly-to-cart";
 
 const CartSheet = lazy(() =>
   import("@/components/cart-sheet").then((m) => ({ default: m.CartSheet })),
@@ -70,15 +71,27 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  const bumpTimer = useRef<number | undefined>(undefined);
+  const bumpCart = useCallback(() => {
+    setBump(true);
+    window.clearTimeout(bumpTimer.current);
+    bumpTimer.current = window.setTimeout(() => setBump(false), 480);
+  }, []);
+
   useEffect(() => {
     if ((shop.count > prevCount.current || shop.pulseTick > 0) && shop.count > 0) {
-      setBump(true);
-      const t = window.setTimeout(() => setBump(false), 480);
-      prevCount.current = shop.count;
-      return () => window.clearTimeout(t);
+      bumpCart();
     }
     prevCount.current = shop.count;
-  }, [shop.count, shop.pulseTick]);
+  }, [shop.count, shop.pulseTick, bumpCart]);
+
+  useEffect(() => {
+    window.addEventListener(CART_LANDED_EVENT, bumpCart);
+    return () => {
+      window.removeEventListener(CART_LANDED_EVENT, bumpCart);
+      window.clearTimeout(bumpTimer.current);
+    };
+  }, [bumpCart]);
 
   // Close drawer on Escape or route change
   useEffect(() => {

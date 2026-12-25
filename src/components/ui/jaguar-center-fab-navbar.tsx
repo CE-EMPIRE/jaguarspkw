@@ -33,9 +33,10 @@ const STAFF_DOCK_ICONS: Record<string, LucideIcon> = {
 };
 
 /**
- * Staff dock — Instrument Frame (flow v5).
- * Ink frame, line icons and a notched citrus POS key; active slot gets a
- * tinted icon well instead of a neon glow.
+ * Staff dock — Instrument Frame (flow v5.1 pigment keys).
+ * Ink frame, line icons and a notched citrus POS key. Each slot keeps its own
+ * pigment on the icon well; the active slot becomes a solid coloured key that
+ * lifts out of the dock instead of sitting inside a track.
  */
 function StaffInstrumentDock({
   activeKey,
@@ -99,6 +100,7 @@ function StaffInstrumentDock({
               aria-current={isActive ? "page" : undefined}
               aria-label={slot.labelTh}
               aria-haspopup={slot.isActionSheetTrigger ? "dialog" : undefined}
+              data-slot={slot.key}
               className={`sf-dock-tab ${isActive ? "is-active" : ""}`}
             >
               <span className="sf-dock-ico">
