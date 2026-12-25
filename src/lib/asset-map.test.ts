@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import {
   normalizeJaguarProductName,
   resolveStaffMenuSaveName,
+  staffBillHistoryMatchesQuery,
   staffOpsDisplayText,
   staffProductDisplayName,
   staffProductNameMatchesQuery,
@@ -63,6 +64,20 @@ describe("staff menu save and search keep public สูตร* names", () => {
     assert.equal(staffProductNameMatchesQuery("สูตรไก่ 1L", "ฝาไก่"), true);
     assert.equal(staffProductNameMatchesQuery("สูตรแดง 1L", "สูตรแดง"), true);
     assert.equal(staffProductNameMatchesQuery("สูตรแดง 1L", "ฝาไก่"), false);
+    assert.equal(staffProductNameMatchesQuery("ฝาเทา 1L", "ฝาเงิน"), true);
+    assert.equal(staffProductNameMatchesQuery("งานตัดไม้ 1G", "ดอกคัดเกรด"), true);
+    assert.equal(staffProductNameMatchesQuery("งานตัดไม้ 1G", "งานตัดไม้"), true);
+  });
+
+  it("lets bill history search find the on-screen label and the stored name", () => {
+    const storedBill = ["บิล SPK-1", "งานตัดไม้ ×1", "ฝาเทา 1L ×1"];
+    assert.equal(staffBillHistoryMatchesQuery(storedBill, "ดอกคัดเกรด"), true);
+    assert.equal(staffBillHistoryMatchesQuery(storedBill, "งานตัดไม้"), true);
+    assert.equal(staffBillHistoryMatchesQuery(storedBill, "ฝาเงิน"), true);
+    assert.equal(staffBillHistoryMatchesQuery(storedBill, "ฝาเทา"), true);
+    assert.equal(staffBillHistoryMatchesQuery(storedBill, "กรองทิพย์"), false);
+    assert.equal(staffOpsDisplayText(storedBill.join(" ")).includes("งานตัดไม้"), false);
+    assert.equal(staffOpsDisplayText(storedBill.join(" ")).includes("ฝาเทา"), false);
   });
 
   it("keeps the stored public name when staff save without editing the name", () => {

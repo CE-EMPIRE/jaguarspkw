@@ -37,7 +37,7 @@ import { playSfx, unlockSfx } from "@/lib/sfx";
 import { ThaiCashBreakdownStrip } from "@/components/ui/thai-cash";
 import { JaguarDataTable } from "@/components/ui/lazy-staff-modules";
 import { BadgeIcon, type BadgeIconName } from "@/components/ui/badge-icon";
-import { staffOpsDisplayText } from "@/lib/asset-map";
+import { staffBillHistoryMatchesQuery, staffOpsDisplayText } from "@/lib/asset-map";
 import { BillHistoryGroupedList } from "@/components/ui/bill-history-grouped-list";
 
 export type TxFilter = "all" | BillHistoryGroupId;
@@ -333,9 +333,23 @@ export function TransactionHistoryList({
     return parsedAll.filter(({ item, bill, seqNo }) => {
       if (filter !== "all" && classifyBillHistoryRow(item, bill) !== filter) return false;
       if (!query) return true;
-      return `#${seqNo} ${item.label} ${item.sub} ${bill.actorName} ${bill.memberName ?? ""} ${item.amount}`
-        .toLowerCase()
-        .includes(query);
+      return staffBillHistoryMatchesQuery(
+        [
+          `#${seqNo}`,
+          item.label,
+          item.sub,
+          item.note,
+          item.category,
+          item.area,
+          bill.actorName,
+          bill.memberName,
+          bill.shortHeaderTitle,
+          bill.cleanRemark,
+          item.amount,
+          ...bill.lines.flatMap((line) => [line.rawName, line.shortName]),
+        ],
+        query,
+      );
     });
   }, [parsedAll, filter, q]);
 
