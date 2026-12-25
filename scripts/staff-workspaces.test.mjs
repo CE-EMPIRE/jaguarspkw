@@ -19,11 +19,13 @@ function compile(relativePath, replacements = {}) {
 const controls = compile("../src/components/ui/staff-svg-controls.tsx");
 const atmosphere = compile("../src/lib/staff-atmosphere.ts");
 const registry = compile("../src/lib/staff-workspaces.ts");
+const domains = compile("../src/lib/domain-colors.ts");
 const { STAFF_WORKSPACES } = await import(registry);
 const { StaffWorkspaceNavigation } = await import(
   compile("../src/components/staff/staff-workspace-navigation.tsx", {
     "../../lib/staff-workspaces": registry,
     "../../lib/staff-atmosphere": atmosphere,
+    "../../lib/domain-colors": domains,
     "../ui/staff-svg-controls": controls,
   })
 );

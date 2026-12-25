@@ -203,7 +203,8 @@ export function getDomainStyle(domain: DomainId): DomainStyle {
   return DOMAIN_STYLES[domain];
 }
 
-export function getViewDomain(view: OwnerView): DomainId {
+export function getViewDomain(view: OwnerView | "logs"): DomainId {
+  if (view === "logs") return "system";
   return VIEW_DOMAIN[view] ?? "sales";
 }
 

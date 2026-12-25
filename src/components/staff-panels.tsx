@@ -16,6 +16,7 @@ import {
   Trash2,
 } from "@/components/staff/StaffLucide3DBridge";
 import { MENU, type MenuCat } from "@/lib/catalog";
+import { staffProductDisplayName } from "@/lib/asset-map";
 import { BRAND_ASSETS, getPosMiniIcon } from "@/lib/brand-assets";
 import { useShop, type LiveMenuItem } from "@/lib/loyalty";
 import {
@@ -83,7 +84,7 @@ const VISUAL_MINI_ICON_OPTIONS: { label: string; value: string; cat: MenuCat }[]
   { label: "น้ำตาลสด / มิกเซอร์", value: BRAND_ASSETS.real_icons.ice_palm, cat: "addon" },
   { label: "ชุดคอมโบ", value: BRAND_ASSETS.real_icons.combo_150, cat: "addon" },
   { label: "ดอกคราฟต์ (ไร้กรอบ)", value: BRAND_ASSETS.real_icons.craft_bud, cat: "flower" },
-  { label: "ใบกระท่อม (ไร้กรอบ)", value: BRAND_ASSETS.real_icons.kratom_leaf, cat: "bottle" },
+  { label: "ใบน้ำสมุนไพร (ไร้กรอบ)", value: BRAND_ASSETS.real_icons.kratom_leaf, cat: "bottle" },
   { label: "หม้อต้ม JG01", value: BRAND_ASSETS.real_icons.brew_pot, cat: "addon" },
   { label: "มินิ ขวดแดง", value: BRAND_ASSETS.real_icons.mini.bottle_red, cat: "bottle" },
   { label: "มินิ ขวดอำพัน", value: BRAND_ASSETS.real_icons.mini.bottle_amber, cat: "bottle" },
@@ -110,7 +111,7 @@ const MENU_CAT_ZONES: {
 }[] = [
   { id: "bottle", title: "หมวดน้ำสมุนไพร 1 ลิตร", accent: "#00E676", icon: "krt-red" },
   { id: "promo_gy", title: "หมวดโปรเขียว-เหลือง (แคปซูล · ฟาเทค · เซต 150/200)", accent: "#A6FF00", icon: "pro-cat-gy", gy: true },
-  { id: "flower", title: "หมวดดอกกัญชาคัดเกรด", accent: "#B266FF", icon: "cnb-top-bud" },
+  { id: "flower", title: "หมวดดอกคัดเกรด", accent: "#B266FF", icon: "cnb-top-bud" },
   { id: "smoke", title: "หมวดบุหรี่ซอง (20+)", accent: "#FF9F1C", icon: "smk-krongthip" },
   { id: "addon", title: "หมวดมิกเซอร์ & อุปกรณ์เสริม", accent: "#00D4FF", icon: "raw-syrup" },
 ];
@@ -192,7 +193,7 @@ export function StaffMenuPanel({
     setCreating(false);
     setEditing(item);
     setId(item.id);
-    setName(item.name);
+    setName(staffProductDisplayName(item.name));
     setTag(item.tag);
     setPrice(String(item.price));
     setCost("");
@@ -856,7 +857,7 @@ export function StaffMenuPanel({
                 className="min-h-[44px] rounded-xl border border-[var(--fy-border-strong)] bg-[var(--fy-muted)] px-3 text-sm font-semibold text-[var(--fy-fg)] focus:border-[#00D4FF] focus:outline-none"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="เช่น สูตรแดงพิเศษ 1L หรือ ดอกคัดพิเศษ 1G"
+                placeholder="เช่น ฝาแดงพิเศษ 1L หรือ ดอกคัดพิเศษ 1G"
                 required
                 id="menu-edit-name"
               />
@@ -916,7 +917,7 @@ export function StaffMenuPanel({
               >
                 <option value="bottle">น้ำสมุนไพร 1 ลิตร</option>
                 <option value="promo_gy">โปรเขียว-เหลือง (แคปซูล / ฟาเทค / เซต)</option>
-                <option value="flower">ดอกกัญชา</option>
+                <option value="flower">ดอกคัดเกรด</option>
                 <option value="smoke">บุหรี่ซอง</option>
                 <option value="addon">มิกเซอร์ & อุปกรณ์เสริม</option>
               </select>
@@ -1172,7 +1173,7 @@ export function StaffMenuPanel({
                     />
                     <div className="min-w-0">
                       <p className="truncate text-xs font-bold text-[var(--fy-fg)] line-through opacity-80 sm:text-sm">
-                        {item.name}
+                        {staffProductDisplayName(item.name)}
                       </p>
                       <p className="font-sans tabular-nums text-[11px] text-[var(--fy-fg-m)]">
                         ฿{item.price} · {item.tag}
@@ -1802,7 +1803,7 @@ function MenuItemRow({
           </span>
           <div className="min-w-0">
             <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-              <p className="truncate text-xs font-extrabold text-[var(--fy-fg)] sm:text-[13px]">{item.name}</p>
+              <p className="truncate text-xs font-extrabold text-[var(--fy-fg)] sm:text-[13px]">{staffProductDisplayName(item.name)}</p>
               <BrandStatusBadge kind={item.inStock ? "ready" : "out-stock"} size="xs" />
               {hiddenOnWeb && (
                 <span className="rounded-md border border-slate-400/35 bg-slate-500/15 px-1.5 py-0.5 text-[9.5px] font-bold text-slate-300">

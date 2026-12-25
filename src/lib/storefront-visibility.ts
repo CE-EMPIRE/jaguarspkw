@@ -69,7 +69,7 @@ export const STOREFRONT_SECTION_TOGGLES: readonly {
   {
     key: "showVipClub",
     label: "โซนบัตรสะสมแต้ม VIP 10+1",
-    sub: "แสดงตัวอย่างบัตรน้ำกระท่อม & บัตรกัญชาหน้าเว็บ",
+    sub: "แสดงตัวอย่างบัตรน้ำสมุนไพร & บัตรดอกคัดเกรดหน้าเว็บ",
   },
   {
     key: "showHowItWorks",

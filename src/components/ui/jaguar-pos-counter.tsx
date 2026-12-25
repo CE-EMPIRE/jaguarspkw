@@ -57,7 +57,7 @@ import { cleanDigitsPhone, cleanMemberNickname, computePosEarnedStamps } from "@
 import { staffRecordPosQuotaCart } from "@/lib/perks-api";
 import type { StockRow } from "@/lib/stock.server";
 import { createPortal } from "react-dom";
-import { normalizeJaguarProductName } from "@/lib/asset-map";
+import { staffProductDisplayName } from "@/lib/asset-map";
 import { JaguarIcon3D } from "@/components/ui/jaguar-icon-3d";
 
 type PosCat = "all" | "bottle" | "promo_gy" | "flower" | "smoke" | "addon" | "combo";
@@ -134,7 +134,7 @@ const CAT_TABS: {
   },
   {
     id: "flower",
-    label: "ดอกกัญชา",
+    label: "ดอกคัดเกรด",
     cue: "คัดเกรด 20+ · พรีเมียม",
     icon: BRAND_ASSETS.pos_mini.flower_king_1g,
   },
@@ -179,7 +179,7 @@ const SECTION_META: Record<
     gy: true,
   },
   flower: {
-    title: "หมวดดอกกัญชาคัดเกรด",
+    title: "หมวดดอกคัดเกรด",
     icon: BRAND_ASSETS.pos_mini.flower_king_1g,
     badge: "ดอกคัดเกรด 20+ · แยกสายพันธุ์ & 3G/1G/ทริม",
   },
@@ -516,7 +516,7 @@ export function JaguarPosCounter({
     for (const { item, qty } of ticketEntries) {
       const parts = item.expand
         ? item.expand.map((ex) => ({ ...ex, qty: ex.qty * qty }))
-        : [{ id: item.id, name: normalizeJaguarProductName(item.name), qty, price: item.price }];
+        : [{ id: item.id, name: staffProductDisplayName(item.name), qty, price: item.price }];
       for (const line of parts) {
         const prev = merged.get(line.id);
         if (prev) prev.qty += line.qty;
@@ -1080,7 +1080,7 @@ export function JaguarPosCounter({
                         <span className="jg-mini-icon-pod grid size-9 shrink-0 place-items-center rounded-xl border p-1 sm:size-10">
                           <img
                             src={item.image}
-                            alt={normalizeJaguarProductName(item.name)}
+                            alt={staffProductDisplayName(item.name)}
                             width={40}
                             height={40}
                             loading="eager"
@@ -1090,7 +1090,7 @@ export function JaguarPosCounter({
                         </span>
                         <div className="w-full min-w-0 flex-1">
                           <p className="truncate text-[11px] font-extrabold leading-tight text-[var(--fy-fg)]">
-                            {normalizeJaguarProductName(item.name)}
+                            {staffProductDisplayName(item.name)}
                           </p>
                           <span className="mt-0.5 inline-block font-sans text-xs font-black tabular-nums text-[var(--sf-amber)]">
                             ฿{item.price}
@@ -1261,7 +1261,7 @@ export function JaguarPosCounter({
                             <span className="jg-mini-icon-pod grid size-10 shrink-0 place-items-center rounded-xl border p-1 sm:size-11">
                               <img
                                 src={item.image}
-                                alt={normalizeJaguarProductName(item.name)}
+                                alt={staffProductDisplayName(item.name)}
                                 width={44}
                                 height={44}
                                 className="jg-mini-icon-img size-8 shrink-0 object-contain transition-transform duration-150 group-hover:scale-108 sm:size-9"
@@ -1276,7 +1276,7 @@ export function JaguarPosCounter({
                                   qty > 0 || !item.inStock ? "pr-6" : ""
                                 }`}
                               >
-                                {normalizeJaguarProductName(item.name)}
+                                {staffProductDisplayName(item.name)}
                               </p>
                               <p className="mt-0.5 truncate text-[10px] font-semibold text-[var(--fy-fg-m)]">
                                 {cueText}
@@ -1485,7 +1485,7 @@ export function JaguarPosCounter({
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-xs font-bold text-[var(--fy-fg)]">
-                      {normalizeJaguarProductName(item.name)}
+                      {staffProductDisplayName(item.name)}
                     </p>
                     <p className="font-sans text-xs font-bold tabular-nums text-[var(--sf-amber)]">
                       ฿{item.price * qty}
@@ -1495,7 +1495,7 @@ export function JaguarPosCounter({
                     <button
                       type="button"
                       onClick={() => decItem(item.id)}
-                      aria-label={`ลด ${normalizeJaguarProductName(item.name)}`}
+                      aria-label={`ลด ${staffProductDisplayName(item.name)}`}
                       className="grid size-11 place-items-center rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] text-[var(--fy-fg)] transition hover:border-[var(--fy-border-strong)] active:scale-95"
                     >
                       <Minus size={16} />
@@ -1504,7 +1504,7 @@ export function JaguarPosCounter({
                     <button
                       type="button"
                       onClick={() => addItem(item)}
-                      aria-label={`เพิ่ม ${normalizeJaguarProductName(item.name)}`}
+                      aria-label={`เพิ่ม ${staffProductDisplayName(item.name)}`}
                       className="grid size-11 place-items-center rounded-xl bg-[var(--sf-fill-emerald)] text-[var(--sf-on-fill-emerald)] transition active:scale-95"
                     >
                       <Plus size={16} />

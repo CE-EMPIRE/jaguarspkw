@@ -2058,7 +2058,7 @@ function JaguarOwnerDashboardInner({
                       domain="ops"
                       icon={REF_ICONS.stock}
                       title="คลังสต็อก (18 SKU)"
-                      subtitle="JAGUAR SPK · ผูกสต็อกครบ 100% ตัดกรัมกัญชาและเซตโปรเขียว-เหลืองอัตโนมัติ"
+                      subtitle="JAGUAR SPK · ผูกสต็อกครบ 100% ตัดกรัมดอกคัดเกรดและเซตโปรเขียว-เหลืองอัตโนมัติ"
                       badge="สต็อกสด 18 SKU"
                     />
                     <StaffStockPanel

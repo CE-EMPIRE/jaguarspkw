@@ -91,7 +91,7 @@ export function JaguarBottomActionSheet({
 
         <header className="sf-sheet-head">
           <div className="min-w-0">
-            <p className="sf-sheet-kicker">JAGUAR SPK · WORKSPACES</p>
+            <p className="sf-sheet-kicker">JAGUAR SPK · ทุกงานหลังร้าน</p>
             <h2 id="staff-menu-drawer-title" className="sf-sheet-title">
               ทุกงานหลังร้าน
             </h2>

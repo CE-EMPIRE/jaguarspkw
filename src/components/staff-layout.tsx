@@ -24,12 +24,15 @@ import { prefetchStaffTab } from "@/lib/staff-query";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import { announceVoice, preloadHotVoices, useVoiceAnnouncer } from "@/lib/voice";
 import { StaffWorkspaceHeading, StaffWorkspaceNavigation } from "./staff/staff-workspace-navigation";
+import { JaguarCenterFabNavbar } from "@/components/ui/jaguar-center-fab-navbar";
+import type { JaguarNavSlot } from "@/lib/asset-map";
 import type { LegacyOwnerView } from "@/lib/staff-views";
 import "@/styles/backoffice-cyber.css";
 import "@/styles/jaguar-staff-ops-bugfix-v43.css";
 import "@/styles/staff-layers.css";
 import "@/styles/staff-flow-v5.css";
 import "@/styles/staff-workspaces-2027.css";
+import "@/styles/staff-glass-refresh.css";
 
 // Load the complete mobile menu dialog only when it is first opened.
 const JaguarStaffMenuSheet = lazy(() => import("@/components/ui/jaguar-staff-menu-sheet"));
@@ -140,6 +143,15 @@ function resolveActiveBottomTab(view: LegacyOwnerView): BottomBarTabId | null {
   if (view === "orders") return "orders";
   if (view === "shift") return "shift";
   return null;
+}
+
+function resolveStaffFabKey(view: LegacyOwnerView, drawerOpen: boolean): string {
+  if (drawerOpen) return "menu";
+  if (view === "dash") return "overview";
+  if (view === "orders") return "orders";
+  if (view === "pos") return "pos";
+  if (view === "shift") return "shift";
+  return "";
 }
 
 interface SmartLandmark {
@@ -382,7 +394,7 @@ export function StaffLayout({
                 className="sf-logo"
               />
               <span className="sf-brand-text">
-                <span className="sf-brand-name">Backoffice Console</span>
+                <span className="sf-brand-name">หลังบ้านร้าน</span>
                 <span className="sf-brand-sub">
                   {isOwner ? "เจ้าของร้าน" : "พนักงานกะ"}
                   {staffDisplayName ? ` · ${staffDisplayName}` : ""}
@@ -393,11 +405,11 @@ export function StaffLayout({
             <span
               id="staff-header-write-badge"
               role="status"
-              aria-label={isWriteOn ? "โหมดบันทึกข้อมูลเปิดอยู่ (WRITE ON)" : "โหมดอ่านอย่างเดียว (READ ONLY)"}
+              aria-label={isWriteOn ? "โหมดบันทึกข้อมูลเปิดอยู่" : "โหมดอ่านอย่างเดียว"}
               className={`sf-chip sf-chip--write ${isWriteOn ? "is-on" : "is-off"}`}
             >
               <span className="sf-chip-dot" aria-hidden="true" />
-              <span className="sf-chip-label">{isWriteOn ? "WRITE ON" : "READ ONLY"}</span>
+              <span className="sf-chip-label">{isWriteOn ? "บันทึกได้" : "อ่านอย่างเดียว"}</span>
             </span>
 
             {isWriteOn &&
@@ -410,7 +422,7 @@ export function StaffLayout({
                   className="sf-chip sf-chip--sync is-error"
                 >
                   <span className="sf-chip-dot" aria-hidden="true" />
-                  <span className="sf-chip-label">SYNC ERR</span>
+                  <span className="sf-chip-label">ซิงก์ไม่สำเร็จ</span>
                 </button>
               ) : (
                 <span
@@ -420,7 +432,7 @@ export function StaffLayout({
                 >
                   <span className="sf-chip-dot" aria-hidden="true" />
                   <span className="sf-chip-label">
-                    {syncState === "syncing" ? "SYNCING" : "LIVE SYNC"}
+                    {syncState === "syncing" ? "กำลังซิงก์" : "ออนไลน์"}
                   </span>
                 </span>
               ))}
@@ -584,28 +596,23 @@ export function StaffLayout({
         </main>
       </div>
 
-      <nav className="sw-mobile-dock" id="staff-bottom-tabbar" aria-label="ทางลัดงานที่ใช้บ่อย">
-        {PRIMARY_5_NAV.map((tab) => {
-          const Icon = NAV_TAB_ICONS[tab.id];
-          const active = activeBottomTab === tab.id;
-          const badge = badgeForTab(tab.id);
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              id={`staff-bottom-tab-${tab.id}`}
-              onClick={() => handleTabTap(tab)}
-              aria-current={active && tab.targetView ? "page" : undefined}
-              aria-expanded={tab.id === "menu" ? drawerOpen : undefined}
-              aria-haspopup={tab.id === "menu" ? "dialog" : undefined}
-              className={active ? "is-active" : ""}
-            >
-              <span><Icon size={21} aria-hidden="true" />{badge > 0 && <b>{badge}</b>}</span>
-              {tab.short}
-            </button>
-          );
-        })}
-      </nav>
+      <JaguarCenterFabNavbar
+        mode="staff"
+        activeKey={resolveStaffFabKey(activeView, drawerOpen)}
+        orderBadgeCount={activeOrders}
+        menuBadgeCount={lowStockCount}
+        onSelectTab={(slot: JaguarNavSlot) => {
+          if (slot.key === "overview") handleSelect("dash");
+          else if (slot.key === "orders") handleSelect("orders");
+          else if (slot.key === "pos") handleSelect("pos");
+          else if (slot.key === "shift") handleSelect("shift");
+        }}
+        onOpenActionSheet={() => {
+          unlockSfx();
+          playSfx("tap");
+          setDrawerOpen((open) => !open);
+        }}
+      />
 
       {/* Every workspace is a direct menu destination, not a nested category. */}
       {(drawerOpen || sheetMounted) && (
