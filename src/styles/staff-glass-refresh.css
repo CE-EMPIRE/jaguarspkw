@@ -40,9 +40,30 @@
   border-bottom-color: var(--jg-gold-line);
 }
 
+.fy-root[data-backoffice] .sf-header-row {
+  min-height: 64px;
+}
+
 .fy-root[data-backoffice] .sf-logo {
-  height: 26px;
+  height: 40px;
+  width: auto;
   filter: drop-shadow(0 0 10px rgba(166, 255, 0, 0.18));
+}
+
+@media (min-width: 640px) {
+  .fy-root[data-backoffice] .sf-logo {
+    height: 46px;
+  }
+}
+
+.fy-root[data-backoffice] .sf-header[data-compact="true"] .sf-logo {
+  height: 34px;
+}
+
+@media (min-width: 640px) {
+  .fy-root[data-backoffice] .sf-header[data-compact="true"] .sf-logo {
+    height: 38px;
+  }
 }
 
 .fy-root[data-backoffice] .sf-brand-name {

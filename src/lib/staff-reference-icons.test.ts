@@ -19,8 +19,12 @@ describe("reference mini icons for subheadings and rows", () => {
     ] as const) {
       assert.equal(badgeIconSrc(badge), src);
       assert.equal(resolveJaguarMiniIcon(label), src);
-      assert.equal(resolveMiniIconForName(label), src);
-      assert.equal(resolveMiniIconForName(label, "custom-material-001"), src);
+      if (label === "ถุงสมุนไพร") {
+        assert.notEqual(resolveMiniIconForName(label), src);
+      } else {
+        assert.equal(resolveMiniIconForName(label), src);
+        assert.equal(resolveMiniIconForName(label, "custom-material-001"), src);
+      }
     }
     assert.notEqual(REF.mixer, REF.pot);
     assert.equal(expenseCategoryIcon("ค่าน้ำแข็ง"), "raw-ice");

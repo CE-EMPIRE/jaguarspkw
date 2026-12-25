@@ -1,7 +1,16 @@
 import type { CSSProperties } from "react";
 import type { FeedItem } from "@/lib/ledger-api";
 import { fmtBillClock, type StructuredBillView } from "@/lib/bill-format";
-import { BILL_HISTORY_GROUPS, classifyBillHistoryRow } from "@/lib/bill-history-groups";
+import {
+  BILL_HISTORY_GROUPS,
+  classifyBillHistoryRow,
+  sortBillHistoryRows,
+} from "@/lib/bill-history-groups";
+import {
+  resolveStaffBillMiniIcon,
+  resolveStaffBillRowIcon,
+  staffBillDisplayText,
+} from "@/lib/staff-bill-icons";
 import { BadgeIcon } from "@/components/ui/badge-icon";
 import { JAGUAR_EMPTY_STATE_ASSETS } from "@/components/ui/JaguarButtonsAndEmptyStates";
 
@@ -49,7 +58,9 @@ export function BillHistoryGroupedList({
   return (
     <div id="tx-grouped-history" className="jg-bill-view-panel mt-3 grid gap-3">
       {BILL_HISTORY_GROUPS.map((group) => {
-        const groupRows = rows.filter((row) => classifyBillHistoryRow(row.item, row.bill) === group.id);
+        const groupRows = sortBillHistoryRows(
+          rows.filter((row) => classifyBillHistoryRow(row.item, row.bill) === group.id),
+        );
         if (groupRows.length === 0) return null;
 
         return (
@@ -85,7 +96,8 @@ export function BillHistoryGroupedList({
                 const editable = Boolean(
                   canEdit && onEditRow && (row.item.id != null || row.item.orderCode),
                 );
-                const firstLine = row.bill.lines[0];
+                const rowIcon = resolveStaffBillRowIcon(row.item, row.bill, group.id);
+                const title = staffBillDisplayText(row.bill.billCode ?? row.item.label);
                 return (
                   <li
                     key={row.item.key}
@@ -93,17 +105,40 @@ export function BillHistoryGroupedList({
                     data-group={group.id}
                     data-payment={row.bill.paymentGroup}
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span className="jg-num shrink-0 text-[11px] font-bold text-[var(--jg-text-secondary)]">
-                          #{row.seqNo}
-                        </span>
-                        <span className="jg-num truncate text-[11px] text-[var(--jg-text-secondary)]">
-                          {row.bill.billCode ?? row.item.label}
-                        </span>
-                        <span className="jg-num shrink-0 text-[11px] text-[var(--jg-text-secondary)]">
-                          {fmtBillClock(row.item.at)} น.
-                        </span>
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="flex min-w-0 items-start gap-2">
+                        <img
+                          src={rowIcon}
+                          alt=""
+                          width={28}
+                          height={28}
+                          loading="lazy"
+                          decoding="async"
+                          className="mt-0.5 size-7 shrink-0 object-contain"
+                        />
+                        <div className="min-w-0">
+                          <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                            <span className="jg-num text-[11px] font-bold text-[var(--jg-text-secondary)]">
+                              #{row.seqNo}
+                            </span>
+                            <span className="jg-num text-[12px] font-semibold text-[var(--jg-text-primary)]">
+                              {title}
+                            </span>
+                            <span className="jg-num text-[11px] text-[var(--jg-text-secondary)]">
+                              {fmtBillClock(row.item.at)} น.
+                            </span>
+                          </p>
+                          <p className="mt-0.5 font-sans text-[11px] text-[var(--jg-text-secondary)]">
+                            ผู้ทำรายการ {row.bill.actorName}
+                            {row.bill.memberName ? ` · สมาชิก ${row.bill.memberName}` : ""}
+                            {row.bill.vipTag ? ` · VIP ${row.bill.vipTag}` : ""}
+                          </p>
+                          <p className="font-sans text-[11px] text-[var(--jg-text-secondary)]">
+                            {row.bill.paymentLabel}
+                            {row.bill.paymentSubLabel ? ` · ${row.bill.paymentSubLabel}` : ""}
+                            {row.item.area ? ` · ${staffBillDisplayText(row.item.area)}` : ""}
+                          </p>
+                        </div>
                       </div>
                       <div className="flex shrink-0 items-center gap-2">
                         <span className="jg-num text-sm font-bold" style={{ color: group.color }}>
@@ -121,67 +156,69 @@ export function BillHistoryGroupedList({
                         )}
                       </div>
                     </div>
-                    <div className="mt-2 flex min-w-0 items-center gap-2">
-                      {firstLine ? (
-                        <img
-                          src={firstLine.iconSrc}
-                          alt=""
-                          width={22}
-                          height={22}
-                          loading="lazy"
-                          decoding="async"
-                          className="jg-icon-nav shrink-0 object-contain"
-                        />
-                      ) : (
-                        <BadgeIcon name={group.icon} size="sm" />
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-sans text-xs font-semibold text-[var(--jg-text-primary)]">
-                          {row.item.label}
-                        </p>
-                        <p className="truncate font-sans text-[11px] text-[var(--jg-text-secondary)]">
-                          {row.bill.actorName}
-                          {row.bill.paymentSubLabel ? ` · ${row.bill.paymentSubLabel}` : ""}
-                        </p>
+                    {(row.bill.priceOverrideNote ||
+                      !row.item.counted ||
+                      (row.item.kind === "expense" &&
+                        (row.item.pocket === "advance" || row.item.pocket2 === "advance"))) && (
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5 pl-9">
+                        {row.item.kind === "expense" &&
+                          (row.item.pocket === "advance" || row.item.pocket2 === "advance") && (
+                            <span className="rounded-full border border-[var(--jg-border)] px-2 py-px text-[10px] font-bold text-[var(--jg-text-secondary)]">
+                              สำรอง {row.item.advancedBy || ""}{" "}
+                              {row.item.advanceCleared ? "· คืนแล้ว" : "· รอคืน"}
+                            </span>
+                          )}
+                        {!row.item.counted && (
+                          <span className="rounded-full border border-[var(--jg-border)] px-2 py-px text-[10px] font-bold text-[var(--jg-text-secondary)]">
+                            ผูกบิล
+                          </span>
+                        )}
+                        {row.bill.priceOverrideNote && (
+                          <span className="rounded-full border border-[var(--jg-gold-line,rgba(255,196,0,0.42))] px-2 py-px text-[10px] font-bold text-[var(--jg-text-primary)]">
+                            {row.bill.priceOverrideNote}
+                          </span>
+                        )}
                       </div>
-                      <span
-                        className="jg-pill ml-auto shrink-0 px-1.5 py-0.5 text-[10px]"
-                        style={{
-                          color: group.color,
-                          borderColor: group.color,
-                          backgroundColor: `color-mix(in srgb, ${group.color} 14%, transparent)`,
-                        }}
-                      >
-                        {row.bill.paymentLabel}
-                      </span>
-                    </div>
+                    )}
                     {row.bill.lines.length > 0 && (
-                      <ul className="mt-2 grid gap-1 pl-7">
-                        {row.bill.lines.map((line, index) => (
-                          <li
-                            key={`${line.rawName}-${index}`}
-                            className="flex items-center justify-between gap-2 text-[11px]"
-                          >
-                            <span className="flex min-w-0 items-center gap-1.5">
-                              <img
-                                src={line.iconSrc}
-                                alt=""
-                                width={18}
-                                height={18}
-                                loading="lazy"
-                                decoding="async"
-                                className="jg-icon-chip shrink-0 object-contain"
-                              />
-                              <span className="truncate text-[var(--jg-text-secondary)]">
-                                {line.shortName}
+                      <ul className="mt-2 grid gap-1.5 pl-9">
+                        {row.bill.lines.map((line, index) => {
+                          const lineIcon = resolveStaffBillMiniIcon(line.rawName, line.id);
+                          const lineTotal =
+                            typeof line.price === "number" && line.price > 0
+                              ? line.price * line.qty
+                              : null;
+                          return (
+                            <li
+                              key={`${line.rawName}-${index}`}
+                              className="flex items-start justify-between gap-2 text-[11px]"
+                            >
+                              <span className="flex min-w-0 items-start gap-1.5">
+                                <img
+                                  src={lineIcon}
+                                  alt=""
+                                  width={20}
+                                  height={20}
+                                  loading="lazy"
+                                  decoding="async"
+                                  className="mt-0.5 size-5 shrink-0 object-contain"
+                                />
+                                <span className="text-[var(--jg-text-primary)]">
+                                  {staffBillDisplayText(line.shortName)}
+                                </span>
                               </span>
-                            </span>
-                            <span className="jg-num shrink-0 text-[var(--jg-text-secondary)]">
-                              ×{line.qty}
-                            </span>
-                          </li>
-                        ))}
+                              <span className="jg-num shrink-0 text-[var(--jg-text-secondary)]">
+                                {lineTotal != null ? `${baht(lineTotal)} · ` : ""}×{line.qty}
+                              </span>
+                            </li>
+                          );
+                        })}
                       </ul>
+                    )}
+                    {row.bill.cleanRemark && (
+                      <p className="mt-2 pl-9 font-sans text-[11px] text-[var(--jg-text-secondary)]">
+                        {staffBillDisplayText(row.bill.cleanRemark)}
+                      </p>
                     )}
                   </li>
                 );

@@ -1,7 +1,8 @@
 import { MENU } from "./catalog.ts";
 import type { FeedItem } from "./ledger-api.ts";
-import { normalizeJaguarProductName } from "./asset-map.ts";
-import { JAGUAR_MINI_ICONS, JAGUAR_MINI_ICON_SHORT_NAMES, resolveJaguarMiniIcon } from "./jaguar-mini-icons.ts";
+import { normalizeJaguarProductName, staffProductDisplayName } from "./asset-map.ts";
+import { JAGUAR_MINI_ICON_SHORT_NAMES } from "./jaguar-mini-icons.ts";
+import { resolveStaffBillMiniIcon } from "./staff-bill-icons.ts";
 
 /**
  * JAGUAR SPK — Space-Action Hierarchical Bill Formatter
@@ -58,25 +59,25 @@ const SHORT_NAME_REPLACERS: readonly [RegExp, string][] = [
 
 export function shortenBillItemName(rawName: string, id?: string): string {
   if (id && SHORT_NAME_BY_ID[id]) {
-    return SHORT_NAME_BY_ID[id];
+    return staffProductDisplayName(SHORT_NAME_BY_ID[id]);
   }
   let s = normalizeJaguarProductName(String(rawName || "").trim());
   if (!s) return "สินค้า";
 
   const exactCatalog = MENU.find((m) => m.name === s || (id && m.id === id));
   if (exactCatalog && SHORT_NAME_BY_ID[exactCatalog.id]) {
-    return SHORT_NAME_BY_ID[exactCatalog.id];
+    return staffProductDisplayName(SHORT_NAME_BY_ID[exactCatalog.id]);
   }
 
   for (const [rx, rep] of SHORT_NAME_REPLACERS) {
     s = s.replace(rx, rep);
   }
-  s = s.replace(/\s{2,}/g, " ").trim();
+  s = staffProductDisplayName(s.replace(/\s{2,}/g, " ").trim());
   return s.length > 26 ? `${s.slice(0, 25).trim()}…` : s;
 }
 
 export function resolveMiniIconForName(rawName: string, id?: string): string {
-  return resolveJaguarMiniIcon(rawName, undefined, { context: "bill", id });
+  return resolveStaffBillMiniIcon(rawName, id);
 }
 
 function parseLineToken(tok: string): StructuredBillLine | null {
@@ -133,7 +134,7 @@ export function parseStructuredBill(item: FeedItem): StructuredBillView {
 
   const shortHeaderTitle = codeMatch
     ? codeMatch
-    : shortenBillItemName(item.label.replace(/^บิล\s+/i, ""));
+    : shortenBillItemName(staffProductDisplayName(item.label.replace(/^บิล\s+/i, "")));
 
   // 3. Parse sub segments (`·` separated) for operator, member, price override, remarks & fallback product lines
   const segments = (item.sub ?? "")
@@ -226,13 +227,9 @@ export function parseStructuredBill(item: FeedItem): StructuredBillView {
   }
 
   // 4. Structured Product Lines
-  const expenseIcon = resolveJaguarMiniIcon(
-    `${item.category ?? ""} ${item.label ?? ""} ${item.sub ?? ""}`,
-    undefined,
-    { context: "bill" },
-  );
+  const expenseIcon = resolveStaffBillMiniIcon(`${item.category ?? ""} ${item.label ?? ""} ${item.sub ?? ""}`);
   const expenseFallbackLines: StructuredBillLine[] =
-    item.kind === "expense" && !item.items?.length && expenseIcon !== JAGUAR_MINI_ICONS["product-generic"]
+    item.kind === "expense" && !item.items?.length
       ? [{
           id: item.id == null ? undefined : String(item.id),
           rawName: item.category || item.label,

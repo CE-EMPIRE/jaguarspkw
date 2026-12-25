@@ -13,6 +13,17 @@ export const BILL_HISTORY_GROUPS = [
 
 export type BillHistoryGroupId = (typeof BILL_HISTORY_GROUPS)[number]["id"];
 
+export function sortBillHistoryRows<T extends { item: { at: string; key: string }; seqNo: number }>(
+  rows: readonly T[],
+): T[] {
+  return [...rows].sort((a, b) => {
+    const byTime = b.item.at.localeCompare(a.item.at);
+    if (byTime !== 0) return byTime;
+    if (b.seqNo !== a.seqNo) return b.seqNo - a.seqNo;
+    return a.item.key.localeCompare(b.item.key);
+  });
+}
+
 export function classifyBillHistoryRow(item: FeedItem, bill: StructuredBillView): BillHistoryGroupId {
   const text = `${item.category ?? ""} ${item.label ?? ""} ${item.sub ?? ""} ${item.note ?? ""}`.toLowerCase();
   if (/ปิดกะ|ตู้เซฟ|เซฟ|ถอนเงิน|\bsafe\b/.test(text)) return "shift";

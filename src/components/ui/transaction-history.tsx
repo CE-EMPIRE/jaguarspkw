@@ -561,7 +561,7 @@ export function TransactionHistoryList({
               </span>
             </div>
             <p className="text-[10.5px] font-medium text-[var(--fy-fg-m)]">
-              ลำดับบิล · ผู้ทำรายการ · แยกสีเงินสด/เงินโอน
+              จัดกลุ่มตามหมวด · ไอคอนย่อ · รายละเอียดครบ
             </p>
           </div>
         </div>
