@@ -43,6 +43,13 @@ test("all tasks have a visible label, description and unique destination in each
   assert.match(html, /สินค้าใกล้หมด 2 รายการ/);
 });
 
+test("staff home layout opens on the dashboard instead of the workspace card directory", () => {
+  const layout = readFileSync(new URL("../src/components/staff-layout.tsx", import.meta.url), "utf8");
+  assert.match(layout, /StaffWorkspaceHeading/);
+  assert.match(layout, /variant="rail"/);
+  assert.doesNotMatch(layout, /activeView === "dash" && \(\s*<StaffWorkspaceNavigation/);
+});
+
 test("home, sidebar and open mobile menu do not duplicate IDs or description references", () => {
   const html = renderToStaticMarkup(React.createElement(React.Fragment, null,
     React.createElement(StaffWorkspaceNavigation, props),

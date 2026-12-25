@@ -32,7 +32,7 @@ export const ECO_CATEGORIES: { id: EcoCategory; label: string }[] = [
   { id: "all", label: "ทุกหมวด" },
   { id: "bottle", label: "น้ำสมุนไพร" },
   { id: "promo_gy", label: "โปรเขียว-เหลือง" },
-  { id: "flower", label: "ดอกกัญชา" },
+  { id: "flower", label: "ดอกคัดเกรด" },
   { id: "smoke", label: "บุหรี่" },
   { id: "addon", label: "ของเสริม" },
 ];

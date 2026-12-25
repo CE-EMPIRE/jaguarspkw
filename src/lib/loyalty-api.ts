@@ -364,8 +364,8 @@ export const staffUpdateMember = createServerFn({ method: "POST" })
       const hasVipTag = input !== null && typeof input === "object" && "vipTag" in input && input.vipTag !== undefined;
       const vipTag = hasVipTag ? cleanOptionalText(input.vipTag, 32) : null;
 
-      const kratomPoints = parseOptionalStampPoints(input?.kratomPoints, "แต้มน้ำกระท่อม");
-      const cannabisPoints = parseOptionalStampPoints(input?.cannabisPoints, "แต้มกัญชา");
+      const kratomPoints = parseOptionalStampPoints(input?.kratomPoints, "แต้มน้ำสมุนไพร");
+      const cannabisPoints = parseOptionalStampPoints(input?.cannabisPoints, "แต้มดอกคัดเกรด");
 
       return {
         token: String(input?.token ?? ""),

@@ -196,6 +196,7 @@ export function StaffWorkspaceHeading({
       className="sw-workspace-heading sw-atmosphere"
       data-tone={workspace.tone}
       data-domain={getViewDomain(activeView)}
+      data-home={activeView === "dash" ? "dash" : undefined}
     >
       <div key={atmosphere.key} className="sw-atmosphere-art" aria-hidden="true">
         <picture>
@@ -208,18 +209,18 @@ export function StaffWorkspaceHeading({
       <div>
         <p className="sw-eyebrow">
           JAGUAR SPK <span aria-hidden="true">/</span>{" "}
-          {activeView === "dash" ? "ศูนย์งานร้าน" : "พื้นที่ทำงาน"}
+          {activeView === "dash" ? "ภาพรวมร้าน" : "พื้นที่ทำงาน"}
         </p>
-        <h1>{activeView === "dash" ? "พร้อมสำหรับวันทำงานที่ดี" : workspace.label}</h1>
-        <p>{activeView === "dash" ? "ทุกงานแยกชัด ทุกยอดเชื่อมถึงกัน" : workspace.description}</p>
+        <h1>{activeView === "dash" ? "ยอดร้านและงานถัดไป" : workspace.label}</h1>
+        <p>
+          {activeView === "dash"
+            ? "ยอดขาย เงินสด ตู้เซฟ และงานถัดไป"
+            : workspace.description}
+        </p>
       </div>
-      {activeView === "dash" ? (
-        <span className="sw-edition">
-          เปิด <strong>24</strong>
-        </span>
-      ) : (
+      {activeView !== "dash" && (
         <button type="button" className="sw-home-link" onClick={onHome}>
-          ดูทุกเมนู <ArrowRight size={16} aria-hidden="true" />
+          กลับภาพรวม <ArrowRight size={16} aria-hidden="true" />
         </button>
       )}
     </header>

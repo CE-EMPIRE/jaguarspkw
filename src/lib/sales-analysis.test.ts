@@ -128,7 +128,7 @@ describe("sales-analysis engine", () => {
 
     const text = formatSalesAnalysisReport(res);
     assert.ok(text.includes("น้ำสมุนไพร 1L: 7 ขวด"));
-    assert.ok(text.includes("ดอกกัญชา: 4 กรัม"));
+    assert.ok(text.includes("ดอกคัดเกรด: 4 กรัม"));
     assert.ok(text.includes("เงินสดหน้าร้าน:"));
     assert.ok(text.includes("โอน / QR:"));
   });

@@ -6,6 +6,7 @@ import {
 } from "@/lib/history-hub";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import type { LegacyOwnerView } from "@/lib/staff-views";
+import { DOMAIN_STYLES, getViewDomain } from "@/lib/domain-colors";
 
 /**
  * Tiny standalone "open in unified history" chip.
@@ -28,6 +29,7 @@ export function OpenUnifiedHistoryButton({
   className?: string;
 }) {
   const meta = getHistoryCategoryMeta(category);
+  const accentHex = DOMAIN_STYLES[getViewDomain(meta.jumpView)].accentHex;
   return (
     <button
       id={id}
@@ -41,10 +43,9 @@ export function OpenUnifiedHistoryButton({
           requestOpenUnifiedHistory(category, onViewChange);
         }
       }}
-      className={`inline-flex h-8 items-center gap-1 rounded-full px-3 text-[11px] font-extrabold text-[#07130d] shadow-[0_10px_18px_-12px_rgba(3,12,8,0.7)] transition hover:brightness-105 active:scale-95 ${className}`}
+      className={`sf-history-open inline-flex h-9 items-center gap-1 rounded-xl px-3 text-[11px] font-extrabold transition hover:brightness-105 active:scale-95 ${className}`}
       style={{
-        borderColor: "transparent",
-        background: meta.accentHex,
+        ["--history-accent" as string]: accentHex,
       }}
     >
       <img

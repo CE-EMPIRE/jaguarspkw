@@ -764,7 +764,7 @@ export function JaguarOwnerExecutive({
                   <button
                     type="button"
                     onClick={() => onOpenQuickWorkingCapital?.()}
-                    className="dash-btn dash-btn-sm is-tone-lime"
+                    className="dash-btn dash-btn-sm is-tone-amber"
                   >
                     ดูเงินพักทุน
                     <ChevronRight size={13} />
@@ -1100,7 +1100,7 @@ export function JaguarOwnerExecutive({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="dash-chip dash-chip-static">
-              จัดส่งวันนี้ {dash?.todayDelivered ?? 0} · รอส่ง {dash?.activeOrders ?? 0} · ปิดแล้ว {completionPct}%
+              รับแล้ววันนี้ {dash?.todayDelivered ?? 0} · รอรับ {dash?.activeOrders ?? 0} · ปิดแล้ว {completionPct}%
             </span>
             <CollapseButton
               id="overview-toggle-trend"

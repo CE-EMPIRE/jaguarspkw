@@ -1042,8 +1042,8 @@ export async function updateMemberInDb(
     phone = clean;
   }
 
-  const kratomPoints = parseOptionalStampPoints(input.kratomPoints, "แต้มน้ำกระท่อม");
-  const cannabisPoints = parseOptionalStampPoints(input.cannabisPoints, "แต้มกัญชา");
+  const kratomPoints = parseOptionalStampPoints(input.kratomPoints, "แต้มน้ำสมุนไพร");
+  const cannabisPoints = parseOptionalStampPoints(input.cannabisPoints, "แต้มดอกคัดเกรด");
 
   const hasNote = Boolean(input.hasNote);
   const note = hasNote ? cleanOptionalText(input.note, 200) : null;

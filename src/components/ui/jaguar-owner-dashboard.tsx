@@ -8,6 +8,7 @@ import "@/styles/staff-dashboard.css";
 import "@/styles/backoffice-eye.css";
 import "@/styles/backoffice-cyber.css";
 import "@/styles/staff-flow-v5.css";
+import "@/styles/staff-glass-refresh.css";
 import {
   lazy,
   memo,
@@ -1052,7 +1053,7 @@ function JaguarOwnerDashboardInner({
                   <BrandStatusBadge kind="pending" size="sm" />
                   <div className="min-w-0">
                     <p className="flex flex-wrap items-center gap-2 text-xs font-bold text-[var(--fy-fg)] sm:text-sm">
-                      <span>ออเดอร์ใหม่รอจัดส่ง {receivedOrders.length} บิล</span>
+                      <span>ออเดอร์ใหม่รอรับ {receivedOrders.length} บิล</span>
                       <span className="rounded-full bg-amber-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-600 dark:text-amber-300">
                         {first.orderCode}
                       </span>
@@ -1087,6 +1088,12 @@ function JaguarOwnerDashboardInner({
               </div>
             );
           })()}
+
+        {resolved.view === "dash" && (
+          <div id="staff-desktop-next-actions" className="mb-4 hidden md:block">
+            <QuickActionsRow onNavigate={(v) => onViewChange(v)} />
+          </div>
+        )}
 
         {/* Keep-Alive Consolidated 5-Tab Workspace Switcher */}
           <div className="min-w-0">
@@ -1327,9 +1334,9 @@ function JaguarOwnerDashboardInner({
                             className="dash-kpi sf-reveal !p-3.5"
                             data-tone="amber"
                             style={{ "--i": 2 } as CSSProperties}
-                            aria-label="คิวรอจัดส่ง"
+                            aria-label="คิวรอรับ"
                           >
-                            <p className="dash-kpi-label leading-snug">คิวรอจัดส่ง</p>
+                            <p className="dash-kpi-label leading-snug">คิวรอรับ</p>
                             <div className="sf-kpi-value-row">
                               <p className="dash-kpi-value is-gold !text-[1.35rem]">{activeOrders.length} บิล</p>
                               <BadgeIcon name="ui-verify" size="lg" className="sf-kpi-ico" />
@@ -1752,8 +1759,8 @@ function JaguarOwnerDashboardInner({
                                     </div>
 
                                     {o.status !== "cancelled" && (
-                                      <div className="grid grid-cols-3 gap-1.5 pt-0.5" aria-label="ความคืบหน้าการจัดส่ง">
-                                        {["รอยืนยัน", "กำลังเตรียม", "พร้อมส่ง"].map((lbl, sIdx) => {
+                                      <div className="grid grid-cols-3 gap-1.5 pt-0.5" aria-label="ความคืบหน้าออเดอร์รับหน้าร้าน">
+                                        {["รอยืนยัน", "กำลังเตรียม", "พร้อมรับ"].map((lbl, sIdx) => {
                                           const done = sIdx <= stepIdx;
                                           return (
                                             <div key={lbl} className="grid gap-0.5">

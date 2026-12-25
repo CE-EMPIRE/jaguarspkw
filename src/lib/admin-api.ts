@@ -1069,7 +1069,7 @@ export const staffSystemLogs = createServerFn({ method: "POST" })
         type: "stamp",
         level: "info",
         title: `${stampLabel[r.action] ?? r.action} · ${r.member_code}`,
-        detail: `${r.kind === "kratom" ? "บัตรน้ำกระท่อม" : "บัตรกัญชา"} · ${r.delta > 0 ? "+" : ""}${r.delta} แต้ม`,
+        detail: `${r.kind === "kratom" ? "บัตรน้ำสมุนไพร" : "บัตรดอกคัดเกรด"} · ${r.delta > 0 ? "+" : ""}${r.delta} แต้ม`,
         at: r.created_at,
         actor: r.staff_label,
       });

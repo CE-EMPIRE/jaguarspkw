@@ -645,7 +645,7 @@ export async function queryUnifiedHistoryInDb(
       quickPhone: ev.qk_phone,
       memberCode: ev.member_code ?? undefined,
     });
-    const cardLabel = ev.kind === "cannabis" ? "บัตรกัญชา 10+1" : "บัตรน้ำสมุนไพร 10+1";
+    const cardLabel = ev.kind === "cannabis" ? "บัตรดอกคัดเกรด 10+1" : "บัตรน้ำสมุนไพร 10+1";
     const isRedeem = ev.action === "redeem";
     items.push({
       id: `vip-${ev.id}`,

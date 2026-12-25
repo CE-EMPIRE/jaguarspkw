@@ -902,7 +902,7 @@ export async function renderVipSlipCardPng(data: VipSlipCardData): Promise<Rende
   }
 
   if (showEarned) {
-    const earnedText = `บิลนี้สะสมได้ +${data.earnedStamps.toLocaleString("th-TH")} แต้ม (น้ำ 1 ขวด / กัญชา 1 ถุง = 1 แต้ม)`;
+    const earnedText = `บิลนี้สะสมได้ +${data.earnedStamps.toLocaleString("th-TH")} แต้ม (น้ำ 1 ขวด / ดอกคัดเกรด 1 ถุง = 1 แต้ม)`;
     roundRectPath(ctx, padX + 24, ty + 2, contentW - 48, 38, 12);
     ctx.fillStyle = "rgba(16, 185, 129, 0.16)";
     ctx.fill();
@@ -933,8 +933,8 @@ export async function renderVipSlipCardPng(data: VipSlipCardData): Promise<Rende
     ctx.lineWidth = 1.75;
     ctx.stroke();
 
-    const kindTitle = primaryKind === "kratom" ? "บัตรสะสมแต้มน้ำกระท่อม" : "บัตรสะสมแต้มดอกกัญชา";
-    const otherTitle = primaryKind === "kratom" ? "ดอกกัญชา" : "น้ำกระท่อม";
+    const kindTitle = primaryKind === "kratom" ? "บัตรสะสมแต้มน้ำสมุนไพร" : "บัตรสะสมแต้มดอกคัดเกรด";
+    const otherTitle = primaryKind === "kratom" ? "ดอกคัดเกรด" : "น้ำสมุนไพร";
     const isReady = primaryPts >= STAMP_GOAL;
 
     // Header row of stamp strip
@@ -1031,7 +1031,7 @@ export async function renderVipSlipCardPng(data: VipSlipCardData): Promise<Rende
     const secondaryNote =
       secondaryPts > 0
         ? `อีกบัตรคงเหลือ: ${otherTitle} ${secondaryPts}/${STAMP_GOAL} แต้ม`
-        : "น้ำ 1 ขวด / กัญชา 1 ถุง = 1 แต้ม · ครบ 10 ฟรี 1";
+        : "น้ำ 1 ขวด / ดอกคัดเกรด 1 ถุง = 1 แต้ม · ครบ 10 ฟรี 1";
     ctx.fillText(secondaryNote, padX + 24, y + stripH - 22);
 
     if (rewardImg && isReady) {

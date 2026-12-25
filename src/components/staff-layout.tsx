@@ -370,7 +370,7 @@ export function StaffLayout({
       data-backoffice="true"
       data-v43-backdrop={isDark ? "true" : undefined}
     >
-      <a className="sw-skip-link" href="#staff-main-content">ข้ามไปพื้นที่ทำงาน</a>
+      <a className="sw-skip-link" href="#staff-main-content">ข้ามไปภาพรวมร้าน</a>
       {/* ── Top Command Bar (Instrument Frame): brand · status · 5-tab rail · utilities ── */}
       <header
         ref={headerRef}

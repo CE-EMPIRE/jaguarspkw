@@ -24,7 +24,7 @@ interface FxVisualSpec {
 const FX_SPECS: Record<JaguarActionFxKind, FxVisualSpec> = {
   posCheckout: {
     defaultLabel: "ชำระเงิน POS สำเร็จ · ตัดสต็อกแล้ว",
-    accent: "#A6FF00",
+    accent: "#10B981",
     icon3d: "/assets/ui/user-style/staff-pos/pos-terminal-emerald-gold.webp",
     opticalOverlay: "/assets/fx/fx-emerald-plasma-ring.webp",
     webmSrc: "/assets/ui/motion/webm/fx-payment-emerald-halo.webm",
@@ -48,7 +48,7 @@ const FX_SPECS: Record<JaguarActionFxKind, FxVisualSpec> = {
   },
   slipOcr: {
     defaultLabel: "ตรวจสลิป AI OCR ผ่านเรียบร้อย",
-    accent: "#0088FF",
+    accent: "#38BDF8",
     icon3d: "/assets/ui/user-style/fintech-ops/ops-qr-slip-blue-laser.webp",
     opticalOverlay: "/assets/fx/fx-cyan-laser-prism.webp",
     webmSrc: "/assets/ui/motion/webm/fx-ocr-cyan-laser-reticle.webm",
@@ -72,13 +72,13 @@ const FX_SPECS: Record<JaguarActionFxKind, FxVisualSpec> = {
   },
   expense: {
     defaultLabel: "บันทึกรายจ่ายเรียบร้อย",
-    accent: "#FF453A",
+    accent: "#FB7185",
     icon3d: "/assets/ui/user-style/fintech-ops/ops-expense-red-arrow.webp",
     opticalOverlay: "/assets/fx/fx-coral-alert-pulse.webp",
   },
   lowStock: {
     defaultLabel: "แจ้งเตือนสต็อกใกล้หมด (<= 3 ชิ้น)",
-    accent: "#FF453A",
+    accent: "#38BDF8",
     icon3d: "/assets/ui/user-style/fintech-ops/ops-stock-pallet-purple.webp",
     opticalOverlay: "/assets/fx/fx-coral-alert-pulse.webp",
     webmSrc: "/assets/ui/motion/webm/fx-low-stock-red-radar.webm",
@@ -86,33 +86,33 @@ const FX_SPECS: Record<JaguarActionFxKind, FxVisualSpec> = {
   },
   boil: {
     defaultLabel: "บันทึกรอบต้มสมุนไพร JG01 สำเร็จ",
-    accent: "#A855F7",
+    accent: "#FB923C",
     icon3d: "/assets/ui/user-style/products-ops/pot-jg01-emerald-gold.webp",
     opticalOverlay: "/assets/fx/fx-violet-prism-aura.webp",
   },
   telegram: {
     defaultLabel: "ส่งรายงานเข้า Telegram Bot แล้ว",
-    accent: "#0088FF",
+    accent: "#818CF8",
     icon3d: "/assets/ui/user-style/staff-pos/telegram-plane-neon-glass.webp",
     opticalOverlay: "/assets/fx/fx-cyan-laser-prism.webp",
   },
   orderSent: {
-    defaultLabel: "อัปเดตคิวจัดส่งออเดอร์แล้ว",
-    accent: "#A6FF00",
-    icon3d: "/assets/ui/user-style/fintech-ops/ops-scooter-delivery.webp",
+    defaultLabel: "อัปเดตคิวออเดอร์รับหน้าร้านแล้ว",
+    accent: "#38BDF8",
+    icon3d: "/assets/ui/user-style/staff-pos/scanner-gun-qr-slip.webp",
     opticalOverlay: "/assets/fx/fx-emerald-plasma-ring.webp",
     webmSrc: "/assets/ui/motion/webm/fx-fab-lime-shockwave.webm",
     gifFallback: "/assets/ui/motion/gif/fx-fab-lime-shockwave.gif",
   },
   addToCart: {
     defaultLabel: "เพิ่มรายการเข้าบิลขายแล้ว",
-    accent: "#A6FF00",
+    accent: "#10B981",
     icon3d: "/assets/ui/user-style/products-ops/bottle-amber-clear-1l.webp",
     opticalOverlay: "/assets/fx/fx-amber-ice-caustic.webp",
   },
   saved: {
     defaultLabel: "บันทึกข้อมูลเรียบร้อย",
-    accent: "#00A651",
+    accent: "#10B981",
     icon3d: "/assets/ui/user-style/products-ops/jar-3g-gold-lid.webp",
     opticalOverlay: "/assets/fx/fx-emerald-plasma-ring.webp",
   },
@@ -153,7 +153,7 @@ export const JaguarStaffActionFxStage: React.FC = () => {
       className="jg-layer-fx pointer-events-none fixed inset-x-0 top-14 flex justify-center px-3"
     >
       <div
-        className="relative flex items-center gap-3 overflow-hidden rounded-2xl border bg-[#050816]/92 px-4 py-2.5 shadow-2xl backdrop-blur-xl"
+        className="relative flex items-center gap-3 overflow-hidden rounded-2xl border bg-[rgba(8,18,14,0.88)] px-4 py-2.5 shadow-2xl backdrop-blur-xl"
         style={{
           borderColor: `${spec.accent}88`,
           boxShadow: `0 16px 40px -10px ${spec.accent}66, inset 0 1px 0 rgba(255,255,255,0.22)`,
@@ -214,7 +214,7 @@ export const JaguarFixedStaffBackdrop: React.FC<{ activeView: string; theme?: st
       : "/assets/ui/backgrounds/sections-mobile/bg-06-staff-pos-command-grid-mobile.webp";
 
     return (
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#050816]">
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#07130f]">
         <picture>
           <source media="(max-width: 767px)" srcSet={mobileWebp} type="image/webp" />
           <img
