@@ -328,8 +328,8 @@ export function StaffMenuPanel({
     }
     setToast({
       msg: permanent
-        ? `ลบ "${item.name}" ถาวรแล้ว`
-        : `ลบ "${item.name}" ออกจากเมนูขายแล้ว (กู้คืนได้ด้านล่าง)`,
+        ? `ลบ "${staffProductDisplayName(item.name)}" ถาวรแล้ว`
+        : `ลบ "${staffProductDisplayName(item.name)}" ออกจากเมนูขายแล้ว (กู้คืนได้ด้านล่าง)`,
     });
 
     // 2) Persist on server
@@ -356,7 +356,7 @@ export function StaffMenuPanel({
     playSfx("save");
     announceVoice("menu_restored");
     shop.optimisticRestoreMenu(item.id);
-    setToast({ msg: `กู้คืน "${item.name}" กลับขึ้นเมนูพร้อมขายแล้ว` });
+    setToast({ msg: `กู้คืน "${staffProductDisplayName(item.name)}" กลับขึ้นเมนูพร้อมขายแล้ว` });
 
     try {
       await staffRestoreMenuItem({ data: { token, id: item.id } });
@@ -376,7 +376,7 @@ export function StaffMenuPanel({
     announceVoice("menu_saved");
     shop.optimisticResetMenu(itemId);
     setEditing(null);
-    setToast({ msg: `คืนค่าเริ่มต้น "${itemName}" แล้ว` });
+    setToast({ msg: `คืนค่าเริ่มต้น "${staffProductDisplayName(itemName)}" แล้ว` });
 
     try {
       await staffResetMenuItem({ data: { token, id: itemId } });
@@ -407,7 +407,7 @@ export function StaffMenuPanel({
       inStock: nextInStock,
       isDeleted: false,
     });
-    setToast({ msg: `${item.name}: ${nextInStock ? "เปิดพร้อมขายแล้ว" : "ตั้งเป็นของหมดชั่วคราว"}` });
+    setToast({ msg: `${staffProductDisplayName(item.name)}: ${nextInStock ? "เปิดพร้อมขายแล้ว" : "ตั้งเป็นของหมดชั่วคราว"}` });
 
     try {
       await staffSaveMenuItem({
@@ -490,7 +490,7 @@ export function StaffMenuPanel({
         : "ไม่มีหมวดย่อย";
       return runSubcat(
         () => staffAssignMenuSubcat({ data: { token, itemId: item.id, subcatId: nextSubcat } }),
-        `ย้าย "${item.name}" ไป ${label} แล้ว`,
+        `ย้าย "${staffProductDisplayName(item.name)}" ไป ${label} แล้ว`,
       );
     },
   };
@@ -560,7 +560,7 @@ export function StaffMenuPanel({
       : [...shop.visibility.hiddenItemIds, item.id];
     void saveVisibility(
       { ...shop.visibility, hiddenItemIds: nextHidden },
-      `${item.name}: ${hidden ? "เปิดโชว์หน้าเว็บแล้ว" : "ซ่อนจากหน้าเว็บ (ยังขายใน POS ได้)"}`,
+      `${staffProductDisplayName(item.name)}: ${hidden ? "เปิดโชว์หน้าเว็บแล้ว" : "ซ่อนจากหน้าเว็บ (ยังขายใน POS ได้)"}`,
     );
   };
 

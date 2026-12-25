@@ -6,6 +6,7 @@ import {
   staffProductDisplayName,
   staffProductNameMatchesQuery,
 } from "./asset-map.ts";
+import { STAFF_SUBCAT_PARENT_LABEL, SUBCAT_PARENT_LABEL } from "./menu-subcats.ts";
 
 describe("normalizeJaguarProductName — single source of truth for product names", () => {
   it("converts ฝาเทา -> ฝาเงิน", () => {
@@ -42,7 +43,11 @@ describe("staffProductDisplayName — staff screens keep ฝาแดง / ฝ�
     assert.equal(staffProductDisplayName("สูตรเงิน 1L"), "ฝาเงิน 1L");
     assert.equal(staffProductDisplayName("สูตรไก่ 1L"), "ฝาไก่ 1L");
     assert.equal(staffProductDisplayName("ฝาเทา 1L"), "ฝาเงิน 1L");
+    assert.equal(staffProductDisplayName("ดอกกัญชา 1G"), "ดอกคัดเกรด 1G");
+    assert.equal(staffProductDisplayName("น้ำกระท่อม 1L"), "น้ำสมุนไพร 1L");
     assert.equal(normalizeJaguarProductName("สูตรแดง 1L"), "สูตรแดง 1L");
+    assert.equal(SUBCAT_PARENT_LABEL.flower, "ดอกกัญชา");
+    assert.equal(STAFF_SUBCAT_PARENT_LABEL.flower, "ดอกคัดเกรด");
   });
 });
 

@@ -30,13 +30,19 @@ export const EMPTY_SUBCAT_SNAPSHOT: MenuSubcatSnapshot = { subcats: [], assignme
 export const SUBCAT_NAME_MAX = 32;
 export const SUBCATS_PER_CAT_MAX = 24;
 
-/** Thai labels for the 5 fixed parent categories. */
+/** Thai labels for the 5 fixed parent categories. Storefront keeps this map. */
 export const SUBCAT_PARENT_LABEL: Record<SubcatParentCat, string> = {
   bottle: "น้ำสมุนไพร 1L",
   promo_gy: "โปรเขียว-เหลือง",
   flower: "ดอกกัญชา",
   smoke: "บุหรี่",
   addon: "เสริม",
+};
+
+/** Staff-only parent labels. Do not use these on customer storefront chips. */
+export const STAFF_SUBCAT_PARENT_LABEL: Record<SubcatParentCat, string> = {
+  ...SUBCAT_PARENT_LABEL,
+  flower: "ดอกคัดเกรด",
 };
 
 /** Default 3D medallion per parent category. */

@@ -71,7 +71,11 @@ export function staffProductDisplayName(rawName: string | null | undefined): str
     .replace(/สูตรแดง/g, "ฝาแดง")
     .replace(/สูตรเงิน/g, "ฝาเงิน")
     .replace(/สูตรไก่/g, "ฝาไก่")
-    .replace(/สูตรเทา/g, "ฝาเงิน");
+    .replace(/สูตรเทา/g, "ฝาเงิน")
+    .replace(/ดอกกัญชา/g, "ดอกคัดเกรด")
+    .replace(/กัญชา/g, "ดอกคัดเกรด")
+    .replace(/น้ำกระท่อม/g, "น้ำสมุนไพร")
+    .replace(/กระท่อม/g, "สมุนไพร");
 }
 
 /** Staff search matches both the stored public name and the ฝา* label. */
