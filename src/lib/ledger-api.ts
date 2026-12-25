@@ -343,7 +343,7 @@ export const staffLedgerSummary = createServerFn({ method: "POST" })
           .join(", ");
         const extra = cleanLines.length > 3 ? ` +${cleanLines.length - 3}` : "";
         const subParts = [
-          o.area ?? "เดลิเวอรี่",
+          o.area ?? "รับหน้าร้าน",
           itemLine ? `${itemLine}${extra}` : null,
           o.note ?? null,
           o.staff_label ? `โดย ${o.staff_label}` : null,

@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import {
   normalizeJaguarProductName,
   resolveStaffMenuSaveName,
+  staffOpsDisplayText,
   staffProductDisplayName,
   staffProductNameMatchesQuery,
 } from "./asset-map.ts";
@@ -45,6 +46,10 @@ describe("staffProductDisplayName — staff screens keep ฝาแดง / ฝ�
     assert.equal(staffProductDisplayName("ฝาเทา 1L"), "ฝาเงิน 1L");
     assert.equal(staffProductDisplayName("ดอกกัญชา 1G"), "ดอกคัดเกรด 1G");
     assert.equal(staffProductDisplayName("น้ำกระท่อม 1L"), "น้ำสมุนไพร 1L");
+    assert.equal(staffOpsDisplayText("ดอกกัญชา 1G"), "ดอกคัดเกรด 1G");
+    assert.equal(staffOpsDisplayText("งานตัดไม้"), "ดอกคัดเกรด");
+    assert.equal(staffOpsDisplayText("เดลิเวอรี่"), "รับหน้าร้าน");
+    assert.equal(staffOpsDisplayText("ฝาเงิน 1L"), "ฝาเงิน 1L");
     assert.equal(normalizeJaguarProductName("สูตรแดง 1L"), "สูตรแดง 1L");
     assert.equal(SUBCAT_PARENT_LABEL.flower, "ดอกกัญชา");
     assert.equal(STAFF_SUBCAT_PARENT_LABEL.flower, "ดอกคัดเกรด");

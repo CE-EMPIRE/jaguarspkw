@@ -1,5 +1,10 @@
 import { MENU } from "./catalog.ts";
-import { isProtectedRealProductPhoto, normalizeJaguarProductName, staffProductDisplayName } from "./asset-map.ts";
+import {
+  isProtectedRealProductPhoto,
+  normalizeJaguarProductName,
+  staffOpsDisplayText,
+  staffProductDisplayName,
+} from "./asset-map.ts";
 import { BRAND_ASSETS } from "./brand-assets.ts";
 import { STAFF_REFERENCE_ICONS as REF } from "./staff-reference-icons.ts";
 import type { FeedItem } from "./ledger-api.ts";
@@ -119,5 +124,5 @@ export function resolveStaffBillRowIcon(
 }
 
 export function staffBillDisplayText(raw: string | null | undefined): string {
-  return staffProductDisplayName(raw ?? "");
+  return staffOpsDisplayText(raw ?? "");
 }

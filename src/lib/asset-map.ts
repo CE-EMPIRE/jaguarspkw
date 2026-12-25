@@ -78,6 +78,14 @@ export function staffProductDisplayName(rawName: string | null | undefined): str
     .replace(/กระท่อม/g, "สมุนไพร");
 }
 
+/** Staff bill, ledger, and slip copy: staff-safe product labels, pickup-first channel words. */
+export function staffOpsDisplayText(raw: string | null | undefined): string {
+  return staffProductDisplayName(raw)
+    .replace(/งานตัดไม้/g, "ดอกคัดเกรด")
+    .replace(/เดลิเวอรี่ออนไลน์/g, "รับหน้าร้าน")
+    .replace(/เดลิเวอรี่/g, "รับหน้าร้าน");
+}
+
 /** Staff search matches both the stored public name and the ฝา* label. */
 export function staffProductNameMatchesQuery(
   rawName: string | null | undefined,

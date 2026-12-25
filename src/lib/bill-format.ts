@@ -1,6 +1,6 @@
 import { MENU } from "./catalog.ts";
 import type { FeedItem } from "./ledger-api.ts";
-import { normalizeJaguarProductName, staffProductDisplayName } from "./asset-map.ts";
+import { normalizeJaguarProductName, staffOpsDisplayText } from "./asset-map.ts";
 import { JAGUAR_MINI_ICON_SHORT_NAMES } from "./jaguar-mini-icons.ts";
 import { resolveStaffBillMiniIcon } from "./staff-bill-icons.ts";
 
@@ -59,20 +59,20 @@ const SHORT_NAME_REPLACERS: readonly [RegExp, string][] = [
 
 export function shortenBillItemName(rawName: string, id?: string): string {
   if (id && SHORT_NAME_BY_ID[id]) {
-    return staffProductDisplayName(SHORT_NAME_BY_ID[id]);
+    return staffOpsDisplayText(SHORT_NAME_BY_ID[id]);
   }
   let s = normalizeJaguarProductName(String(rawName || "").trim());
   if (!s) return "สินค้า";
 
   const exactCatalog = MENU.find((m) => m.name === s || (id && m.id === id));
   if (exactCatalog && SHORT_NAME_BY_ID[exactCatalog.id]) {
-    return staffProductDisplayName(SHORT_NAME_BY_ID[exactCatalog.id]);
+    return staffOpsDisplayText(SHORT_NAME_BY_ID[exactCatalog.id]);
   }
 
   for (const [rx, rep] of SHORT_NAME_REPLACERS) {
     s = s.replace(rx, rep);
   }
-  s = staffProductDisplayName(s.replace(/\s{2,}/g, " ").trim());
+  s = staffOpsDisplayText(s.replace(/\s{2,}/g, " ").trim());
   return s.length > 26 ? `${s.slice(0, 25).trim()}…` : s;
 }
 
@@ -134,7 +134,7 @@ export function parseStructuredBill(item: FeedItem): StructuredBillView {
 
   const shortHeaderTitle = codeMatch
     ? codeMatch
-    : shortenBillItemName(staffProductDisplayName(item.label.replace(/^บิล\s+/i, "")));
+    : shortenBillItemName(staffOpsDisplayText(item.label.replace(/^บิล\s+/i, "")));
 
   // 3. Parse sub segments (`·` separated) for operator, member, price override, remarks & fallback product lines
   const segments = (item.sub ?? "")
@@ -267,7 +267,7 @@ export function parseStructuredBill(item: FeedItem): StructuredBillView {
     memberName,
     vipTag: item.vipTag?.trim() || null,
     priceOverrideNote,
-    cleanRemark: uniqueRemarks.length > 0 ? uniqueRemarks.join(" · ") : null,
+    cleanRemark: uniqueRemarks.length > 0 ? staffOpsDisplayText(uniqueRemarks.join(" · ")) : null,
     lines,
   };
 }
