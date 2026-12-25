@@ -346,3 +346,41 @@ export function fmtBillClock(iso: string): string {
     return iso.slice(11, 16);
   }
 }
+
+function parseBillInstant(iso: string | null | undefined): Date | null {
+  if (typeof iso !== "string") return null;
+  const trimmed = iso.trim();
+  if (!trimmed) return null;
+  const instant = new Date(trimmed);
+  if (Number.isNaN(instant.getTime())) return null;
+  return instant;
+}
+
+/**
+ * Full Bangkok date + 24-hour time for staff bill rows.
+ * Example: `26 ธ.ค. 2569 · 02:18 น.`
+ * Missing or invalid timestamps return null — never a guessed clock.
+ */
+export function fmtBillDateTime(iso: string | null | undefined): string | null {
+  const instant = parseBillInstant(iso);
+  if (!instant) return null;
+  try {
+    const date = new Intl.DateTimeFormat("th-TH", {
+      timeZone: "Asia/Bangkok",
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      calendar: "buddhist",
+    }).format(instant);
+    const time = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Bangkok",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).format(instant);
+    if (!date || !time) return null;
+    return `${date} · ${time} น.`;
+  } catch {
+    return null;
+  }
+}

@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import type { FeedItem } from "@/lib/ledger-api";
-import { fmtBillClock, type StructuredBillView } from "@/lib/bill-format";
+import { fmtBillDateTime, type StructuredBillView } from "@/lib/bill-format";
 import {
   BILL_HISTORY_GROUPS,
   classifyBillHistoryRow,
@@ -101,6 +101,7 @@ export function BillHistoryGroupedList({
                 );
                 const rowIcon = resolveStaffBillRowIcon(row.item, row.bill, group.id);
                 const title = staffBillDisplayText(row.bill.billCode ?? row.item.label);
+                const when = fmtBillDateTime(row.item.at);
                 return (
                   <li
                     key={row.item.key}
@@ -127,10 +128,12 @@ export function BillHistoryGroupedList({
                             <span className="jg-num text-[12px] font-semibold text-[var(--jg-text-primary)]">
                               {title}
                             </span>
-                            <span className="jg-num text-[11px] text-[var(--jg-text-secondary)]">
-                              {fmtBillClock(row.item.at)} น.
-                            </span>
                           </p>
+                          {when ? (
+                            <p className="sf-bill-when mt-0.5 font-sans text-[11px] font-semibold tabular-nums text-[var(--jg-text-primary)]">
+                              {when}
+                            </p>
+                          ) : null}
                           <p className="mt-0.5 font-sans text-[11px] text-[var(--jg-text-secondary)]">
                             ผู้ทำรายการ {row.bill.actorName}
                             {row.bill.memberName ? ` · สมาชิก ${row.bill.memberName}` : ""}

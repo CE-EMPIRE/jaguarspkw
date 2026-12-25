@@ -4,7 +4,7 @@ import { BRAND_ASSETS } from "@/lib/brand-assets";
 import { AnimatedMoney } from "@/components/ui/animated-money";
 import { StaffLiveEmpty } from "@/components/staff/staff-live-empty";
 import { playSfx, unlockSfx } from "@/lib/sfx";
-import { fmtBillClock, parseStructuredBill } from "@/lib/bill-format";
+import { fmtBillDateTime, parseStructuredBill } from "@/lib/bill-format";
 import { BILL_HISTORY_GROUPS, classifyBillHistoryRow } from "@/lib/bill-history-groups";
 import { resolveStaffBillMiniIcon, resolveStaffBillRowIcon } from "@/lib/staff-bill-icons";
 import { staffOpsDisplayText } from "@/lib/asset-map";
@@ -72,6 +72,13 @@ const TONE_CLASS: Record<NonNullable<KpiBentoCard["tone"]>, string> = {
   emerald: "is-income",
 };
 
+const TONE_ZONE: Record<NonNullable<KpiBentoCard["tone"]>, string> = {
+  lime: "sales",
+  gold: "finance",
+  sky: "ops",
+  emerald: "finance",
+};
+
 function MiniSparkline({ points }: { points: number[] }) {
   const data = points.length > 0 ? points : [0];
   const max = Math.max(...data, 1);
@@ -113,6 +120,7 @@ export function KpiBentoGrid({ cards }: { cards: KpiBentoCard[] }) {
             key={card.id}
             className="dash-kpi sf-reveal !p-3.5"
             data-tone={cardTone}
+            data-zone={TONE_ZONE[card.tone ?? "lime"]}
             style={{ "--i": i } as CSSProperties}
             aria-label={card.title}
           >
@@ -368,6 +376,7 @@ export function BillTicketList({
               <ul className="grid gap-2">
                 {rows.map((row, i) => {
                   const channel = classifyOrderPayment(row.bill.area);
+                  const when = fmtBillDateTime(row.bill.at);
                   return (
                     <li key={row.bill.code}>
                       <button
@@ -396,9 +405,13 @@ export function BillTicketList({
                             </span>
                             <span className="dash-num shrink-0 text-sm font-extrabold">{baht(row.bill.total)}</span>
                           </span>
+                          {when ? (
+                            <span className="sf-bill-when dash-num mt-0.5 block !text-[11px]">
+                              {when}
+                            </span>
+                          ) : null}
                           <span className="dash-sub mt-0.5 block !text-[11px]">
                             {row.parsed.paymentLabel}
-                            {row.bill.at ? ` · ${fmtBillClock(row.bill.at)} น.` : ""}
                             {row.parsed.actorName ? ` · ${row.parsed.actorName}` : ""}
                             {row.parsed.memberName ? ` · สมาชิก ${staffOpsDisplayText(row.parsed.memberName)}` : ""}
                             {row.parsed.vipTag ? ` · VIP ${staffOpsDisplayText(row.parsed.vipTag)}` : ""}

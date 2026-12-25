@@ -25,6 +25,7 @@ import { EXPENSE_CATS, type FeedItem } from "@/lib/ledger-api";
 import { ADVANCE_PAYERS, EXPENSE_POCKETS, advancePayerStyle, type ExpensePocket } from "@/lib/batch-constants";
 import {
   computeDailyBillSeq,
+  fmtBillDateTime,
   parseStructuredBill,
   type BillPaymentGroup,
   type StructuredBillView,
@@ -171,16 +172,8 @@ function fmtDayLabel(iso: string): string {
   }
 }
 
-function fmtClockShort(iso: string): string {
-  try {
-    return new Intl.DateTimeFormat("th-TH", {
-      hour: "2-digit",
-      minute: "2-digit",
-      timeZone: "Asia/Bangkok",
-    }).format(new Date(iso));
-  } catch {
-    return iso.slice(11, 16);
-  }
+function billWhenLabel(iso: string): string | null {
+  return fmtBillDateTime(iso);
 }
 
 function fmtDayKey(iso: string): string {
@@ -359,6 +352,7 @@ export function TransactionHistoryList({
           bill.shortHeaderTitle,
           bill.cleanRemark,
           item.amount,
+          billWhenLabel(item.at),
           ...bill.lines.flatMap((line) => [line.rawName, line.shortName]),
         ],
         query,
@@ -429,15 +423,17 @@ export function TransactionHistoryList({
         id: "seq",
         accessorKey: "seqNo",
         header: "รายการที่",
-        size: 110,
+        size: 168,
         cell: ({ row }) => (
           <div>
             <span className="inline-flex items-center rounded-lg border border-[#FFC400]/40 bg-[#FFC400]/14 px-2 py-0.5 font-mono text-xs font-black text-[#FFC400]">
               #{row.original.seqNo}
             </span>
-            <span className="mt-0.5 block font-sans tabular-nums text-[10.5px] text-[var(--fy-fg-m)]">
-              {fmtClockShort(row.original.item.at)} น.
-            </span>
+            {billWhenLabel(row.original.item.at) ? (
+              <span className="sf-bill-when mt-0.5 block font-sans tabular-nums text-[10.5px] text-[var(--fy-fg)]">
+                {billWhenLabel(row.original.item.at)}
+              </span>
+            ) : null}
           </div>
         ),
       },
@@ -857,6 +853,7 @@ export function TransactionHistoryList({
                       const isIncome = item.kind === "income";
                       const isEditing = editingKey === item.key;
                       const editable = Boolean(onEdit && (item.id != null || item.orderCode));
+                      const when = billWhenLabel(item.at);
 
                       return (
                         <li
@@ -867,7 +864,7 @@ export function TransactionHistoryList({
                         >
                           <BillCrownWatermark />
 
-                          {/* ── Row 1: gold "รายการที่ #" pill + English bill code + time ── */}
+                          {/* ── Row 1: gold "รายการที่ #" pill + English bill code ── */}
                           <div className="relative flex items-center justify-between gap-1.5">
                             <div className="flex min-w-0 items-center gap-1.5">
                               <span className="inline-flex shrink-0 items-center rounded-full border border-[#FFC400]/55 bg-[#FFC400]/14 px-2 py-px font-display text-[11px] font-bold tabular-nums text-[#FFC400]">
@@ -879,11 +876,13 @@ export function TransactionHistoryList({
                                 </span>
                               )}
                             </div>
-                            <span className="inline-flex shrink-0 items-center gap-1 font-sans text-[10.5px] font-semibold tabular-nums text-[#a3b4ae]">
-                              <Clock size={10} />
-                              {fmtClockShort(item.at)} น.
-                            </span>
                           </div>
+                          {when ? (
+                            <p className="sf-bill-when relative mt-1 flex items-center gap-1 font-sans text-[11px] font-semibold tabular-nums text-[var(--fy-fg)]">
+                              <Clock size={10} />
+                              {when}
+                            </p>
+                          ) : null}
 
                           {/* ── Row 2: 3D crown/channel icon · customer · ผู้ทำรายการ | amount + method ── */}
                           <div className="relative mt-1.5 flex items-center justify-between gap-2">
