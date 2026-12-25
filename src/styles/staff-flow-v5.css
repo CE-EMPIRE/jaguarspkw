@@ -31,6 +31,14 @@
   --sf-danger: #be2e46;
   --sf-danger-soft: rgba(190, 46, 70, 0.12);
 
+  /* Filled control pairs: the fill is dark enough for its paired text. */
+  --sf-fill-emerald: #0a5f44;
+  --sf-on-fill-emerald: #ffffff;
+  --sf-fill-amber: #8f5c08;
+  --sf-on-fill-amber: #ffffff;
+  --sf-fill-danger: #be2e46;
+  --sf-on-fill-danger: #ffffff;
+
   --sf-frame: #0b1f18;
   --sf-frame-2: #12332a;
   --sf-frame-line: rgba(255, 255, 255, 0.1);
@@ -65,6 +73,13 @@ html:has(.fy-root.fy-dark) {
   --sf-amber-soft: rgba(240, 186, 76, 0.14);
   --sf-danger: #ff7a8a;
   --sf-danger-soft: rgba(255, 122, 138, 0.14);
+
+  --sf-fill-emerald: #3ed598;
+  --sf-on-fill-emerald: #06170f;
+  --sf-fill-amber: #f0ba4c;
+  --sf-on-fill-amber: #1a1204;
+  --sf-fill-danger: #ff7a8a;
+  --sf-on-fill-danger: #2a0810;
 
   --sf-frame: #091a14;
   --sf-frame-2: #0f2a21;
@@ -106,6 +121,8 @@ body:has(.fy-root[data-backoffice]) {
   --fy-fg-m: var(--sf-ink-2);
   --fy-fg-soft: var(--sf-ink-3);
   --fy-a: var(--sf-emerald);
+  --fy-muted: var(--sf-surface-2);
+  --fy-shadow: var(--sf-shadow-card);
 
   --dash-card: var(--sf-surface);
   --dash-card-2: var(--sf-surface-2);
@@ -1454,6 +1471,74 @@ body:has(.fy-root[data-backoffice]) {
 
 .dash-btn {
   border-radius: 11px;
+}
+
+/* ── POS panel: bring the legacy OLED cards onto the Instrument Frame ──── */
+
+#staff-pos-panel {
+  --fintech-cobalt: var(--sf-emerald);
+}
+
+#staff-pos-panel .jg-mini-icon-pod {
+  border-color: var(--sf-line);
+  background: var(--sf-surface-2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.fy-root.fy-dark #staff-pos-panel .jg-mini-icon-pod {
+  background: var(--sf-surface-3);
+  box-shadow: none;
+}
+
+#staff-pos-panel :is(.fy-pill-btn, .jg-staff-btn-primary-cyber) {
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: var(--sf-fill-emerald);
+  color: var(--sf-on-fill-emerald) !important;
+  text-shadow: none;
+  box-shadow: none;
+}
+
+#staff-pos-panel :is(.fy-pill-btn, .jg-staff-btn-primary-cyber):hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+#staff-pos-panel .jg-clean-btn {
+  border: 1px solid var(--sf-line);
+  background: var(--sf-surface-2);
+  color: var(--sf-ink);
+  box-shadow: none;
+}
+
+#staff-pos-panel .jg-clean-btn:hover:not(:disabled) {
+  border-color: var(--sf-line-strong);
+  background: var(--sf-surface-3);
+}
+
+#staff-pos-panel .jg-clean-btn-danger {
+  border: 1px solid color-mix(in srgb, var(--sf-danger) 32%, transparent);
+  background: var(--sf-danger-soft);
+  color: var(--sf-danger);
+  box-shadow: none;
+}
+
+#staff-pos-panel .jg-clean-btn-danger:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--sf-danger) 55%, transparent);
+  background: var(--sf-danger-soft);
+}
+
+#staff-pos-panel :is(.jg-step-active-glow, .jg-step-active-cyan) {
+  border-color: color-mix(in srgb, var(--sf-emerald) 34%, transparent) !important;
+  box-shadow: none !important;
+}
+
+#staff-pos-panel :is(.jg-step-active-glow, .jg-step-active-cyan)::after,
+#staff-pos-panel .jg-step-cta-beacon::after {
+  display: none;
+}
+
+#staff-pos-panel :is(.jg-step-cta-beacon, .jg-step-pill-active) {
+  box-shadow: none !important;
 }
 
 /* ── Motion preferences ───────────────────────────────────────────────── */
