@@ -552,7 +552,7 @@ export async function notifyPosSaleToTelegram(sale: {
   const lines = sale.items.map((i) => `• ${esc(i.name)} ×${i.qty}`).join("\n");
   const stampParts: string[] = [];
   if ((sale.kratomEarned ?? 0) > 0) stampParts.push(`น้ำ +${sale.kratomEarned}`);
-  if ((sale.cannabisEarned ?? 0) > 0) stampParts.push(`กัญชา +${sale.cannabisEarned}`);
+  if ((sale.cannabisEarned ?? 0) > 0) stampParts.push(`ดอก +${sale.cannabisEarned}`);
   const memberLine = sale.memberName
     ? `\n👑 สมาชิก: <b>${esc(sale.memberName)}</b>${stampParts.length ? ` (${stampParts.join(" · ")} แต้ม)` : ""}`
     : "";
@@ -617,7 +617,7 @@ export async function notifyVipRedeemToTelegram(redeem: {
 }): Promise<void> {
   const cfg = await resolveTelegramRuntimeConfig();
   if (!cfg.botToken || !cfg.notifyMatrix.notifyVipRedeem) return;
-  const cardLabel = redeem.kind === "cannabis" ? "บัตรกัญชา 10 แถม 1" : "บัตรน้ำสมุนไพร 1L 10 แถม 1";
+  const cardLabel = redeem.kind === "cannabis" ? "บัตรดอกคัดเกรด 10 แถม 1" : "บัตรน้ำสมุนไพร 1L 10 แถม 1";
   const msg =
     `🎁 <b>แลกสิทธิ์ฟรี VIP 10+1 สำเร็จ!</b>\n` +
     `ลูกค้า: <b>${esc(redeem.memberName)}</b> · ${cardLabel}\n` +
@@ -639,7 +639,7 @@ export const HELP = `🐆 <b>JAGUAR SPK · CYBER-CHILL BOT v3.0</b>
 
 <b>👑 กะเงินสด · บัตร VIP 10+1 · ผูกกลุ่มทีมงาน</b>
 • 🔐 /shift → เช็กยอดเงินสดที่ต้องมีในเก๊ะ + ยอดโอนกะนี้แบบสดๆ
-• 👑 /vip หรือ <code>/vip ชื่อลูกค้า</code> → เช็กแต้มสะสมน้ำสมุนไพร & กัญชาทันที
+• 👑 /vip หรือ <code>/vip ชื่อลูกค้า</code> → เช็กแต้มสะสมน้ำสมุนไพร & ดอกคัดเกรดทันที
 • 🏢 /linkgroup → พิมพ์ในกลุ่มร้านเพื่อรับการ์ดแจ้งเตือน 2 ทาง (ไม่ต้องพิมพ์ PIN ในกลุ่ม)
 
 <b>📊 คำสั่งลัด</b>
@@ -718,7 +718,7 @@ export async function lookupVipSummary(sql: Sql, queryRaw: string): Promise<stri
     const lines = res.items.map((r) => {
       const ready = r.kratomPoints >= 10 || r.cannabisPoints >= 10 ? " 🎁<b>พร้อมแลกฟรี!</b>" : "";
       const tag = r.vipTag ? ` · <i>${esc(r.vipTag)}</i>` : "";
-      return `• <b>${esc(r.displayName)}</b>${tag} — น้ำ <b>${r.kratomPoints}/10</b> · กัญชา <b>${r.cannabisPoints}/10</b>${ready}`;
+      return `• <b>${esc(r.displayName)}</b>${tag} — น้ำ <b>${r.kratomPoints}/10</b> · ดอก <b>${r.cannabisPoints}/10</b>${ready}`;
     });
     return `👑 <b>สมาชิก VIP แต้มสูงสุด (10 แถม 1)</b>\n${lines.join("\n")}\n\n💡 ค้นหารายคน: พิมพ์ <code>/vip ชื่อหรือเบอร์</code>`;
   }
@@ -729,7 +729,7 @@ export async function lookupVipSummary(sql: Sql, queryRaw: string): Promise<stri
   const lines = res.items.map((r) => {
     const ready = r.kratomPoints >= 10 || r.cannabisPoints >= 10 ? " 🎁<b>แลกฟรีได้ทันที!</b>" : "";
     const tag = r.vipTag ? ` [${esc(r.vipTag)}]` : "";
-    return `• <b>${esc(r.displayName)}</b>${tag}\n  🧃 น้ำสมุนไพร: <b>${r.kratomPoints}/10</b> · 🌿 กัญชา: <b>${r.cannabisPoints}/10</b>${ready}`;
+    return `• <b>${esc(r.displayName)}</b>${tag}\n  🧃 น้ำสมุนไพร: <b>${r.kratomPoints}/10</b> · 🌿 ดอกคัดเกรด: <b>${r.cannabisPoints}/10</b>${ready}`;
   });
   return `👑 <b>ผลการค้นหาบัตร VIP (${res.items.length} ท่าน)</b>\n${lines.join("\n")}`;
 }

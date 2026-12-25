@@ -358,10 +358,10 @@ export function computeHistoryCategoryKpis(
     const added = filtered.filter((x) => (x.qtyValue ?? 0) > 0).reduce((s, x) => s + (x.qtyValue ?? 0), 0);
     const redeems = filtered.filter((x) => x.subKind === "redeem").length;
     const kratomEv = filtered.filter((x) => x.channelBadge?.includes("น้ำ")).length;
-    const cannabisEv = filtered.filter((x) => x.channelBadge?.includes("กัญชา")).length;
+    const cannabisEv = filtered.filter((x) => x.channelBadge?.includes("ดอก")).length;
     return [
       { label: "รายการแต้มทั้งหมด", value: `${filtered.length} ครั้ง`, sub: "ซิงก์ POS & เคาน์เตอร์สด", accentHex: "#FFC400" },
-      { label: "แต้มสะสมที่ปั๊มเพิ่ม", value: `+${added.toLocaleString("th-TH")} แต้ม`, sub: `น้ำ ${kratomEv} · กัญชา ${cannabisEv} ครั้ง`, accentHex: "#00E676" },
+      { label: "แต้มสะสมที่ปั๊มเพิ่ม", value: `+${added.toLocaleString("th-TH")} แต้ม`, sub: `น้ำ ${kratomEv} · ดอก ${cannabisEv} ครั้ง`, accentHex: "#00E676" },
       { label: "แลกสิทธิ์ฟรี 10 แถม 1", value: `${redeems} สิทธิ์`, sub: "ตัดครบ 10 แต้มอัตโนมัติ", accentHex: "#B266FF" },
       { label: "สมาชิกล่าสุด", value: filtered[0]?.refCode || filtered[0]?.actor || "—", sub: filtered[0]?.title || "ยังไม่มีรายการ", accentHex: "#00D4FF" },
     ];

@@ -191,7 +191,7 @@ const TH_MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.�
 const CAT_LABELS: Record<AnalysisCategory, string> = {
   bottle: "น้ำสมุนไพร 1L",
   promo_gy: "โปรเขียว-เหลือง",
-  flower: "ดอกกัญชา",
+  flower: "ดอกคัดเกรด",
   smoke: "บุหรี่",
   addon: "มิกเซอร์",
   combo: "ชุดคอมโบ",
@@ -761,7 +761,7 @@ export function formatSalesAnalysisReport(a: SalesAnalysisResult): string {
       : []),
     `────────────────────`,
     `น้ำสมุนไพร 1L: ${a.totalBottles} ขวด${formulaParts ? ` (${formulaParts})` : ""}`,
-    `ดอกกัญชา: ${a.totalGrams} กรัม · บุหรี่: ${a.totalSmokePacks} ซอง · อื่นๆ: ${a.totalOtherPieces} ชิ้น`,
+    `ดอกคัดเกรด: ${a.totalGrams} กรัม · บุหรี่: ${a.totalSmokePacks} ซอง · อื่นๆ: ${a.totalOtherPieces} ชิ้น`,
     `รวมขายได้ ${a.distinctSkuCount} อย่าง (${a.totalUnitsSold} รายการ)`,
     ...(topLines.length > 0 ? [`────────────────────`, `รายละเอียดยอดขายรายสินค้า:`, ...topLines] : []),
   ].join("\n");

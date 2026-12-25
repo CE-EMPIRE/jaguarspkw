@@ -75,7 +75,7 @@ export const TELEGRAM_NOTIFY_SWITCHES: readonly {
   {
     key: "notifyVipRedeem",
     label: "แลกแต้มฟรี VIP 10 แถม 1",
-    sub: "แจ้งเตือนเมื่อมีการใช้สิทธิ์แลกฟรีบัตรน้ำสมุนไพรหรือกัญชา",
+    sub: "แจ้งเตือนเมื่อมีการใช้สิทธิ์แลกฟรีบัตรน้ำสมุนไพรหรือดอกคัดเกรด",
     accent: "violet",
   },
 ] as const;

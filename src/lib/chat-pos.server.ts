@@ -475,7 +475,7 @@ export async function openQuickPosMenu(sql: Sql, platform: ChatPlatform, chatId:
     buttons: [
       [
         { text: "🧊 น้ำสมุนไพร", data: "p:grp:bottle" },
-        { text: "🌿 ดอกกัญชา", data: "p:grp:flower" },
+        { text: "🌿 ดอกคัดเกรด", data: "p:grp:flower" },
       ],
       [
         { text: "🚬 บุหรี่", data: "p:grp:smoke" },

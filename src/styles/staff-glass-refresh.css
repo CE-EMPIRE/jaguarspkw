@@ -379,6 +379,59 @@ html .fy-root[data-backoffice][data-staff-theme] .dash-btn.is-tone-lime { --btn-
 html .fy-root[data-backoffice][data-staff-theme] .dash-btn.is-tone-sky { --btn-accent: var(--dom-ops); }
 html .fy-root[data-backoffice][data-staff-theme] .dash-btn.is-tone-violet { --btn-accent: var(--dom-people); }
 
+html .fy-root[data-backoffice] :is(#pos-shortcut-wc, #pos-shortcut-ledger, #pos-shortcut-menu, #ledger-shortcut-boil, #ledger-shortcut-shift, #pos-pay-cash, #pos-pay-qr, #pos-checkout, #pos-jump-to-checkout),
+#pos-sticky-cash,
+#pos-sticky-qr {
+  min-height: 38px;
+  border-radius: 12px !important;
+  border: 1px solid color-mix(in srgb, var(--pos-act, #10b981) 42%, transparent) !important;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--pos-act, #10b981) 22%, rgba(16, 36, 28, 0.88)), rgba(8, 18, 14, 0.92)) !important;
+  color: #f3f8f6 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+  filter: none !important;
+}
+
+html .fy-root[data-backoffice] #pos-shortcut-wc,
+html .fy-root[data-backoffice] #pos-shortcut-ledger,
+html .fy-root[data-backoffice] #ledger-shortcut-shift { --pos-act: var(--dom-finance); }
+
+html .fy-root[data-backoffice] #pos-shortcut-menu,
+html .fy-root[data-backoffice] #pos-pay-qr,
+#pos-sticky-qr { --pos-act: #38bdf8; }
+
+html .fy-root[data-backoffice] #ledger-shortcut-boil { --pos-act: var(--dom-prod); }
+
+html .fy-root[data-backoffice] #pos-pay-cash,
+html .fy-root[data-backoffice] #pos-checkout,
+html .fy-root[data-backoffice] #pos-jump-to-checkout,
+#pos-sticky-cash { --pos-act: #10b981; }
+
+#pos-sticky-checkout {
+  --dom-sales: #10b981;
+  --dom-ops: #38bdf8;
+}
+
+#pos-sticky-checkout > div,
+html .fy-root[data-backoffice] #pos-sticky-checkout > div {
+  border: 1px solid rgba(166, 255, 0, 0.18) !important;
+  background: linear-gradient(180deg, rgba(16, 36, 28, 0.88), rgba(8, 18, 14, 0.94)) !important;
+  backdrop-filter: blur(18px) saturate(150%);
+}
+
+html .fy-root[data-backoffice] :is(#stock-start-batch-check, #stock-open-menu-btn, #stock-export-csv) {
+  border-radius: 12px !important;
+  border: 1px solid color-mix(in srgb, var(--pos-act, var(--dom-ops)) 42%, transparent) !important;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--pos-act, var(--dom-ops)) 22%, rgba(16, 36, 28, 0.88)), rgba(8, 18, 14, 0.92)) !important;
+  color: #f3f8f6 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+}
+
+html .fy-root[data-backoffice] #stock-start-batch-check,
+html .fy-root[data-backoffice] #stock-open-menu-btn { --pos-act: var(--dom-ops); }
+html .fy-root[data-backoffice] #stock-export-csv { --pos-act: var(--dom-sales); }
+
 .fy-root[data-backoffice] .sf-history-open {
   border: 1px solid color-mix(in srgb, var(--history-accent, var(--dom-ops)) 45%, transparent);
   background: linear-gradient(180deg, color-mix(in srgb, var(--history-accent, var(--dom-ops)) 22%, rgba(16, 36, 28, 0.88)), rgba(8, 18, 14, 0.92));
