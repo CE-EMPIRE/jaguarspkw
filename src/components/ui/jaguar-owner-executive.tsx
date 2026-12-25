@@ -153,7 +153,12 @@ function SummaryCard({
   footer?: ReactNode;
 }) {
   return (
-    <article className="dash-kpi">
+    <article
+      className="dash-kpi"
+      data-zone={
+        tone === "gold" ? "finance" : tone === "info" ? "ops" : tone === "income" ? "sales" : tone === "expense" ? "expense" : "system"
+      }
+    >
       <p className="dash-kpi-label">
         <span className="dash-pod" style={{ width: 28, height: 28 }}>
           <img

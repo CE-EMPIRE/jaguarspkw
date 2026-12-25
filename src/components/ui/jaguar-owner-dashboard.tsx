@@ -9,6 +9,7 @@ import "@/styles/backoffice-eye.css";
 import "@/styles/backoffice-cyber.css";
 import "@/styles/staff-flow-v5.css";
 import "@/styles/staff-glass-refresh.css";
+import "@/styles/staff-direction-b.css";
 import {
   lazy,
   memo,
@@ -68,7 +69,7 @@ import {
 } from "@/components/staff/StaffLucide3DBridge";
 import { JaguarIcon3D } from "@/components/ui/jaguar-icon-3d";
 import { MoneyBagMiniIcon } from "@/components/ui/transaction-history";
-import { orderSeqByCode, resolveMiniIconForName, shortenBillItemName } from "@/lib/bill-format";
+import { fmtBillDateTime, orderSeqByCode, resolveMiniIconForName, shortenBillItemName } from "@/lib/bill-format";
 import { staffLedgerSummary } from "@/lib/ledger-api";
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import {
@@ -256,18 +257,6 @@ const LOG_TYPE_META: Record<LogType, { label: string; icon: LucideIcon; cls: str
   shift: { label: "ปิดกะ", icon: Store, cls: "bg-amber-500/15 text-amber-800" },
   bot: { label: "บอท", icon: Bot, cls: "bg-cyan-500/15 text-cyan-800" },
 };
-
-function fmtTime(iso: string) {
-  try {
-    return new Intl.DateTimeFormat("th-TH", {
-      hour: "2-digit",
-      minute: "2-digit",
-      timeZone: "Asia/Bangkok",
-    }).format(new Date(iso));
-  } catch {
-    return iso.slice(11, 16);
-  }
-}
 
 function SettingsLogsSubTab({ token }: { token: string }) {
   const [entries, setEntries] = useState<LogEntry[]>([]);
@@ -1657,9 +1646,6 @@ function JaguarOwnerDashboardInner({
                                           <span className="font-mono text-xs font-extrabold tabular-nums text-[var(--fy-fg)]">
                                             {o.orderCode}
                                           </span>
-                                          <span className="font-mono text-[11px] tabular-nums text-[var(--fy-fg-m)]">
-                                            · {fmtTime(o.createdAt)}
-                                          </span>
                                         </div>
 
                                         <div className="flex shrink-0 items-center gap-1.5">
@@ -1692,6 +1678,11 @@ function JaguarOwnerDashboardInner({
                                           )}
                                         </div>
                                       </div>
+                                      {fmtBillDateTime(o.createdAt) ? (
+                                        <p className="sf-bill-when font-sans text-[11px] font-semibold tabular-nums text-[var(--fy-fg)]">
+                                          {fmtBillDateTime(o.createdAt)}
+                                        </p>
+                                      ) : null}
 
                                       {/* Distinct Operator ("ผู้ทำรายการ") & Member Capsules */}
                                       <div className="flex flex-wrap items-center gap-1.5">

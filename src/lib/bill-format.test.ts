@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   computeDailyBillSeq,
+  fmtBillDateTime,
   orderSeqByCode,
   parseStructuredBill,
   resolveMiniIconForName,
@@ -169,5 +170,23 @@ describe("Space-Action Bill Formatter (bill-format)", () => {
       (item) => item.at,
     );
     assert.notEqual(ordersOnly.get("SPK-AAA"), orderSeq.get("SPK-AAA"));
+  });
+
+  it("formats a full Bangkok date and 24-hour time for staff bill rows", () => {
+    assert.equal(fmtBillDateTime("2026-12-25T19:18:00.000Z"), "26 ธ.ค. 2569 · 02:18 น.");
+  });
+
+  it("keeps the Bangkok calendar day across the UTC midnight boundary", () => {
+    assert.equal(fmtBillDateTime("2026-12-25T16:59:00.000Z"), "25 ธ.ค. 2569 · 23:59 น.");
+    assert.equal(fmtBillDateTime("2026-12-25T17:00:00.000Z"), "26 ธ.ค. 2569 · 00:00 น.");
+  });
+
+  it("returns null for missing or invalid timestamps instead of a fake clock", () => {
+    assert.equal(fmtBillDateTime(undefined), null);
+    assert.equal(fmtBillDateTime(null), null);
+    assert.equal(fmtBillDateTime(""), null);
+    assert.equal(fmtBillDateTime("   "), null);
+    assert.equal(fmtBillDateTime("not-a-date"), null);
+    assert.equal(fmtBillDateTime("2026-13-40T99:99:00.000Z"), null);
   });
 });

@@ -33,6 +33,7 @@ import "@/styles/staff-layers.css";
 import "@/styles/staff-flow-v5.css";
 import "@/styles/staff-workspaces-2027.css";
 import "@/styles/staff-glass-refresh.css";
+import "@/styles/staff-direction-b.css";
 
 // Load the complete mobile menu dialog only when it is first opened.
 const JaguarStaffMenuSheet = lazy(() => import("@/components/ui/jaguar-staff-menu-sheet"));
