@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { staffActionFxFromDetail, type StaffActionFxKind } from "@/lib/staff-action-fx";
 
 /**
  * Fixes TWO critical live bugs on `https://jaguarspk-ops.vercel.app/staff`:
@@ -9,20 +10,7 @@ import React, { useEffect, useState } from "react";
  *    with `<JaguarFixedStaffBackdrop activeView={activeView} />` (`fixed inset-0 -z-10`).
  */
 
-export type JaguarActionFxKind =
-  | "addToCart"
-  | "vipStamp"
-  | "slipOcr"
-  | "freeReward"
-  | "posCheckout"
-  | "shiftClose"
-  | "lowStock"
-  | "telegram"
-  | "expense"
-  | "vault"
-  | "boil"
-  | "orderSent"
-  | "saved";
+export type JaguarActionFxKind = StaffActionFxKind;
 
 interface FxVisualSpec {
   defaultLabel: string;
@@ -132,12 +120,17 @@ const FX_SPECS: Record<JaguarActionFxKind, FxVisualSpec> = {
 
 export const JaguarStaffActionFxStage: React.FC = () => {
   const [burst, setBurst] = useState<{ id: number; kind: JaguarActionFxKind; label?: string } | null>(null);
+  const last = useRef<{ kind: JaguarActionFxKind; at: number } | null>(null);
 
   useEffect(() => {
     const onFx = (ev: Event) => {
-      const detail = (ev as CustomEvent<{ kind?: JaguarActionFxKind; label?: string }>).detail;
-      const kind = detail?.kind && detail.kind in FX_SPECS ? detail.kind : "saved";
-      setBurst({ id: Date.now(), kind, label: detail?.label });
+      const parsed = staffActionFxFromDetail((ev as CustomEvent<unknown>).detail);
+      if (!parsed) return;
+      const now = Date.now();
+      const prev = last.current;
+      if (prev && now - prev.at < 900 && (prev.kind === parsed.kind || parsed.kind === "saved")) return;
+      last.current = { kind: parsed.kind, at: now };
+      setBurst({ id: now, kind: parsed.kind, label: parsed.label });
     };
     window.addEventListener("jg-action-fx", onFx);
     return () => window.removeEventListener("jg-action-fx", onFx);
@@ -176,7 +169,6 @@ export const JaguarStaffActionFxStage: React.FC = () => {
           {spec.webmSrc && (
             <video
               autoPlay
-              loop
               muted
               playsInline
               poster={spec.gifFallback}
@@ -195,9 +187,6 @@ export const JaguarStaffActionFxStage: React.FC = () => {
           />
         </div>
         <div className="relative z-10 min-w-0 pr-1">
-          <p className="font-mono text-[10px] font-bold tracking-wider uppercase" style={{ color: spec.accent }}>
-            JAGUAR SPK · 60FPS LIVE FX
-          </p>
           <p className="truncate text-xs font-extrabold text-white sm:text-sm">
             {burst.label || spec.defaultLabel}
           </p>
