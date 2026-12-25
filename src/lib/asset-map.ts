@@ -78,7 +78,15 @@ export function staffProductDisplayName(rawName: string | null | undefined): str
     .replace(/กระท่อม/g, "สมุนไพร");
 }
 
-/** Staff search matches both the stored public name and the ฝา* label. */
+/** Staff bill, ledger, and slip copy: staff-safe product labels, pickup-first channel words. */
+export function staffOpsDisplayText(raw: string | null | undefined): string {
+  return staffProductDisplayName(raw)
+    .replace(/งานตัดไม้/g, "ดอกคัดเกรด")
+    .replace(/เดลิเวอรี่ออนไลน์/g, "รับหน้าร้าน")
+    .replace(/เดลิเวอรี่/g, "รับหน้าร้าน");
+}
+
+/** Staff search matches both the stored public name and the label shown on screen. */
 export function staffProductNameMatchesQuery(
   rawName: string | null | undefined,
   query: string,
@@ -86,7 +94,19 @@ export function staffProductNameMatchesQuery(
   const q = query.trim().toLowerCase();
   if (!q) return true;
   const stored = String(rawName ?? "").toLowerCase();
-  const display = staffProductDisplayName(rawName).toLowerCase();
+  const display = staffOpsDisplayText(rawName).toLowerCase();
+  return stored.includes(q) || display.includes(q);
+}
+
+/** Bill history search indexes stored bill text and the staff-safe labels. */
+export function staffBillHistoryMatchesQuery(
+  fields: readonly (string | number | null | undefined)[],
+  query: string,
+): boolean {
+  const q = query.trim().toLowerCase();
+  if (!q) return true;
+  const stored = fields.map((field) => String(field ?? "")).join(" ").toLowerCase();
+  const display = fields.map((field) => staffOpsDisplayText(String(field ?? ""))).join(" ").toLowerCase();
   return stored.includes(q) || display.includes(q);
 }
 

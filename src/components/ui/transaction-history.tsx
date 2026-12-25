@@ -24,6 +24,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { EXPENSE_CATS, type FeedItem } from "@/lib/ledger-api";
 import { ADVANCE_PAYERS, EXPENSE_POCKETS, advancePayerStyle, type ExpensePocket } from "@/lib/batch-constants";
 import {
+  computeDailyBillSeq,
   parseStructuredBill,
   type BillPaymentGroup,
   type StructuredBillView,
@@ -37,6 +38,7 @@ import { playSfx, unlockSfx } from "@/lib/sfx";
 import { ThaiCashBreakdownStrip } from "@/components/ui/thai-cash";
 import { JaguarDataTable } from "@/components/ui/lazy-staff-modules";
 import { BadgeIcon, type BadgeIconName } from "@/components/ui/badge-icon";
+import { staffBillHistoryMatchesQuery, staffOpsDisplayText } from "@/lib/asset-map";
 import { BillHistoryGroupedList } from "@/components/ui/bill-history-grouped-list";
 
 export type TxFilter = "all" | BillHistoryGroupId;
@@ -98,6 +100,23 @@ function getPaymentTheme(group: BillPaymentGroup): PaymentVisualTheme {
       amountWellCls:
         "border-emerald-500/40 bg-emerald-950/75 dark:bg-[#04120B]",
       amountTextCls: "text-emerald-300 dark:text-[#A6FF00]",
+    };
+  }
+  if (group === "other") {
+    return {
+      group: "other",
+      shortLabel: "อื่นๆ",
+      leftBarCls: "bg-gradient-to-b from-[#818CF8] via-[#38BDF8] to-[#10B981]",
+      cardBorderCls: "border-indigo-400/30 hover:border-indigo-300/60",
+      bandCls:
+        "border-indigo-400/35 bg-gradient-to-r from-indigo-500/16 via-indigo-500/8 to-transparent",
+      iconBoxCls:
+        "border-indigo-300/50 bg-indigo-500/20 text-indigo-700 dark:text-[#818CF8]",
+      pillCls:
+        "border-indigo-400/45 bg-indigo-500/18 text-indigo-800 dark:text-[#C7D2FE]",
+      amountWellCls:
+        "border-indigo-400/40 bg-indigo-950/75 dark:bg-[#0B1024]",
+      amountTextCls: "text-indigo-200 dark:text-[#A5B4FC]",
     };
   }
   if (group === "transfer") {
@@ -203,6 +222,7 @@ function BillCrownWatermark() {
 
 export function TransactionHistoryList({
   items,
+  sequenceFrom,
   canEdit = false,
   onEdit,
   onDelete,
@@ -211,6 +231,8 @@ export function TransactionHistoryList({
   searchQuery,
 }: {
   items: FeedItem[];
+  /** Full day feed used for sequence numbers. Defaults to `items`. */
+  sequenceFrom?: FeedItem[];
   canEdit?: boolean;
   onEdit?: (payload: TxEditPayload) => Promise<void>;
   onDelete?: (id: number) => void;
@@ -291,26 +313,17 @@ export function TransactionHistoryList({
 
   // Pre-parse every item once & assign stable chronological per-day sequence number ("รายการที่ #1..#N")
   const parsedAll = useMemo<EnrichedRow[]>(() => {
-    const byDayCount = new Map<string, FeedItem[]>();
-    for (const it of items) {
-      const dk = fmtDayKey(it.at);
-      const arr = byDayCount.get(dk);
-      if (arr) arr.push(it);
-      else byDayCount.set(dk, [it]);
-    }
-    const seqByKey = new Map<string, number>();
-    for (const [, dayItems] of byDayCount) {
-      const asc = [...dayItems].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
-      asc.forEach((it, idx) => {
-        seqByKey.set(it.key, idx + 1);
-      });
-    }
+    const seqByKey = computeDailyBillSeq(
+      sequenceFrom ?? items,
+      (item) => item.key,
+      (item) => item.at,
+    );
     return items.map((item) => ({
       item,
       bill: parseStructuredBill(item),
       seqNo: seqByKey.get(item.key) ?? 1,
     }));
-  }, [items]);
+  }, [items, sequenceFrom]);
 
   const groupCounts = useMemo(() => {
     const counts: Record<BillHistoryGroupId, number> = {
@@ -322,7 +335,8 @@ export function TransactionHistoryList({
       stock_boil: 0,
     };
     for (const row of parsedAll) {
-      counts[classifyBillHistoryRow(row.item, row.bill)] += 1;
+      const bucket = classifyBillHistoryRow(row.item, row.bill);
+      if (bucket !== "other") counts[bucket] += 1;
     }
     return counts;
   }, [parsedAll]);
@@ -332,9 +346,23 @@ export function TransactionHistoryList({
     return parsedAll.filter(({ item, bill, seqNo }) => {
       if (filter !== "all" && classifyBillHistoryRow(item, bill) !== filter) return false;
       if (!query) return true;
-      return `#${seqNo} ${item.label} ${item.sub} ${bill.actorName} ${bill.memberName ?? ""} ${item.amount}`
-        .toLowerCase()
-        .includes(query);
+      return staffBillHistoryMatchesQuery(
+        [
+          `#${seqNo}`,
+          item.label,
+          item.sub,
+          item.note,
+          item.category,
+          item.area,
+          bill.actorName,
+          bill.memberName,
+          bill.shortHeaderTitle,
+          bill.cleanRemark,
+          item.amount,
+          ...bill.lines.flatMap((line) => [line.rawName, line.shortName]),
+        ],
+        query,
+      );
     });
   }, [parsedAll, filter, q]);
 
@@ -455,8 +483,8 @@ export function TransactionHistoryList({
           if (bill.lines.length === 0) {
             return (
               <span className="text-xs font-semibold text-[var(--fy-fg)]">
-                {bill.shortHeaderTitle}
-                {bill.cleanRemark ? ` · ${bill.cleanRemark}` : ""}
+                {staffOpsDisplayText(bill.shortHeaderTitle)}
+                {bill.cleanRemark ? ` · ${staffOpsDisplayText(bill.cleanRemark)}` : ""}
               </span>
             );
           }
@@ -478,7 +506,7 @@ export function TransactionHistoryList({
                       className="jg-mini-icon-img size-4 object-contain"
                     />
                   </span>
-                  <span>{ln.shortName}</span>
+                  <span>{staffOpsDisplayText(ln.shortName)}</span>
                   <span className="font-mono text-[11px] text-[#FFC400]">×{ln.qty}</span>
                 </span>
               ))}
@@ -561,7 +589,7 @@ export function TransactionHistoryList({
               </span>
             </div>
             <p className="text-[10.5px] font-medium text-[var(--fy-fg-m)]">
-              ลำดับบิล · ผู้ทำรายการ · แยกสีเงินสด/เงินโอน
+              จัดกลุ่มตามหมวด · ไอคอนย่อ · รายละเอียดครบ
             </p>
           </div>
         </div>
@@ -966,7 +994,7 @@ export function TransactionHistoryList({
                                           className="jg-mini-icon-img size-5.5 shrink-0 object-contain"
                                         />
                                       </span>
-                                      <span className="truncate font-semibold text-[#f1f6f4]">{ln.shortName}</span>
+                                      <span className="truncate font-semibold text-[#f1f6f4]">{staffOpsDisplayText(ln.shortName)}</span>
                                     </div>
                                     <div className="flex shrink-0 items-center gap-1.5 font-sans tabular-nums">
                                       {typeof ln.price === "number" && ln.price > 0 && (
@@ -986,7 +1014,7 @@ export function TransactionHistoryList({
                             !bill.billCode &&
                             bill.cleanRemark && (
                               <p className="jg-bc-detail relative mt-1.5 truncate text-[11px] text-[#a3b4ae]">
-                                {bill.cleanRemark}
+                                {staffOpsDisplayText(bill.cleanRemark)}
                               </p>
                             )
                           )}
@@ -1000,7 +1028,7 @@ export function TransactionHistoryList({
                                 {bill.cleanRemark && (bill.lines.length > 0 || bill.billCode) && (
                                   <span className="jg-bc-detail inline-flex max-w-full items-center gap-1 rounded-lg border border-amber-400/35 bg-amber-500/10 px-2 py-px text-[10.5px] font-semibold text-amber-200">
                                     <FileText size={10} className="shrink-0" />
-                                    <span className="truncate">{bill.cleanRemark}</span>
+                                    <span className="truncate">{staffOpsDisplayText(bill.cleanRemark)}</span>
                                   </span>
                                 )}
                                 {showNotesOnAll && th.group === "cash" && item.amount >= 1 && (

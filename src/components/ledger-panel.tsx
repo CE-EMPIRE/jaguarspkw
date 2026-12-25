@@ -62,6 +62,7 @@ import { BadgeIcon, type BadgeIconName } from "@/components/ui/badge-icon";
 import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/lazy-staff-modules";
 import { DOMAIN_STYLES } from "@/lib/domain-colors";
 import { BRAND_ASSETS } from "@/lib/brand-assets";
+import { staffOpsDisplayText } from "@/lib/asset-map";
 import { fireActionFx } from "@/lib/action-fx";
 import { StatusPill } from "@/components/ui/status-pill";
 import {
@@ -682,11 +683,11 @@ export function StaffLedgerPanel({
         feed.map((row) => [
           row.at,
           row.kind === "income" ? "รายรับ" : "รายจ่าย",
-          row.label,
+          staffOpsDisplayText(row.label),
           row.amount,
           row.src,
           row.advancedBy ?? "",
-          row.sub,
+          staffOpsDisplayText(row.sub),
           row.key,
         ]),
       );
@@ -1264,9 +1265,9 @@ export function StaffLedgerPanel({
                             size="sm"
                           />
                           <div className="min-w-0">
-                            <p className="truncate font-extrabold text-white">{it.label}</p>
+                            <p className="truncate font-extrabold text-white">{staffOpsDisplayText(it.label)}</p>
                             <p className="truncate text-[11px] text-[#94A3B8]">
-                              {it.sub} · {tm(it.at)}
+                              {staffOpsDisplayText(it.sub)} · {tm(it.at)}
                             </p>
                           </div>
                         </div>
@@ -1306,7 +1307,7 @@ export function StaffLedgerPanel({
                   slices={[
                     { id: "cash", label: "เงินสดหน้าร้าน", value: s?.incomeByMethod.cash ?? 0, color: "#10b981" },
                     { id: "qr", label: "โอน / QR / สลิป", value: s?.incomeByMethod.qr ?? 0, color: "#38bdf8" },
-                    { id: "other", label: "เดลิเวอรี่ออนไลน์", value: s?.incomeByMethod.other ?? 0, color: "#f59e0b" },
+                    { id: "other", label: "รับหน้าร้าน / อื่นๆ", value: s?.incomeByMethod.other ?? 0, color: "#f59e0b" },
                   ]}
                 />
               </div>
@@ -1922,7 +1923,7 @@ export function StaffLedgerPanel({
                     decoding="async"
                     className="size-5 shrink-0 object-contain"
                   />
-                  <span>สแกนสลิปโอน &amp; จับคู่สินค้า (เข้าเงินพักทุนอัตโนมัติ)</span>
+                  <span>สแกนสลิปโอน &amp; จับคู่บิลรับหน้าร้าน (เข้าเงินพักทุนอัตโนมัติ)</span>
                 </h3>
                 <div className="flex flex-wrap items-center gap-1.5">
                   {slip && (
@@ -1966,7 +1967,7 @@ export function StaffLedgerPanel({
                 <span>
                   {ocrBusy
                     ? `กำลังอ่านสลิป ${Math.round(ocrPct * 100)}%`
-                    : "ถ่าย/เลือกรูปสลิป (คำนวณรายรับ · จับคู่สินค้า · ดันยอดเงินพักทุนอัตโนมัติ)"}
+                    : "ถ่าย/เลือกรูปสลิป รับหน้าร้าน (คำนวณรายรับ · จับคู่บิล · เข้าเงินพักทุน)"}
                 </span>
                 <input
                   ref={ocrInputRef}
@@ -2021,7 +2022,7 @@ export function StaffLedgerPanel({
                     {completedReceipt.productImage && (
                       <img
                         src={completedReceipt.productImage}
-                        alt={completedReceipt.productName}
+                        alt={staffOpsDisplayText(completedReceipt.productName)}
                         loading="lazy"
                         decoding="async"
                         className="size-16 shrink-0 rounded-xl border border-amber-400/60 object-cover"
@@ -2029,7 +2030,7 @@ export function StaffLedgerPanel({
                     )}
                     <div className="min-w-0 flex-1">
                       <p className="text-[11px] font-bold text-amber-300">สินค้าที่ขาย</p>
-                      <p className="truncate text-sm font-extrabold text-white">{completedReceipt.productSummary}</p>
+                      <p className="truncate text-sm font-extrabold text-white">{staffOpsDisplayText(completedReceipt.productSummary)}</p>
                       <div className="mt-1.5 grid grid-cols-2 gap-1.5 text-[11px]">
                         <div className="rounded-lg bg-white/8 px-2 py-1">
                           <span className="text-white/60">ทำรายการโดย:</span>{" "}
@@ -2097,7 +2098,7 @@ export function StaffLedgerPanel({
                             }}
                           >
                             {linkOrder === m.code && <CheckCircle2 size={14} />} {m.code} · {baht(m.total)}{" "}
-                            {m.summary ? `(${m.summary})` : ""} · {tm(m.at)}
+                            {m.summary ? `(${staffOpsDisplayText(m.summary)})` : ""} · {tm(m.at)}
                           </button>
                         ))}
                       </div>
@@ -2130,12 +2131,12 @@ export function StaffLedgerPanel({
                                 {pm.image && (
                                   <img
                                     src={pm.image}
-                                    alt={pm.shortLabel}
+                                    alt={staffOpsDisplayText(pm.shortLabel)}
                                     decoding="async"
                                     className="size-8 shrink-0 rounded-lg object-cover"
                                   />
                                 )}
-                                <span className="min-w-0 flex-1 truncate">{pm.shortLabel}</span>
+                                <span className="min-w-0 flex-1 truncate">{staffOpsDisplayText(pm.shortLabel)}</span>
                                 <span className="shrink-0 font-sans tabular-nums text-[11px]">{baht(pm.total)}</span>
                               </button>
                             );

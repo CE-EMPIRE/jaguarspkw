@@ -386,10 +386,10 @@ export function StaffLayout({
               aria-label="JAGUAR SPK — กลับหน้าภาพรวม"
             >
               <img
-                src="/brand/logo-hd-2026/clean-wordmark.png"
+                src="/brand/logo-hd-2026/logo-clean-2026.webp"
                 alt="JAGUAR SPK"
-                width={680}
-                height={180}
+                width={678}
+                height={256}
                 decoding="async"
                 className="sf-logo"
               />

@@ -68,8 +68,9 @@ import {
 } from "@/components/staff/StaffLucide3DBridge";
 import { JaguarIcon3D } from "@/components/ui/jaguar-icon-3d";
 import { MoneyBagMiniIcon } from "@/components/ui/transaction-history";
-import { resolveMiniIconForName, shortenBillItemName } from "@/lib/bill-format";
-import { QueryClientProvider } from "@tanstack/react-query";
+import { orderSeqByCode, resolveMiniIconForName, shortenBillItemName } from "@/lib/bill-format";
+import { staffLedgerSummary } from "@/lib/ledger-api";
+import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import {
   staffUpdateOrder,
   staffUpdateOrderStatus,
@@ -131,6 +132,10 @@ import {
   StaffAlertStrip,
 } from "@/components/staff/staff-finance-widgets";
 import { StaffMemberPulse } from "@/components/staff/staff-member-pulse";
+import {
+  STAFF_BILL_LAYOUT_PREVIEW,
+  isStaffBillLayoutPreview,
+} from "@/lib/staff-bill-layout-preview";
 
 function getProductMiniImage(id: string, name: string): string | null {
   const byId = MENU.find((m) => m.id === id);
@@ -674,6 +679,13 @@ function JaguarOwnerDashboardInner({
   const [dash, setDash] = useState<StaffDashboardData | null>(
     () => staffQueryClient.getQueryData<StaffDashboardData>(STAFF_QUERY_KEYS.dashboard()) ?? null,
   );
+  const [layoutPreview, setLayoutPreview] = useState(false);
+  useEffect(() => {
+    const sync = () => setLayoutPreview(isStaffBillLayoutPreview());
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
   const [orders, setOrders] = useState<OrderView[]>(
     () => staffQueryClient.getQueryData<OrderView[]>(STAFF_QUERY_KEYS.orders()) ?? [],
   );
@@ -892,14 +904,31 @@ function JaguarOwnerDashboardInner({
   }, [orders, deferredSearch]);
 
   const salesTotals = useMemo(() => summarizeOrderTotals(orders), [orders]);
-  const recentBills = useMemo(
-    () =>
-      orders
-        .filter((o) => o.status !== "cancelled")
-        .slice(0, 8)
-        .map((o) => ({ code: o.orderCode, total: o.total, area: o.area, at: o.createdAt })),
-    [orders],
-  );
+  const ledgerSeqQuery = useQuery({
+    queryKey: STAFF_QUERY_KEYS.ledger(),
+    queryFn: () =>
+      staffLedgerSummary({
+        data: { token, preset: "today", granularity: "day" },
+      }),
+    enabled: Boolean(token),
+    staleTime: 30_000,
+  });
+  const recentBills = useMemo(() => {
+    const live = orders.filter((o) => o.status !== "cancelled");
+    const seq = orderSeqByCode(ledgerSeqQuery.data?.feed ?? []);
+    return live.slice(0, 8).map((o) => ({
+      code: o.orderCode,
+      total: o.total,
+      area: o.area,
+      at: o.createdAt,
+      note: o.note,
+      staffLabel: o.staffLabel,
+      vipTag: o.vipTag,
+      items: o.items,
+      seqNo: seq.get(o.orderCode) ?? 0,
+    }));
+  }, [orders, ledgerSeqQuery.data]);
+  const ticketBills = layoutPreview ? STAFF_BILL_LAYOUT_PREVIEW : recentBills;
   const staffAlertItems = useMemo(() => {
     const items: { severity: "error" | "warn"; text: string }[] = [];
     const counter = quickPockets?.counterCash.available;
@@ -1028,7 +1057,11 @@ function JaguarOwnerDashboardInner({
                 cashExpected={shiftSummary.cashExpected}
               />
             )}
-            <BillTicketList bills={recentBills} onViewAll={() => onViewChange("orders")} />
+            <BillTicketList
+              bills={ticketBills}
+              layoutPreview={layoutPreview}
+              onViewAll={() => onViewChange("orders")}
+            />
             <section className="dash-card" aria-label="สมาชิก VIP และแต้มสะสม">
               <StaffMemberPulse
                 dash={dash}
@@ -1091,7 +1124,15 @@ function JaguarOwnerDashboardInner({
 
         {resolved.view === "dash" && (
           <div id="staff-desktop-next-actions" className="mb-4 hidden md:block">
-            <QuickActionsRow onNavigate={(v) => onViewChange(v)} />
+            <div className="grid gap-3">
+              <QuickActionsRow onNavigate={(v) => onViewChange(v)} />
+              <BillTicketList
+                id="staff-bill-ticket-list-desktop"
+                bills={ticketBills}
+                layoutPreview={layoutPreview}
+                onViewAll={() => onViewChange("orders")}
+              />
+            </div>
           </div>
         )}
 
