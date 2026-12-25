@@ -23,10 +23,11 @@ function row(overrides: Partial<FeedItem> = {}): FeedItem {
 
 describe("bill history six-category classifier", () => {
   it("classifies each operational row into exactly one blueprint group", () => {
-    const cases: [FeedItem, (typeof BILL_HISTORY_GROUPS)[number]["id"]][] = [
+    const cases: [FeedItem, ReturnType<typeof classifyBillHistoryRow>][] = [
       [row(), "cash"],
       [row({ src: "slip", method: "qr", area: "PromptPay QR" }), "qr"],
       [row({ src: "order", method: "cash", area: "เงินสด", label: "บิล POS" }), "cash"],
+      [row({ src: "order", method: "other", area: null, label: "บิลโควต้า" }), "other"],
       [row({ kind: "expense", category: "ค่าน้ำแข็ง", label: "ค่าน้ำแข็ง" }), "expense"],
       [row({ kind: "expense", category: "ปิดกะ", label: "ปิดกะ & ตู้เซฟ" }), "shift"],
       [row({ kind: "expense", category: "สต๊อก", label: "สต๊อก JG01" }), "stock_boil"],

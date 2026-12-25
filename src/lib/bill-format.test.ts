@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  computeDailyBillSeq,
+  orderSeqByCode,
   parseStructuredBill,
   resolveMiniIconForName,
   shortenBillItemName,
 } from "./bill-format.ts";
+import { summarizeOrderTotals } from "./sales-totals.ts";
 import { STAFF_BILL_SAFE_ICONS } from "./staff-bill-icons.ts";
 import type { FeedItem } from "./ledger-api.ts";
 
@@ -105,5 +108,66 @@ describe("Space-Action Bill Formatter (bill-format)", () => {
     assert.equal(parsed.paymentLabel, "จ่ายเงินสด");
     assert.equal(parsed.actorName, "พนักงานกะ");
     assert.equal(parsed.lines[0]?.iconSrc, STAFF_BILL_SAFE_ICONS.ice);
+  });
+
+  it("labels unclassified order payments as อื่นๆ and does not count them as cash", () => {
+    const unclassified: FeedItem = {
+      key: "o-null",
+      id: null,
+      src: "order",
+      orderCode: "SPK-NULL",
+      kind: "income",
+      label: "บิล SPK-NULL",
+      sub: "รับหน้าร้าน",
+      amount: 40,
+      at: "2026-12-25T10:00:00.000Z",
+      area: null,
+      method: "other",
+      counted: true,
+    };
+    const quota: FeedItem = {
+      ...unclassified,
+      key: "o-quota",
+      orderCode: "SPK-QUOTA",
+      label: "บิล SPK-QUOTA",
+      area: "โควต้าพนักงาน",
+      sub: "โควต้าพนักงาน",
+    };
+
+    assert.equal(parseStructuredBill(unclassified).paymentLabel, "อื่นๆ");
+    assert.equal(parseStructuredBill(unclassified).paymentGroup, "other");
+    assert.equal(parseStructuredBill(quota).paymentLabel, "อื่นๆ");
+    assert.equal(parseStructuredBill(quota).paymentGroup, "other");
+
+    const totals = summarizeOrderTotals([
+      { area: null, total: 40 },
+      { area: "โควต้าพนักงาน", total: 25 },
+      { area: "เคาน์เตอร์ · เงินสด", total: 50 },
+    ]);
+    assert.equal(totals.cash, 50);
+    assert.equal(totals.other, 65);
+  });
+
+  it("gives an order the same day sequence as bill history when ledger rows share the day", () => {
+    const feed = [
+      { key: "l9", at: "2026-12-25T02:00:00.000Z", orderCode: null },
+      { key: "o3", at: "2026-12-25T03:00:00.000Z", orderCode: "SPK-AAA" },
+      { key: "o4", at: "2026-12-25T04:00:00.000Z", orderCode: "SPK-BBB" },
+    ];
+    const historySeq = computeDailyBillSeq(
+      feed,
+      (item) => item.key,
+      (item) => item.at,
+    );
+    const orderSeq = orderSeqByCode(feed);
+    assert.equal(historySeq.get("o3"), 2);
+    assert.equal(orderSeq.get("SPK-AAA"), historySeq.get("o3"));
+    assert.equal(orderSeq.get("SPK-BBB"), 3);
+    const ordersOnly = computeDailyBillSeq(
+      feed.filter((item) => item.orderCode),
+      (item) => item.orderCode ?? item.key,
+      (item) => item.at,
+    );
+    assert.notEqual(ordersOnly.get("SPK-AAA"), orderSeq.get("SPK-AAA"));
   });
 });

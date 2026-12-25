@@ -24,6 +24,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { EXPENSE_CATS, type FeedItem } from "@/lib/ledger-api";
 import { ADVANCE_PAYERS, EXPENSE_POCKETS, advancePayerStyle, type ExpensePocket } from "@/lib/batch-constants";
 import {
+  computeDailyBillSeq,
   parseStructuredBill,
   type BillPaymentGroup,
   type StructuredBillView,
@@ -99,6 +100,23 @@ function getPaymentTheme(group: BillPaymentGroup): PaymentVisualTheme {
       amountWellCls:
         "border-emerald-500/40 bg-emerald-950/75 dark:bg-[#04120B]",
       amountTextCls: "text-emerald-300 dark:text-[#A6FF00]",
+    };
+  }
+  if (group === "other") {
+    return {
+      group: "other",
+      shortLabel: "อื่นๆ",
+      leftBarCls: "bg-gradient-to-b from-[#818CF8] via-[#38BDF8] to-[#10B981]",
+      cardBorderCls: "border-indigo-400/30 hover:border-indigo-300/60",
+      bandCls:
+        "border-indigo-400/35 bg-gradient-to-r from-indigo-500/16 via-indigo-500/8 to-transparent",
+      iconBoxCls:
+        "border-indigo-300/50 bg-indigo-500/20 text-indigo-700 dark:text-[#818CF8]",
+      pillCls:
+        "border-indigo-400/45 bg-indigo-500/18 text-indigo-800 dark:text-[#C7D2FE]",
+      amountWellCls:
+        "border-indigo-400/40 bg-indigo-950/75 dark:bg-[#0B1024]",
+      amountTextCls: "text-indigo-200 dark:text-[#A5B4FC]",
     };
   }
   if (group === "transfer") {
@@ -204,6 +222,7 @@ function BillCrownWatermark() {
 
 export function TransactionHistoryList({
   items,
+  sequenceFrom,
   canEdit = false,
   onEdit,
   onDelete,
@@ -212,6 +231,8 @@ export function TransactionHistoryList({
   searchQuery,
 }: {
   items: FeedItem[];
+  /** Full day feed used for sequence numbers. Defaults to `items`. */
+  sequenceFrom?: FeedItem[];
   canEdit?: boolean;
   onEdit?: (payload: TxEditPayload) => Promise<void>;
   onDelete?: (id: number) => void;
@@ -292,26 +313,17 @@ export function TransactionHistoryList({
 
   // Pre-parse every item once & assign stable chronological per-day sequence number ("รายการที่ #1..#N")
   const parsedAll = useMemo<EnrichedRow[]>(() => {
-    const byDayCount = new Map<string, FeedItem[]>();
-    for (const it of items) {
-      const dk = fmtDayKey(it.at);
-      const arr = byDayCount.get(dk);
-      if (arr) arr.push(it);
-      else byDayCount.set(dk, [it]);
-    }
-    const seqByKey = new Map<string, number>();
-    for (const [, dayItems] of byDayCount) {
-      const asc = [...dayItems].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
-      asc.forEach((it, idx) => {
-        seqByKey.set(it.key, idx + 1);
-      });
-    }
+    const seqByKey = computeDailyBillSeq(
+      sequenceFrom ?? items,
+      (item) => item.key,
+      (item) => item.at,
+    );
     return items.map((item) => ({
       item,
       bill: parseStructuredBill(item),
       seqNo: seqByKey.get(item.key) ?? 1,
     }));
-  }, [items]);
+  }, [items, sequenceFrom]);
 
   const groupCounts = useMemo(() => {
     const counts: Record<BillHistoryGroupId, number> = {
@@ -323,7 +335,8 @@ export function TransactionHistoryList({
       stock_boil: 0,
     };
     for (const row of parsedAll) {
-      counts[classifyBillHistoryRow(row.item, row.bill)] += 1;
+      const bucket = classifyBillHistoryRow(row.item, row.bill);
+      if (bucket !== "other") counts[bucket] += 1;
     }
     return counts;
   }, [parsedAll]);

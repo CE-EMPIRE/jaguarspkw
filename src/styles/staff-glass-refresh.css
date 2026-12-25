@@ -604,6 +604,17 @@ html .fy-root[data-backoffice] .pos-step-pill.is-done {
     linear-gradient(180deg, color-mix(in srgb, var(--dom-sales) 10%, rgba(16, 36, 28, 0.72)), rgba(8, 18, 14, 0.88));
 }
 
+.fy-root[data-backoffice] .sf-latest-bill-preview-note {
+  margin: 0 0 10px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--dom-finance) 42%, transparent);
+  background: color-mix(in srgb, var(--dom-finance) 14%, rgba(8, 18, 14, 0.72));
+  color: #ffe9a3;
+  font-size: 11px;
+  font-weight: 800;
+}
+
 .fy-root[data-backoffice] .sf-latest-bill-group-head {
   display: flex;
   align-items: center;

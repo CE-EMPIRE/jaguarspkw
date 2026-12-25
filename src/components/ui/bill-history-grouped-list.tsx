@@ -57,7 +57,10 @@ export function BillHistoryGroupedList({
 
   return (
     <div id="tx-grouped-history" className="jg-bill-view-panel mt-3 grid gap-3">
-      {BILL_HISTORY_GROUPS.map((group) => {
+      {[
+        ...BILL_HISTORY_GROUPS,
+        { id: "other" as const, title: "อื่นๆ", shortTitle: "อื่นๆ", color: "var(--dom-system)", icon: "staff-pos" as const },
+      ].map((group) => {
         const groupRows = sortBillHistoryRows(
           rows.filter((row) => classifyBillHistoryRow(row.item, row.bill) === group.id),
         );

@@ -288,7 +288,7 @@ function ticketFeedItem(bill: BillTicketItem): FeedItem {
     note: bill.note,
     staffLabel: bill.staffLabel,
     vipTag: bill.vipTag,
-    method: channel === "transfer" ? "qr" : "cash",
+    method: channel === "transfer" ? "qr" : channel === "cash" ? "cash" : "other",
     items: bill.items,
     at: bill.at ?? new Date(0).toISOString(),
     counted: true,
@@ -300,22 +300,32 @@ export function BillTicketList({
   bills,
   onViewAll,
   id = "staff-bill-ticket-list",
+  layoutPreview = false,
 }: {
   bills: BillTicketItem[];
   onViewAll: () => void;
   id?: string;
+  layoutPreview?: boolean;
 }) {
-  const grouped = BILL_HISTORY_GROUPS.map((group) => {
-    const rows = bills
-      .map((bill) => {
-        const item = ticketFeedItem(bill);
-        const parsed = parseStructuredBill(item);
-        return { bill, item, parsed, groupId: classifyBillHistoryRow(item, parsed) };
-      })
-      .filter((row) => row.groupId === group.id)
-      .sort((a, b) => (b.bill.at ?? "").localeCompare(a.bill.at ?? "") || a.bill.code.localeCompare(b.bill.code));
-    return { group, rows };
-  }).filter((entry) => entry.rows.length > 0);
+  const prepared = bills.map((bill) => {
+    const item = ticketFeedItem(bill);
+    const parsed = parseStructuredBill(item);
+    return { bill, item, parsed, groupId: classifyBillHistoryRow(item, parsed) };
+  });
+  const grouped = [
+    ...BILL_HISTORY_GROUPS.map((group) => ({
+      group,
+      rows: prepared
+        .filter((row) => row.groupId === group.id)
+        .sort((a, b) => (b.bill.at ?? "").localeCompare(a.bill.at ?? "") || a.bill.code.localeCompare(b.bill.code)),
+    })),
+    {
+      group: { id: "other" as const, title: "อื่นๆ", color: "var(--dom-system)" },
+      rows: prepared
+        .filter((row) => row.groupId === "other")
+        .sort((a, b) => (b.bill.at ?? "").localeCompare(a.bill.at ?? "") || a.bill.code.localeCompare(b.bill.code)),
+    },
+  ].filter((entry) => entry.rows.length > 0);
 
   return (
     <section id={id} className="dash-card sf-latest-bills !p-3.5" aria-label="บิลล่าสุด">
@@ -333,6 +343,11 @@ export function BillTicketList({
           ดูทั้งหมด
         </button>
       </div>
+      {layoutPreview && (
+        <p className="sf-latest-bill-preview-note" role="note">
+          ตัวอย่างเลย์เอาต์ · ไม่ใช่บิลร้านจริง
+        </p>
+      )}
       {bills.length === 0 ? (
         <StaffLiveEmpty
           variant="ticket"
@@ -361,7 +376,7 @@ export function BillTicketList({
                         style={{ "--i": i, "--sf-bill-accent": group.color } as CSSProperties}
                         onClick={() => {
                           unlockSfx();
-                          playSfx(channel === "transfer" ? "qr" : "cash");
+                          playSfx(channel === "transfer" ? "qr" : channel === "cash" ? "cash" : "tap");
                         }}
                       >
                         <img

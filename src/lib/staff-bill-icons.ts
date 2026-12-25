@@ -12,7 +12,7 @@ import type { BillHistoryGroupId } from "./bill-history-groups.ts";
 
 type StaffBillIconView = {
   memberName: string | null;
-  paymentGroup: "cash" | "transfer" | "expense";
+  paymentGroup: "cash" | "transfer" | "expense" | "other";
 };
 
 /** Staff bill screens: receipt, cash, QR, member, bottle, jar, pack — never leaf/flower/herb sheet icons. */
@@ -107,10 +107,11 @@ export function resolveStaffBillMiniIcon(nameOrNote: string, id?: string): strin
 export function resolveStaffBillRowIcon(
   item: FeedItem,
   bill: StaffBillIconView,
-  groupId: BillHistoryGroupId,
+  groupId: BillHistoryGroupId | "other",
 ): string {
   if (bill.memberName) return STAFF_BILL_SAFE_ICONS.member;
   if (groupId === "qr" || bill.paymentGroup === "transfer") return STAFF_BILL_SAFE_ICONS.qr;
+  if (groupId === "other" || bill.paymentGroup === "other") return STAFF_BILL_SAFE_ICONS.receipt;
   if (groupId === "cash") return STAFF_BILL_SAFE_ICONS.cash;
   if (groupId === "beverage") return STAFF_BILL_SAFE_ICONS.bottles;
   if (groupId === "expense") {

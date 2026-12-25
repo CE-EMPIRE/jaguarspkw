@@ -12,6 +12,7 @@ export const BILL_HISTORY_GROUPS = [
 ] as const satisfies readonly { id: string; title: string; shortTitle: string; color: string; icon: BadgeIconName }[];
 
 export type BillHistoryGroupId = (typeof BILL_HISTORY_GROUPS)[number]["id"];
+export type BillHistoryBucketId = BillHistoryGroupId | "other";
 
 export function sortBillHistoryRows<T extends { item: { at: string; key: string }; seqNo: number }>(
   rows: readonly T[],
@@ -24,11 +25,12 @@ export function sortBillHistoryRows<T extends { item: { at: string; key: string 
   });
 }
 
-export function classifyBillHistoryRow(item: FeedItem, bill: StructuredBillView): BillHistoryGroupId {
+export function classifyBillHistoryRow(item: FeedItem, bill: StructuredBillView): BillHistoryBucketId {
   const text = `${item.category ?? ""} ${item.label ?? ""} ${item.sub ?? ""} ${item.note ?? ""}`.toLowerCase();
   if (/ปิดกะ|ตู้เซฟ|เซฟ|ถอนเงิน|\bsafe\b/.test(text)) return "shift";
   if (/สต๊อก|สต็อก|หม้อต้ม|jg01|วัตถุดิบ|\bboil\b|\bstock\b/.test(text)) return "stock_boil";
   if (item.kind === "expense") return "expense";
+  if (item.kind === "income" && item.src === "order" && bill.paymentGroup === "other") return "other";
   if (item.kind === "income" && item.src === "order" && bill.paymentGroup === "cash") return "cash";
   if (bill.paymentGroup === "transfer") return "qr";
   if (item.kind === "income" && item.src === "order") return "beverage";

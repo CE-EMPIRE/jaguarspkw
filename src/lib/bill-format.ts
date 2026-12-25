@@ -3,6 +3,7 @@ import type { FeedItem } from "./ledger-api.ts";
 import { normalizeJaguarProductName, staffOpsDisplayText } from "./asset-map.ts";
 import { JAGUAR_MINI_ICON_SHORT_NAMES } from "./jaguar-mini-icons.ts";
 import { resolveStaffBillMiniIcon } from "./staff-bill-icons.ts";
+import { classifyPaymentChannel } from "./sales-totals.ts";
 
 /**
  * JAGUAR SPK — Space-Action Hierarchical Bill Formatter
@@ -25,7 +26,7 @@ export interface StructuredBillLine {
   iconSrc: string;
 }
 
-export type BillPaymentGroup = "cash" | "transfer" | "expense";
+export type BillPaymentGroup = "cash" | "transfer" | "expense" | "other";
 
 export interface StructuredBillView {
   billCode: string | null;
@@ -120,6 +121,10 @@ export function parseStructuredBill(item: FeedItem): StructuredBillView {
     paymentGroup = "transfer";
     paymentLabel = "เงินโอน";
     paymentSubLabel = item.src === "slip" ? "สลิปธนาคาร" : "QR / ธนาคาร";
+  } else if (item.src === "order" && classifyPaymentChannel(item.area) === "other") {
+    paymentGroup = "other";
+    paymentLabel = "อื่นๆ";
+    paymentSubLabel = null;
   } else {
     paymentGroup = "cash";
     paymentLabel = "เงินสด";
@@ -308,6 +313,25 @@ export function computeDailyBillSeq<T>(
     asc.forEach((it, idx) => seq.set(keyOf(it), idx + 1));
   }
   return seq;
+}
+
+/** Order sequence taken from the same day feed bill history uses, including ledger rows. */
+export function orderSeqByCode(
+  feed: readonly { key: string; at: string; orderCode?: string | null }[],
+): Map<string, number> {
+  const seq = computeDailyBillSeq(
+    feed,
+    (item) => item.key,
+    (item) => item.at,
+  );
+  const byCode = new Map<string, number>();
+  for (const item of feed) {
+    const code = item.orderCode?.trim();
+    if (!code) continue;
+    const n = seq.get(item.key);
+    if (n != null) byCode.set(code, n);
+  }
+  return byCode;
 }
 
 /** Short Bangkok wall-clock "HH:MM" for bill rows (single source for bill lists). */

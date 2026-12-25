@@ -1180,6 +1180,7 @@ export function JaguarOwnerExecutive({
           </div>
           <TransactionHistoryList
             items={quickTxFeed}
+            sequenceFrom={ledger?.feed?.length ? ledger.feed : quickTxFeed}
             canEdit={isOwner}
             onEdit={onEditOrder}
             title="รายการบิล"
