@@ -21,7 +21,7 @@ import {
 } from "./domain-colors.ts";
 
 describe("staff-views contract", () => {
-  it("exposes all 14 direct 1-tap OwnerView workspaces and logs alias", () => {
+  it("exposes all direct 1-tap OwnerView workspaces and logs alias", () => {
     assert.deepEqual(OWNER_VIEWS, [
       "pos",
       "orders",
@@ -32,6 +32,8 @@ describe("staff-views contract", () => {
       "stock",
       "boil",
       "perks",
+      "freebie",
+      "quota",
       "staffbuy",
       "ledger",
       "vault",
@@ -54,7 +56,7 @@ describe("staff-views contract", () => {
     assert.equal(isLegacyOrOwnerView(123), false);
   });
 
-  it("resolves all 11 direct OwnerViews directly without subTab and maps logs to settings", () => {
+  it("resolves all direct OwnerViews directly without subTab and maps logs to settings", () => {
     for (const v of OWNER_VIEWS) {
       assert.deepEqual(resolveStaffView(v), { view: v });
       assert.deepEqual(resolveStaffView(` ${v.toUpperCase()} `), { view: v });

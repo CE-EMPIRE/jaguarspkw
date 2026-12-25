@@ -1,3 +1,4 @@
+import { STAFF_REFERENCE_ICONS as REF } from "./staff-reference-icons.ts";
 import { isProtectedRealProductPhoto, normalizeJaguarProductName } from "./asset-map.ts";
 import { BRAND_ASSETS } from "./brand-assets.ts";
 import { MENU } from "./catalog.ts";
@@ -18,10 +19,11 @@ export const JAGUAR_MINI_ICONS = {
   "wallet-safe": "/icons/motion_apng_256/wallet-safe.png",
   "drawer-balanced": "/icons/motion_apng_256/drawer-balanced.png",
   "telegram-sync": "/icons/motion_apng_256/telegram-sync.png",
-  "ice-cube": "/icons/minicons/ice-cube.png",
+  "ice-cube": REF.ice,
   "glass-tumbler": "/icons/minicons/clear-glass-tumbler.png",
-  "bag-kraft": "/icons/minicons/kraft-herb-bag.png",
-  "mixer-syrup": "/icons/minicons/bar-mixer-set.png",
+  "bag-kraft": REF.herbs,
+  "mixer-syrup": REF.mixer,
+  "brew-pot": REF.pot,
   "product-generic": "/icons/minicons/product-generic-fallback.png",
   "formula-red": BRAND_ASSETS.real_icons.formula_red_1l,
   "formula-silver": BRAND_ASSETS.real_icons.formula_silver_1l,
@@ -127,7 +129,8 @@ function resolveProductKey(nameOrNote: string, unit?: string): JaguarMiniIconKey
   if (/น้ำแข็ง|ไอซ์|ค่าน้ำแข็ง|กระสอบ|\bice\b/.test(s)) return "ice-cube";
   if (/แก้ว|\bglass\b|tumbler|\bcup\b/.test(s)) return "glass-tumbler";
   if (/ถุง|\bbag\b|kraft/.test(s)) return "bag-kraft";
-  if (/มิกเซอร์|ไซรัป|syrup|เชคเกอร์|shaker|อุปกรณ์|หม้อต้ม|jg01|\bmixer\b|\bboil\b/.test(s)) return "mixer-syrup";
+  if (/หม้อ|ต้ม|jg01|\bboil\b/.test(s)) return "brew-pot";
+  if (/มิกเซอร์|ไซรัป|syrup|เชคเกอร์|shaker|\bmixer\b/.test(s)) return "mixer-syrup";
   if (/(สมุนไพร|ใบชา|ถุงคราฟต์|วัตถุดิบ|\bherb\b|\btea\s*bag\b)/.test(s)) return "bag-kraft";
   if (unit === "กรัม" || /กรัม|ดอก|กัญชา/.test(s)) return "herb-gram";
   if (unit === "ชุด" || /ชุด|โปร|คอมโบ/.test(s)) return "combo-set";
@@ -166,7 +169,7 @@ function resolveBillKey(nameOrNote: string): JaguarMiniIconKey {
   if (s.includes("แคปซูล") || s.includes("เขียว-เหลือง")) return "pos-pro-cap-gy";
   if (s.includes("คอมโบ")) return "pos-combo-150";
   if (/น้ำแข็ง|ไอซ์|ค่าน้ำแข็ง|\bice\b/.test(s)) return "ice-cube";
-  return "product-generic";
+  return resolveProductKey(normalized);
 }
 
 export function resolveJaguarMiniIconKey(nameOrNote: string, unit?: string): JaguarMotionIconKey {
@@ -198,8 +201,8 @@ export function resolveJaguarMiniIcon(
   options: ResolveJaguarMiniIconOptions = {},
 ): string {
   if (isProtectedRealProductPhoto(nameOrNote)) return nameOrNote;
-  if (options.id) {
-    return JAGUAR_MINI_ICONS[JAGUAR_MINI_ICON_IDS[options.id] ?? "product-generic"];
+  if (options.id && JAGUAR_MINI_ICON_IDS[options.id]) {
+    return JAGUAR_MINI_ICONS[JAGUAR_MINI_ICON_IDS[options.id]];
   }
   const normalized = normalizeJaguarProductName(nameOrNote);
   const key = options.context === "bill" ? resolveBillKey(normalized) : resolveProductKey(normalized, unit);

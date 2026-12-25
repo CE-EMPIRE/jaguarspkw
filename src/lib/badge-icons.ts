@@ -1,3 +1,5 @@
+import { STAFF_REFERENCE_ICONS as REF } from "./staff-reference-icons.ts";
+
 export const BADGE_ICON_NAMES = [
   // 826.png (1x4)
   "smk-vess-red",
@@ -99,21 +101,41 @@ export const BADGE_ICON_NAMES = [
 export type BadgeIconName = (typeof BADGE_ICON_NAMES)[number];
 export type BadgeIconSize = "2xs" | "xs" | "sm" | "md" | "lg" | "xl";
 
-const LEDGER_MINI_ICON_PATHS: Partial<Record<BadgeIconName, string>> = {
-  "raw-ice": "/icons/3d/ledger/raw-ice.webp",
+/** Semantic topic icons from the supplied reference; controls keep their glyphs. */
+const REFERENCE_BADGE_PATHS: Partial<Record<BadgeIconName, string>> = {
   "raw-sugar": "/icons/3d/ledger/raw-sugar.webp",
-  "raw-mixer": "/icons/3d/ledger/raw-mixer.webp",
-  "raw-syrup": "/icons/3d/ledger/raw-syrup.webp",
-  "raw-leaf": "/icons/3d/ledger/raw-leaf.webp",
   "raw-bottles": "/icons/3d/ledger/raw-bottles.webp",
-  "pot-boil": "/icons/3d/ledger/pot-boil.webp",
   "raw-herbal-1l": "/icons/3d/ledger/raw-herbal-1l.webp",
   "ui-new-bill": "/icons/3d/ledger/ui-new-bill.webp",
   "ui-trash-red": "/icons/3d/ledger/ui-trash-red.webp",
   "ui-verify": "/icons/3d/ledger/ui-verify.webp",
-  "cnb-scale": "/icons/3d/ledger/cnb-scale.webp",
-  "ui-telegram": "/icons/3d/ledger/ui-telegram.webp",
   "ui-export": "/icons/3d/ledger/ui-export.webp",
+  "raw-ice": REF.ice,
+  "raw-leaf": REF.herbs,
+  "raw-mixer": REF.mixer,
+  "raw-syrup": REF.mixer,
+  "pot-boil": REF.pot,
+  "cnb-scale": REF.scale,
+  "ui-telegram": REF.telegram,
+  "ui-crown": REF.crown,
+  "ui-ledger": REF.history,
+  "ui-cash": REF.cash,
+  "ui-slip": REF.scanner,
+  "ui-qr-scan": REF.qr,
+  "ui-chart": REF.chart,
+  "ui-gear": REF.settings,
+  "ui-box-in": REF.stock,
+  "ui-shift": REF.lock,
+  "ui-delivery": REF.delivery,
+  "staff-cashbox": REF.cash,
+  "staff-chart": REF.chart,
+  "staff-pos": REF.pos,
+  "staff-delivery": REF.delivery,
+  "exp-safe": REF.safe,
+  "fin-safe-edit": REF.safe,
+  "fin-reserve": REF.reserve,
+  "fin-cashier": REF.cash,
+  "fin-setup": REF.settings,
 };
 
 /** Maps every catalog SKU & combo to its matching 3D gold-neon medallion in `/icons/3d/*.webp`. */
@@ -144,7 +166,7 @@ export const PRODUCT_BADGE_ICON: Record<string, BadgeIconName> = {
 };
 
 export function badgeIconSrc(name: BadgeIconName): string {
-  return LEDGER_MINI_ICON_PATHS[name] ?? `/icons/3d/${name}.webp`;
+  return REFERENCE_BADGE_PATHS[name] ?? `/icons/3d/${name}.webp`;
 }
 
 export function productBadgeIconName(itemId: string, cat?: string): BadgeIconName {

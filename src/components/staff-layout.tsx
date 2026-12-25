@@ -4,11 +4,9 @@ import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowUp,
   Compass,
-  Crown,
   LayoutDashboard,
   LayoutGrid,
   Moon,
-  Pencil,
   ReceiptText,
   RefreshCw,
   ScanBarcode,
@@ -25,17 +23,16 @@ import { AnimatedMoney } from "@/components/ui/animated-money";
 import { prefetchStaffTab } from "@/lib/staff-query";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import { announceVoice, preloadHotVoices, useVoiceAnnouncer } from "@/lib/voice";
+import { StaffWorkspaceHeading, StaffWorkspaceNavigation } from "./staff/staff-workspace-navigation";
 import type { LegacyOwnerView } from "@/lib/staff-views";
 import "@/styles/backoffice-cyber.css";
 import "@/styles/jaguar-staff-ops-bugfix-v43.css";
 import "@/styles/staff-layers.css";
 import "@/styles/staff-flow-v5.css";
+import "@/styles/staff-workspaces-2027.css";
 
-// Sheet + channel grid carry the motion runtime — load only when the menu first opens.
+// Load the complete mobile menu dialog only when it is first opened.
 const JaguarStaffMenuSheet = lazy(() => import("@/components/ui/jaguar-staff-menu-sheet"));
-const JaguarCenterFabNavbar = lazy(() =>
-  import("@/components/ui/jaguar-center-fab-navbar").then((m) => ({ default: m.JaguarCenterFabNavbar })),
-);
 
 export type BottomBarTabId = "dash" | "pos" | "orders" | "shift" | "menu";
 
@@ -71,15 +68,15 @@ export const PRIMARY_5_NAV: readonly StaffBottomTabMeta[] = [
   },
   {
     id: "shift",
-    label: "ปิดกะ/เงิน",
-    short: "ปิดกะ/เงิน",
+    label: "ปิดกะ",
+    short: "ปิดกะ",
     icon: BRAND_ASSETS.ops_modern.shift_safe,
     targetView: "shift",
   },
   {
     id: "menu",
-    label: "เมนู",
-    short: "เมนู",
+    label: "ทุกเมนู",
+    short: "ทุกเมนู",
     icon: BRAND_ASSETS.extra_ops.settings,
   },
 ];
@@ -137,45 +134,12 @@ export function StaffCyberDivider({ className = "" }: { className?: string }) {
   );
 }
 
-function resolveActiveBottomTab(view: LegacyOwnerView): BottomBarTabId {
+function resolveActiveBottomTab(view: LegacyOwnerView): BottomBarTabId | null {
   if (view === "dash") return "dash";
-  if (view === "pos" || view === "perks" || view === "staffbuy") return "pos";
+  if (view === "pos") return "pos";
   if (view === "orders") return "orders";
   if (view === "shift") return "shift";
-  return "menu";
-}
-
-/**
- * Mobile 5-slot dock keys come from STAFF_CENTER_FAB_NAV_ITEMS
- * (overview / ledger / pos / stock / menu), so map each workspace view onto
- * its slot: ledger+vault → ลงรายจ่าย, stock+boil+menu → คลังสต็อก, and the
- * drawer-only workspaces → เมนู. `shift` has no dock slot, so nothing lights up.
- */
-function resolveMobileFabKey(view: LegacyOwnerView, drawerOpen: boolean): string {
-  if (drawerOpen) return "menu";
-  switch (view) {
-    case "dash":
-      return "overview";
-    case "ledger":
-    case "vault":
-      return "ledger";
-    case "pos":
-    case "orders":
-    case "perks":
-    case "staffbuy":
-      return "pos";
-    case "stock":
-    case "boil":
-    case "menu":
-      return "stock";
-    case "stamp":
-    case "bot":
-    case "settings":
-    case "logs":
-      return "menu";
-    default:
-      return "";
-  }
+  return null;
 }
 
 interface SmartLandmark {
@@ -220,7 +184,6 @@ export function StaffLayout({
   const [landmarks, setLandmarks] = useState<SmartLandmark[]>([]);
   const { speakingText, voiceMuted, toggleVoice } = useVoiceAnnouncer();
   const activeBottomTab = drawerOpen ? "menu" : resolveActiveBottomTab(activeView);
-  const activeMobileFabKey = resolveMobileFabKey(activeView, drawerOpen);
   const isDark = theme === "dark";
   const isWriteOn = writeEnabled ?? (isOwner || shiftRunning);
   const staffDisplayName = staffName.trim();
@@ -395,6 +358,7 @@ export function StaffLayout({
       data-backoffice="true"
       data-v43-backdrop={isDark ? "true" : undefined}
     >
+      <a className="sw-skip-link" href="#staff-main-content">ข้ามไปพื้นที่ทำงาน</a>
       {/* ── Top Command Bar (Instrument Frame): brand · status · 5-tab rail · utilities ── */}
       <header
         ref={headerRef}
@@ -462,7 +426,7 @@ export function StaffLayout({
               ))}
           </div>
 
-          <nav aria-label="แถบเมนูหลัก 5 หมวด" className="sf-nav">
+          <nav aria-label="ทางลัดงานที่ใช้บ่อย" className="sf-nav">
             {PRIMARY_5_NAV.map((tab) => {
               const active = activeBottomTab === tab.id;
               const badge = badgeForTab(tab.id);
@@ -475,7 +439,9 @@ export function StaffLayout({
                   onClick={() => handleTabTap(tab)}
                   onPointerEnter={() => handlePrefetch(tab.targetView)}
                   onTouchStart={() => handlePrefetch(tab.targetView)}
-                  aria-current={active ? "page" : undefined}
+                  aria-current={active && tab.targetView ? "page" : undefined}
+                  aria-expanded={tab.id === "menu" ? drawerOpen : undefined}
+                  aria-haspopup={tab.id === "menu" ? "dialog" : undefined}
                   aria-label={tab.label}
                   title={tab.label}
                   data-slot={tab.id}
@@ -591,77 +557,72 @@ export function StaffLayout({
         )}
       </header>
 
-      {/* ── Main Content Stage ── */}
-      <main
-        ref={mainRef}
-        className="sf-main jg-safe-scroll-pad mx-auto w-full max-w-[1440px] px-3 pt-3 sm:px-5 sm:pt-4 lg:px-6"
-      >
-        {children}
-      </main>
-
-      {/* ── Mobile bottom dock: 5 slots with notched neon-green POS FAB in the center ── */}
-      <div className="jg-layer-dock md:hidden">
-        <Suspense fallback={null}>
-          <JaguarCenterFabNavbar
-            mode="staff"
-            activeKey={activeMobileFabKey}
-            orderBadgeCount={activeOrders}
-            onOpenActionSheet={() => {
-              unlockSfx();
-              playSfx("tap");
-              setDrawerOpen((o) => !o);
-            }}
-            onSelectTab={(slot) => {
-              const view: LegacyOwnerView | null =
-                slot.key === "overview"
-                  ? "dash"
-                  : slot.key === "ledger"
-                    ? "ledger"
-                    : slot.key === "pos"
-                      ? "pos"
-                      : slot.key === "stock"
-                        ? "stock"
-                        : null;
-              if (view) handleSelect(view);
-            }}
+      <div className="sw-shell">
+        <aside className="sw-sidebar" aria-label="เมนูหลังบ้านทั้งหมด">
+          <StaffWorkspaceNavigation
+            variant="rail"
+            activeView={activeView}
+            onSelect={handleSelect}
+            onPrefetch={handlePrefetch}
+            activeOrders={activeOrders}
+            lowStockCount={lowStockCount}
           />
-        </Suspense>
+          <p className="sw-sidebar-note">เลือกเมนูเพื่อเริ่มงาน<br />ทุกหน้าบันทึกตามสิทธิ์เดิมของคุณ</p>
+        </aside>
+        <main ref={mainRef} id="staff-main-content" tabIndex={-1} className="sf-main sw-main jg-safe-scroll-pad">
+          <StaffWorkspaceHeading activeView={activeView} onHome={() => handleSelect("dash")} />
+          {activeView === "dash" && (
+            <StaffWorkspaceNavigation
+              activeView={activeView}
+              onSelect={handleSelect}
+              onPrefetch={handlePrefetch}
+              activeOrders={activeOrders}
+              lowStockCount={lowStockCount}
+            />
+          )}
+          <div className="sw-content">{children}</div>
+        </main>
       </div>
 
-      {/* ── เมนู: 3 groups × 3 actions (no repeated buttons) ── */}
+      <nav className="sw-mobile-dock" id="staff-bottom-tabbar" aria-label="ทางลัดงานที่ใช้บ่อย">
+        {PRIMARY_5_NAV.map((tab) => {
+          const Icon = NAV_TAB_ICONS[tab.id];
+          const active = activeBottomTab === tab.id;
+          const badge = badgeForTab(tab.id);
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              id={`staff-bottom-tab-${tab.id}`}
+              onClick={() => handleTabTap(tab)}
+              aria-current={active && tab.targetView ? "page" : undefined}
+              aria-expanded={tab.id === "menu" ? drawerOpen : undefined}
+              aria-haspopup={tab.id === "menu" ? "dialog" : undefined}
+              className={active ? "is-active" : ""}
+            >
+              <span><Icon size={21} aria-hidden="true" />{badge > 0 && <b>{badge}</b>}</span>
+              {tab.short}
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Every workspace is a direct menu destination, not a nested category. */}
       {(drawerOpen || sheetMounted) && (
         <Suspense fallback={null}>
           <JaguarStaffMenuSheet
             open={drawerOpen}
+            activeView={activeView}
+            onSelectView={handleSelect}
+            onPrefetch={handlePrefetch}
+            activeOrders={activeOrders}
+            lowStockCount={lowStockCount}
             onClose={() => setDrawerOpen(false)}
             headerNote={`${isOwner ? "เจ้าของร้าน" : "พนักงานกะ"}${staffDisplayName ? ` · ${staffDisplayName}` : ""}${safeBalance !== undefined ? ` · เซฟ ฿${Math.round(safeBalance).toLocaleString("th-TH")}` : ""}`}
-            onSelectAction={(key) => {
-              unlockSfx();
-              playSfx("tap");
-              switch (key) {
-                case "pos-new":
-                  return handleSelect("pos");
-                case "qr-scan":
-                  return handleSelect("ledger", "jg-open-slip-ocr");
-                case "check-orders":
-                  return handleSelect("orders");
-                case "shift-close":
-                  return handleSelect("shift");
-                case "expense":
-                  return handleSelect("ledger", "jg-focus-expense");
-                case "safe-drawer":
-                  return handleSelect("vault");
-                case "stock-count":
-                  return handleSelect("stock");
-                case "jg01-recipe":
-                  return handleSelect("boil");
-                case "telegram-alert":
-                  return handleSelect("bot");
-              }
-            }}
             footer={
               <div className="sf-foot">
                 <div className="sf-foot-row">
+                  <button type="button" onClick={() => handleSelect("ledger", "jg-open-slip-ocr")} className="sf-foot-btn">สแกนสลิปโอนเงิน</button>
                   <button
                     type="button"
                     id="drawer-btn-export-csv"
@@ -669,24 +630,6 @@ export function StaffLayout({
                     className="sf-foot-btn"
                   >
                     ส่งออก CSV
-                  </button>
-                  <button
-                    type="button"
-                    id="drawer-btn-members"
-                    onPointerEnter={() => handlePrefetch("stamp")}
-                    onClick={() => handleSelect("stamp")}
-                    className="sf-foot-btn is-amber"
-                  >
-                    <Crown size={13} aria-hidden="true" /> สมาชิก VIP &amp; ปั๊มแต้ม
-                  </button>
-                  <button
-                    type="button"
-                    id="drawer-btn-manage-menu"
-                    onPointerEnter={() => handlePrefetch("menu")}
-                    onClick={() => handleSelect("menu")}
-                    className="sf-foot-btn is-emerald"
-                  >
-                    <Pencil size={13} aria-hidden="true" /> แก้ไข/ลบเมนูสินค้า
                   </button>
                   {onToggleTheme && (
                     <button

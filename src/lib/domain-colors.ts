@@ -192,6 +192,8 @@ export const VIEW_DOMAIN: Record<OwnerView, DomainId> = {
   boil: "production",
   stamp: "people",
   perks: "people",
+  freebie: "people",
+  quota: "people",
   staffbuy: "people",
   bot: "system",
   settings: "system",

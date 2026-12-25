@@ -9,6 +9,7 @@ import {
   resolveJaguarMiniIcon,
   resolveProductIcon,
 } from "./iconMap.ts";
+import { STAFF_REFERENCE_ICONS } from "./staff-reference-icons.ts";
 import { normalizeJaguarProductName } from "./asset-map.ts";
 
 describe("iconMap semantic resolution", () => {
@@ -27,11 +28,11 @@ describe("iconMap semantic resolution", () => {
 
   it("resolves the five canonical mini-icons with semantic keywords", () => {
     for (const name of ["ค่าน้ำแข็ง", "น้ำแข็ง"]) {
-      assert.equal(resolveJaguarMiniIcon(name), "/icons/minicons/ice-cube.png");
+      assert.equal(resolveJaguarMiniIcon(name), STAFF_REFERENCE_ICONS.ice);
     }
     assert.equal(resolveJaguarMiniIcon("แก้วใส"), JAGUAR_MINI_ICONS.CLEAR_GLASS);
     assert.equal(resolveJaguarMiniIcon("ถุงคราฟต์สมุนไพร"), JAGUAR_MINI_ICONS.KRAFT_HERB_BAG);
-    assert.equal(resolveJaguarMiniIcon("jg01 หม้อต้ม"), JAGUAR_MINI_ICONS.BAR_MIXER_SET);
+    assert.equal(resolveJaguarMiniIcon("jg01 หม้อต้ม"), STAFF_REFERENCE_ICONS.pot);
     assert.equal(resolveJaguarMiniIcon("unknown item"), JAGUAR_MINI_ICONS.GENERIC_FALLBACK);
   });
 

@@ -1,0 +1,114 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import ts from "typescript";
+
+// Render the actual navigation without importing the database-backed app shell.
+function compile(relativePath, replacements = {}) {
+  const source = readFileSync(new URL(relativePath, import.meta.url), "utf8");
+  const { outputText } = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.ESNext, jsx: ts.JsxEmit.ReactJSX },
+  });
+  const compiled = outputText.replace(/from "([^"]+)"/g, (_, name) =>
+    `from ${JSON.stringify(replacements[name] ?? import.meta.resolve(name))}`,
+  );
+  return `data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`;
+}
+const controls = compile("../src/components/ui/staff-svg-controls.tsx");
+const atmosphere = compile("../src/lib/staff-atmosphere.ts");
+const registry = compile("../src/lib/staff-workspaces.ts");
+const { STAFF_WORKSPACES } = await import(registry);
+const { StaffWorkspaceNavigation } = await import(
+  compile("../src/components/staff/staff-workspace-navigation.tsx", {
+    "../../lib/staff-workspaces": registry,
+    "../../lib/staff-atmosphere": atmosphere,
+    "../ui/staff-svg-controls": controls,
+  })
+);
+
+const props = { activeView: "quota", onSelect() {}, activeOrders: 3, lowStockCount: 2 };
+test("all tasks have a visible label, description and unique destination in each navigation instance", () => {
+  const html = renderToStaticMarkup(React.createElement(StaffWorkspaceNavigation, props));
+  for (const item of STAFF_WORKSPACES) {
+    assert.ok(html.includes(`data-staff-view="${item.view}"`), item.view);
+    assert.ok(html.includes(`aria-label="${item.label}"`), item.label);
+    assert.ok(html.includes(item.description), item.description);
+  }
+  assert.equal((html.match(/aria-current="page"/g) ?? []).length, 1);
+  assert.match(html, /ออเดอร์ค้าง 3 รายการ/);
+  assert.match(html, /สินค้าใกล้หมด 2 รายการ/);
+});
+
+test("home, sidebar and open mobile menu do not duplicate IDs or description references", () => {
+  const html = renderToStaticMarkup(React.createElement(React.Fragment, null,
+    React.createElement(StaffWorkspaceNavigation, props),
+    React.createElement(StaffWorkspaceNavigation, { ...props, variant: "rail" }),
+    React.createElement(StaffWorkspaceNavigation, props),
+  ));
+  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
+  assert.equal(new Set(ids).size, ids.length);
+  const described = [...html.matchAll(/aria-describedby="([^"]+)"/g)].map((match) => match[1]);
+  for (const id of described) assert.ok(ids.includes(id), id);
+});
+
+test("selected Eva outline controls retain a viewBox, configurable size, and currentColor", async () => {
+  const glyphs = await import(controls);
+  for (const name of ["Search", "X", "ArrowRight", "ChevronDown", "ChevronUp"]) {
+    const html = renderToStaticMarkup(React.createElement(glyphs[name], { size: 22, className: "test-control" }));
+    assert.match(html, /viewBox="0 0 24 24"/);
+    assert.match(html, /width="22"/);
+    assert.match(html, /fill="currentColor"/);
+    assert.match(html, /aria-hidden="true"/);
+    assert.match(html, /stroke="none"/);
+    assert.doesNotMatch(html, /<style|class="cls-|id="Layer/);
+    assert.doesNotMatch(html, /<script|<image|javascript:/g);
+  }
+});
+
+
+test("task sections expose native deep links and announce search results", () => {
+  const html = renderToStaticMarkup(React.createElement(StaffWorkspaceNavigation, props));
+  for (const item of STAFF_WORKSPACES) assert.ok(html.includes(`href="/staff?view=${item.view}"`), item.view);
+  assert.equal((html.match(/class="sw-task-section"/g) ?? []).length, 6);
+  assert.match(html, /aria-live="polite"/);
+  assert.match(html, /name="workspace-search"/);
+  assert.match(html, /autoComplete="off"/);
+});
+
+test("Telegram service artwork is local, compact and free of executable SVG content", () => {
+  const svg = readFileSync(new URL("../public/assets/icons/brands/telegram.svg", import.meta.url), "utf8");
+  assert.ok(Buffer.byteLength(svg) < 1024);
+  assert.match(svg, /aria-label="Telegram"/);
+  assert.match(svg, /viewBox="0 0 512 512"/);
+  assert.doesNotMatch(svg, /<script|<foreignObject|<image|\bon\w+=|javascript:/i);
+});
+
+test("button embellishment preserves labels and provides a reduced-motion override", () => {
+  const css = readFileSync(new URL("../src/styles/staff-workspaces-2027.css", import.meta.url), "utf8");
+  const cue = css.slice(css.indexOf("/* Adapted line-slide cue"), css.indexOf("/* Attached atmosphere packs"));
+  assert.match(cue, /pointer-events: none/);
+  assert.match(cue, /focus-visible/);
+  assert.match(cue, /prefers-reduced-motion: reduce/);
+  assert.match(cue, /transition: none/);
+  assert.doesNotMatch(cue, /animation:|content: attr/);
+});
+
+
+test("staff atmosphere covers every workspace with local responsive assets", async () => {
+  const { staffAtmosphere, STAFF_AMBIENT_FX } = await import(atmosphere);
+  for (const item of STAFF_WORKSPACES) {
+    const pair = staffAtmosphere(item.view);
+    for (const src of [pair.desktop, pair.mobile]) {
+      assert.ok(readFileSync(new URL(`../public${src}`, import.meta.url)).length > 1000, src);
+    }
+  }
+  for (const src of Object.values(STAFF_AMBIENT_FX)) assert.ok(readFileSync(new URL(`../public${src}`, import.meta.url)).length > 1000);
+  const css = readFileSync(new URL("../src/styles/staff-workspaces-2027.css", import.meta.url), "utf8");
+  const scope = css.slice(css.indexOf("/* Attached atmosphere packs"));
+  assert.match(scope, /prefers-reduced-motion: reduce/);
+  assert.match(scope, /animation: none/);
+  assert.match(scope, /1100ms ease-out 1 both/);
+  assert.doesNotMatch(scope, /infinite/);
+});

@@ -1,3 +1,4 @@
+import { STAFF_REFERENCE_ICONS as REF_ICONS } from "@/lib/staff-reference-icons";
 /**
  * JAGUAR SPK — Owner & Staff Command Dashboard
  * Direct 1-tap 11-workspace command center wired directly to Postgres & server functions.
@@ -87,10 +88,7 @@ import {
   type LedgerSubTab,
   type LegacyOwnerView,
   type OwnerView,
-  type PosSaleMode,
-  type PosSubTab,
   type PrimaryStaffTab,
-  type SettingsSubTab,
   type StockSubTab,
 } from "@/lib/staff-views";
 import { SFX_CATALOG, playSfx, unlockSfx, useSfxMuted } from "@/lib/sfx";
@@ -101,7 +99,7 @@ import { JaguarFixedStaffBackdrop, JaguarStaffActionFxStage } from "@/components
 import { JaguarSafeSparklineCard } from "@/components/ui/JaguarSafeSparklineCard";
 import { MedallionSectionHeader } from "@/components/ui/medallion-section-header";
 import { BrandPngButton, BrandStatusBadge } from "@/components/ui/brand-locked-assets";
-import { BadgeIcon, badgeIconSrc, productBadgeIconName, type BadgeIconName } from "@/components/ui/badge-icon";
+import { BadgeIcon, badgeIconSrc, productBadgeIconName } from "@/components/ui/badge-icon";
 import { QuickWorkingCapitalDrawer } from "@/components/ui/quick-working-capital-drawer";
 import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/lazy-staff-modules";
 import type { PocketBalances } from "@/lib/batch-constants";
@@ -116,7 +114,6 @@ import {
   getCachedStaffStock,
   invalidateStaffGroups,
   prefetchAllStaffCoreTabs,
-  prefetchStaffTab,
   STAFF_QUERY_KEYS,
   staffQueryClient,
 } from "@/lib/staff-query";
@@ -264,50 +261,6 @@ function fmtTime(iso: string) {
   } catch {
     return iso.slice(11, 16);
   }
-}
-
-function SubTabBar<T extends string>({
-  ariaLabel,
-  value,
-  onChange,
-  options,
-  onHover,
-}: {
-  ariaLabel: string;
-  value: T;
-  onChange: (next: T) => void;
-  options: { id: T; label: string; icon?: BadgeIconName; badge?: number }[];
-  onHover?: (id: T) => void;
-}) {
-  return (
-    <div role="tablist" aria-label={ariaLabel} className="sf-subtabs">
-      {options.map((opt) => {
-        const active = value === opt.id;
-        return (
-          <button
-            key={opt.id}
-            type="button"
-            role="tab"
-            aria-selected={active}
-            onMouseEnter={() => onHover?.(opt.id)}
-            onTouchStart={() => onHover?.(opt.id)}
-            onClick={() => {
-              unlockSfx();
-              playSfx("filter");
-              onChange(opt.id);
-            }}
-            className={`sf-subtab ${active ? "is-active" : ""}`}
-          >
-            {opt.icon && <BadgeIcon name={opt.icon} size="xs" />}
-            <span>{opt.label}</span>
-            {opt.badge !== undefined && opt.badge > 0 && (
-              <span className="sf-subtab-badge">{opt.badge}</span>
-            )}
-          </button>
-        );
-      })}
-    </div>
-  );
 }
 
 function SettingsLogsSubTab({ token }: { token: string }) {
@@ -673,17 +626,7 @@ function JaguarOwnerDashboardInner({
     }
   }, [route]);
 
-  const [settingsTab, setSettingsTab] = useState<SettingsSubTab>(
-    resolved.view === "settings" && resolved.subTab === "logs" ? "logs" : "general",
-  );
-  const [perksInitialTab, setPerksInitialTab] = useState<"giveaway" | "quota">("giveaway");
-
-  useEffect(() => {
-    const r = resolveStaffView(activeView);
-    if (r.view === "settings" && r.subTab === "logs") {
-      setSettingsTab("logs");
-    }
-  }, [activeView]);
+  const perksInitialTab = activeView === "quota" ? "quota" : activeView === "freebie" ? "freebie" : "giveaway";
 
   const [sfxMuted, toggleSfxMuted] = useSfxMuted();
   const { voiceMuted, toggleVoice } = useVoiceAnnouncer();
@@ -1220,75 +1163,14 @@ function JaguarOwnerDashboardInner({
                 aria-hidden={!(!route.drawerView && route.primaryTab === "pos")}
                 data-keepalive-tab="pos"
               >
-                <div
-                  id="pos-workspace-header"
-                  className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-2.5"
-                >
-
-                  {route.posSub === "orders" && (
-                    <OpenUnifiedHistoryButton
-                      id="orders-open-unified-history"
-                      category="orders"
-                      label="ดูในเมนูประวัติรวม (9 หมวด)"
-                      onViewChange={onViewChange}
-                    />
-                  )}
-
-                  {route.posSub === "sale" && (
-                    <div
-                      id="pos-mode-switcher"
-                      role="tablist"
-                      aria-label="โหมดการขาย POS"
-                      className="sf-subtabs"
-                    >
-                      {(
-                        [
-                          { key: "normal", mode: "normal" as PosSaleMode, label: "ปกติ", view: "pos" as OwnerView },
-                          {
-                            key: "quota",
-                            mode: "perks" as PosSaleMode,
-                            label: "โควต้า พนง",
-                            view: "perks" as OwnerView,
-                            perksTab: "quota" as const,
-                          },
-                          {
-                            key: "perks",
-                            mode: "perks" as PosSaleMode,
-                            label: "แจก-แถม",
-                            view: "perks" as OwnerView,
-                            perksTab: "giveaway" as const,
-                          },
-                          { key: "staffbuy", mode: "staffbuy" as PosSaleMode, label: "พนงซื้อทุน", view: "staffbuy" as OwnerView },
-                        ]
-                      ).map((m) => {
-                        const on =
-                          m.mode === "perks"
-                            ? route.posMode === "perks" && perksInitialTab === m.perksTab
-                            : route.posMode === m.mode;
-                        return (
-                          <button
-                            key={m.key}
-                            id={`pos-mode-${m.key}`}
-                            type="button"
-                            role="tab"
-                            aria-selected={on}
-                            onMouseEnter={() => prefetchStaffTab(m.view, token)}
-                            onTouchStart={() => prefetchStaffTab(m.view, token)}
-                            onClick={() => {
-                              unlockSfx();
-                              playSfx("filter");
-                              if (m.perksTab) setPerksInitialTab(m.perksTab);
-                              onViewChange(m.view);
-                            }}
-                            className={`sf-subtab ${on ? "is-active" : ""}`}
-                          >
-                            {m.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
+                {route.posSub === "orders" && (
+                  <OpenUnifiedHistoryButton
+                    id="orders-open-unified-history"
+                    category="orders"
+                    label="ค้นหาในประวัติทั้งหมด"
+                    onViewChange={onViewChange}
+                  />
+                )}
 
                 {mountedPosSub.has("sale:normal") && (
                   <div className={route.posSub === "sale" && route.posMode === "normal" ? "block min-w-0" : "hidden"}>
@@ -1320,13 +1202,14 @@ function JaguarOwnerDashboardInner({
                     <MedallionSectionHeader
                       domain="people"
                       icon="/icons/3d/pt-plus-gold.webp"
-                      title="แจก + แถม + โควต้า พนง (เลือกยอดจ่ายเองได้)"
-                      subtitle="JAGUAR SPK · แยกหมวดแจก แถมลูกค้า และโควต้าพนักงาน (เลือกจ่าย ฿0 หรือจ่ายตามต้องการ)"
-                      badge={perksInitialTab === "quota" ? "โควต้า พนง" : "โหมดแจก-แถม"}
+                      title={activeView === "quota" ? "โควต้าพนักงาน" : activeView === "freebie" ? "ของแถมลูกค้า" : "แจกสินค้า"}
+                      subtitle={activeView === "quota" ? "เลือกจำนวนและยอดจ่าย ระบบตัดสต็อกจริงเมื่อบันทึก" : "ระบุสินค้า จำนวน และผู้รับ ระบบบันทึกต้นทุนและตัดสต็อกเมื่อบันทึก"}
+                      badge="แยกบันทึกตามประเภท"
                     />
                     <StaffPerksPanel
                       token={token}
                       staffName={staffName}
+                      standalone
                       initialTab={perksInitialTab}
                       canEdit={true}
                       onError={onError}
@@ -1362,7 +1245,7 @@ function JaguarOwnerDashboardInner({
                     >
                     <MedallionSectionHeader
                       domain="ops"
-                      icon={BRAND_ASSETS.ops_modern.orders_list}
+                      icon={REF_ICONS.history}
                       title="รายการบิลขายหน้าร้าน & สั่งจอง"
                       subtitle="ตรวจสอบบิลขายหน้าร้าน กระทบยอดเงินสด / โอน QR และจัดการคิวรับสินค้า"
                       badge={`${filteredOrders.filter((o) => o.status !== "cancelled").length} บิล`}
@@ -2107,24 +1990,13 @@ function JaguarOwnerDashboardInner({
                 aria-hidden={!(!route.drawerView && route.primaryTab === "ledger")}
                 data-keepalive-tab="ledger"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-2.5">
-                  <SubTabBar<LedgerSubTab>
-                    ariaLabel="หมวดย่อยบัญชีและการเงิน"
-                    value={route.ledgerSub}
-                    onHover={(sub) => prefetchStaffTab(sub, token)}
-                    onChange={(sub) => onViewChange(sub)}
-                    options={[
-                      { id: "ledger", label: "บัญชีรับ-จ่าย", icon: "ui-ledger" },
-                      { id: "vault", label: "ตู้เซฟ", icon: "exp-safe" },
-                    ]}
-                  />
-                </div>
+
 
                 {mountedLedgerSub.has("ledger") && (
                   <div className={route.ledgerSub === "ledger" ? "grid min-w-0 grid-cols-1 gap-3.5" : "hidden"} id="staff-ledger-panel">
                     <MedallionSectionHeader
                       domain="finance"
-                      icon={BRAND_ASSETS.ops_modern.expense_out}
+                      icon={REF_ICONS.expense}
                       title="บัญชีรายรับ-รายจ่าย & สำรองทุน"
                       subtitle="JAGUAR SPK · สำรองทุนเชื่อมยอดโอนลูกค้าอัตโนมัติ รายจ่ายแยกหมวด และสำรองจ่าย นอต/หนอน"
                       badge="อัปเดตสด"
@@ -2146,7 +2018,7 @@ function JaguarOwnerDashboardInner({
                   <div className={route.ledgerSub === "vault" ? "grid min-w-0 grid-cols-1 gap-3.5" : "hidden"} id="staff-vault-panel">
                     <MedallionSectionHeader
                       domain="finance"
-                      icon={BRAND_ASSETS.ops_modern.shift_safe}
+                      icon={REF_ICONS.safe}
                       title="ตู้เซฟ & บริหารการเงินร้าน"
                       subtitle="JAGUAR SPK · แก้ไขยอดเงินในเซฟ เติม/เบิกเซฟ โยกเงินกับเก๊ะ และตัดยอดจากปิดกะ"
                       badge={canManageFinance ? "จัดการได้ทันที" : "ดูอย่างเดียว"}
@@ -2178,25 +2050,13 @@ function JaguarOwnerDashboardInner({
                 aria-hidden={!(!route.drawerView && route.primaryTab === "stock")}
                 data-keepalive-tab="stock"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-2.5">
-                  <SubTabBar<StockSubTab>
-                    ariaLabel="หมวดย่อยคลังและการผลิต"
-                    value={route.stockSub}
-                    onHover={(sub) => prefetchStaffTab(sub, token)}
-                    onChange={(sub) => onViewChange(sub)}
-                    options={[
-                      { id: "stock", label: "สต็อก 18 SKU", icon: "ui-box-in", badge: lowStockCount },
-                      { id: "boil", label: "หม้อต้ม", icon: "pot-boil" },
-                      { id: "menu", label: "ราคา & เมนู", icon: "pro-cat-gy" },
-                    ]}
-                  />
-                </div>
+
 
                 {mountedStockSub.has("stock") && (
                   <div className={route.stockSub === "stock" ? "grid min-w-0 grid-cols-1 gap-3.5" : "hidden"} id="staff-stock-panel">
                     <MedallionSectionHeader
                       domain="ops"
-                      icon={BRAND_ASSETS.ops_modern.stock_crate}
+                      icon={REF_ICONS.stock}
                       title="คลังสต็อก (18 SKU)"
                       subtitle="JAGUAR SPK · ผูกสต็อกครบ 100% ตัดกรัมกัญชาและเซตโปรเขียว-เหลืองอัตโนมัติ"
                       badge="สต็อกสด 18 SKU"
@@ -2219,7 +2079,7 @@ function JaguarOwnerDashboardInner({
                   <div className={route.stockSub === "boil" ? "grid min-w-0 grid-cols-1 gap-3.5" : "hidden"} id="staff-boil-panel">
                     <MedallionSectionHeader
                       domain="production"
-                      icon={BRAND_ASSETS.ops_modern.herbal_boiler}
+                      icon={REF_ICONS.pot}
                       title="คำนวณหม้อต้ม & ต้นทุน"
                       subtitle="JAGUAR SPK · คำนวณต้นทุนต่อขวด วางแผนผลิต และนำเข้าสต็อกอัตโนมัติ"
                       badge="หม้อต้ม 1L"
@@ -2297,10 +2157,10 @@ function JaguarOwnerDashboardInner({
                     className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-[var(--fy-border-strong)] bg-[var(--fy-surface-2)] px-3 text-xs font-bold text-[var(--fy-fg)] transition hover:border-[#00D4FF]/50"
                   >
                     <BadgeIcon name="ui-back" size="2xs" />
-                    <span>กลับหน้าภาพรวม 5 แท็บ</span>
+                    <span>กลับหน้าภาพรวม</span>
                   </button>
                   <span className="text-[11px] font-bold text-[var(--fy-fg-m)]">
-                    เมนูระบบ ≡ · ศูนย์บัญชาการ Telegram Cyber-Chill
+                    <img src="/assets/icons/brands/telegram.svg" alt="" width={20} height={20} className="inline-block align-middle" />{" "}Telegram · ศูนย์แจ้งเตือน
                   </span>
                 </div>
                 <KeepAliveFreeze
@@ -2337,7 +2197,7 @@ function JaguarOwnerDashboardInner({
                     className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-[var(--fy-border-strong)] bg-[var(--fy-surface-2)] px-3 text-xs font-bold text-[var(--fy-fg)] transition hover:border-[#00D4FF]/50"
                   >
                     <BadgeIcon name="ui-back" size="2xs" />
-                    <span>กลับหน้าภาพรวม 5 แท็บ</span>
+                    <span>กลับหน้าภาพรวม</span>
                   </button>
                   <span className="text-[11px] font-bold text-[var(--fy-fg-m)]">
                     ศูนย์รวมประวัติทั้งหมด · ดูแยก 9 ประเภทใน 1 เมนู
@@ -2364,11 +2224,11 @@ function JaguarOwnerDashboardInner({
                     className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-[var(--fy-border-strong)] bg-[var(--fy-surface-2)] px-3 text-xs font-bold text-[var(--fy-fg)] transition hover:border-[#10B981]/50"
                   >
                     <BadgeIcon name="ui-back" size="2xs" />
-                    <span>กลับหน้าภาพรวม 5 แท็บ</span>
+                    <span>กลับหน้าภาพรวม</span>
                   </button>
                   <span className="text-[11px] font-bold text-[var(--fy-fg-m)]">
-                    เมนูระบบ ≡ ·{" "}
-                    {route.drawerView === "stamp" ? "สมาชิก VIP & ปั๊มแต้ม" : "ตั้งค่าระบบ & ประวัติรวม"}
+                    พื้นที่ทำงาน ·{" "}
+                    {route.drawerView === "stamp" ? "สมาชิก VIP & ปั๊มแต้ม" : "ตั้งค่าระบบ"}
                   </span>
                 </div>
 
@@ -2378,22 +2238,12 @@ function JaguarOwnerDashboardInner({
                   <div className="grid min-w-0 grid-cols-1 gap-4" id="staff-settings-panel">
                     <MedallionSectionHeader
                       domain="system"
-                      icon={BRAND_ASSETS.extra_ops.settings}
+                      icon={REF_ICONS.settings}
                       title="ตั้งค่าระบบ & ศูนย์ตั้งต้นการเงิน"
-                      subtitle="JAGUAR SPK · ตั้งต้นยอดเซฟ สำรองทุน แคชเชียร์ เสียงแจ้งเตือน และศูนย์รวมประวัติ"
+                      subtitle="JAGUAR SPK · ตั้งต้นยอดเซฟ สำรองทุน แคชเชียร์ เสียงแจ้งเตือน และข้อมูลพนักงาน"
                       badge={theme === "dark" ? "Matte Dark #0B1114" : "Daylight Paper #F6FAF7"}
                     />
-                    <SubTabBar<SettingsSubTab>
-                      ariaLabel="หมวดตั้งค่าระบบ"
-                      value={settingsTab}
-                      onChange={setSettingsTab}
-                      options={[
-                        { id: "general", label: "การเงิน / ทั่วไป", icon: "fin-setup" },
-                        { id: "logs", label: "ประวัติรวม 9 หมวด", icon: "ui-ledger" },
-                      ]}
-                    />
-
-                    {settingsTab === "general" && (
+                    {(
                       <div className="grid grid-cols-1 min-w-0 gap-4 lg:grid-cols-[1.25fr_1fr]">
                         <section className="fy-card p-4 sm:p-5" id="settings-finance-center">
                           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2409,7 +2259,7 @@ function JaguarOwnerDashboardInner({
                               </div>
                             </div>
                             <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/12 px-2.5 py-0.5 text-[11px] font-extrabold text-[var(--jg-emerald)]">
-                              <CheckCircle2 size={13} /> Cyber-Chill 2026
+                              <CheckCircle2 size={13} /> Workspace 2027
                             </span>
                           </div>
 
@@ -2683,9 +2533,7 @@ function JaguarOwnerDashboardInner({
                       </div>
                     )}
 
-                    {settingsTab === "logs" && (
-                      <UnifiedHistoryWorkspace token={token} onNavigateView={onViewChange} embedded />
-                    )}
+
                   </div>
                 )}
               </div>
