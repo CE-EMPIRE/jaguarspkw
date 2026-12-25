@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { describe, it } from "node:test";
-import { groupStaffWorkspaces, STAFF_WORKSPACE_SECTIONS, STAFF_WORKSPACES, filterStaffWorkspaces, findStaffWorkspace } from "./staff-workspaces.ts";
+import { canonicalStaffWorkspaceView, groupStaffWorkspaces, STAFF_WORKSPACE_ALIASES, STAFF_WORKSPACE_SECTIONS, STAFF_WORKSPACES, filterStaffWorkspaces, findStaffWorkspace } from "./staff-workspaces.ts";
 import {
   OWNER_VIEWS,
   consolidateStaffView,
@@ -10,10 +10,19 @@ import {
 } from "./staff-views.ts";
 
 describe("direct staff workspaces", () => {
-  it("exposes every page exactly once, including history, freebies and quota", () => {
+  it("exposes every real destination exactly once — panel tabs are not duplicate destinations", () => {
     const views = STAFF_WORKSPACES.map((item) => item.view);
     assert.equal(new Set(views).size, views.length);
-    assert.deepEqual([...views].sort(), [...OWNER_VIEWS, "logs"].sort());
+    // freebie/quota are tabs inside the perks panel, so they are aliases of
+    // the single perks destination rather than their own menu entries.
+    const destinationViews = OWNER_VIEWS.filter(
+      (view) => !STAFF_WORKSPACE_ALIASES[view as keyof typeof STAFF_WORKSPACE_ALIASES],
+    );
+    assert.deepEqual([...views].sort(), [...destinationViews, "logs"].sort());
+    assert.equal(canonicalStaffWorkspaceView("freebie"), "perks");
+    assert.equal(canonicalStaffWorkspaceView("quota"), "perks");
+    assert.equal(findStaffWorkspace("freebie").view, "perks");
+    assert.equal(findStaffWorkspace("quota").view, "perks");
     assert.equal(new Set(STAFF_WORKSPACES.map((item) => item.label)).size, views.length);
     for (const item of STAFF_WORKSPACES) {
       assert.ok(isLegacyOrOwnerView(item.view));
@@ -31,11 +40,11 @@ describe("direct staff workspaces", () => {
     assert.equal(filterStaffWorkspaces("  ").length, STAFF_WORKSPACES.length);
     assert.deepEqual(
       filterStaffWorkspaces("ของแถมลูกค้า").map((item) => item.view),
-      ["freebie"],
+      ["perks"],
     );
     assert.deepEqual(
       filterStaffWorkspaces("โควต้า").map((item) => item.view),
-      ["quota"],
+      ["perks"],
     );
     assert.deepEqual(
       filterStaffWorkspaces("  TELEGRAM ").map((item) => item.view),

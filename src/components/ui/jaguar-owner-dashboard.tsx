@@ -1209,14 +1209,13 @@ function JaguarOwnerDashboardInner({
                     <MedallionSectionHeader
                       domain="people"
                       icon="/icons/3d/pt-plus-gold.webp"
-                      title={activeView === "quota" ? "โควต้าพนักงาน" : activeView === "freebie" ? "ของแถมลูกค้า" : "แจกสินค้า"}
-                      subtitle={activeView === "quota" ? "เลือกจำนวนและยอดจ่าย ระบบตัดสต็อกจริงเมื่อบันทึก" : "ระบุสินค้า จำนวน และผู้รับ ระบบบันทึกต้นทุนและตัดสต็อกเมื่อบันทึก"}
-                      badge="แยกบันทึกตามประเภท"
+                      title="แจก แถม และโควต้า"
+                      subtitle="เลือกหมวดด้านล่างได้เลย — แจกฟรี/ให้ชิม ของแถมตามโปร หรือโควต้าพนักงาน ทุกหมวดตัดสต็อกจริงเมื่อบันทึก"
+                      badge="3 หมวดในหน้าเดียว"
                     />
                     <StaffPerksPanel
                       token={token}
                       staffName={staffName}
-                      standalone
                       initialTab={perksInitialTab}
                       canEdit={true}
                       onError={onError}

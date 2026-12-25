@@ -240,13 +240,6 @@ html:has(.fy-root.fy-dark) {
   object-fit: contain;
   max-width: 100%;
 }
-.sw-card-index {
-  margin-left: auto;
-  font:
-    500 11px "JetBrains Mono",
-    monospace;
-  color: var(--sf-ink-2);
-}
 .sw-menu-copy {
   display: flex;
   flex: 1;
@@ -294,9 +287,6 @@ html:has(.fy-root.fy-dark) {
   font:
     800 11px/1.6 "JetBrains Mono",
     monospace;
-}
-.sw-menu-card:has(.sw-menu-badge) .sw-card-index {
-  visibility: hidden;
 }
 .sw-menu-card.is-current {
   border-color: var(--sw-accent);
@@ -598,3 +588,35 @@ a.sw-menu-card { text-decoration: none; touch-action: manipulation; }
 @keyframes sw-heading-glint { 0% { opacity: 0; transform: translateX(-12%); } 35% { opacity: .13; } 100% { opacity: 0; transform: translateX(12%); } }
 @media (max-width: 767px) { .sw-atmosphere { padding: 22px 16px; min-height: 160px; } }
 @media (prefers-reduced-motion: reduce) { .sw-atmosphere-shimmer { animation: none; display: none; } }
+
+/* 2026 refinement: one accent thread per destination, calmer surfaces,
+   current place is readable at a glance in both rail and card layouts. */
+.sw-menu-card::before {
+  content: ""; position: absolute; inset: 14px auto 14px 0; width: 3px;
+  border-radius: 0 999px 999px 0; background: var(--sw-accent);
+  opacity: 0; transform: scaleY(.4); transform-origin: center;
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+.sw-menu-card.is-current::before { opacity: 1; transform: scaleY(1); }
+.sw-menu-card.is-current .sw-menu-title { color: var(--sw-accent); }
+.sw-directory--rail .sw-menu-card.is-current {
+  background: color-mix(in srgb, var(--sw-accent) 10%, var(--sf-surface));
+  border-color: color-mix(in srgb, var(--sw-accent) 45%, transparent);
+}
+.sw-directory--rail .sw-menu-card.is-current .sw-menu-title { color: var(--sw-accent); }
+.sw-menu-icon {
+  border: 1px solid color-mix(in srgb, var(--sw-accent) 28%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--sw-accent) 18%, transparent);
+}
+.sw-workspace-heading h1 { text-wrap: balance; }
+.sw-workspace-heading h1::after {
+  content: ""; display: block; width: 56px; height: 3px; margin-top: 12px;
+  border-radius: 999px; background: var(--sw-accent, var(--sw-mint));
+}
+.sw-task-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.sw-task-section-head p { text-align: right; }
+.sw-directory--rail .sw-task-section-head { display: block; }
+.sw-directory--rail .sw-task-section-head p { text-align: left; }
+@media (prefers-reduced-motion: reduce) {
+  .sw-menu-card::before { transition: none; }
+}
