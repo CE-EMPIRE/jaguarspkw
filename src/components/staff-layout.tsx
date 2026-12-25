@@ -571,15 +571,6 @@ export function StaffLayout({
         </aside>
         <main ref={mainRef} id="staff-main-content" tabIndex={-1} className="sf-main sw-main jg-safe-scroll-pad">
           <StaffWorkspaceHeading activeView={activeView} onHome={() => handleSelect("dash")} />
-          {activeView === "dash" && (
-            <StaffWorkspaceNavigation
-              activeView={activeView}
-              onSelect={handleSelect}
-              onPrefetch={handlePrefetch}
-              activeOrders={activeOrders}
-              lowStockCount={lowStockCount}
-            />
-          )}
           <div className="sw-content">{children}</div>
         </main>
       </div>

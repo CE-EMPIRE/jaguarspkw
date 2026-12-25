@@ -3,6 +3,7 @@ import { useId, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { ArrowRight, Search, X } from "../ui/staff-svg-controls";
 import {
+  canonicalStaffWorkspaceView,
   groupStaffWorkspaces,
   STAFF_WORKSPACE_SECTIONS,
   findStaffWorkspace,
@@ -93,8 +94,8 @@ export function StaffWorkspaceNavigation({
               {!isRail && <p>{group.description}</p>}
             </div>
             <div className="sw-menu-grid">
-              {group.items.map((item, index) => {
-                const active = item.view === activeView;
+              {group.items.map((item) => {
+                const active = item.view === canonicalStaffWorkspaceView(activeView);
                 const badge =
                   item.view === "orders" ? activeOrders : item.view === "stock" ? lowStockCount : 0;
                 const badgeText = item.view === "stock" ? "สินค้าใกล้หมด" : "ออเดอร์ค้าง";
@@ -135,9 +136,6 @@ export function StaffWorkspaceNavigation({
                           loading="lazy"
                         />
                       </span>
-                      {!isRail && (
-                        <span className="sw-card-index">{String(index + 1).padStart(2, "0")}</span>
-                      )}
                       {badge > 0 && (
                         <span className="sw-menu-badge" aria-label={`${badgeText} ${badge} รายการ`}>
                           {badge}
