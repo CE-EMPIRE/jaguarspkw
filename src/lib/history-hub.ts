@@ -161,7 +161,7 @@ export const HISTORY_CATEGORIES: readonly HistoryCategoryMeta[] = [
     id: "vip",
     label: "แต้มสมาชิก VIP 10+1",
     shortLabel: "แต้ม VIP",
-    description: "ประวัติปั๊มแต้มสะสม แลกสิทธิ์ฟรี 10 แถม 1 และปรับแต้มบัตรน้ำสมุนไพร & กัญชา",
+    description: "ประวัติปั๊มแต้มสะสม แลกสิทธิ์ฟรี 10 แถม 1 และปรับแต้มบัตรสมาชิก",
     accentHex: "#FFC400",
     iconSrc: BRAND_ASSETS.ops_modern.vip_card,
     jumpView: "stamp",

@@ -214,7 +214,7 @@ export function QuickActionsRow({
       label: "ปิดกะ",
       icon: BRAND_ASSETS.ops_modern.shift_safe,
       primary: false,
-      tone: "lime",
+      tone: "amber",
     },
   ];
   return (

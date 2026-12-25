@@ -264,9 +264,136 @@
   }
 }
 
+/* Dashboard-first home: one gap scale, glass controls, 6-domain pigments. */
+.fy-root[data-backoffice] {
+  --jg-gap: 12px;
+  --jg-gap-lg: 16px;
+  --jg-btn-h: 44px;
+  --jg-btn-r: 14px;
+}
+
+.fy-root[data-backoffice] .sw-workspace-heading[data-home="dash"] {
+  margin-bottom: var(--jg-gap);
+  padding: 14px 16px;
+}
+
+.fy-root[data-backoffice] .sw-workspace-heading[data-home="dash"] h1 {
+  font-size: clamp(22px, 2.2vw, 30px);
+}
+
+.fy-root[data-backoffice] .sw-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jg-gap);
+}
+
+.fy-root[data-backoffice] #staff-mobile-finance-overview,
+.fy-root[data-backoffice] #staff-desktop-next-actions,
+.fy-root[data-backoffice] .jg-exec {
+  gap: var(--jg-gap);
+}
+
+.fy-root[data-backoffice] #staff-quick-actions {
+  gap: var(--jg-gap);
+}
+
+html .fy-root[data-backoffice][data-staff-theme] .dash-quick-action,
+html .fy-root[data-backoffice][data-staff-theme] .dash-quick-action[data-tone] {
+  --qa-accent: var(--dom-sales);
+  min-height: 76px;
+  border-radius: var(--jg-btn-r);
+  border: 1px solid color-mix(in srgb, var(--qa-accent) 42%, transparent) !important;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--qa-accent) 22%, rgba(16, 36, 28, 0.88)), rgba(8, 18, 14, 0.92)) !important;
+  color: #f3f8f6 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 14px 24px -20px color-mix(in srgb, var(--qa-accent) 55%, transparent) !important;
+}
+
+html .fy-root[data-backoffice][data-staff-theme] .dash-quick-action[data-tone="emerald"] { --qa-accent: var(--dom-sales); }
+html .fy-root[data-backoffice][data-staff-theme] .dash-quick-action[data-tone="amber"] { --qa-accent: var(--dom-finance); }
+html .fy-root[data-backoffice][data-staff-theme] .dash-quick-action[data-tone="sky"] { --qa-accent: var(--dom-ops); }
+html .fy-root[data-backoffice][data-staff-theme] .dash-quick-action[data-tone="lime"] { --qa-accent: var(--dom-sales); }
+html .fy-root[data-backoffice][data-staff-theme] .dash-quick-action[data-tone="violet"] { --qa-accent: var(--dom-people); }
+
+html .fy-root[data-backoffice][data-staff-theme] .dash-quick-action.is-primary {
+  background:
+    radial-gradient(120% 100% at 100% 0%, rgba(255, 255, 255, 0.16), transparent 58%),
+    linear-gradient(180deg, color-mix(in srgb, var(--dom-sales) 34%, rgba(16, 36, 28, 0.9)), rgba(8, 18, 14, 0.94)) !important;
+  color: #eafff4 !important;
+}
+
+.fy-root[data-backoffice][data-staff-theme] .dash-quick-action .sf-qa-ico {
+  border-color: color-mix(in srgb, var(--qa-accent) 38%, transparent);
+  background: color-mix(in srgb, var(--qa-accent) 16%, rgba(8, 18, 14, 0.55));
+}
+
+.fy-root[data-backoffice].fy-dark :is(.sf-section-toggle, .sw-home-link, .fy-ghost-btn, .dash-btn, .dash-chip) {
+  min-height: 36px;
+  border-radius: 12px;
+  border: 1px solid rgba(166, 255, 0, 0.2);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(8, 18, 14, 0.62));
+  color: #eaf3ed;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.fy-root[data-backoffice].fy-dark .sw-home-link {
+  min-height: var(--jg-btn-h);
+  border-radius: 999px;
+}
+
+.fy-root[data-backoffice] :is(.fy-primary-btn, .jg-staff-btn-primary-cyber) {
+  min-height: var(--jg-btn-h);
+  border-radius: var(--jg-btn-r);
+}
+
+.fy-root[data-backoffice] .dash-chip.is-tone-sky {
+  border-color: color-mix(in srgb, var(--dom-ops) 45%, transparent);
+  color: #d7f4ff;
+}
+
+.fy-root[data-backoffice] .dash-chip.is-tone-violet {
+  border-color: color-mix(in srgb, var(--dom-people) 45%, transparent);
+  color: #efe4ff;
+}
+
+.fy-root[data-backoffice].fy-dark :is(.dash-chip, .dash-seg-btn)[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--dom-sales) 55%, transparent);
+  background: color-mix(in srgb, var(--dom-sales) 78%, #ffffff);
+  color: #06170f;
+}
+
+html .fy-root[data-backoffice][data-staff-theme] .dash-btn.is-tone-amber,
+html .fy-root[data-backoffice][data-staff-theme] .dash-btn.is-tone-lime,
+html .fy-root[data-backoffice][data-staff-theme] .dash-btn.is-tone-sky,
+html .fy-root[data-backoffice][data-staff-theme] .dash-btn.is-tone-violet {
+  border: 1px solid color-mix(in srgb, var(--btn-accent, var(--dom-finance)) 42%, transparent) !important;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--btn-accent, var(--dom-finance)) 20%, rgba(16, 36, 28, 0.88)), rgba(8, 18, 14, 0.92)) !important;
+  color: #f3f8f6 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+}
+
+html .fy-root[data-backoffice][data-staff-theme] .dash-btn.is-tone-amber,
+html .fy-root[data-backoffice][data-staff-theme] .dash-btn.is-tone-lime { --btn-accent: var(--dom-finance); }
+html .fy-root[data-backoffice][data-staff-theme] .dash-btn.is-tone-sky { --btn-accent: var(--dom-ops); }
+html .fy-root[data-backoffice][data-staff-theme] .dash-btn.is-tone-violet { --btn-accent: var(--dom-people); }
+
+.fy-root[data-backoffice] .sf-history-open {
+  border: 1px solid color-mix(in srgb, var(--history-accent, var(--dom-ops)) 45%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--history-accent, var(--dom-ops)) 22%, rgba(16, 36, 28, 0.88)), rgba(8, 18, 14, 0.92));
+  color: #f3f8f6;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.fy-root[data-backoffice] button[style*="background"] {
+  border-radius: 12px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sf-dock--glass .sf-dock-fab-btn,
-  .fy-root[data-backoffice] .sw-menu-card {
+  .fy-root[data-backoffice] .sw-menu-card,
+  .fy-root[data-backoffice] .dash-quick-action {
     transition: none;
   }
 }

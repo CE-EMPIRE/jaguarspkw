@@ -370,7 +370,7 @@ export function StaffLayout({
       data-backoffice="true"
       data-v43-backdrop={isDark ? "true" : undefined}
     >
-      <a className="sw-skip-link" href="#staff-main-content">ข้ามไปพื้นที่ทำงาน</a>
+      <a className="sw-skip-link" href="#staff-main-content">ข้ามไปภาพรวมร้าน</a>
       {/* ── Top Command Bar (Instrument Frame): brand · status · 5-tab rail · utilities ── */}
       <header
         ref={headerRef}
@@ -583,15 +583,6 @@ export function StaffLayout({
         </aside>
         <main ref={mainRef} id="staff-main-content" tabIndex={-1} className="sf-main sw-main jg-safe-scroll-pad">
           <StaffWorkspaceHeading activeView={activeView} onHome={() => handleSelect("dash")} />
-          {activeView === "dash" && (
-            <StaffWorkspaceNavigation
-              activeView={activeView}
-              onSelect={handleSelect}
-              onPrefetch={handlePrefetch}
-              activeOrders={activeOrders}
-              lowStockCount={lowStockCount}
-            />
-          )}
           <div className="sw-content">{children}</div>
         </main>
       </div>
