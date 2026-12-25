@@ -57,7 +57,7 @@ import { cleanDigitsPhone, cleanMemberNickname, computePosEarnedStamps } from "@
 import { staffRecordPosQuotaCart } from "@/lib/perks-api";
 import type { StockRow } from "@/lib/stock.server";
 import { createPortal } from "react-dom";
-import { staffProductDisplayName } from "@/lib/asset-map";
+import { staffProductDisplayName, staffProductNameMatchesQuery } from "@/lib/asset-map";
 import { JaguarIcon3D } from "@/components/ui/jaguar-icon-3d";
 
 type PosCat = "all" | "bottle" | "promo_gy" | "flower" | "smoke" | "addon" | "combo";
@@ -465,7 +465,7 @@ export function JaguarPosCounter({
       if (!q) return true;
       return (
         p.shortCode.toLowerCase().includes(q) ||
-        p.name.toLowerCase().includes(q) ||
+        staffProductNameMatchesQuery(p.name, q) ||
         p.id.toLowerCase().includes(q)
       );
     });
@@ -791,13 +791,19 @@ export function JaguarPosCounter({
 
   const quickTop3 = useMemo(() => {
     const preferredIds = ["red", "superboof", "kruengthip"];
+    const visible = catalog.filter(
+      (p) =>
+        p.inStock &&
+        staffProductNameMatchesQuery(p.name, search) &&
+        (cat === "all" || p.cat === cat),
+    );
     const picked = preferredIds
-      .map((id) => catalog.find((p) => p.id === id && p.inStock))
+      .map((id) => visible.find((p) => p.id === id))
       .filter((p): p is PosProduct => Boolean(p));
     if (picked.length >= 3) return picked.slice(0, 3);
-    const rest = catalog.filter((p) => p.inStock && !picked.some((x) => x.id === p.id));
+    const rest = visible.filter((p) => !picked.some((x) => x.id === p.id));
     return [...picked, ...rest].slice(0, 3);
-  }, [catalog]);
+  }, [catalog, cat, search]);
 
   // Merge sessionReceipts (with cash/change/memberSnapshot) + recentOrders/fallbackRecentOrders, deduplicated by orderCode.
   const mergedRecentBills = useMemo<RecentBillEntry[]>(() => {

@@ -16,7 +16,11 @@ import {
   Trash2,
 } from "@/components/staff/StaffLucide3DBridge";
 import { MENU, type MenuCat } from "@/lib/catalog";
-import { staffProductDisplayName } from "@/lib/asset-map";
+import {
+  resolveStaffMenuSaveName,
+  staffProductDisplayName,
+  staffProductNameMatchesQuery,
+} from "@/lib/asset-map";
 import { BRAND_ASSETS, getPosMiniIcon } from "@/lib/brand-assets";
 import { useShop, type LiveMenuItem } from "@/lib/loyalty";
 import {
@@ -176,7 +180,7 @@ export function StaffMenuPanel({
     if (!q) return shop.menu;
     return shop.menu.filter(
       (m) =>
-        m.name.toLowerCase().includes(q) ||
+        staffProductNameMatchesQuery(m.name, q) ||
         m.tag.toLowerCase().includes(q) ||
         m.id.toLowerCase().includes(q),
     );
@@ -231,7 +235,7 @@ export function StaffMenuPanel({
     e.preventDefault();
     if (!canEdit) return;
     unlockSfx();
-    const trimmedName = name.trim();
+    const trimmedName = resolveStaffMenuSaveName(editing?.name, name);
     const numericPrice = Math.floor(Number(price));
     if (!trimmedName) {
       playSfx("error");

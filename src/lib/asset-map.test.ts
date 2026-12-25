@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { normalizeJaguarProductName, staffProductDisplayName } from "./asset-map.ts";
+import {
+  normalizeJaguarProductName,
+  resolveStaffMenuSaveName,
+  staffProductDisplayName,
+  staffProductNameMatchesQuery,
+} from "./asset-map.ts";
 
 describe("normalizeJaguarProductName — single source of truth for product names", () => {
   it("converts ฝาเทา -> ฝาเงิน", () => {
@@ -38,5 +43,29 @@ describe("staffProductDisplayName — staff screens keep ฝาแดง / ฝ�
     assert.equal(staffProductDisplayName("สูตรไก่ 1L"), "ฝาไก่ 1L");
     assert.equal(staffProductDisplayName("ฝาเทา 1L"), "ฝาเงิน 1L");
     assert.equal(normalizeJaguarProductName("สูตรแดง 1L"), "สูตรแดง 1L");
+  });
+});
+
+describe("staff menu save and search keep public สูตร* names", () => {
+  it("matches ฝาแดง / ฝาเงิน / ฝาไก่ against stored สูตร* bottle names", () => {
+    assert.equal(staffProductNameMatchesQuery("สูตรแดง 1L", "ฝาแดง"), true);
+    assert.equal(staffProductNameMatchesQuery("สูตรเงิน 1L", "ฝาเงิน"), true);
+    assert.equal(staffProductNameMatchesQuery("สูตรไก่ 1L", "ฝาไก่"), true);
+    assert.equal(staffProductNameMatchesQuery("สูตรแดง 1L", "สูตรแดง"), true);
+    assert.equal(staffProductNameMatchesQuery("สูตรแดง 1L", "ฝาไก่"), false);
+  });
+
+  it("keeps the stored public name when staff save without editing the name", () => {
+    assert.equal(resolveStaffMenuSaveName("สูตรแดง 1L", "ฝาแดง 1L"), "สูตรแดง 1L");
+    assert.equal(resolveStaffMenuSaveName("สูตรเงิน 1L", "ฝาเงิน 1L"), "สูตรเงิน 1L");
+    assert.equal(resolveStaffMenuSaveName("สูตรไก่ 1L", "ฝาไก่ 1L"), "สูตรไก่ 1L");
+    assert.equal(resolveStaffMenuSaveName("สูตรเงิน 1L", "สูตรเงิน 1L"), "สูตรเงิน 1L");
+  });
+
+  it("saves an edited name and never writes ฝาเทา", () => {
+    assert.equal(resolveStaffMenuSaveName("สูตรแดง 1L", "ฝาแดงพิเศษ 1L"), "ฝาแดงพิเศษ 1L");
+    assert.equal(resolveStaffMenuSaveName("ฝาเทา 1L", "ฝาเงิน 1L"), "ฝาเงิน 1L");
+    assert.equal(resolveStaffMenuSaveName("สูตรเงิน 1L", "ฝาเทา 1L"), "ฝาเงิน 1L");
+    assert.equal(resolveStaffMenuSaveName(null, "เมนูใหม่"), "เมนูใหม่");
   });
 });

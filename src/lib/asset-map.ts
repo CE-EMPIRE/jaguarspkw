@@ -74,6 +74,38 @@ export function staffProductDisplayName(rawName: string | null | undefined): str
     .replace(/สูตรเทา/g, "ฝาเงิน");
 }
 
+/** Staff search matches both the stored public name and the ฝา* label. */
+export function staffProductNameMatchesQuery(
+  rawName: string | null | undefined,
+  query: string,
+): boolean {
+  const q = query.trim().toLowerCase();
+  if (!q) return true;
+  const stored = String(rawName ?? "").toLowerCase();
+  const display = staffProductDisplayName(rawName).toLowerCase();
+  return stored.includes(q) || display.includes(q);
+}
+
+/**
+ * Persist the stored public name unless staff actually changed the name field.
+ * Display may show ฝา*; saving price/stock must not rewrite สูตร* rows.
+ * ฝาเทา is never written back.
+ */
+export function resolveStaffMenuSaveName(
+  storedName: string | null | undefined,
+  editedName: string,
+): string {
+  const edited = editedName.trim();
+  const stored = String(storedName ?? "").trim();
+  const unchanged =
+    Boolean(stored) &&
+    (edited === stored ||
+      edited === staffProductDisplayName(stored) ||
+      edited === normalizeJaguarProductName(stored));
+  const next = unchanged ? stored : edited;
+  return normalizeJaguarProductName(next);
+}
+
 /**
  * Automatically hides empty product categories on POS & Storefront tabs.
  */
