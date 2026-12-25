@@ -207,14 +207,14 @@ export function QuickActionsRow({
       label: "ซื้อของ",
       icon: BRAND_ASSETS.ops_modern.stock_crate,
       primary: false,
-      tone: "emerald",
+      tone: "sky",
     },
     {
       view: "shift" as const,
       label: "ปิดกะ",
       icon: BRAND_ASSETS.ops_modern.shift_safe,
       primary: false,
-      tone: "emerald",
+      tone: "lime",
     },
   ];
   return (

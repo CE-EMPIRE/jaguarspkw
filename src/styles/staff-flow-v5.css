@@ -30,6 +30,23 @@
   --sf-amber-soft: rgba(163, 106, 12, 0.12);
   --sf-danger: #be2e46;
   --sf-danger-soft: rgba(190, 46, 70, 0.12);
+  --sf-sky: #0b7aa6;
+  --sf-violet: #6a3fc0;
+
+  /* Pigment keys — one vivid fill per navigation slot / action family. Keys
+     live on the ink frame, so they stay bright and pair with a dark ink label. */
+  --sf-key-lime: #cdf25a;
+  --sf-key-lime-ink: #14210c;
+  --sf-key-sky: #6fd2f7;
+  --sf-key-sky-ink: #05222f;
+  --sf-key-emerald: #3ee0a4;
+  --sf-key-emerald-ink: #03201a;
+  --sf-key-amber: #f7c15c;
+  --sf-key-amber-ink: #221500;
+  --sf-key-violet: #c9a8ff;
+  --sf-key-violet-ink: #1a0d33;
+  --sf-key-danger: #ff93a2;
+  --sf-key-danger-ink: #2a0810;
 
   /* Filled control pairs: the fill is dark enough for its paired text. */
   --sf-fill-emerald: #0a5f44;
@@ -38,6 +55,10 @@
   --sf-on-fill-amber: #ffffff;
   --sf-fill-danger: #be2e46;
   --sf-on-fill-danger: #ffffff;
+  --sf-fill-sky: #0b6a92;
+  --sf-on-fill-sky: #ffffff;
+  --sf-fill-violet: #5f37b0;
+  --sf-on-fill-violet: #ffffff;
 
   --sf-frame: #0b1f18;
   --sf-frame-2: #12332a;
@@ -74,12 +95,32 @@ html:has(.fy-root.fy-dark) {
   --sf-danger: #ff7a8a;
   --sf-danger-soft: rgba(255, 122, 138, 0.14);
 
+  --sf-sky: #56ccf5;
+  --sf-violet: #c3a1ff;
+
+  --sf-key-lime: #cdf25a;
+  --sf-key-lime-ink: #14210c;
+  --sf-key-sky: #6fd2f7;
+  --sf-key-sky-ink: #05222f;
+  --sf-key-emerald: #3ed598;
+  --sf-key-emerald-ink: #06170f;
+  --sf-key-amber: #f0ba4c;
+  --sf-key-amber-ink: #1a1204;
+  --sf-key-violet: #c9a8ff;
+  --sf-key-violet-ink: #1a0d33;
+  --sf-key-danger: #ff8d9d;
+  --sf-key-danger-ink: #2a0810;
+
   --sf-fill-emerald: #3ed598;
   --sf-on-fill-emerald: #06170f;
   --sf-fill-amber: #f0ba4c;
   --sf-on-fill-amber: #1a1204;
   --sf-fill-danger: #ff7a8a;
   --sf-on-fill-danger: #2a0810;
+  --sf-fill-sky: #56ccf5;
+  --sf-on-fill-sky: #04222f;
+  --sf-fill-violet: #c3a1ff;
+  --sf-on-fill-violet: #1a0d33;
 
   --sf-frame: #091a14;
   --sf-frame-2: #0f2a21;
@@ -2850,6 +2891,981 @@ html .fy-root[data-staff-theme] [role="button"][aria-disabled="true"] {
   .sf-dock-slide,
   .dash-quick-action,
   .dash-quick-action::after {
+    transition: none !important;
+  }
+}
+
+/* ==========================================================================
+   PIGMENT KEYS — controls that carry their own colour (Instrument Frame v5.1)
+   The frame stays ink, the canvas stays mist; every navigation slot and action
+   family now owns a saturated pigment instead of a shared pale chip. Controls
+   are solid keys that sit on the surface, not labels fenced inside bordered
+   capsules: the tab rail drops its enclosing box, the dock's active slot pops
+   above the bar, and each slot keeps its colour even while idle.
+   ========================================================================== */
+
+/* ── 1 · Top command bar ───────────────────────────────────────────────── */
+
+.sf-nav {
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+@media (min-width: 1024px) {
+  .sf-nav {
+    gap: 4px;
+  }
+}
+
+.sf-tab {
+  --tab-pig: var(--sf-key-emerald);
+  --tab-ink: var(--sf-key-emerald-ink);
+  height: 42px;
+  gap: 8px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--sf-frame-muted);
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    transform 200ms var(--sf-spring),
+    box-shadow 200ms ease;
+}
+
+@media (min-width: 1180px) {
+  .sf-tab {
+    padding: 0 14px 0 7px;
+  }
+}
+
+.sf-tab[data-slot="dash"] {
+  --tab-pig: var(--sf-key-lime);
+  --tab-ink: var(--sf-key-lime-ink);
+}
+
+.sf-tab[data-slot="orders"] {
+  --tab-pig: var(--sf-key-sky);
+  --tab-ink: var(--sf-key-sky-ink);
+}
+
+.sf-tab[data-slot="pos"] {
+  --tab-pig: var(--sf-key-emerald);
+  --tab-ink: var(--sf-key-emerald-ink);
+}
+
+.sf-tab[data-slot="shift"] {
+  --tab-pig: var(--sf-key-amber);
+  --tab-ink: var(--sf-key-amber-ink);
+}
+
+.sf-tab[data-slot="menu"] {
+  --tab-pig: var(--sf-key-violet);
+  --tab-ink: var(--sf-key-violet-ink);
+}
+
+.sf-tab > svg {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  padding: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tab-pig) 22%, var(--sf-frame));
+  color: var(--tab-pig);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tab-pig) 48%, transparent);
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    transform 220ms var(--sf-spring);
+}
+
+.sf-tab:hover {
+  background: color-mix(in srgb, var(--tab-pig) 16%, transparent);
+  color: var(--sf-frame-text);
+}
+
+.sf-tab:hover > svg {
+  background: var(--tab-pig);
+  color: var(--tab-ink);
+  transform: translateY(-1px);
+}
+
+.sf-tab[aria-current="page"] {
+  background: var(--tab-pig);
+  color: var(--tab-ink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 14px 24px -12px color-mix(in srgb, var(--tab-pig) 75%, transparent);
+  transform: translateY(-2px);
+}
+
+.sf-tab[aria-current="page"] > svg {
+  background: color-mix(in srgb, var(--tab-ink) 16%, transparent);
+  color: var(--tab-ink);
+  box-shadow: none;
+  transform: none;
+}
+
+.sf-tab[aria-current="page"] .sf-tab-badge {
+  background: var(--tab-ink);
+  color: var(--tab-pig);
+}
+
+/* Status chips: solid pills on the ink frame. */
+
+.sf-chip.is-on {
+  border-color: transparent;
+  background: var(--sf-key-lime);
+  color: var(--sf-key-lime-ink);
+}
+
+.sf-chip.is-on .sf-chip-dot {
+  box-shadow: none;
+}
+
+.sf-chip.is-off,
+.sf-chip.is-error {
+  border-color: transparent;
+  background: var(--sf-key-danger);
+  color: var(--sf-key-danger-ink);
+}
+
+.sf-chip.is-live {
+  border-color: transparent;
+  background: var(--sf-key-emerald);
+  color: var(--sf-key-emerald-ink);
+}
+
+.sf-chip.is-syncing {
+  border-color: transparent;
+  background: var(--sf-key-amber);
+  color: var(--sf-key-amber-ink);
+}
+
+.sf-chip.is-error {
+  cursor: pointer;
+}
+
+/* Utility buttons: colour-coded circular keys instead of hairline squares. */
+
+.sf-iconbtn {
+  border-color: transparent;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    transform 160ms var(--sf-spring);
+}
+
+.sf-iconbtn:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.sf-iconbtn.is-muted {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--sf-frame-muted);
+}
+
+.sf-iconbtn.is-live {
+  border-color: transparent;
+  background: var(--sf-key-emerald);
+  color: var(--sf-key-emerald-ink);
+}
+
+.sf-iconbtn.is-live:hover {
+  background: var(--sf-key-emerald);
+  filter: brightness(1.06);
+}
+
+.sf-iconbtn--refresh {
+  background: var(--sf-key-sky);
+  color: var(--sf-key-sky-ink);
+}
+
+.sf-iconbtn--refresh:hover {
+  background: var(--sf-key-sky);
+  filter: brightness(1.06);
+}
+
+.sf-cash {
+  border-color: transparent;
+  background: var(--sf-key-amber);
+  color: var(--sf-key-amber-ink);
+  font-weight: 800;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 10px 18px -12px color-mix(in srgb, var(--sf-key-amber) 70%, transparent);
+  transition:
+    background-color 150ms ease,
+    transform 160ms var(--sf-spring),
+    filter 150ms ease;
+}
+
+.sf-cash:hover {
+  background: var(--sf-key-amber);
+  filter: brightness(1.05);
+}
+
+.sf-cash-amt {
+  color: inherit;
+}
+
+/* Search: the field is the one quiet control in the bar, but its focus ring
+   takes the frame's citrus signal. */
+
+.sf-search input {
+  border-color: transparent;
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.sf-search input:focus {
+  border-color: var(--sf-key-lime);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sf-key-lime) 24%, transparent);
+}
+
+/* ── 2 · Mobile dock: each slot keeps its pigment; the active slot pops out ── */
+
+.sf-dock {
+  gap: 3px;
+}
+
+.sf-dock-slide {
+  display: none;
+}
+
+.sf-dock-tab {
+  --dock-pig: var(--sf-key-emerald);
+  --dock-ink: var(--sf-key-emerald-ink);
+  min-height: 52px;
+  gap: 4px;
+  padding: 4px 2px 3px;
+  border-radius: 16px;
+  color: var(--sf-frame-muted);
+  transition:
+    transform 240ms var(--sf-spring),
+    background-color 180ms ease,
+    color 180ms ease,
+    box-shadow 200ms ease;
+}
+
+.sf-dock-tab[data-slot="overview"] {
+  --dock-pig: var(--sf-key-lime);
+  --dock-ink: var(--sf-key-lime-ink);
+}
+
+.sf-dock-tab[data-slot="ledger"] {
+  --dock-pig: var(--sf-key-amber);
+  --dock-ink: var(--sf-key-amber-ink);
+}
+
+.sf-dock-tab[data-slot="pos"] {
+  --dock-pig: var(--sf-key-emerald);
+  --dock-ink: var(--sf-key-emerald-ink);
+}
+
+.sf-dock-tab[data-slot="stock"] {
+  --dock-pig: var(--sf-key-sky);
+  --dock-ink: var(--sf-key-sky-ink);
+}
+
+.sf-dock-tab[data-slot="menu"] {
+  --dock-pig: var(--sf-key-violet);
+  --dock-ink: var(--sf-key-violet-ink);
+}
+
+.sf-dock-ico {
+  width: 46px;
+  height: 30px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dock-pig) 20%, transparent);
+  color: var(--dock-pig);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dock-pig) 38%, transparent);
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    transform 220ms var(--sf-spring),
+    box-shadow 180ms ease;
+}
+
+.sf-dock-tab.is-active {
+  background: var(--dock-pig);
+  color: var(--dock-ink);
+  font-weight: 800;
+  transform: translateY(-11px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 14px 22px -12px color-mix(in srgb, var(--dock-pig) 75%, transparent);
+}
+
+.sf-dock-tab.is-active .sf-dock-ico {
+  transform: none;
+  background: color-mix(in srgb, var(--dock-ink) 18%, transparent);
+  color: var(--dock-ink);
+  box-shadow: none;
+}
+
+.sf-dock-tab.is-active .sf-dock-lbl {
+  font-weight: 800;
+}
+
+/* ── 3 · Quick actions: four solid keys, one colour each ────────────────── */
+
+.fy-root[data-staff-theme] .dash-quick-action {
+  border-color: transparent;
+  background: var(--sf-fill-emerald);
+  color: var(--sf-on-fill-emerald);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 16px 26px -18px color-mix(in srgb, var(--sf-fill-emerald) 80%, transparent);
+}
+
+.fy-root[data-staff-theme] .dash-quick-action.is-primary {
+  border-color: transparent;
+  background:
+    radial-gradient(120% 100% at 100% 0%, rgba(255, 255, 255, 0.24), transparent 58%),
+    var(--sf-fill-emerald);
+  color: var(--sf-on-fill-emerald);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    0 18px 28px -18px color-mix(in srgb, var(--sf-fill-emerald) 85%, transparent);
+}
+
+.fy-root[data-staff-theme] .dash-quick-action[data-tone="amber"] {
+  border-color: transparent;
+  background: var(--sf-fill-amber);
+  color: var(--sf-on-fill-amber);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 16px 26px -18px color-mix(in srgb, var(--sf-fill-amber) 80%, transparent);
+}
+
+.fy-root[data-staff-theme] .dash-quick-action[data-tone="sky"] {
+  border-color: transparent;
+  background: var(--sf-fill-sky);
+  color: var(--sf-on-fill-sky);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 16px 26px -18px color-mix(in srgb, var(--sf-fill-sky) 80%, transparent);
+}
+
+.fy-root[data-staff-theme] .dash-quick-action[data-tone="lime"] {
+  border-color: transparent;
+  background: var(--sf-key-lime);
+  color: var(--sf-key-lime-ink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 16px 26px -18px color-mix(in srgb, var(--sf-key-lime) 85%, transparent);
+}
+
+.fy-root[data-staff-theme] .dash-quick-action[data-tone="violet"] {
+  border-color: transparent;
+  background: var(--sf-fill-violet);
+  color: var(--sf-on-fill-violet);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 16px 26px -18px color-mix(in srgb, var(--sf-fill-violet) 80%, transparent);
+}
+
+.fy-root[data-staff-theme] .dash-quick-action .sf-qa-ico {
+  border-color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: none;
+}
+
+.fy-root[data-staff-theme] .dash-quick-action:hover {
+  filter: brightness(1.06);
+  border-color: transparent;
+}
+
+.fy-root[data-staff-theme] .dash-quick-action::after {
+  background: linear-gradient(115deg, transparent 34%, rgba(255, 255, 255, 0.34) 50%, transparent 66%);
+}
+
+/* ── 4 · View tabs, filter chips & segmented controls ───────────────────── */
+
+.sf-subtabs {
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.sf-subtab {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--sf-ink) 7%, transparent);
+  color: var(--sf-ink-2);
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    transform 160ms var(--sf-spring),
+    box-shadow 180ms ease;
+}
+
+.sf-subtab:hover {
+  background: color-mix(in srgb, var(--sf-ink) 12%, transparent);
+  color: var(--sf-ink);
+}
+
+.sf-subtab.is-active {
+  background: var(--sf-fill-emerald);
+  color: var(--sf-on-fill-emerald);
+  font-weight: 800;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 10px 18px -12px color-mix(in srgb, var(--sf-fill-emerald) 80%, transparent);
+}
+
+.sf-subtab:active {
+  transform: scale(0.97);
+}
+
+/* POS sale modes keep the emerald for the normal sale and borrow a pigment
+   for the special channels, so the cashier can read the mode at a glance. */
+
+#pos-mode-switcher .sf-subtab:nth-child(2).is-active {
+  background: var(--sf-fill-amber);
+  color: var(--sf-on-fill-amber);
+  box-shadow: 0 10px 18px -12px color-mix(in srgb, var(--sf-fill-amber) 80%, transparent);
+}
+
+#pos-mode-switcher .sf-subtab:nth-child(3).is-active {
+  background: var(--sf-fill-violet);
+  color: var(--sf-on-fill-violet);
+  box-shadow: 0 10px 18px -12px color-mix(in srgb, var(--sf-fill-violet) 80%, transparent);
+}
+
+#pos-mode-switcher .sf-subtab:nth-child(4).is-active {
+  background: var(--sf-fill-sky);
+  color: var(--sf-on-fill-sky);
+  box-shadow: 0 10px 18px -12px color-mix(in srgb, var(--sf-fill-sky) 80%, transparent);
+}
+
+.sf-filter-idle {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--sf-ink) 6%, transparent);
+  color: var(--sf-ink-2);
+}
+
+.sf-filter-idle:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--sf-ink) 12%, transparent);
+  color: var(--sf-ink);
+}
+
+.sf-filter-on {
+  border-color: transparent;
+  background: var(--sf-fill-emerald);
+  color: var(--sf-on-fill-emerald);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 8px 16px -10px color-mix(in srgb, var(--sf-fill-emerald) 75%, transparent);
+}
+
+.sf-filter-on:hover:not(:disabled) {
+  background: var(--sf-fill-emerald);
+  color: var(--sf-on-fill-emerald);
+  filter: brightness(1.06);
+}
+
+.dash-chip {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--sf-ink) 6%, transparent);
+  color: var(--sf-ink-2);
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    transform 160ms var(--sf-spring),
+    box-shadow 180ms ease;
+}
+
+.dash-chip:hover {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--sf-ink) 12%, transparent);
+  color: var(--sf-ink);
+}
+
+.dash-chip[aria-pressed="true"],
+.dash-chip.is-active {
+  border-color: transparent;
+  background: var(--sf-fill-emerald);
+  color: var(--sf-on-fill-emerald);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 8px 16px -10px color-mix(in srgb, var(--sf-fill-emerald) 75%, transparent);
+}
+
+.dash-chip[aria-pressed="true"]:hover,
+.dash-chip.is-active:hover {
+  background: var(--sf-fill-emerald);
+  color: var(--sf-on-fill-emerald);
+  filter: brightness(1.06);
+}
+
+/* Quick-link chips keep a standing pigment instead of waiting for a pressed state. */
+
+.dash-chip.is-tone-sky {
+  border-color: transparent;
+  background: var(--sf-fill-sky);
+  color: var(--sf-on-fill-sky);
+  box-shadow: 0 8px 16px -10px color-mix(in srgb, var(--sf-fill-sky) 75%, transparent);
+}
+
+.dash-chip.is-tone-violet {
+  border-color: transparent;
+  background: var(--sf-fill-violet);
+  color: var(--sf-on-fill-violet);
+  box-shadow: 0 8px 16px -10px color-mix(in srgb, var(--sf-fill-violet) 75%, transparent);
+}
+
+.dash-chip.is-tone-sky:hover,
+.dash-chip.is-tone-violet:hover {
+  color: inherit;
+  filter: brightness(1.06);
+}
+
+.dash-chip.is-tone-violet :is(.dash-gold, svg) {
+  color: inherit;
+}
+
+.dash-seg {
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.dash-seg-btn {
+  border-radius: 999px;
+  padding: 0 14px;
+  background: color-mix(in srgb, var(--sf-ink) 6%, transparent);
+  color: var(--sf-ink-2);
+}
+
+.dash-seg-btn:hover {
+  background: color-mix(in srgb, var(--sf-ink) 12%, transparent);
+  color: var(--sf-ink);
+}
+
+.dash-seg-btn[aria-pressed="true"] {
+  background: var(--sf-fill-emerald);
+  color: var(--sf-on-fill-emerald);
+  box-shadow: 0 8px 16px -10px color-mix(in srgb, var(--sf-fill-emerald) 75%, transparent);
+}
+
+.fy-root[data-staff-theme] :is(.led-chip, .led-match).is-on {
+  border-color: transparent;
+  background: var(--sf-fill-emerald);
+  color: var(--sf-on-fill-emerald);
+  box-shadow: 0 8px 16px -10px color-mix(in srgb, var(--sf-fill-emerald) 75%, transparent);
+}
+
+/* ── 5 · Action buttons ─────────────────────────────────────────────────── */
+
+.fy-root[data-staff-theme] .dash-btn {
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: var(--sf-ink);
+  color: var(--sf-surface);
+  font-weight: 800;
+  box-shadow: 0 10px 18px -14px color-mix(in srgb, var(--sf-ink) 65%, transparent);
+  transition:
+    transform 160ms var(--sf-spring),
+    background-color 160ms ease,
+    color 160ms ease,
+    filter 160ms ease;
+}
+
+.fy-root[data-staff-theme] .dash-btn:hover {
+  border-color: transparent;
+  background: var(--sf-ink);
+  filter: brightness(1.12);
+}
+
+.fy-root[data-staff-theme] .dash-btn:active {
+  transform: scale(0.97);
+}
+
+.fy-root[data-staff-theme] .dash-btn-ghost {
+  background: var(--sf-emerald-soft);
+  color: var(--sf-emerald-ink);
+  box-shadow: none;
+}
+
+.fy-root[data-staff-theme] .dash-btn-ghost:hover {
+  background: var(--sf-emerald-soft);
+  color: var(--sf-emerald-ink);
+  filter: brightness(1.02);
+}
+
+.fy-root[data-staff-theme] .dash-btn-primary {
+  background: var(--sf-fill-emerald);
+  color: var(--sf-on-fill-emerald);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 14px 22px -14px color-mix(in srgb, var(--sf-fill-emerald) 80%, transparent);
+}
+
+.fy-root[data-staff-theme] .dash-btn-primary:hover {
+  background: var(--sf-fill-emerald);
+  filter: brightness(1.06);
+}
+
+.fy-root[data-staff-theme] .dash-btn.is-tone-amber {
+  background: var(--sf-fill-amber);
+  color: var(--sf-on-fill-amber);
+  box-shadow: 0 12px 20px -14px color-mix(in srgb, var(--sf-fill-amber) 80%, transparent);
+}
+
+.fy-root[data-staff-theme] .dash-btn.is-tone-sky {
+  background: var(--sf-fill-sky);
+  color: var(--sf-on-fill-sky);
+  box-shadow: 0 12px 20px -14px color-mix(in srgb, var(--sf-fill-sky) 80%, transparent);
+}
+
+.fy-root[data-staff-theme] .dash-btn.is-tone-lime {
+  background: var(--sf-key-lime);
+  color: var(--sf-key-lime-ink);
+  box-shadow: 0 12px 20px -14px color-mix(in srgb, var(--sf-key-lime) 85%, transparent);
+}
+
+.fy-root[data-staff-theme] .dash-btn.is-tone-violet {
+  background: var(--sf-fill-violet);
+  color: var(--sf-on-fill-violet);
+  box-shadow: 0 12px 20px -14px color-mix(in srgb, var(--sf-fill-violet) 80%, transparent);
+}
+
+.sf-section-toggle {
+  border-color: transparent;
+  background: var(--sf-ink);
+  color: var(--sf-surface);
+  font-weight: 700;
+  box-shadow: 0 8px 16px -12px color-mix(in srgb, var(--sf-ink) 60%, transparent);
+  transition:
+    background-color 150ms ease,
+    filter 150ms ease,
+    transform 160ms var(--sf-spring);
+}
+
+.sf-section-toggle:hover {
+  background: var(--sf-ink);
+  filter: brightness(1.12);
+}
+
+.sf-section-toggle:active {
+  transform: scale(0.96);
+}
+
+/* POS header shortcuts + stock card actions: pigment by job. */
+
+#pos-shortcut-wc,
+#pos-shortcut-ledger,
+#pos-shortcut-menu,
+#ledger-shortcut-boil,
+#ledger-shortcut-shift {
+  border-color: transparent !important;
+  font-weight: 800;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 8px 16px -10px currentColor;
+  transition:
+    filter 150ms ease,
+    transform 160ms var(--sf-spring);
+}
+
+#pos-shortcut-wc:hover,
+#pos-shortcut-ledger:hover,
+#pos-shortcut-menu:hover,
+#ledger-shortcut-boil:hover,
+#ledger-shortcut-shift:hover {
+  border-color: transparent !important;
+  filter: brightness(1.06);
+}
+
+#pos-shortcut-wc,
+#ledger-shortcut-boil {
+  background: var(--sf-key-lime) !important;
+  color: var(--sf-key-lime-ink) !important;
+}
+
+#pos-shortcut-ledger,
+#ledger-shortcut-shift {
+  background: var(--sf-fill-amber) !important;
+  color: var(--sf-on-fill-amber) !important;
+}
+
+#pos-shortcut-menu {
+  background: var(--sf-fill-violet) !important;
+  color: var(--sf-on-fill-violet) !important;
+}
+
+#stock-start-batch-check,
+#stock-open-menu-btn,
+#stock-export-csv {
+  border-color: transparent !important;
+  color: var(--sf-on-fill-sky) !important;
+  font-weight: 800;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 10px 18px -12px rgba(3, 12, 8, 0.55);
+  transition:
+    filter 150ms ease,
+    transform 160ms var(--sf-spring);
+}
+
+#stock-start-batch-check {
+  background: var(--sf-fill-sky) !important;
+}
+
+#stock-open-menu-btn {
+  background: var(--sf-fill-violet) !important;
+  color: var(--sf-on-fill-violet) !important;
+}
+
+#stock-export-csv {
+  background: var(--sf-fill-emerald) !important;
+  color: var(--sf-on-fill-emerald) !important;
+}
+
+#stock-start-batch-check:hover:not(:disabled),
+#stock-open-menu-btn:hover:not(:disabled),
+#stock-export-csv:hover:not(:disabled) {
+  border-color: transparent !important;
+  filter: brightness(1.08);
+}
+
+#stock-open-menu-btn svg,
+#stock-export-csv img,
+#stock-start-batch-check img {
+  filter: none !important;
+}
+
+.fy-root[data-staff-theme] [id^="stock-act-"][id$="-receive"] {
+  border-color: transparent !important;
+  background: var(--sf-fill-emerald) !important;
+  color: var(--sf-on-fill-emerald) !important;
+}
+
+.fy-root[data-staff-theme] [id^="stock-act-"][id$="-adjust"] {
+  border-color: transparent !important;
+  background: var(--sf-fill-amber) !important;
+  color: var(--sf-on-fill-amber) !important;
+}
+
+.fy-root[data-staff-theme] [id^="stock-act-"][id$="-waste"] {
+  border-color: transparent !important;
+  background: var(--sf-fill-danger) !important;
+  color: var(--sf-on-fill-danger) !important;
+}
+
+.fy-root[data-staff-theme] [id^="stock-edit-menu-"] {
+  border-color: transparent !important;
+  background: var(--sf-fill-sky) !important;
+  color: var(--sf-on-fill-sky) !important;
+}
+
+.fy-root[data-staff-theme] [id^="stock-delete-menu-"] {
+  border-color: transparent !important;
+  background: var(--sf-fill-danger) !important;
+  color: var(--sf-on-fill-danger) !important;
+}
+
+/* ── 6 · Menu sheet: colour-coded command groups ────────────────────────── */
+
+.sf-group {
+  --grp: var(--sf-fill-emerald);
+  --grp-on: var(--sf-on-fill-emerald);
+}
+
+.sf-group[data-tone="emerald"] {
+  --grp: var(--sf-fill-emerald);
+  --grp-on: var(--sf-on-fill-emerald);
+}
+
+.sf-group[data-tone="gold"] {
+  --grp: var(--sf-fill-amber);
+  --grp-on: var(--sf-on-fill-amber);
+}
+
+.sf-group[data-tone="violet"] {
+  --grp: var(--sf-fill-violet);
+  --grp-on: var(--sf-on-fill-violet);
+}
+
+.sf-group-title {
+  color: var(--grp);
+}
+
+.sf-group-dot {
+  width: 16px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--grp);
+}
+
+.sf-rows {
+  display: grid;
+  gap: 8px;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.sf-row {
+  border: 1px solid color-mix(in srgb, var(--grp) 24%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--grp) 9%, var(--sf-surface));
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    transform 160ms var(--sf-spring);
+}
+
+.sf-row + .sf-row {
+  border-top: 1px solid color-mix(in srgb, var(--grp) 24%, transparent);
+}
+
+.sf-row:hover,
+.sf-row:focus-visible {
+  border-color: color-mix(in srgb, var(--grp) 55%, transparent);
+  background: color-mix(in srgb, var(--grp) 16%, var(--sf-surface));
+}
+
+.sf-row:active {
+  transform: scale(0.985);
+}
+
+.sf-row-ico {
+  background: var(--grp);
+  color: var(--grp-on);
+  box-shadow: 0 8px 14px -10px color-mix(in srgb, var(--grp) 85%, transparent);
+}
+
+.sf-row-chev {
+  color: var(--grp);
+}
+
+.sf-sheet-close {
+  border-color: transparent;
+  background: var(--sf-ink);
+  color: var(--sf-surface);
+}
+
+.sf-sheet-close:hover {
+  background: var(--sf-ink);
+  filter: brightness(1.12);
+}
+
+.sf-foot-btn {
+  border-color: transparent;
+  background: var(--sf-ink);
+  color: var(--sf-surface);
+  font-weight: 700;
+  transition:
+    background-color 150ms ease,
+    filter 150ms ease,
+    transform 160ms var(--sf-spring);
+}
+
+.sf-foot-btn:hover {
+  background: var(--sf-ink);
+  filter: brightness(1.12);
+}
+
+.sf-foot-btn:active {
+  transform: scale(0.97);
+}
+
+.sf-foot-btn.is-emerald {
+  background: var(--sf-fill-emerald);
+  color: var(--sf-on-fill-emerald);
+}
+
+.sf-foot-btn.is-amber {
+  background: var(--sf-fill-amber);
+  color: var(--sf-on-fill-amber);
+}
+
+.sf-foot-btn.is-danger {
+  background: var(--sf-fill-danger);
+  color: var(--sf-on-fill-danger);
+}
+
+.sf-foot-btn.is-emerald:hover,
+.sf-foot-btn.is-amber:hover,
+.sf-foot-btn.is-danger:hover {
+  filter: brightness(1.08);
+}
+
+.sf-jump {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--sf-ink) 5%, transparent);
+}
+
+.sf-jump-chip {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--sf-violet) 12%, var(--sf-surface));
+  color: var(--sf-violet);
+  font-weight: 700;
+}
+
+.sf-jump-chip:hover {
+  border-color: transparent;
+  background: var(--sf-fill-violet);
+  color: var(--sf-on-fill-violet);
+}
+
+.sf-jump-chip.is-top {
+  border-color: transparent;
+  background: var(--sf-fill-amber);
+  color: var(--sf-on-fill-amber);
+}
+
+/* ── 7 · Keyboard focus for every pigment key ───────────────────────────── */
+
+.sf-tab:focus-visible,
+.sf-iconbtn:focus-visible,
+.sf-cash:focus-visible,
+.sf-dock-tab:focus-visible,
+.sf-subtab:focus-visible,
+.sf-filter-on:focus-visible,
+.sf-filter-idle:focus-visible,
+.dash-chip:focus-visible,
+.dash-btn:focus-visible,
+.dash-quick-action:focus-visible,
+.dash-seg-btn:focus-visible,
+.sf-section-toggle:focus-visible,
+.sf-foot-btn:focus-visible,
+.sf-jump-chip:focus-visible,
+.sf-row:focus-visible {
+  outline: 2px solid var(--sf-key-lime);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-tab,
+  .sf-tab > svg,
+  .sf-dock-tab,
+  .sf-dock-ico,
+  .sf-subtab,
+  .sf-filter-on,
+  .sf-filter-idle,
+  .dash-chip,
+  .dash-btn,
+  .dash-seg-btn,
+  .sf-foot-btn,
+  .sf-section-toggle,
+  .sf-row,
+  .sf-jump-chip,
+  .sf-iconbtn,
+  .sf-cash {
     transition: none !important;
   }
 }

@@ -41,10 +41,10 @@ export function OpenUnifiedHistoryButton({
           requestOpenUnifiedHistory(category, onViewChange);
         }
       }}
-      className={`inline-flex h-7.5 items-center gap-1 rounded-lg border px-2.5 text-[11px] font-extrabold text-[var(--fy-fg)] transition hover:brightness-110 active:scale-95 ${className}`}
+      className={`inline-flex h-8 items-center gap-1 rounded-full px-3 text-[11px] font-extrabold text-[#07130d] shadow-[0_10px_18px_-12px_rgba(3,12,8,0.7)] transition hover:brightness-105 active:scale-95 ${className}`}
       style={{
-        borderColor: `${meta.accentHex}66`,
-        background: `${meta.accentHex}1A`,
+        borderColor: "transparent",
+        background: meta.accentHex,
       }}
     >
       <img
@@ -55,7 +55,7 @@ export function OpenUnifiedHistoryButton({
         className="h-3.5 w-3.5 object-contain"
       />
       <span>{label}</span>
-      <ArrowUpRight className="h-3 w-3" style={{ color: meta.accentHex }} />
+      <ArrowUpRight className="h-3 w-3" />
     </button>
   );
 }

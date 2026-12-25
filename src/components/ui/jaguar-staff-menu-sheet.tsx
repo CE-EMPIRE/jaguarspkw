@@ -37,10 +37,10 @@ const ACTION_ICONS: Record<string, LucideIcon> = {
   "telegram-alert": Send,
 };
 
-const GROUP_TONE: Record<string, "emerald" | "gold" | "slate"> = {
+const GROUP_TONE: Record<string, "emerald" | "gold" | "violet"> = {
   emerald: "emerald",
   gold: "gold",
-  purple: "slate",
+  purple: "violet",
 };
 
 /**

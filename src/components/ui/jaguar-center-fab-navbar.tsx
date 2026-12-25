@@ -1,4 +1,4 @@
-import React, { type CSSProperties } from "react";
+import React from "react";
 import {
   Boxes,
   LayoutDashboard,
@@ -33,9 +33,10 @@ const STAFF_DOCK_ICONS: Record<string, LucideIcon> = {
 };
 
 /**
- * Staff dock — Instrument Frame (flow v5).
- * Ink frame, line icons and a notched citrus POS key; active slot gets a
- * tinted icon well instead of a neon glow.
+ * Staff dock — Instrument Frame (flow v5.1 pigment keys).
+ * Ink frame, line icons and a notched citrus POS key. Each slot keeps its own
+ * pigment on the icon well; the active slot becomes a solid coloured key that
+ * lifts out of the dock instead of sitting inside a track.
  */
 function StaffInstrumentDock({
   activeKey,
@@ -46,19 +47,9 @@ function StaffInstrumentDock({
   JaguarCenterFabNavbarProps,
   "activeKey" | "orderBadgeCount" | "onSelectTab" | "onOpenActionSheet"
 >) {
-  const activeIndex = STAFF_CENTER_FAB_NAV_ITEMS.findIndex((slot) => slot.key === activeKey);
-  // The centre slot is the notched POS key — it carries its own active ring,
-  // so the sliding well only tracks the four flat slots.
-  const slideActive = activeIndex >= 0 && !STAFF_CENTER_FAB_NAV_ITEMS[activeIndex].isCenterFab;
-
   return (
     <nav id="staff-bottom-tabbar" aria-label="แถบนำทางพนักงาน" className="sf-dock-wrap">
       <div className="sf-dock">
-        <span
-          className={`sf-dock-slide ${slideActive ? "" : "is-hidden"}`}
-          aria-hidden="true"
-          style={{ "--sf-dock-index": activeIndex } as CSSProperties}
-        />
         {STAFF_CENTER_FAB_NAV_ITEMS.map((slot) => {
           const isActive = activeKey === slot.key;
 
@@ -109,6 +100,7 @@ function StaffInstrumentDock({
               aria-current={isActive ? "page" : undefined}
               aria-label={slot.labelTh}
               aria-haspopup={slot.isActionSheetTrigger ? "dialog" : undefined}
+              data-slot={slot.key}
               className={`sf-dock-tab ${isActive ? "is-active" : ""}`}
             >
               <span className="sf-dock-ico">

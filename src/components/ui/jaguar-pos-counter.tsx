@@ -1109,9 +1109,9 @@ export function JaguarPosCounter({
             </div>
           )}
 
-          {/* Color-Coded Product Category Pill Bar */}
+          {/* Color-coded product category pills — each active category fills solid */}
           <div
-            className="flex items-center gap-1.5 overflow-x-auto rounded-[18px] border border-[var(--fy-border)] bg-[var(--fy-card-muted)] p-1.5 sm:w-fit [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="flex items-center gap-1.5 overflow-x-auto py-0.5 sm:w-fit [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             role="tablist"
             aria-label="หมวดสินค้าเคาน์เตอร์"
           >
@@ -1132,10 +1132,8 @@ export function JaguarPosCounter({
                     setCat(t.id);
                   }}
                   id={`pos-cat-${t.id}`}
-                  className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold whitespace-nowrap transition active:scale-95 ${
-                    on
-                      ? "border-transparent bg-[var(--sf-ink)] text-[var(--sf-surface)]"
-                      : "border border-transparent text-[var(--fy-fg-m)] hover:bg-[var(--fy-card)] hover:text-[var(--fy-fg)]"
+                  className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-extrabold whitespace-nowrap transition active:scale-95 ${
+                    on ? "sf-filter-on" : "sf-filter-idle"
                   }`}
                 >
                   <span className="jg-mini-icon-pod grid size-5.5 shrink-0 place-items-center rounded-md border p-0.5">
@@ -1146,7 +1144,7 @@ export function JaguarPosCounter({
                   <span
                     className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] tabular-nums ${
                       on
-                        ? "bg-[color-mix(in_srgb,var(--sf-surface)_18%,transparent)] font-extrabold text-[var(--sf-surface)]"
+                        ? "bg-white/25 font-extrabold text-[var(--sf-on-fill-emerald)]"
                         : "bg-[var(--fy-surface-2)] text-[var(--fy-fg-m)]"
                     }`}
                   >
