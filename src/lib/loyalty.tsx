@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { useRouterState } from "@tanstack/react-router";
-import { COMBO, COMBO_DUO, COMBO_TRIO, FREE_SHIP, MENU, type MenuItem, type Priced } from "@/lib/catalog";
+import { COMBO, COMBO_DUO, COMBO_TRIO, FREE_SHIP, MENU, type Priced } from "@/lib/catalog";
 import { pushDataLayer, toGtmItem } from "@/lib/gtm";
 import { getStorefrontBootstrap, type HotSeller, type MenuOverride } from "@/lib/ops-api";
 import {
@@ -20,6 +20,10 @@ import {
 import type { PublicStock } from "@/lib/stock-api";
 import { playSfx } from "@/lib/sfx";
 import { fireActionFx } from "@/lib/action-fx";
+import { mergeMenuWithDeleted, type LiveMenuItem } from "@/lib/menu-merge";
+
+export type { LiveMenuItem };
+export { mergeMenuWithDeleted };
 
 /**
  * Cart state (device-local). Stamp cards live on the server — see
@@ -28,101 +32,10 @@ import { fireActionFx } from "@/lib/action-fx";
 const KEY = "jaguar-spk-shop-v1";
 
 export type CartLine = { id: string; qty: number };
-export type LiveMenuItem = MenuItem & {
-  inStock: boolean;
-  isCustom?: boolean;
-  isDeleted?: boolean;
-  /** Remaining units when stock is tracked, otherwise undefined. */
-  stockQty?: number;
-  stockLow?: number;
-  /** 1-based rank among top-selling items (1 = #1 Best Seller). */
-  hotRank?: number;
-  soldCount?: number;
-};
 
 type ShopState = { cart: CartLine[] };
 
 const EMPTY: ShopState = { cart: [] };
-
-const SMOKE_3D_IMAGES: Record<string, string> = {
-  "vess-red": "/icons/3d/smk-vess-red.webp",
-  "vess-green": "/icons/3d/smk-vess-green.webp",
-  kruengthip: "/icons/3d/smk-krongthip.webp",
-  "texas-blue": "/icons/3d/smk-texas-blue.webp",
-};
-
-const MODERN_BOTTLE_IMAGES: Record<string, string> = {
-  red: "/brand/products_modern/kratom-red-1l.webp",
-  silver: "/brand/products_modern/kratom-silver-1l.webp",
-  kai: "/brand/products_modern/kratom-kai-1l.webp",
-};
-
-const RETIRED_SKU_IDS = new Set(["ice-cup", "roll-kit"]);
-
-function mergeMenuWithDeleted(
-  overrides: MenuOverride[],
-  stock: PublicStock,
-  hot: HotSeller[],
-): { active: LiveMenuItem[]; deleted: LiveMenuItem[] } {
-  const byId = new Map(overrides.filter((o) => !RETIRED_SKU_IDS.has(o.id)).map((o) => [o.id, o]));
-  const hotById = new Map(hot.map((h) => [h.id, h]));
-  const active: LiveMenuItem[] = [];
-  const deleted: LiveMenuItem[] = [];
-
-  for (const item of MENU) {
-    const ov = byId.get(item.id);
-    if (!ov) {
-      active.push({ ...item, inStock: true, isCustom: false, isDeleted: false });
-      continue;
-    }
-    byId.delete(item.id);
-    const nextImg =
-      SMOKE_3D_IMAGES[item.id] && (!ov.image || ov.image.startsWith("/brand/menu/smoke-"))
-        ? SMOKE_3D_IMAGES[item.id]
-        : MODERN_BOTTLE_IMAGES[item.id] && (!ov.image || ov.image.startsWith("/brand/menu/kratom-"))
-          ? MODERN_BOTTLE_IMAGES[item.id]
-          : ov.image;
-    const merged: LiveMenuItem = {
-      ...ov,
-      image: nextImg,
-      isCustom: false,
-      isDeleted: Boolean(ov.isDeleted),
-    };
-    if (merged.isDeleted) {
-      deleted.push({ ...merged, inStock: false });
-    } else {
-      active.push(merged);
-    }
-  }
-
-  for (const extra of byId.values()) {
-    const merged: LiveMenuItem = {
-      ...extra,
-      isCustom: true,
-      isDeleted: Boolean(extra.isDeleted),
-    };
-    if (merged.isDeleted) {
-      deleted.push({ ...merged, inStock: false });
-    } else {
-      active.push(merged);
-    }
-  }
-
-  const enrich = (m: LiveMenuItem): LiveMenuItem => {
-    const st = stock[m.id];
-    const h = hotById.get(m.id);
-    return {
-      ...m,
-      ...(st && !m.isDeleted ? { stockQty: st.qty, stockLow: st.low, inStock: m.inStock && st.qty > 0 } : {}),
-      ...(h && !m.isDeleted ? { hotRank: h.rank, soldCount: h.sold } : {}),
-    };
-  };
-
-  return {
-    active: active.map(enrich),
-    deleted,
-  };
-}
 
 function sanitize(raw: unknown): ShopState {
   const data = raw && typeof raw === "object" ? (raw as Partial<ShopState>) : {};
