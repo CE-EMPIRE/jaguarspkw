@@ -1032,6 +1032,7 @@ function JaguarOwnerDashboardInner({
                   valueThb: salesTotals.net,
                   periodLabel: "สะสม",
                   tone: "lime",
+                  icon: BRAND_ASSETS.extra_ops.total_revenue,
                   channelBar: {
                     cash: salesTotals.cash,
                     transfer: salesTotals.transfer,
@@ -1046,6 +1047,7 @@ function JaguarOwnerDashboardInner({
                   valueThb: vaultSummary?.allTime.netProfit ?? null,
                   periodLabel: "สะสม",
                   tone: "gold",
+                  icon: BRAND_ASSETS.extra_ops.pending_capital,
                   description: "หัก COGS + ค่าใช้จ่ายดำเนินงาน",
                 },
                 {
@@ -1054,6 +1056,7 @@ function JaguarOwnerDashboardInner({
                   valueThb: quickPockets?.counterCash.available ?? null,
                   periodLabel: "กะปัจจุบัน",
                   tone: "sky",
+                  icon: BRAND_ASSETS.extra_ops.cash_in_hand,
                   footer: quickPockets
                     ? `ทุนหมุนเวียน ${Math.round(quickPockets.workingCapital.available).toLocaleString("th-TH")} บาท${
                         shiftSummary ? ` · คาดปิดกะ ${shiftSummary.cashExpected.toLocaleString("th-TH")} บาท` : ""
@@ -1066,6 +1069,7 @@ function JaguarOwnerDashboardInner({
                   valueThb: quickPockets?.safe?.available ?? null,
                   periodLabel: "สะสม",
                   tone: "emerald",
+                  icon: BRAND_ASSETS.ops_modern.shift_safe,
                   sparklinePoints: (dash?.weeklyBars ?? []).map((bar) => bar.revenue),
                 },
               ]}

@@ -1,6 +1,9 @@
-import React from "react";
+import React, { type CSSProperties } from "react";
 import { classifyOrderPayment } from "@/lib/sales-totals";
 import { BRAND_ASSETS } from "@/lib/brand-assets";
+import { AnimatedMoney } from "@/components/ui/animated-money";
+import { StaffLiveEmpty } from "@/components/staff/staff-live-empty";
+import { playSfx, unlockSfx } from "@/lib/sfx";
 
 const baht = (n: number): string => `฿${Math.round(n).toLocaleString("th-TH")}`;
 
@@ -53,6 +56,8 @@ export interface KpiBentoCard {
   tone?: "lime" | "gold" | "sky" | "emerald";
   channelBar?: { cash: number; transfer: number; other: number; total: number };
   sparklinePoints?: number[];
+  /** 3D mini icon from the brand pack that names the money bucket. */
+  icon?: string;
 }
 
 const TONE_CLASS: Record<NonNullable<KpiBentoCard["tone"]>, string> = {
@@ -74,9 +79,11 @@ function MiniSparkline({ points }: { points: number[] }) {
     h - 4 - ((v - min) / span) * (h - 8),
   ] as const);
   const d = coords.map(([x, y], i) => `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  const hasData = data.some((v) => v > 0);
   return (
     <svg viewBox={`0 0 ${w} ${h}`} className="mt-1 h-9 w-full" aria-hidden="true">
       <path
+        className={hasData ? "sf-spark-path" : "sf-spark-idle"}
         d={d}
         fill="none"
         stroke="var(--dash-accent)"
@@ -92,50 +99,79 @@ function MiniSparkline({ points }: { points: number[] }) {
 export function KpiBentoGrid({ cards }: { cards: KpiBentoCard[] }) {
   return (
     <div id="staff-kpi-bento" className="grid grid-cols-2 gap-2.5">
-      {cards.map((card) => {
+      {cards.map((card, i) => {
         const toneCls = TONE_CLASS[card.tone ?? "lime"];
         const barTotal = card.channelBar?.total ?? 0;
+        const cardTone = card.tone === "gold" ? "amber" : "emerald";
         return (
-          <section key={card.id} className="dash-kpi !p-3.5" aria-label={card.title}>
+          <section
+            key={card.id}
+            className="dash-kpi sf-reveal !p-3.5"
+            data-tone={cardTone}
+            style={{ "--i": i } as CSSProperties}
+            aria-label={card.title}
+          >
             <div className="flex items-start justify-between gap-2">
               <p className="dash-kpi-label leading-snug">{card.title}</p>
               <span className="dash-chip dash-chip-static shrink-0 !min-h-0 !px-2 !py-0.5 !text-[11px]">
                 {card.periodLabel}
               </span>
             </div>
-            <p className={`dash-kpi-value !text-[1.25rem] ${toneCls}`}>
-              {card.valueThb == null ? "—" : baht(card.valueThb)}
-            </p>
+            <div className="sf-kpi-value-row">
+              <p className={`dash-kpi-value !text-[1.25rem] ${toneCls}`}>
+                {card.valueThb == null ? "—" : <AnimatedMoney value={card.valueThb} />}
+              </p>
+              {card.icon && (
+                <img
+                  src={card.icon}
+                  alt=""
+                  aria-hidden="true"
+                  width={44}
+                  height={44}
+                  loading="lazy"
+                  decoding="async"
+                  className="sf-kpi-ico"
+                />
+              )}
+            </div>
             {card.description && <p className="dash-kpi-sub !text-[11px]">{card.description}</p>}
-            {card.channelBar && barTotal > 0 && (
-              <div className="mt-1">
-                <div className="dash-track flex !h-1.5">
-                  {(["cash", "transfer", "other"] as const).map((ch) => {
-                    const part = card.channelBar![ch];
-                    if (part <= 0) return null;
-                    return (
-                      <span
-                        key={ch}
-                        className={`dash-fill !rounded-none ${CHANNEL_FILL[ch]}`}
-                        style={{ width: `${(part / barTotal) * 100}%` }}
-                      />
-                    );
-                  })}
+            {card.channelBar &&
+              (barTotal > 0 ? (
+                <div className="mt-1">
+                  <div className="dash-track flex !h-1.5">
+                    {(["cash", "transfer", "other"] as const).map((ch, ci) => {
+                      const part = card.channelBar![ch];
+                      if (part <= 0) return null;
+                      return (
+                        <span
+                          key={ch}
+                          className={`dash-fill sf-bar-fill !rounded-none ${CHANNEL_FILL[ch]}`}
+                          style={{ width: `${(part / barTotal) * 100}%`, "--i": ci } as CSSProperties}
+                        />
+                      );
+                    })}
+                  </div>
+                  <div className="dash-sub mt-1.5 flex flex-wrap gap-x-2.5 gap-y-0.5 !text-[11px]">
+                    {(["cash", "transfer", "other"] as const).map((ch) => (
+                      <span key={ch} className="inline-flex items-center gap-1">
+                        <span
+                          aria-hidden="true"
+                          className={`size-1.5 rounded-full ${CHANNEL_CLASS[ch]}`}
+                          style={{ backgroundColor: "currentColor" }}
+                        />
+                        {CHANNEL_LABEL[ch]} {baht(card.channelBar![ch])}
+                      </span>
+                    ))}
+                  </div>
                 </div>
-                <div className="dash-sub mt-1.5 flex flex-wrap gap-x-2.5 gap-y-0.5 !text-[11px]">
-                  {(["cash", "transfer", "other"] as const).map((ch) => (
-                    <span key={ch} className="inline-flex items-center gap-1">
-                      <span
-                        aria-hidden="true"
-                        className={`size-1.5 rounded-full ${CHANNEL_CLASS[ch]}`}
-                        style={{ backgroundColor: "currentColor" }}
-                      />
-                      {CHANNEL_LABEL[ch]} {baht(card.channelBar![ch])}
-                    </span>
-                  ))}
+              ) : (
+                <div className="mt-1.5 grid gap-1.5">
+                  <div className="dash-track !h-1.5">
+                    <span className="sf-track-idle" />
+                  </div>
+                  <p className="dash-sub !text-[11px]">รอรับยอดแรกของกะ</p>
                 </div>
-              </div>
-            )}
+              ))}
             {card.sparklinePoints && <MiniSparkline points={card.sparklinePoints} />}
             {card.footer && <p className="dash-kpi-sub !text-[11px]">{card.footer}</p>}
           </section>
@@ -152,30 +188,62 @@ export function QuickActionsRow({
   onNavigate: (view: "pos" | "ledger" | "stock" | "shift") => void;
 }) {
   const actions = [
-    { view: "pos" as const, label: "ขาย/POS", icon: BRAND_ASSETS.ops_modern.pos_tablet, primary: true },
-    { view: "ledger" as const, label: "ลงจ่าย", icon: BRAND_ASSETS.ops_modern.expense_out, primary: false },
-    { view: "stock" as const, label: "ซื้อของ", icon: BRAND_ASSETS.ops_modern.stock_crate, primary: false },
-    { view: "shift" as const, label: "ปิดกะ", icon: BRAND_ASSETS.ops_modern.shift_safe, primary: false },
+    {
+      view: "pos" as const,
+      label: "ขาย/POS",
+      icon: BRAND_ASSETS.ops_modern.pos_tablet,
+      primary: true,
+      tone: "emerald",
+    },
+    {
+      view: "ledger" as const,
+      label: "ลงจ่าย",
+      icon: BRAND_ASSETS.ops_modern.expense_out,
+      primary: false,
+      tone: "amber",
+    },
+    {
+      view: "stock" as const,
+      label: "ซื้อของ",
+      icon: BRAND_ASSETS.ops_modern.stock_crate,
+      primary: false,
+      tone: "emerald",
+    },
+    {
+      view: "shift" as const,
+      label: "ปิดกะ",
+      icon: BRAND_ASSETS.ops_modern.shift_safe,
+      primary: false,
+      tone: "emerald",
+    },
   ];
   return (
     <div id="staff-quick-actions" className="grid grid-cols-4 gap-2">
-      {actions.map((a) => (
+      {actions.map((a, i) => (
         <button
           key={a.view}
           type="button"
-          onClick={() => onNavigate(a.view)}
-          className={`dash-quick-action ${a.primary ? "dash-btn-primary" : ""}`}
+          onClick={() => {
+            unlockSfx();
+            playSfx("tap");
+            onNavigate(a.view);
+          }}
+          data-tone={a.tone}
+          style={{ "--i": i } as CSSProperties}
+          className={`dash-quick-action sf-reveal ${a.primary ? "is-primary" : ""}`}
         >
-          <img
-            src={a.icon}
-            alt=""
-            aria-hidden="true"
-            width={24}
-            height={24}
-            loading="lazy"
-            decoding="async"
-            className="size-6 shrink-0 object-contain"
-          />
+          <span className="sf-qa-ico">
+            <img
+              src={a.icon}
+              alt=""
+              aria-hidden="true"
+              width={24}
+              height={24}
+              loading="lazy"
+              decoding="async"
+              className="size-6 shrink-0 object-contain"
+            />
+          </span>
           <span>{a.label}</span>
         </button>
       ))}
@@ -201,15 +269,21 @@ export function BillTicketList({ bills, onViewAll }: { bills: BillTicketItem[]; 
         </button>
       </div>
       {bills.length === 0 ? (
-        <p className="dash-inset border-dashed px-4 py-5 text-center text-xs font-semibold dash-muted">
-          ยังไม่มีบิล
-        </p>
+        <StaffLiveEmpty
+          variant="ticket"
+          title="ยังไม่มีบิลในกะนี้"
+          hint="ปิดการขายครั้งแรกแล้วบิลจะไหลเข้าที่นี่ทันที"
+        />
       ) : (
         <ul className="grid gap-2">
-          {bills.map((bill) => {
+          {bills.map((bill, i) => {
             const channel = classifyOrderPayment(bill.area);
             return (
-              <li key={bill.code} className="dash-row !min-h-12 !bg-[var(--dash-inset)]">
+              <li
+                key={bill.code}
+                className="dash-row sf-reveal !min-h-12 !bg-[var(--dash-inset)]"
+                style={{ "--i": i } as CSSProperties}
+              >
                 <div className="flex min-w-0 items-center gap-2.5">
                   <span
                     aria-hidden="true"
@@ -261,15 +335,22 @@ export function ShiftCashReconcile(p: ShiftCashReconcileProps) {
         <h3 className="dash-title">กระทบยอดเงินสดกะปัจจุบัน</h3>
         <span className="dash-chip dash-chip-static !min-h-0 !px-2 !py-0.5 !text-[11px]">กะปัจจุบัน</span>
       </div>
-      <dl className="grid gap-2">
-        {rows.map(([label, value]) => (
-          <div key={label} className="flex items-center justify-between gap-2">
+      <dl className="sf-reconcile grid gap-2">
+        {rows.map(([label, value], i) => (
+          <div
+            key={label}
+            className="sf-reveal flex items-center justify-between gap-2"
+            style={{ "--i": i } as CSSProperties}
+          >
             <dt className="dash-sub">{label}</dt>
             <dd className="dash-num text-[13px] font-bold">{value}</dd>
           </div>
         ))}
         <div className="dash-divider my-1" role="presentation" />
-        <div className="flex items-center justify-between gap-2">
+        <div
+          className="sf-reveal flex items-center justify-between gap-2"
+          style={{ "--i": rows.length } as CSSProperties}
+        >
           <dt className="text-[13px] font-bold">เงินสดตามระบบควรมี</dt>
           <dd className="dash-num dash-income text-base font-extrabold">{baht(expected)}</dd>
         </div>

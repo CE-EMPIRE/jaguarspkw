@@ -769,6 +769,8 @@ body:has(.fy-root[data-backoffice]) {
 
 .sf-dock-lbl {
   white-space: nowrap;
+  /* Thai tone marks sit low — keep the line box open so they never clip. */
+  line-height: 1.34;
 }
 
 .sf-dock-badge {
@@ -1541,13 +1543,766 @@ body:has(.fy-root[data-backoffice]) {
   box-shadow: none !important;
 }
 
+/* ── Overview: raised card actions + control palette + live empties ───────
+   Every surface on the overview answers a touch: a sheen on the top edge, a
+   tone hairline that names its job, a lift on press. Controls follow one
+   4-rung palette so the eye ranks them without reading a label:
+   1. solid emerald   → the action that starts money (ขาย/POS)
+   2. surface + tone  → supporting actions (ลงจ่าย / ซื้อของ / ปิดกะ)
+   3. outline         → secondary ("ดูทั้งหมด")
+   4. quiet text      → in-panel links
+   Citrus stays reserved for the frame (header + dock), amber for cash, and
+   danger for corrections only.
+   ---------------------------------------------------------------------- */
+
+:root {
+  --sf-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --sf-sheen: rgba(255, 255, 255, 0.9);
+  --sf-sheen-soft: rgba(255, 255, 255, 0.5);
+  --sf-lift-1:
+    inset 0 1px 0 var(--sf-sheen-soft), 0 1px 2px rgba(11, 26, 20, 0.05),
+    0 14px 26px -22px rgba(11, 26, 20, 0.45);
+  --sf-lift-2:
+    inset 0 1px 0 var(--sf-sheen-soft), 0 3px 6px rgba(11, 26, 20, 0.07),
+    0 24px 40px -26px rgba(11, 26, 20, 0.5);
+  --sf-lift-press: inset 0 2px 5px rgba(11, 26, 20, 0.16);
+  --sf-tone: var(--sf-emerald);
+}
+
+html:has(.fy-root.fy-dark) {
+  --sf-sheen: rgba(255, 255, 255, 0.12);
+  --sf-sheen-soft: rgba(255, 255, 255, 0.05);
+  --sf-lift-1:
+    inset 0 1px 0 var(--sf-sheen-soft), 0 14px 28px -24px rgba(0, 0, 0, 0.9);
+  --sf-lift-2:
+    inset 0 1px 0 rgba(255, 255, 255, 0.075), 0 26px 44px -26px rgba(0, 0, 0, 0.95);
+  --sf-lift-press: inset 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+@keyframes sf-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sf-bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes sf-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes sf-spine-run {
+  0% {
+    top: 0;
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  72% {
+    top: calc(100% - 6px);
+    opacity: 1;
+  }
+  100% {
+    top: calc(100% - 6px);
+    opacity: 0;
+  }
+}
+
+@keyframes sf-scan {
+  0% {
+    top: -46%;
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  66% {
+    top: 100%;
+    opacity: 0;
+  }
+  100% {
+    top: 100%;
+    opacity: 0;
+  }
+}
+
+@keyframes sf-ghost-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sf-badge-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.14);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Staggered entrance: one shared rhythm for every overview block. */
+.sf-reveal {
+  animation: sf-rise 460ms var(--sf-spring) both;
+  animation-delay: calc(var(--i, 0) * 55ms);
+}
+
+/* Raised surface recipe shared by the overview cards and their actions. */
+:is(.fy-root[data-backoffice], .fy-root[data-eye])
+  :is(.dash-card, .dash-kpi, .dash-quick-action) {
+  border-radius: var(--sf-r-lg);
+  border: 1px solid var(--sf-line);
+  box-shadow: var(--sf-lift-1);
+  transition:
+    transform 200ms var(--sf-spring),
+    box-shadow 220ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+:is(.fy-root[data-backoffice], .fy-root[data-eye]) .dash-kpi {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(168deg, var(--sf-surface) 0%, var(--sf-surface-2) 100%);
+  box-shadow: var(--sf-lift-1);
+}
+
+/* The tone wash is opt-in so semantic panels (e.g. red expense totals) keep
+   their own colour story instead of picking up a default green cast. */
+:is(.fy-root[data-backoffice], .fy-root[data-eye]) .dash-kpi[data-tone] {
+  background:
+    radial-gradient(130% 96% at 100% 0%, color-mix(in srgb, var(--sf-tone) 9%, transparent), transparent 62%),
+    linear-gradient(168deg, var(--sf-surface) 0%, var(--sf-surface-2) 100%);
+}
+
+.fy-root.fy-dark :is(.dash-kpi, .dash-quick-action:not(.is-primary)) {
+  background: linear-gradient(168deg, var(--sf-surface-2) 0%, var(--sf-surface) 100%);
+}
+
+.fy-root.fy-dark .dash-kpi[data-tone] {
+  background:
+    radial-gradient(130% 96% at 100% 0%, color-mix(in srgb, var(--sf-tone) 12%, transparent), transparent 62%),
+    linear-gradient(168deg, var(--sf-surface-2) 0%, var(--sf-surface) 100%);
+}
+
+/* Tone hairline names the card's job without a second label. */
+:is(.fy-root[data-backoffice], .fy-root[data-eye]) .dash-kpi[data-tone]::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--sf-tone) 38%, var(--sf-tone) 62%, transparent);
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.dash-kpi[data-tone="amber"] {
+  --sf-tone: var(--sf-amber);
+}
+
+.dash-kpi[data-tone="emerald"] {
+  --sf-tone: var(--sf-emerald);
+}
+
+/* The figure and its 3D mini icon share one baseline: the icon is the card's
+   mascot, so the number never floats alone in a wide card. */
+.sf-kpi-value-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.sf-kpi-ico {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 12px rgba(3, 12, 8, 0.28));
+  transition: transform 260ms var(--sf-spring);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dash-kpi:hover .sf-kpi-ico {
+    transform: translateY(-2px) scale(1.06);
+  }
+}
+
+/* Control rung 1–2: card actions. */
+:is(.fy-root[data-backoffice], .fy-root[data-eye]) .dash-quick-action {
+  position: relative;
+  overflow: hidden;
+  gap: 7px;
+  min-height: 76px;
+  padding: 10px 4px;
+  border-radius: var(--sf-r-md);
+  color: var(--sf-ink);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+:is(.fy-root[data-backoffice], .fy-root[data-eye]) .dash-quick-action .sf-qa-ico {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 11px;
+  border: 1px solid var(--sf-line);
+  /* A light well so the dark 3D icons keep their depth on dark surfaces. */
+  background: var(--sf-surface-2);
+  box-shadow: inset 0 1px 0 var(--sf-sheen);
+  transition:
+    transform 240ms var(--sf-spring),
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+.fy-root.fy-dark .dash-quick-action .sf-qa-ico {
+  background: #eef4ef;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.dash-quick-action.is-primary .sf-qa-ico {
+  background: #f4faf5;
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.dash-quick-action[data-tone="amber"] {
+  --sf-tone: var(--sf-amber);
+}
+
+.dash-quick-action[data-tone="amber"] .sf-qa-ico {
+  border-color: color-mix(in srgb, var(--sf-amber) 30%, transparent);
+  background: var(--sf-amber-soft);
+}
+
+/* One light sweep per hover — the card feels machined, not animated. */
+.dash-quick-action::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 34%, var(--sf-sheen-soft) 50%, transparent 66%);
+  transform: translateX(-130%);
+  transition: transform 620ms var(--sf-spring);
+}
+
+/* Control rung 1: the action that starts money. */
+.fy-root[data-backoffice] .dash-quick-action.is-primary,
+.fy-root[data-eye] .dash-quick-action.is-primary {
+  border-color: color-mix(in srgb, var(--sf-fill-emerald) 84%, #000);
+  background:
+    radial-gradient(120% 100% at 100% 0%, rgba(255, 255, 255, 0.2), transparent 58%),
+    linear-gradient(168deg, var(--sf-fill-emerald) 0%, color-mix(in srgb, var(--sf-fill-emerald) 82%, #000) 100%);
+  color: var(--sf-on-fill-emerald);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 18px 30px -20px color-mix(in srgb, var(--sf-fill-emerald) 70%, transparent);
+}
+
+.dash-quick-action.is-primary .sf-qa-ico {
+  border-color: rgba(255, 255, 255, 0.52);
+  box-shadow: none;
+}
+
+.dash-quick-action.is-primary::after {
+  background: linear-gradient(115deg, transparent 34%, rgba(255, 255, 255, 0.32) 50%, transparent 66%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dash-quick-action:hover {
+    border-color: var(--sf-line-strong);
+    box-shadow: var(--sf-lift-2);
+    transform: translateY(-1px);
+  }
+
+  .dash-quick-action:hover::after {
+    transform: translateX(130%);
+  }
+
+  .dash-quick-action:hover .sf-qa-ico {
+    transform: translateY(-2px) scale(1.05);
+  }
+
+  .dash-quick-action.is-primary:hover {
+    border-color: color-mix(in srgb, var(--sf-fill-emerald) 84%, #000);
+  }
+
+  button.dash-row:hover {
+    border-color: var(--sf-line-strong);
+    transform: translateY(-1px);
+  }
+}
+
+.dash-quick-action:active,
+button.dash-row:active {
+  transform: translateY(1px) scale(0.988);
+  box-shadow: var(--sf-lift-press);
+}
+
+/* Channel split reads as data arriving, not as static bars. */
+.sf-bar-fill {
+  transform-origin: left center;
+  animation: sf-bar-grow 640ms var(--sf-spring) both;
+  animation-delay: calc(160ms + var(--i, 0) * 70ms);
+}
+
+.sf-track-idle {
+  display: block;
+  height: 100%;
+  width: 46%;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--sf-emerald) 42%, transparent),
+    color-mix(in srgb, var(--sf-emerald) 8%, transparent)
+  );
+  animation: sf-blink 2.6s ease-in-out infinite;
+}
+
+.sf-spark-path {
+  stroke-dasharray: 340;
+  stroke-dashoffset: 340;
+  animation: sf-draw 1100ms var(--sf-spring) 180ms both;
+}
+
+/* A flat zero line would read as real data — show a dashed empty baseline. */
+.sf-spark-idle {
+  stroke-dasharray: 4 6;
+  opacity: 0.4;
+}
+
+/* Shift reconciliation: a ledger spine that shows money moving top → bottom. */
+.sf-reconcile {
+  position: relative;
+  padding-left: 14px;
+}
+
+.sf-reconcile::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 3px;
+  width: 2px;
+  border-radius: 2px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--sf-emerald) 55%, transparent),
+    color-mix(in srgb, var(--sf-emerald) 8%, transparent) 88%
+  );
+  opacity: 0.55;
+}
+
+.sf-reconcile::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 1px;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--sf-emerald);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sf-emerald) 16%, transparent);
+  animation: sf-spine-run 4.2s ease-in-out infinite;
+}
+
+/* Live empty state: ghost rows + scan beam behind the message. */
+.sf-empty {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 112px;
+  padding: 18px 14px;
+  overflow: hidden;
+  border: 1px solid var(--sf-line);
+  border-radius: var(--sf-r-md);
+  background: linear-gradient(180deg, var(--sf-surface-2), var(--sf-surface));
+  box-shadow: inset 0 1px 3px rgba(11, 26, 20, 0.05);
+}
+
+.fy-root.fy-dark .sf-empty {
+  box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+
+.sf-empty[data-tone="amber"] {
+  --sf-tone: var(--sf-amber);
+}
+
+.sf-empty-art {
+  position: absolute;
+  inset: 6px;
+  display: grid;
+  align-content: center;
+  gap: 6px;
+  opacity: 0.6;
+  -webkit-mask-image: radial-gradient(closest-side at 50% 50%, transparent 40%, #000 96%);
+  mask-image: radial-gradient(closest-side at 50% 50%, transparent 40%, #000 96%);
+}
+
+.sf-empty-row {
+  display: grid;
+  grid-template-columns: 8px 1fr 34px;
+  align-items: center;
+  gap: 8px;
+  height: 22px;
+  padding: 0 9px;
+  border: 1px solid var(--sf-line);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--sf-surface) 72%, transparent);
+  animation: sf-ghost-in 520ms var(--sf-spring) both;
+  animation-delay: calc(var(--i, 0) * 90ms);
+}
+
+.sf-empty-mark {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--sf-tone) 45%, transparent);
+}
+
+.sf-empty-bar {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--sf-line-strong), transparent);
+}
+
+.sf-empty-pill {
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--sf-tone) 28%, transparent);
+}
+
+.sf-empty-beam {
+  position: absolute;
+  inset-inline: 0;
+  top: -46%;
+  height: 46%;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    color-mix(in srgb, var(--sf-tone) 22%, transparent),
+    transparent
+  );
+  animation: sf-scan 4.4s ease-in-out infinite;
+}
+
+.sf-empty-copy {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 3px;
+  padding: 4px 10px;
+  text-align: center;
+}
+
+/* A soft plate keeps the message crisp while the ghost rows breathe behind. */
+.sf-empty-copy::before {
+  content: "";
+  position: absolute;
+  inset: -8px -12px;
+  z-index: -1;
+  border-radius: 12px;
+  background: radial-gradient(
+    62% 100% at 50% 50%,
+    var(--sf-surface-2) 42%,
+    color-mix(in srgb, var(--sf-surface-2) 55%, transparent) 78%,
+    transparent 100%
+  );
+}
+
+.sf-empty-title {
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.35;
+  color: var(--sf-ink);
+}
+
+.sf-empty-hint {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--sf-ink-3);
+}
+
+/* Donut panel empty: the ring silhouette + ghost legend predict the chart
+   instead of leaving a dashed void next to a mascot. */
+.jgc-empty {
+  display: grid;
+  flex: 1;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 176px;
+  padding: 12px 16px;
+  border: 1px solid var(--sf-line);
+  border-radius: var(--sf-r-md);
+  background: linear-gradient(180deg, var(--sf-surface-2), var(--sf-surface));
+  box-shadow: inset 0 1px 3px rgba(11, 26, 20, 0.05);
+}
+
+.fy-root.fy-dark .jgc-empty {
+  box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+
+.jgc-empty-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 148px;
+  height: 148px;
+  overflow: hidden;
+  border-radius: 999px;
+}
+
+.jgc-empty-ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.jgc-empty-mascot {
+  width: 58px;
+  height: 58px;
+  object-fit: contain;
+  opacity: 0.92;
+}
+
+.jgc-empty-sweep {
+  position: absolute;
+  inset: 0;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    color-mix(in srgb, var(--sf-emerald) 26%, transparent) 36deg,
+    transparent 74deg
+  );
+  animation: jgc-spin 5.6s linear infinite;
+}
+
+@keyframes jgc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.jgc-empty-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.jgc-empty-title {
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.35;
+  color: var(--sf-ink);
+}
+
+.jgc-empty-hint {
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--sf-ink-3);
+}
+
+.jgc-empty-legend {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+  max-width: 420px;
+}
+
+.jgc-empty-legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 14px;
+  animation: sf-ghost-in 520ms var(--sf-spring) both;
+  animation-delay: calc(var(--i, 0) * 90ms);
+}
+
+.jgc-empty-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--sf-emerald) 40%, transparent);
+}
+
+.jgc-empty-bar {
+  height: 5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--sf-line-strong), transparent);
+}
+
+@media (max-width: 520px) {
+  .jgc-empty {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    text-align: center;
+  }
+
+  .jgc-empty-legend {
+    display: none;
+  }
+}
+
+/* ── Navigation feedback: the frame answers every tap ─────────────────── */
+
+.sf-header::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(205, 242, 90, 0.5) 30%,
+    rgba(255, 255, 255, 0.22) 52%,
+    rgba(205, 242, 90, 0.32) 74%,
+    transparent
+  );
+}
+
+.sf-tab[aria-current="page"] {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 10px 20px -12px rgba(205, 242, 90, 0.65);
+  transform: translateY(-1px);
+}
+
+.sf-tab:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+.sf-tab,
+.sf-iconbtn {
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    transform 160ms var(--sf-spring);
+}
+
+/* Dock: a sliding well marks the active slot so a tap reads as a move. */
+.sf-dock {
+  isolation: isolate;
+}
+
+.sf-dock-slide {
+  position: absolute;
+  top: 8px;
+  bottom: 7px;
+  left: 6px;
+  width: calc((100% - 20px) / 5);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(205, 242, 90, 0.14), rgba(205, 242, 90, 0.05));
+  box-shadow: inset 0 0 0 1px rgba(205, 242, 90, 0.22);
+  transform: translateX(calc(var(--sf-dock-index, 0) * (100% + 2px)));
+  transition:
+    transform 340ms var(--sf-spring),
+    opacity 180ms ease;
+  pointer-events: none;
+}
+
+.sf-dock-slide.is-hidden {
+  opacity: 0;
+}
+
+.sf-dock > :not(.sf-dock-slide) {
+  position: relative;
+  z-index: 1;
+}
+
+.sf-dock-tab.is-active .sf-dock-ico {
+  transform: translateY(-1px);
+  background: rgba(205, 242, 90, 0.2);
+  color: var(--sf-citrus);
+  box-shadow:
+    inset 0 0 0 1px rgba(205, 242, 90, 0.26),
+    0 8px 18px -12px rgba(205, 242, 90, 0.7);
+}
+
+.sf-dock-tab {
+  transition:
+    color 150ms ease,
+    transform 160ms var(--sf-spring);
+}
+
+.sf-dock-tab:active {
+  transform: scale(0.94);
+}
+
+.sf-dock-badge,
+.sf-dock-fab-badge,
+.sf-tab-badge {
+  animation: sf-badge-pop 320ms var(--sf-spring) both;
+}
+
+.sf-dock :is(button):focus-visible {
+  outline: 2px solid var(--sf-citrus);
+  outline-offset: 3px;
+  border-radius: 12px;
+}
+
 /* ── Motion preferences ───────────────────────────────────────────────── */
 
 @media (prefers-reduced-motion: reduce) {
   .sf-view-enter,
   .sf-sheet,
   .sf-sheet-scrim,
-  .sf-chip-dot {
+  .sf-chip-dot,
+  .sf-reveal,
+  .sf-empty-row,
+  .sf-empty-beam,
+  .jgc-empty-sweep,
+  .jgc-empty-legend li,
+  .sf-bar-fill,
+  .sf-spark-path,
+  .sf-track-idle,
+  .sf-dock-badge,
+  .sf-dock-fab-badge,
+  .sf-tab-badge {
     animation: none !important;
+  }
+
+  .sf-reconcile::after {
+    animation: none !important;
+    top: 50%;
+  }
+
+  .sf-dock-slide,
+  .dash-quick-action,
+  .dash-quick-action::after {
+    transition: none !important;
   }
 }

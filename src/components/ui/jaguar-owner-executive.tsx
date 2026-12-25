@@ -766,9 +766,9 @@ export function JaguarOwnerExecutive({
             </div>
 
             <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
-              <div className="dash-panel min-w-0 lg:col-span-7">
+              <div className="dash-panel flex min-w-0 flex-col lg:col-span-7">
                 <h3 className="dash-label text-[var(--dash-text)]">สัดส่วนการรับ-จ่ายในช่วงนี้</h3>
-                <div className="mt-3">
+                <div className="mt-3 flex min-h-0 flex-1">
                   <JaguarDonutChart
                     slices={donutSlices}
                     centerTitle="สัดส่วนเงิน"

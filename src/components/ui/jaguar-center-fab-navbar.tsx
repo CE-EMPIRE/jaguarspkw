@@ -1,4 +1,4 @@
-import React from "react";
+import React, { type CSSProperties } from "react";
 import {
   Boxes,
   LayoutDashboard,
@@ -46,9 +46,19 @@ function StaffInstrumentDock({
   JaguarCenterFabNavbarProps,
   "activeKey" | "orderBadgeCount" | "onSelectTab" | "onOpenActionSheet"
 >) {
+  const activeIndex = STAFF_CENTER_FAB_NAV_ITEMS.findIndex((slot) => slot.key === activeKey);
+  // The centre slot is the notched POS key — it carries its own active ring,
+  // so the sliding well only tracks the four flat slots.
+  const slideActive = activeIndex >= 0 && !STAFF_CENTER_FAB_NAV_ITEMS[activeIndex].isCenterFab;
+
   return (
     <nav id="staff-bottom-tabbar" aria-label="แถบนำทางพนักงาน" className="sf-dock-wrap">
       <div className="sf-dock">
+        <span
+          className={`sf-dock-slide ${slideActive ? "" : "is-hidden"}`}
+          aria-hidden="true"
+          style={{ "--sf-dock-index": activeIndex } as CSSProperties}
+        />
         {STAFF_CENTER_FAB_NAV_ITEMS.map((slot) => {
           const isActive = activeKey === slot.key;
 

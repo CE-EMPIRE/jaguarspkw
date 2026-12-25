@@ -1,5 +1,7 @@
+import type { CSSProperties } from "react";
 import type { StaffDashboardData } from "@/lib/ops-api";
 import { Crown, Sparkles } from "@/components/staff/StaffLucide3DBridge";
+import { StaffLiveEmpty } from "@/components/staff/staff-live-empty";
 
 const CLOCK_FMT = new Intl.DateTimeFormat("th-TH", {
   hour: "2-digit",
@@ -67,8 +69,12 @@ export function StaffMemberPulse({ dash, onPickMember, onOpenMembers }: StaffMem
   return (
     <div id="staff-member-pulse" className="grid min-w-0 gap-4">
       <div className="grid grid-cols-3 gap-2">
-        {stats.map((s) => (
-          <div key={s.id} className="dash-inset min-w-0 px-2.5 py-2">
+        {stats.map((s, i) => (
+          <div
+            key={s.id}
+            className="dash-inset sf-reveal min-w-0 px-2.5 py-2"
+            style={{ "--i": i } as CSSProperties}
+          >
             <p className="dash-sub !text-[11px] leading-tight">{s.label}</p>
             <p className={`dash-num mt-1 truncate text-lg font-extrabold leading-none ${s.cls}`}>
               {s.value.toLocaleString("th-TH")}
@@ -95,9 +101,12 @@ export function StaffMemberPulse({ dash, onPickMember, onOpenMembers }: StaffMem
           )}
         </div>
         {topMembers.length === 0 ? (
-          <p className="dash-inset border-dashed px-3 py-4 text-center text-xs font-semibold dash-muted">
-            ยังไม่มีสมาชิกในระบบ — เปิดหน้าสมาชิกเพื่อสมัครและเริ่มสะสมแต้ม
-          </p>
+          <StaffLiveEmpty
+            variant="member"
+            tone="amber"
+            title="ยังไม่มีสมาชิกในระบบ"
+            hint="เปิดบัตรสมาชิกคนแรก แล้วอันดับแต้มจะขึ้นที่นี่"
+          />
         ) : (
           <ul className="grid gap-1.5">
             {topMembers.slice(0, 5).map((m, i) => (
@@ -133,9 +142,12 @@ export function StaffMemberPulse({ dash, onPickMember, onOpenMembers }: StaffMem
           <span>ความเคลื่อนไหวแต้มล่าสุด</span>
         </h3>
         {recentEvents.length === 0 ? (
-          <p className="dash-inset border-dashed px-3 py-3 text-center text-xs font-semibold dash-muted">
-            ยังไม่มีการตอกหรือแลกแต้มวันนี้
-          </p>
+          <StaffLiveEmpty
+            variant="stamp"
+            rows={2}
+            title="ยังไม่มีการตอกหรือแลกแต้มวันนี้"
+            hint="ทุกครั้งที่ตอกหรือแลกแต้ม รายการจะไหลเข้าที่นี่"
+          />
         ) : (
           <ul className="grid gap-1.5">
             {recentEvents.slice(0, 5).map((ev) => {
