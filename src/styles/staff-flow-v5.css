@@ -2274,6 +2274,553 @@ button.dash-row:active {
   border-radius: 12px;
 }
 
+/* ── Other workspaces join the Instrument Frame ──────────────────────────
+   Orders, ledger, vault, stock, boil, menu, perks, staff-buy, shift,
+   members, bot and settings still carried the legacy neon helpers. This
+   block folds them onto the same 5-family palette — ink, emerald (money
+   in / action), amber (cash), danger (corrections), with citrus kept on
+   the frame — the same raised surface and a 3-rung control ranking:
+   1. solid emerald = the primary action, 2. amber = cash sealing,
+   3. calm surface + hairline = everything else.
+   ---------------------------------------------------------------------- */
+
+html .fy-root[data-staff-theme],
+html .fy-root.fy-dark[data-staff-theme] {
+  --jg-gold: var(--sf-amber);
+  --jg-emerald: var(--sf-emerald);
+  --jg-crimson: var(--sf-danger);
+  --fintech-cobalt: var(--sf-emerald);
+  --fintech-azure: var(--sf-ink-2);
+  --fintech-indigo: var(--sf-emerald);
+  --fintech-mint: var(--sf-emerald);
+  --fintech-navy: var(--sf-ink);
+  --semantic-gain: var(--sf-emerald);
+  --semantic-loss: var(--sf-danger);
+  --semantic-warn: var(--sf-amber);
+}
+
+/* Active / idle chip helper shared by order filters, ledger, boil and perk tabs. */
+.sf-filter-idle {
+  border-color: transparent;
+  background: transparent;
+  color: var(--sf-ink-2);
+}
+
+.sf-filter-idle:hover:not(:disabled) {
+  background: var(--sf-surface-2);
+  color: var(--sf-ink);
+}
+
+.sf-filter-on {
+  border-color: transparent;
+  background: var(--sf-emerald-soft);
+  color: var(--sf-emerald-ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sf-emerald) 32%, transparent);
+}
+
+.sf-chip-live {
+  border-color: color-mix(in srgb, var(--sf-emerald) 30%, transparent);
+  background: var(--sf-emerald-soft);
+  color: var(--sf-emerald-ink);
+}
+
+/* Neutral tone for buckets the palette leaves in ink (e.g. transfer totals). */
+.dash-kpi[data-tone="ink"] {
+  --sf-tone: var(--sf-ink-3);
+}
+
+/* Order tickets: a tone hairline replaces the old neon left stripe. */
+.fy-root[data-staff-theme] #staff-orders-panel article[data-pay] {
+  transition:
+    transform 200ms var(--sf-spring),
+    border-color 160ms ease,
+    box-shadow 220ms ease;
+}
+
+.fy-root[data-staff-theme] #staff-orders-panel article[data-pay]:hover {
+  border-color: var(--sf-line-strong);
+  box-shadow: var(--sf-lift-2);
+}
+
+.fy-root[data-staff-theme] #staff-orders-panel article[data-step-state="waiting"] {
+  border-color: color-mix(in srgb, var(--sf-amber) 40%, transparent);
+}
+
+/* Legacy rainbow card top-lights become faint tone hairlines (fade at both ends). */
+html .fy-root[data-staff-theme]
+  span[aria-hidden="true"][class*="top-0"][class*="inset-x-0"]:is(
+    [class*="h-[2.5px]"],
+    [class*="h-[2px]"],
+    [class*="h-1"]
+  ) {
+  background-image: none !important;
+  background-color: var(--sf-emerald) !important;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 26%, #000 74%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 26%, #000 74%, transparent);
+  opacity: 0.55;
+  box-shadow: none !important;
+}
+
+html .fy-root[data-staff-theme]
+  span[aria-hidden="true"][class*="top-0"][class*="inset-x-0"]:is(
+    [class*="from-[#FFC400]"],
+    [class*="from-amber-"],
+    [class*="from-orange-"],
+    [class~="bg-[#FFC400]"],
+    [class~="bg-amber-400"],
+    [class~="bg-orange-400"]
+  ) {
+  background-color: var(--sf-amber) !important;
+}
+
+html .fy-root[data-staff-theme]
+  span[aria-hidden="true"][class*="top-0"][class*="inset-x-0"]:is(
+    [class*="from-sky-"],
+    [class*="from-[#00D4FF]"],
+    [class*="from-cyan-"],
+    [class~="bg-[#38BDF8]"]
+  ) {
+  background-color: var(--sf-ink-3) !important;
+}
+
+html .fy-root[data-staff-theme]
+  span[aria-hidden="true"][class*="top-0"][class*="inset-x-0"]:is([class*="from-rose-"], [class*="from-red-"]) {
+  background-color: var(--sf-danger) !important;
+}
+
+/* 1 · Legacy neon utilities → frame ink roles */
+
+html .fy-root[data-staff-theme] :is(
+  [class~="text-[#A6FF00]"],
+  [class~="text-[#00A651]"],
+  [class~="text-[#00E676]"],
+  [class~="text-[#10B981]"],
+  [class~="text-[#008741]"]
+) {
+  color: var(--sf-emerald);
+}
+
+html .fy-root[data-staff-theme] :is(
+  [class~="text-[#FFC400]"],
+  [class~="text-[#FFB547]"],
+  [class~="text-[#92400E]"]
+) {
+  color: var(--sf-amber);
+}
+
+html .fy-root[data-staff-theme] :is(
+  [class~="text-[#94A3B8]"],
+  [class~="text-[#38BDF8]"],
+  [class~="text-[#7DD3FC]"],
+  [class~="text-[#0284C7]"],
+  [class~="text-[#00D4FF]"],
+  [class~="text-[#8A94A6]"]
+) {
+  color: var(--sf-ink-2);
+}
+
+html .fy-root[data-staff-theme] :is(
+  [class~="text-[#FF3B5C]"],
+  [class~="text-[#FCA5A5]"],
+  [class~="text-[#FECACA]"]
+) {
+  color: var(--sf-danger);
+}
+
+/* 1a · Tailwind palette text families → frame ink roles (hover: variants excluded) */
+
+html .fy-root[data-staff-theme] :is([class^="text-emerald-"], [class*=" text-emerald-"]) {
+  color: var(--sf-emerald);
+}
+
+html .fy-root[data-staff-theme] :is(
+  [class^="text-amber-"],
+  [class*=" text-amber-"],
+  [class^="text-orange-"],
+  [class*=" text-orange-"],
+  [class^="text-yellow-"],
+  [class*=" text-yellow-"]
+) {
+  color: var(--sf-amber);
+}
+
+html .fy-root[data-staff-theme] :is(
+  [class^="text-sky-"],
+  [class*=" text-sky-"],
+  [class^="text-cyan-"],
+  [class*=" text-cyan-"],
+  [class^="text-violet-"],
+  [class*=" text-violet-"],
+  [class^="text-fuchsia-"],
+  [class*=" text-fuchsia-"],
+  [class^="text-indigo-"],
+  [class*=" text-indigo-"],
+  [class^="text-purple-"],
+  [class*=" text-purple-"]
+) {
+  color: var(--sf-ink-2);
+}
+
+html .fy-root[data-staff-theme] :is(
+  [class^="text-rose-"],
+  [class*=" text-rose-"],
+  [class^="text-red-"],
+  [class*=" text-red-"]
+) {
+  color: var(--sf-danger);
+}
+
+/* 1b · Soft Tailwind palette tints fold into the three token washes */
+
+html .fy-root[data-staff-theme] :is([class^="bg-emerald-"], [class*=" bg-emerald-"]):is([class*="/"]) {
+  background-color: var(--sf-emerald-soft);
+}
+
+html .fy-root[data-staff-theme]
+  :is([class^="bg-amber-"], [class*=" bg-amber-"], [class^="bg-orange-"], [class*=" bg-orange-"]):is([class*="/"]) {
+  background-color: var(--sf-amber-soft);
+}
+
+html .fy-root[data-staff-theme] :is([class^="bg-rose-"], [class*=" bg-rose-"], [class^="bg-red-"], [class*=" bg-red-"]):is(
+    [class*="/"]
+  ) {
+  background-color: var(--sf-danger-soft);
+}
+
+html .fy-root[data-staff-theme]
+  :is(
+    [class^="bg-sky-"],
+    [class*=" bg-sky-"],
+    [class^="bg-cyan-"],
+    [class*=" bg-cyan-"],
+    [class^="bg-violet-"],
+    [class*=" bg-violet-"],
+    [class^="bg-fuchsia-"],
+    [class*=" bg-fuchsia-"],
+    [class^="bg-indigo-"],
+    [class*=" bg-indigo-"],
+    [class^="bg-purple-"],
+    [class*=" bg-purple-"]
+  ):is([class*="/"]) {
+  background-color: color-mix(in srgb, var(--sf-ink) 7%, transparent);
+}
+
+/* 1c · Solid legacy fills pair their text so contrast never drops */
+
+.fy-root[data-staff-theme] :is(
+  [class~="bg-[#A6FF00]"],
+  [class~="bg-[#00A651]"],
+  [class~="bg-[#00E676]"],
+  [class~="bg-[#10B981]"],
+  [class~="bg-[#00C853]"],
+  [class~="bg-emerald-400"],
+  [class~="bg-emerald-500"],
+  [class~="bg-emerald-600"]
+) {
+  background-color: var(--sf-fill-emerald) !important;
+  color: var(--sf-on-fill-emerald) !important;
+}
+
+.fy-root[data-staff-theme] :is(
+  [class~="bg-[#FFC400]"],
+  [class~="bg-[#FFB547]"],
+  [class~="bg-amber-400"],
+  [class~="bg-amber-500"],
+  [class~="bg-orange-400"],
+  [class~="bg-orange-500"]
+) {
+  background-color: var(--sf-fill-amber) !important;
+  color: var(--sf-on-fill-amber) !important;
+}
+
+.fy-root[data-staff-theme] :is(
+  [class~="bg-[#FF3B5C]"],
+  [class~="bg-rose-400"],
+  [class~="bg-rose-500"],
+  [class~="bg-red-500"]
+) {
+  background-color: var(--sf-fill-danger) !important;
+  color: var(--sf-on-fill-danger) !important;
+}
+
+.fy-root[data-staff-theme] :is(
+  [class~="bg-[#00D4FF]"],
+  [class~="bg-[#38BDF8]"],
+  [class~="bg-sky-400"],
+  [class~="bg-sky-500"],
+  [class~="bg-cyan-400"],
+  [class~="bg-violet-400"],
+  [class~="bg-fuchsia-400"],
+  [class~="bg-indigo-400"]
+) {
+  background-color: var(--sf-ink);
+  color: var(--sf-surface);
+}
+
+/* Soft hard-coded tints → token washes */
+.fy-root[data-staff-theme] :is(
+  [class~="bg-[#A6FF00]/15"],
+  [class~="bg-[#A6FF00]/14"],
+  [class~="bg-[#00E676]/15"],
+  [class~="bg-[#00E676]/14"],
+  [class~="bg-[#00E676]/12"],
+  [class~="bg-[#00E676]/10"],
+  [class~="bg-[#00E676]/20"],
+  [class~="bg-[#00E676]/[0.05]"],
+  [class~="bg-[#00A651]/20"],
+  [class~="bg-[#00A651]/15"],
+  [class~="bg-[#00A651]/25"],
+  [class~="bg-[#00A651]/30"]
+) {
+  background-color: var(--sf-emerald-soft);
+}
+
+.fy-root[data-staff-theme] :is(
+  [class~="bg-[#FFC400]/12"],
+  [class~="bg-[#FFC400]/15"],
+  [class~="bg-[#FFC400]/14"],
+  [class~="bg-[#FFC400]/10"],
+  [class~="bg-[#FFC400]/18"],
+  [class~="bg-[#FFC400]/26"],
+  [class~="bg-[#FFC400]/20"],
+  [class~="bg-[#FFC400]/16"]
+) {
+  background-color: var(--sf-amber-soft);
+}
+
+/* Solid legacy borders → hairline tokens */
+.fy-root[data-staff-theme] :is(
+  [class~="border-[#A6FF00]"],
+  [class~="border-[#00A651]"],
+  [class~="border-[#00E676]"],
+  [class~="border-[#10B981]"]
+) {
+  border-color: color-mix(in srgb, var(--sf-emerald) 42%, transparent);
+}
+
+.fy-root[data-staff-theme] :is([class~="border-[#FFC400]"]) {
+  border-color: color-mix(in srgb, var(--sf-amber) 42%, transparent);
+}
+
+.fy-root[data-staff-theme] :is([class~="border-[#38BDF8]"], [class~="border-[#00D4FF]"]) {
+  border-color: var(--sf-line-strong);
+}
+
+/* Hard-coded dark card fills in the legacy panels land on the local surface. */
+html .fy-root[data-staff-theme] :is(
+  [class~="bg-[#09151C]"],
+  [class~="bg-[#0A1710]"],
+  [class~="bg-[#17110A]"],
+  [class~="bg-[#161409]"],
+  [class~="bg-[#09140E]"],
+  [class~="bg-[#08151A]"]
+) {
+  background-color: var(--sf-surface);
+}
+
+html .fy-root[data-staff-theme] :is([class~="bg-[#EF4444]"], [class~="bg-[#DC2626]"]) {
+  background-color: var(--sf-fill-danger) !important;
+  color: var(--sf-on-fill-danger) !important;
+}
+
+/* Left accent stripes are retired — the payment/status pill names the state. */
+html .fy-root[data-staff-theme] :is(#staff-stock-panel, #staff-vault-panel, #staff-ledger-panel)
+  span[aria-hidden="true"][class*="inset-y-0"][class*="left-0"] {
+  display: none;
+}
+
+/* 2 · Control palette — one ranking across every workspace */
+
+.fy-root[data-staff-theme] :is(.fy-pill-btn, .jg-staff-btn-primary-cyber, .led-save:not(.is-out)) {
+  border-radius: var(--sf-r-md);
+  border: 1px solid transparent;
+  background: var(--sf-fill-emerald);
+  color: var(--sf-on-fill-emerald) !important;
+  font-weight: 800;
+  text-shadow: none;
+  box-shadow: none;
+}
+
+.fy-root[data-staff-theme] :is(.fy-pill-btn, .jg-staff-btn-primary-cyber, .led-save):hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.fy-root[data-staff-theme] .jg-staff-btn-gold-cyber {
+  border-radius: var(--sf-r-md);
+  border: 1px solid transparent;
+  background: var(--sf-fill-amber);
+  color: var(--sf-on-fill-amber) !important;
+  font-weight: 800;
+  text-shadow: none;
+  box-shadow: none;
+}
+
+.fy-root[data-staff-theme] :is(.jg-staff-btn-gold-cyber, .jg-staff-btn-danger-cyber):hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.fy-root[data-staff-theme] :is(.jg-staff-btn-danger-cyber, .led-save.is-out) {
+  border-radius: var(--sf-r-md);
+  border: 1px solid transparent;
+  background: var(--sf-fill-danger);
+  color: var(--sf-on-fill-danger) !important;
+  text-shadow: none;
+  box-shadow: none;
+}
+
+.fy-root[data-staff-theme] :is(.fy-ghost-btn, .jg-clean-btn) {
+  border-radius: var(--sf-r-md);
+  border: 1px solid var(--sf-line);
+  background: var(--sf-surface-2);
+  color: var(--sf-ink);
+  box-shadow: none;
+}
+
+.fy-root[data-staff-theme] :is(.fy-ghost-btn, .jg-clean-btn):hover:not(:disabled) {
+  border-color: var(--sf-line-strong);
+  background: var(--sf-surface-3);
+  color: var(--sf-ink);
+}
+
+.fy-root[data-staff-theme] .jg-clean-btn-danger {
+  border-radius: var(--sf-r-md);
+  border: 1px solid color-mix(in srgb, var(--sf-danger) 32%, transparent);
+  background: var(--sf-danger-soft);
+  color: var(--sf-danger);
+  box-shadow: none;
+}
+
+.fy-root[data-staff-theme] .jg-clean-btn-danger:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--sf-danger) 55%, transparent);
+  background: var(--sf-danger-soft);
+}
+
+/* Disabled controls dim on the local surface instead of flipping to a dark slab. */
+html .fy-root[data-staff-theme] button:disabled,
+html .fy-root[data-staff-theme] [role="button"][aria-disabled="true"] {
+  background-color: var(--sf-surface-2);
+  border-color: var(--sf-line);
+  color: var(--sf-ink-3);
+}
+
+/* Medallion icon buttons become calm 38px wells, like the frame's icon buttons. */
+.fy-root[data-staff-theme] .jg-medallion-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  border: 1px solid var(--sf-line) !important;
+  background: var(--sf-surface-2) !important;
+  box-shadow: inset 0 1px 0 var(--sf-sheen-soft) !important;
+  transition:
+    transform 180ms var(--sf-spring),
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+.fy-root[data-staff-theme] .jg-medallion-btn:hover:not(:disabled) {
+  background: var(--sf-surface-3) !important;
+  border-color: var(--sf-line-strong) !important;
+  transform: translateY(-1px);
+}
+
+.fy-root[data-staff-theme] .jg-medallion-btn > img {
+  width: 22px;
+  height: 22px;
+}
+
+/* Mini icon wells inside cards use the same light well as card actions. */
+.fy-root[data-staff-theme] .jg-mini-icon-pod {
+  border-color: var(--sf-line);
+  background: var(--sf-surface-2);
+  box-shadow: inset 0 1px 0 var(--sf-sheen-soft);
+}
+
+.fy-root.fy-dark[data-staff-theme] .jg-mini-icon-pod {
+  background: var(--sf-surface-3);
+}
+
+/* Step glow beacons retire: a tone hairline and a filled CTA carry the step. */
+.fy-root[data-staff-theme] :is(.jg-step-active-glow, .jg-step-active-cyan) {
+  border-color: var(--sf-line-strong) !important;
+  box-shadow: none !important;
+}
+
+.fy-root[data-staff-theme] :is(.jg-step-active-glow, .jg-step-active-cyan)::after,
+.fy-root[data-staff-theme] :is(.jg-step-cta-beacon, .jg-staff-btn-primary-cyber, .jg-staff-btn-gold-cyber)::after {
+  display: none;
+}
+
+.fy-root[data-staff-theme] :is(.jg-step-cta-beacon, .jg-step-pill-active) {
+  box-shadow: none !important;
+}
+
+/* 3 · Ledger surfaces ride the same card recipe as the overview. */
+
+.fy-root[data-staff-theme] :is(.led-kpi, .led-card) {
+  border-radius: var(--sf-r-lg);
+  border: 1px solid var(--sf-line);
+  background: var(--sf-surface);
+  box-shadow: var(--sf-lift-1);
+}
+
+.fy-root[data-staff-theme] .led-kpi b {
+  color: var(--sf-emerald);
+}
+
+.fy-root[data-staff-theme] :is(.led-kpi.is-out b, .led-kpi.is-neg b) {
+  color: var(--sf-danger);
+}
+
+.fy-root[data-staff-theme] .led-kpi.is-net b {
+  color: var(--sf-amber);
+}
+
+.fy-root[data-staff-theme] :is(.led-chip, .led-match) {
+  border-radius: 12px;
+  border: 1px solid var(--sf-line);
+  background: var(--sf-surface-2);
+  color: var(--sf-ink-2);
+  box-shadow: none;
+}
+
+.fy-root[data-staff-theme] :is(.led-chip, .led-match):hover:not(:disabled):not(.is-on) {
+  border-color: var(--sf-line-strong);
+  background: var(--sf-surface-3);
+  color: var(--sf-ink);
+}
+
+.fy-root[data-staff-theme] :is(.led-chip, .led-match).is-on {
+  border-color: color-mix(in srgb, var(--sf-emerald) 34%, transparent);
+  background: var(--sf-emerald-soft);
+  color: var(--sf-emerald-ink);
+  box-shadow: none;
+}
+
+.fy-root[data-staff-theme] .led-live {
+  color: var(--sf-emerald-ink);
+}
+
+.fy-root[data-staff-theme] .led-drop {
+  border-color: color-mix(in srgb, var(--sf-emerald) 34%, transparent);
+  background: var(--sf-emerald-soft);
+  color: var(--sf-emerald-ink);
+}
+
+/* 4 · Inputs across panels share the frame's field chrome. */
+.fy-root[data-staff-theme] .led-card :is(input:not([type="file"]), select, textarea) {
+  border-radius: 12px;
+  border: 1px solid var(--sf-line);
+  background: var(--sf-surface-2);
+  color: var(--sf-ink);
+  box-shadow: none;
+}
+
+.fy-root[data-staff-theme] .led-card :is(input:not([type="file"]), select, textarea):focus-visible {
+  border-color: color-mix(in srgb, var(--sf-emerald) 46%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--sf-emerald) 28%, transparent);
+  outline-offset: 1px;
+}
+
 /* ── Motion preferences ───────────────────────────────────────────────── */
 
 @media (prefers-reduced-motion: reduce) {
