@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { Link } from "@tanstack/react-router";
 import { Drawer } from "vaul";
 import {
@@ -274,8 +274,12 @@ export function CartSheet() {
                 </div>
               ) : (
                 <ul>
-                  {lines.map((line) => (
-                    <li key={line.id} className="line-row">
+                  {lines.map((line, i) => (
+                    <li
+                      key={line.id}
+                      className="line-row jg-line-in"
+                      style={{ "--i": i } as CSSProperties}
+                    >
                       <img
                         src={line.image ?? "/brand/menu-v2/kratom-red.webp"}
                         alt=""
@@ -292,7 +296,11 @@ export function CartSheet() {
                         <button type="button" aria-label={`ลด ${line.name}`} onClick={() => shop.remove(line.id)}>
                           {line.qty === 1 ? <Trash2 size={15} /> : <Minus size={15} />}
                         </button>
-                        <span>{line.qty}</span>
+                        <span>
+                          <span key={line.qty} className="jg-qty-pop">
+                            {line.qty}
+                          </span>
+                        </span>
                         <button type="button" aria-label={`เพิ่ม ${line.name}`} onClick={() => shop.add(line.id)}>
                           <Plus size={15} />
                         </button>
@@ -307,7 +315,7 @@ export function CartSheet() {
           {lines.length > 0 && (
             <div className="border-t border-line bg-white px-5 pt-3.5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
               <div className="flex items-baseline justify-between">
-                <span className="text-xs font-semibold text-sub">
+                <span className="text-xs font-semibold text-[#475569]">
                   รับของที่หน้าร้าน · {payChoice === "qr" ? "ชำระแบบโอน / QR" : "ชำระเงินสดหน้าเคาน์เตอร์"}
                 </span>
                 <span className="rounded-full bg-[#E8F8EE] px-2 py-0.5 text-[11px] font-extrabold text-[#007A3D]">
@@ -315,15 +323,18 @@ export function CartSheet() {
                 </span>
               </div>
               <div className="mt-1.5 flex items-baseline justify-between">
-                <span className="font-display text-lg font-bold text-ink">ยอดชำระหน้าร้าน</span>
+                <span className="font-display text-lg font-bold text-[#0A1F14]">ยอดชำระหน้าร้าน</span>
                 <div className="flex items-baseline gap-2">
-                  <span className="price text-3xl text-ink">฿{netTotal}</span>
+                  <span key={netTotal} className="price text-3xl text-[#0A1F14] jg-total-pop">
+                    ฿{netTotal}
+                  </span>
                 </div>
               </div>
 
               {created && (
                 <div
-                  className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-[#00A651]/35 bg-[#E8F8EE] px-3.5 py-2.5 text-sm"
+                  key={created.orderCode}
+                  className="jg-order-code-in mt-3 flex items-center justify-between gap-2 rounded-xl border border-[#00A651]/35 bg-[#E8F8EE] px-3.5 py-2.5 text-sm"
                   id="cart-order-created"
                 >
                   <div className="min-w-0">
@@ -378,7 +389,7 @@ export function CartSheet() {
                 </button>
                 <button
                   type="button"
-                  className="min-h-11 px-3 text-xs font-semibold text-sub hover:text-ink"
+                  className="min-h-11 px-3 text-xs font-semibold text-[#475569] hover:text-[#0A1F14]"
                   onClick={() => {
                     if (!created && lines.length > 0) {
                       pushDataLayer("remove_from_cart", {
