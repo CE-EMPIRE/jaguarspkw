@@ -579,7 +579,7 @@ export function StaffLayout({
           <p className="sw-sidebar-note">เลือกเมนูเพื่อเริ่มงาน<br />ทุกหน้าบันทึกตามสิทธิ์เดิมของคุณ</p>
         </aside>
         <main id="staff-main-content" tabIndex={-1} className="sf-main sw-main jg-safe-scroll-pad">
-          <StaffWorkspaceHeading activeView={activeView} onHome={() => handleSelect("dash")} />
+          <StaffWorkspaceHeading activeView={activeView} onHome={() => handleSelect("dash")} onSelect={handleSelect} />
           <div className="sw-content">{children}</div>
         </main>
       </div>
