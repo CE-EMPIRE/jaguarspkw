@@ -1063,13 +1063,8 @@ function JaguarOwnerDashboardInner({
                     playSfx("tap");
                     onViewChange(card.view);
                   }}
-                  className="dash-kpi staff-glass-card staff-hover-lift flex flex-col items-start gap-1.5 rounded-2xl p-3.5 text-left transition active:scale-[0.98]"
-                  style={
-                    {
-                      "--glass-accent": `${card.color}73`,
-                      "--glass-glow": `${card.color}59`,
-                    } as CSSProperties
-                  }
+                  className="dash-kpi staff-hover-lift flex flex-col items-start gap-1.5 rounded-2xl border bg-[#0D1F10] p-3.5 text-left transition active:scale-[0.98]"
+                  style={{ borderColor: `${card.color}59` }}
                 >
                   <span className="flex w-full items-center justify-between gap-2">
                     <span className="text-[11px] font-bold text-[var(--fy-fg-m)]">{card.label}</span>
