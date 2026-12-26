@@ -1,4 +1,5 @@
 import React, { type CSSProperties } from "react";
+import { ChevronRight } from "@/components/staff/StaffLucide3DBridge";
 import { classifyOrderPayment } from "@/lib/sales-totals";
 import { AnimatedMoney } from "@/components/ui/animated-money";
 import { StaffLiveEmpty } from "@/components/staff/staff-live-empty";
@@ -64,6 +65,8 @@ export interface KpiBentoCard {
   sparklinePoints?: number[];
   /** 3D mini icon from the brand pack that names the money bucket. */
   icon?: string;
+  /** When set, the whole card acts as a themed button that triggers this action. */
+  onSelect?: () => void;
 }
 
 const TONE_CLASS: Record<NonNullable<KpiBentoCard["tone"]>, string> = {
@@ -119,16 +122,34 @@ export function KpiBentoGrid({ cards }: { cards: KpiBentoCard[] }) {
         return (
           <section
             key={card.id}
-            className="dash-kpi sf-reveal !p-3.5"
+            className={`dash-kpi sf-reveal !p-3.5 ${card.onSelect ? "cursor-pointer transition duration-150 hover:border-[var(--dash-accent)] active:scale-[0.98]" : ""}`}
             data-tone={cardTone}
             data-zone={TONE_ZONE[card.tone ?? "lime"]}
             style={{ "--i": i } as CSSProperties}
             aria-label={card.title}
+            {...(card.onSelect
+              ? {
+                  role: "button" as const,
+                  tabIndex: 0,
+                  onClick: card.onSelect,
+                  onKeyDown: (e: React.KeyboardEvent<HTMLElement>) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      card.onSelect?.();
+                    }
+                  },
+                }
+              : {})}
           >
             <div className="flex items-start justify-between gap-2">
               <p className="dash-kpi-label leading-snug">{card.title}</p>
-              <span className="dash-chip dash-chip-static shrink-0 !min-h-0 !px-2 !py-0.5 !text-[11px]">
-                {card.periodLabel}
+              <span className="flex shrink-0 items-center gap-1">
+                <span className="dash-chip dash-chip-static !min-h-0 !px-2 !py-0.5 !text-[11px]">
+                  {card.periodLabel}
+                </span>
+                {card.onSelect && (
+                  <ChevronRight size={14} aria-hidden="true" className="text-[var(--dash-accent)]" />
+                )}
               </span>
             </div>
             <div className="sf-kpi-value-row">
