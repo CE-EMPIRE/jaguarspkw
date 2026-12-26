@@ -13,6 +13,7 @@ import "@/styles/staff-mobile-perf.css";
 // Staff backoffice pages are PIN-locked; every customer page is public.
 export const BACKOFFICE_PATHS = [
   "/staff",
+  "/staff-zones",
   "/dashboard",
   "/products",
   "/orders",

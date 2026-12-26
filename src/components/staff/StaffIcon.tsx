@@ -1,20 +1,35 @@
 import { useState, type ReactNode } from "react";
 
 /**
- * JAGUAR SPK — /staff icon system.
- * Fixes the old small/hollow/colorless outline icons: prefers the colorful 3D
- * PNG/WebP set in /public/icons/3d (1:1, transparent) and falls back to a solid
- * filled SVG tinted by variant. Sizes are never below 24px so tabs and buttons
- * stay legible on mobile.
+ * JAGUAR SPK — /staff icon chips.
+ * Chip design: colored rounded square per variant with the colorful 3D asset
+ * from /public/icons/3d when available, otherwise the label text, otherwise a
+ * solid filled SVG tinted by variant. Backward compatible with the original
+ * `name`-only API; `assetName` is an alias and `label` enables text fallback.
  */
 
 export type StaffIconVariant = "solid" | "gold" | "neon" | "danger";
-export type StaffIconSize = "sm" | "md" | "lg";
+export type StaffIconSize = "xs" | "sm" | "md" | "lg";
 
 const SIZE_PX: Record<StaffIconSize, number> = {
-  sm: 24,
-  md: 28,
-  lg: 32,
+  xs: 20,
+  sm: 28,
+  md: 36,
+  lg: 44,
+};
+
+const SIZE_TEXT: Record<StaffIconSize, string> = {
+  xs: "text-[10px]",
+  sm: "text-xs",
+  md: "text-sm",
+  lg: "text-base",
+};
+
+const VARIANT_CHIP: Record<StaffIconVariant, string> = {
+  solid: "bg-[#00A651] text-[#050816] border border-[#A6FF00]/40",
+  neon: "bg-[#A6FF00] text-[#050816] border border-white/30",
+  gold: "bg-[#FFC400] text-[#050816] border border-amber-200/50",
+  danger: "bg-[#EF4444] text-white border border-red-200/40",
 };
 
 const VARIANT_COLOR: Record<StaffIconVariant, string> = {
@@ -113,7 +128,7 @@ const STAFF_3D_ICONS: ReadonlySet<string> = new Set([
   "ui-verify",
 ]);
 
-/** Solid filled fallbacks (24x24) — used when no 3D asset exists or it fails to load. */
+/** Solid filled fallbacks (24x24) — used when no label is given and no 3D asset loads. */
 const FILLED_PATHS: Record<string, ReactNode> = {
   pos: (
     <path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49c.08-.14.12-.31.12-.48 0-.55-.45-1-1-1H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z" />
@@ -220,7 +235,11 @@ const FALLBACK_KEY: Record<string, string> = {
 };
 
 export interface StaffIconProps {
-  name: string;
+  name?: string;
+  /** Alias of `name`, matching the chip design API. */
+  assetName?: string;
+  /** Text shown inside the chip when no 3D asset is available. */
+  label?: string;
   variant?: StaffIconVariant;
   size?: StaffIconSize;
   alt?: string;
@@ -229,51 +248,61 @@ export interface StaffIconProps {
 
 export function StaffIcon({
   name,
+  assetName,
+  label,
   variant = "solid",
   size = "md",
   alt = "",
   className = "",
 }: StaffIconProps) {
   const px = SIZE_PX[size];
+  const iconName = assetName ?? name;
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const src3d = STAFF_3D_ICONS.has(name) ? `/icons/3d/${name}.webp` : null;
+  const src3d = iconName && STAFF_3D_ICONS.has(iconName) ? `/icons/3d/${iconName}.webp` : null;
+  const showAsset = Boolean(src3d) && failedSrc !== src3d;
 
-  if (src3d && failedSrc !== src3d) {
-    return (
-      <img
-        src={src3d}
-        alt={alt}
-        aria-hidden={alt === "" ? true : undefined}
-        width={px}
-        height={px}
-        loading="lazy"
-        decoding="async"
-        draggable={false}
-        onError={() => setFailedSrc(src3d)}
-        className={`pointer-events-none shrink-0 select-none object-contain ${className}`.trim()}
-        style={{ width: px, height: px }}
-        data-staff-icon={name}
-        data-variant={variant}
-      />
-    );
-  }
-
-  const fallbackKey = FALLBACK_KEY[name] ?? (FILLED_PATHS[name] ? name : "box");
   return (
-    <svg
-      width={px}
-      height={px}
-      viewBox="0 0 24 24"
-      fill={VARIANT_COLOR[variant]}
-      role={alt ? "img" : undefined}
+    <span
       aria-hidden={alt ? undefined : true}
+      role={alt ? "img" : undefined}
       aria-label={alt || undefined}
-      className={`pointer-events-none shrink-0 select-none ${className}`.trim()}
-      data-staff-icon={name}
+      className={
+        showAsset
+          ? `inline-flex shrink-0 select-none items-center justify-center ${className}`.trim()
+          : `inline-flex shrink-0 select-none items-center justify-center overflow-hidden rounded-xl font-extrabold ${VARIANT_CHIP[variant]} ${SIZE_TEXT[size]} ${className}`.trim()
+      }
+      style={{ width: px, height: px }}
+      data-staff-icon={iconName}
       data-variant={variant}
     >
-      {FILLED_PATHS[fallbackKey] ?? FILLED_PATHS.box}
-    </svg>
+      {showAsset && src3d ? (
+        <img
+          src={src3d}
+          alt=""
+          width={px}
+          height={px}
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          onError={() => setFailedSrc(src3d)}
+          className="pointer-events-none h-full w-full object-contain"
+          style={{ filter: "drop-shadow(0 2px 6px rgba(0,0,0,0.45))" }}
+        />
+      ) : label ? (
+        <span className="leading-none">{label}</span>
+      ) : (
+        <svg
+          width={Math.round(px * 0.62)}
+          height={Math.round(px * 0.62)}
+          viewBox="0 0 24 24"
+          fill={VARIANT_COLOR[variant]}
+          aria-hidden="true"
+        >
+          {FILLED_PATHS[FALLBACK_KEY[iconName ?? ""] ?? (iconName && FILLED_PATHS[iconName] ? iconName : "box")] ??
+            FILLED_PATHS.box}
+        </svg>
+      )}
+    </span>
   );
 }
 

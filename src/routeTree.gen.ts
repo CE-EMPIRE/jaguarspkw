@@ -25,6 +25,7 @@ import { Route as PromoRouteImport } from './routes/promo'
 import { Route as QrRouteImport } from './routes/qr'
 import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as StaffRouteImport } from './routes/staff'
+import { Route as StaffZonesRouteImport } from './routes/staff-zones'
 import { Route as TrackRouteImport } from './routes/track'
 import { Route as ApiMemberRouteImport } from './routes/api/member'
 import { Route as ApiMessengerRouteImport } from './routes/api/messenger'
@@ -114,6 +115,11 @@ const StaffRoute = StaffRouteImport.update({
   path: '/staff',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StaffZonesRoute = StaffZonesRouteImport.update({
+  id: '/staff-zones',
+  path: '/staff-zones',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TrackRoute = TrackRouteImport.update({
   id: '/track',
   path: '/track',
@@ -172,6 +178,7 @@ export interface FileRoutesByFullPath {
   '/qr': typeof QrRoute
   '/reports': typeof ReportsRoute
   '/staff': typeof StaffRoute
+  '/staff-zones': typeof StaffZonesRoute
   '/track': typeof TrackRoute
   '/api/member': typeof ApiMemberRoute
   '/api/messenger': typeof ApiMessengerRoute
@@ -198,6 +205,7 @@ export interface FileRoutesByTo {
   '/qr': typeof QrRoute
   '/reports': typeof ReportsRoute
   '/staff': typeof StaffRoute
+  '/staff-zones': typeof StaffZonesRoute
   '/track': typeof TrackRoute
   '/api/member': typeof ApiMemberRoute
   '/api/messenger': typeof ApiMessengerRoute
@@ -225,6 +233,7 @@ export interface FileRoutesById {
   '/qr': typeof QrRoute
   '/reports': typeof ReportsRoute
   '/staff': typeof StaffRoute
+  '/staff-zones': typeof StaffZonesRoute
   '/track': typeof TrackRoute
   '/api/member': typeof ApiMemberRoute
   '/api/messenger': typeof ApiMessengerRoute
@@ -253,6 +262,7 @@ export interface FileRouteTypes {
     | '/qr'
     | '/reports'
     | '/staff'
+    | '/staff-zones'
     | '/track'
     | '/api/member'
     | '/api/messenger'
@@ -279,6 +289,7 @@ export interface FileRouteTypes {
     | '/qr'
     | '/reports'
     | '/staff'
+    | '/staff-zones'
     | '/track'
     | '/api/member'
     | '/api/messenger'
@@ -305,6 +316,7 @@ export interface FileRouteTypes {
     | '/qr'
     | '/reports'
     | '/staff'
+    | '/staff-zones'
     | '/track'
     | '/api/member'
     | '/api/messenger'
@@ -332,6 +344,7 @@ export interface RootRouteChildren {
   QrRoute: typeof QrRoute
   ReportsRoute: typeof ReportsRoute
   StaffRoute: typeof StaffRoute
+  StaffZonesRoute: typeof StaffZonesRoute
   TrackRoute: typeof TrackRoute
   ApiMemberRoute: typeof ApiMemberRoute
   ApiMessengerRoute: typeof ApiMessengerRoute
@@ -456,6 +469,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StaffRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/staff-zones': {
+      id: '/staff-zones'
+      path: '/staff-zones'
+      fullPath: '/staff-zones'
+      preLoaderRoute: typeof StaffZonesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/track': {
       id: '/track'
       path: '/track'
@@ -532,6 +552,7 @@ const rootRouteChildren: RootRouteChildren = {
   QrRoute: QrRoute,
   ReportsRoute: ReportsRoute,
   StaffRoute: StaffRoute,
+  StaffZonesRoute: StaffZonesRoute,
   TrackRoute: TrackRoute,
   ApiMemberRoute: ApiMemberRoute,
   ApiMessengerRoute: ApiMessengerRoute,
