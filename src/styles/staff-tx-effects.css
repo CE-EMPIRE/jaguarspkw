@@ -1,0 +1,100 @@
+/* ============================================================================
+   JAGUAR SPK /staff transaction effects (ported from the ops upgrade pack)
+   Button hierarchy, press feedback and the temporary new-bill highlight.
+   Intentionally does NOT override background/card theming — the neon-jungle
+   theme stylesheets own those. Imported by src/components/staff-layout.tsx.
+   ========================================================================== */
+
+/* Button hierarchy (44px touch targets) */
+.staff-btn {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  padding: 0.5rem 1rem;
+  font-weight: 800;
+  transition:
+    transform 120ms ease,
+    background-color 120ms ease,
+    border-color 120ms ease;
+  cursor: pointer;
+  user-select: none;
+}
+
+.staff-btn:active {
+  transform: scale(0.95);
+}
+
+/* Primary: เปิดบิล / ยืนยัน / รับออเดอร์ */
+.staff-btn-primary {
+  background-color: #a6ff00;
+  border: 1px solid #a6ff00;
+  color: #050816;
+}
+
+/* Secondary: เติมสต็อก / นับจริง / โอน */
+.staff-btn-secondary {
+  background-color: rgba(166, 255, 0, 0.08);
+  border: 1px solid rgba(0, 166, 81, 0.55);
+  color: #e7f5e9;
+}
+
+/* Danger: ตัดเสีย / ยกลบิล — keep separated from confirm actions */
+.staff-btn-danger {
+  background-color: rgba(239, 68, 68, 0.16);
+  border: 1px solid rgba(239, 68, 68, 0.65);
+  color: #fca5a5;
+}
+
+.staff-danger-zone {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  border-top: 1px dashed rgba(239, 68, 68, 0.35);
+  padding-top: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+/* Micro-effects */
+.staff-pressable {
+  transition: transform 120ms ease;
+}
+
+.staff-pressable:active {
+  transform: scale(0.95);
+}
+
+/* Temporary highlight border when a new bill arrives */
+@keyframes staff-new-bill-pulse {
+  0% {
+    border-color: #a6ff00;
+    box-shadow: 0 0 0 2px rgba(166, 255, 0, 0.45);
+  }
+  100% {
+    border-color: rgba(0, 166, 81, 0.35);
+    box-shadow: 0 0 0 0 rgba(166, 255, 0, 0);
+  }
+}
+
+.staff-new-bill {
+  animation: staff-new-bill-pulse 1.2s ease-out 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .staff-btn,
+  .staff-pressable {
+    transition: none;
+  }
+
+  .staff-btn:active,
+  .staff-pressable:active {
+    transform: none;
+  }
+
+  .staff-new-bill {
+    animation: none;
+    border-color: #a6ff00;
+  }
+}

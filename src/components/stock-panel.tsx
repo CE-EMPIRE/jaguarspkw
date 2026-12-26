@@ -40,6 +40,8 @@ import { BrandStatusBadge } from "@/components/ui/brand-locked-assets";
 import { OpenUnifiedHistoryButton } from "@/components/ui/open-unified-history-button";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import { announceVoice } from "@/lib/voice";
+import { playStaffTxSound } from "@/lib/staff-tx-sound";
+import { StaffIcon } from "@/components/staff/StaffIcon";
 import { BRAND_ASSETS, getModernProductIcon } from "@/lib/brand-assets";
 import { staffProductDisplayName } from "@/lib/asset-map";
 import { PRODUCT_CAT_COLORS } from "@/lib/domain-colors";
@@ -468,6 +470,8 @@ export function StaffStockPanel({
             ? "stock_waste"
             : "stock_audit",
       );
+      if (open.mode === "receive") playStaffTxSound("restock");
+      else if (open.mode === "waste") playStaffTxSound("waste");
       setToast({ msg: MODE_META[open.mode].ok });
       setOpen(null);
       setAmount("");
@@ -1404,16 +1408,7 @@ export function StaffStockPanel({
                           : "border-[#00A651] bg-[#00A651]/20 text-white hover:bg-[#00A651]/30"
                       }`}
                     >
-                      <img
-                        src={BRAND_ASSETS.extra_ops.restock}
-                        alt=""
-                        aria-hidden="true"
-                        width={16}
-                        height={16}
-                        loading="lazy"
-                        decoding="async"
-                        className="size-4 shrink-0 object-contain"
-                      />
+                      <StaffIcon name="ui-box-in" variant="neon" size="sm" />
                       <span className="truncate">เติมสต็อก</span>
                     </button>
 
@@ -1436,16 +1431,7 @@ export function StaffStockPanel({
                           : "border-[#94A3B8]/30 bg-[#111D16] text-white hover:border-[#94A3B8]/60"
                       }`}
                     >
-                      <img
-                        src={BRAND_ASSETS.extra_ops.stock_audit}
-                        alt=""
-                        aria-hidden="true"
-                        width={16}
-                        height={16}
-                        loading="lazy"
-                        decoding="async"
-                        className="size-4 shrink-0 object-contain"
-                      />
+                      <StaffIcon name="ui-verify" variant="gold" size="sm" />
                       <span className="truncate">เช็กนับจริง</span>
                     </button>
 
@@ -1468,16 +1454,7 @@ export function StaffStockPanel({
                           : "border-[#EF4444]/40 bg-[#1F0D0D] text-rose-200 hover:border-[#EF4444]/75"
                       }`}
                     >
-                      <img
-                        src={BRAND_ASSETS.extra_ops.waste_damage}
-                        alt=""
-                        aria-hidden="true"
-                        width={16}
-                        height={16}
-                        loading="lazy"
-                        decoding="async"
-                        className="size-4 shrink-0 object-contain"
-                      />
+                      <StaffIcon name="ui-trash-red" variant="danger" size="sm" />
                       <span className="truncate">ตัดเสีย</span>
                     </button>
                   </div>

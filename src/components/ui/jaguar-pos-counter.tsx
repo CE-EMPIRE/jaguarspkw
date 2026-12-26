@@ -488,6 +488,7 @@ export function JaguarPosCounter({
   const addItem = (item: PosProduct) => {
     if (!item.inStock) return;
     playSfx("icePop");
+    if (ticket.size === 0) playStaffTxSound("bill_open");
     setReceipt(null);
     setQuotaReceipt(null);
     setFlashId(item.id);
@@ -1349,7 +1350,7 @@ export function JaguarPosCounter({
           {/* Receipt confirmation banner after checkout */}
           {receipt && (
             <div
-              className="grid min-w-0 grid-cols-1 gap-2 rounded-2xl border border-[var(--sf-emerald)]/35 bg-[var(--sf-emerald-soft)] p-3 text-xs"
+              className="staff-new-bill grid min-w-0 grid-cols-1 gap-2 rounded-2xl border border-[var(--sf-emerald)]/35 bg-[var(--sf-emerald-soft)] p-3 text-xs"
               id="pos-receipt"
             >
               <div className="flex items-center justify-between">

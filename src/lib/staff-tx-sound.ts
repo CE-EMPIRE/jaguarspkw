@@ -7,16 +7,20 @@ import { isVoiceMuted } from "./voice.ts";
  * Fallback: Web Audio chime + th-TH speechSynthesis if clip playback fails.
  */
 
-export type StaffTxCue = "sale" | "payment" | "status" | "error";
+export type StaffTxCue = "sale" | "payment" | "status" | "error" | "bill_open" | "restock" | "waste" | "lounge_order";
 
 export const STAFF_TX_PHRASES: Record<StaffTxCue, string> = {
   sale: "บันทึกรายการขายเรียบร้อยค่ะ",
   payment: "ยืนยันรับยอดชำระแล้วค่ะ",
   status: "อัปเดตสถานะรายการแล้วค่ะ",
   error: "กรุณาตรวจสอบรายการอีกครั้งค่ะ",
+  bill_open: "เปิดบิลแล้วค่ะ",
+  restock: "เติมสต็อกเรียบร้อยค่ะ",
+  waste: "ตัดเสียแล้วค่ะ",
+  lounge_order: "มีออเดอร์เลานจ์เข้าค่ะ",
 };
 
-export const STAFF_TX_SOUND_FILES: Record<StaffTxCue, string> = {
+export const STAFF_TX_SOUND_FILES: Partial<Record<StaffTxCue, string>> = {
   sale: "/assets/sounds/tx-sale-success.mp3",
   payment: "/assets/sounds/tx-payment-confirmed.mp3",
   status: "/assets/sounds/tx-new-order.mp3",
@@ -49,16 +53,24 @@ function playChime(cue: StaffTxCue): void {
     const tones =
       cue === "error"
         ? [392, 311]
-        : cue === "payment"
-          ? [659, 880]
-          : cue === "status"
-            ? [523, 698]
-            : [784, 1046];
+        : cue === "waste"
+          ? [220, 165]
+          : cue === "payment"
+            ? [659, 880]
+            : cue === "status"
+              ? [523, 698]
+              : cue === "restock"
+                ? [440, 554]
+                : cue === "bill_open"
+                  ? [523, 659]
+                  : cue === "lounge_order"
+                    ? [659, 988]
+                    : [784, 1046];
 
     tones.forEach((freq, i) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = cue === "error" ? "triangle" : "sine";
+      osc.type = cue === "error" || cue === "waste" ? "triangle" : "sine";
       osc.frequency.setValueAtTime(freq, now + i * 0.07);
       gain.gain.setValueAtTime(0.0001, now + i * 0.07);
       gain.gain.exponentialRampToValueAtTime(0.9, now + i * 0.07 + 0.01);
@@ -104,6 +116,7 @@ function fallbackChimeAndSpeech(cue: StaffTxCue): void {
 async function playPrimaryClip(cue: StaffTxCue): Promise<boolean> {
   if (typeof Audio === "undefined") return false;
   const src = STAFF_TX_SOUND_FILES[cue];
+  if (!src) return false;
   try {
     if (activeClip) {
       activeClip.pause();
