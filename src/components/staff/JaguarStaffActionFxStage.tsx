@@ -221,7 +221,7 @@ export const JaguarFixedStaffBackdrop: React.FC<{ activeView: string; theme?: st
             src={desktopWebp}
             alt=""
             decoding="async"
-            className="h-full w-full object-cover object-top opacity-52 transition-opacity duration-300"
+            className="h-full w-full object-cover object-top opacity-28"
           />
         </picture>
         <div

@@ -7,6 +7,7 @@ import { safeSessionStorageSet } from "@/lib/ops-validators";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import { StatusPill } from "@/components/ui/status-pill";
 import "@/styles/staff-glass-refresh.css";
+import "@/styles/staff-mobile-perf.css";
 
 // Staff backoffice pages are PIN-locked; every customer page is public.
 export const BACKOFFICE_PATHS = [

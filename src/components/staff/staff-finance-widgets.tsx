@@ -198,7 +198,7 @@ export function KpiBentoGrid({ cards }: { cards: KpiBentoCard[] }) {
 export function QuickActionsRow({
   onNavigate,
 }: {
-  onNavigate: (view: "pos" | "ledger" | "stock" | "shift") => void;
+  onNavigate: (view: "pos" | "orders" | "ledger" | "stock" | "menu" | "shift") => void;
 }) {
   const actions = [
     {
@@ -209,57 +209,79 @@ export function QuickActionsRow({
       tone: "emerald",
     },
     {
-      view: "ledger" as const,
-      label: "ลงจ่าย",
-      icon: BRAND_ASSETS.ops_modern.expense_out,
+      view: "orders" as const,
+      label: "ออเดอร์",
+      icon: BRAND_ASSETS.ops_modern.orders_list,
       primary: false,
-      tone: "amber",
+      tone: "sky",
     },
     {
       view: "stock" as const,
-      label: "ซื้อของ",
+      label: "สต็อก",
       icon: BRAND_ASSETS.ops_modern.stock_crate,
       primary: false,
       tone: "sky",
     },
     {
-      view: "shift" as const,
-      label: "ปิดกะ",
-      icon: BRAND_ASSETS.ops_modern.shift_safe,
+      view: "menu" as const,
+      label: "แก้เมนู",
+      icon: "/icons/3d/ui-store.webp",
       primary: false,
-      tone: "amber",
+      tone: "emerald",
     },
   ];
+  const secondary = [
+    { view: "ledger" as const, label: "ลงจ่าย" },
+    { view: "shift" as const, label: "ปิดกะ" },
+  ];
   return (
-    <div id="staff-quick-actions" className="grid grid-cols-4 gap-2">
-      {actions.map((a, i) => (
-        <button
-          key={a.view}
-          type="button"
-          onClick={() => {
-            unlockSfx();
-            playSfx("tap");
-            onNavigate(a.view);
-          }}
-          data-tone={a.tone}
-          style={{ "--i": i } as CSSProperties}
-          className={`dash-quick-action sf-reveal ${a.primary ? "is-primary" : ""}`}
-        >
-          <span className="sf-qa-ico">
-            <img
-              src={a.icon}
-              alt=""
-              aria-hidden="true"
-              width={24}
-              height={24}
-              loading="lazy"
-              decoding="async"
-              className="size-6 shrink-0 object-contain"
-            />
-          </span>
-          <span>{a.label}</span>
-        </button>
-      ))}
+    <div id="staff-quick-actions" className="grid gap-2">
+      <div className="grid grid-cols-4 gap-2">
+        {actions.map((a, i) => (
+          <button
+            key={a.view}
+            type="button"
+            onClick={() => {
+              unlockSfx();
+              playSfx("tap");
+              onNavigate(a.view);
+            }}
+            data-tone={a.tone}
+            style={{ "--i": i } as CSSProperties}
+            className={`dash-quick-action sf-reveal ${a.primary ? "is-primary" : ""}`}
+          >
+            <span className="sf-qa-ico">
+              <img
+                src={a.icon}
+                alt=""
+                aria-hidden="true"
+                width={24}
+                height={24}
+                loading="lazy"
+                decoding="async"
+                className="size-6 shrink-0 object-contain"
+              />
+            </span>
+            <span>{a.label}</span>
+          </button>
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        {secondary.map((a) => (
+          <button
+            key={a.view}
+            type="button"
+            onClick={() => {
+              unlockSfx();
+              playSfx("tap");
+              onNavigate(a.view);
+            }}
+            className="fy-ghost-btn min-h-[44px] !text-xs"
+          >
+            {a.label}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

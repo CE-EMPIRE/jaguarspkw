@@ -1,0 +1,137 @@
+/* Staff mobile performance + hierarchy pass.
+   Scoped to the back office. Customer storefront rules stay untouched. */
+
+.fy-root[data-backoffice] .sf-iconbtn--refresh {
+  display: inline-flex;
+}
+
+@media (max-width: 767px), (hover: none) and (max-width: 1099px) {
+  .fy-root[data-backoffice] .sf-header,
+  .fy-root[data-backoffice].fy-dark .sf-header,
+  .fy-root[data-backoffice] .sf-dock--glass,
+  .fy-root[data-backoffice].fy-dark .dash-kpi,
+  .fy-root[data-backoffice].fy-dark .dash-card,
+  .fy-root[data-backoffice].fy-dark .sf-latest-bills,
+  .fy-root[data-backoffice].fy-dark .fy-card,
+  .fy-root[data-backoffice] .sw-workspace-heading,
+  .fy-root[data-backoffice] .sw-directory--cards,
+  .fy-root[data-backoffice] .sw-menu-card,
+  .fy-root[data-backoffice] .sf-sheet,
+  #staff-gate,
+  #staff-gate .rounded-\[24px\] {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .fy-root[data-backoffice].fy-dark .sf-header,
+  .fy-root[data-backoffice] .sf-header {
+    background: #121418;
+  }
+
+  .fy-root[data-backoffice] .sf-dock--glass {
+    background: #14161a;
+  }
+
+  .fy-root[data-backoffice].fy-dark .dash-kpi,
+  .fy-root[data-backoffice].fy-dark .dash-card,
+  .fy-root[data-backoffice].fy-dark .sf-latest-bills,
+  .fy-root[data-backoffice].fy-dark .fy-card,
+  .fy-root[data-backoffice] .sw-workspace-heading,
+  .fy-root[data-backoffice] .sw-menu-card {
+    background: #16181c;
+  }
+
+  .fy-root[data-backoffice] .sw-atmosphere-art,
+  .fy-root[data-backoffice] .sw-atmosphere-silk,
+  .fy-root[data-backoffice] .sw-atmosphere-shimmer,
+  .fy-root[data-backoffice] > .pointer-events-none.fixed.inset-0.-z-10 img {
+    display: none;
+  }
+
+  .fy-root[data-backoffice] .sw-workspace-heading,
+  .fy-root[data-backoffice] .sw-atmosphere {
+    min-height: 0;
+    margin-bottom: 10px;
+    padding: 10px 12px;
+    border-radius: 14px;
+  }
+
+  .fy-root[data-backoffice] .sw-workspace-heading[data-home="dash"] {
+    padding: 8px 4px 2px;
+    border: 0;
+    background: transparent;
+  }
+
+  .fy-root[data-backoffice] .sw-eyebrow,
+  .fy-root[data-backoffice] .sw-workspace-heading p:not(.sw-eyebrow),
+  .fy-root[data-backoffice] .sw-workspace-heading h1::after {
+    display: none;
+  }
+
+  .fy-root[data-backoffice] .sw-workspace-heading h1 {
+    margin: 0;
+    font-size: 22px;
+    line-height: 1.25;
+  }
+
+  .fy-root[data-backoffice] .sw-home-link {
+    min-height: 40px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+
+  .fy-root[data-backoffice] .sf-reveal,
+  .fy-root[data-backoffice] .sf-view-enter,
+  .fy-root[data-backoffice] .sf-chip-dot {
+    animation: none !important;
+  }
+
+  .fy-root[data-backoffice] img[src*="/assets/ui/user-style/"],
+  .fy-root[data-backoffice] .icon-3d-frameless {
+    filter: none;
+  }
+
+  .fy-root[data-backoffice] #staff-orders-panel .dash-kpi {
+    padding: 10px !important;
+  }
+
+  .fy-root[data-backoffice] #staff-orders-panel .dash-kpi-value {
+    font-size: 1.1rem !important;
+  }
+
+  .fy-root[data-backoffice] #staff-orders-panel .sf-kpi-ico {
+    width: 28px;
+    height: 28px;
+  }
+
+  .fy-root[data-backoffice] #orders-status-filter button,
+  .fy-root[data-backoffice] #orders-pay-filter button {
+    min-height: 44px;
+  }
+
+  .fy-root[data-backoffice] #staff-orders-panel article.fy-card,
+  .fy-root[data-backoffice] .jspk-virtual-bill-row {
+    content-visibility: auto;
+    contain-intrinsic-size: 0 220px;
+  }
+
+  .fy-root[data-backoffice] .sw-main,
+  .fy-root[data-backoffice] .sf-main {
+    padding-top: 12px;
+  }
+
+  .fy-root[data-backoffice] .sw-menu-card {
+    min-height: 44px;
+  }
+
+  .fy-root[data-backoffice] .dash-quick-action {
+    min-height: 72px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fy-root[data-backoffice] .sf-reveal,
+  .fy-root[data-backoffice] .sf-view-enter {
+    animation: none !important;
+  }
+}
