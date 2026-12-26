@@ -131,14 +131,12 @@ import { STAFF_NAVIGATE_VIEW_EVENT } from "@/lib/history-hub";
 import { staffVaultSummary } from "@/lib/vault-api";
 import {
   BillTicketList,
-  KpiBentoGrid,
   ShiftCashReconcile,
   StaffAlertStrip,
 } from "@/components/staff/staff-finance-widgets";
 import { StaffZoneBoard } from "@/components/staff/StaffZoneBoard";
 import { StaffMemberPulse } from "@/components/staff/staff-member-pulse";
 import { StaffMediaOrganizer } from "@/components/staff/staff-media-organizer";
-import { STAFF_VIBRANT_ICONS } from "@/lib/staff-vibrant-icons";
 import { playStaffTxSound } from "@/lib/staff-tx-sound";
 import {
   STAFF_BILL_LAYOUT_PREVIEW,
@@ -1008,76 +1006,85 @@ function JaguarOwnerDashboardInner({
           <div id="staff-mobile-finance-overview" className="mb-4 flex flex-col gap-3 md:hidden">
             <StaffAlertStrip items={staffAlertItems} />
             <StaffZoneBoard onNavigate={(v) => onViewChange(v)} />
-            <KpiBentoGrid
-              cards={[
+            <div id="staff-dash-stats" className="grid grid-cols-2 gap-2.5">
+              {[
                 {
-                  id: "sales",
-                  title: "ยอดขายวันนี้",
-                  valueThb: todaySalesTotals.net,
-                  periodLabel: "วันนี้",
-                  tone: "lime",
-                  icon: STAFF_VIBRANT_ICONS.pos,
-                  channelBar: {
-                    cash: todaySalesTotals.cash,
-                    transfer: todaySalesTotals.transfer,
-                    other: todaySalesTotals.other,
-                    total: todaySalesTotals.net,
-                  },
-                  footer: `${todaySalesTotals.count} บิลวันนี้ · แตะเพื่อดูบิล`,
-                  onSelect: () => {
-                    unlockSfx();
-                    playSfx("tap");
-                    onViewChange("orders");
-                  },
+                  id: "stock",
+                  label: "สต๊อกใกล้หมด",
+                  value: `${lowStockCount} รายการ`,
+                  icon: "/icons/3d/ui-box-in.webp",
+                  color: "#00A651",
+                  view: "stock" as const,
                 },
                 {
-                  id: "profit",
-                  title: "กำไรสุทธิ",
-                  valueThb: vaultSummary?.allTime.netProfit ?? null,
-                  periodLabel: "สะสม",
-                  tone: "gold",
-                  icon: BRAND_ASSETS.extra_ops.pending_capital,
-                  description: "หัก COGS + ค่าใช้จ่ายดำเนินงาน",
-                  onSelect: () => {
-                    unlockSfx();
-                    playSfx("tap");
-                    onViewChange("ledger");
-                  },
+                  id: "transfer",
+                  label: "ยอดขายโอนวันนี้",
+                  value: `฿${Math.round(todaySalesTotals.transfer).toLocaleString("th-TH")}`,
+                  icon: "/icons/3d/ui-qr-scan.webp",
+                  color: "#00D4FF",
+                  view: "orders" as const,
                 },
                 {
-                  id: "counter-cash",
-                  title: "เงินสดเก๊ะ",
-                  valueThb: quickPockets?.counterCash.available ?? null,
-                  periodLabel: "กะปัจจุบัน",
-                  tone: "sky",
-                  icon: BRAND_ASSETS.extra_ops.cash_in_hand,
-                  onSelect: () => {
-                    unlockSfx();
-                    playSfx("tap");
-                    onViewChange("shift");
-                  },
-                  footer: quickPockets
-                    ? `ทุนหมุนเวียน ${Math.round(quickPockets.workingCapital.available).toLocaleString("th-TH")} บาท${
-                        shiftSummary ? ` · คาดปิดกะ ${shiftSummary.cashExpected.toLocaleString("th-TH")} บาท` : ""
-                      }`
-                    : undefined,
+                  id: "counter",
+                  label: "ยอดขายหน้าร้านวันนี้",
+                  value: `฿${Math.round(todaySalesTotals.cash).toLocaleString("th-TH")}`,
+                  icon: "/icons/3d/ui-cash.webp",
+                  color: "#A6FF00",
+                  view: "pos" as const,
                 },
                 {
-                  id: "safe",
-                  title: "ตู้เซฟ",
-                  valueThb: quickPockets?.safe?.available ?? null,
-                  periodLabel: "สะสม",
-                  tone: "emerald",
-                  icon: STAFF_VIBRANT_ICONS.stock,
-                  sparklinePoints: (dash?.weeklyBars ?? []).map((bar) => bar.revenue),
-                  onSelect: () => {
+                  id: "expense",
+                  label: "ค่าใช้จ่ายวันนี้",
+                  value:
+                    shiftSummary?.cashExpensesOut != null || vaultSummary?.period.expenses != null
+                      ? `฿${Math.round(shiftSummary?.cashExpensesOut ?? vaultSummary?.period.expenses ?? 0).toLocaleString("th-TH")}`
+                      : "—",
+                  icon: "/icons/3d/ui-trash-red.webp",
+                  color: "#EF4444",
+                  view: "ledger" as const,
+                },
+                {
+                  id: "withdraw",
+                  label: "เบิกเงินวันนี้",
+                  value:
+                    shiftSummary?.counterWithdrawalsOut != null
+                      ? `฿${Math.round(shiftSummary.counterWithdrawalsOut).toLocaleString("th-TH")}`
+                      : "—",
+                  icon: "/icons/3d/fin-safe-out.webp",
+                  color: "#FFC400",
+                  view: "shift" as const,
+                },
+              ].map((card) => (
+                <button
+                  key={card.id}
+                  type="button"
+                  onClick={() => {
                     unlockSfx();
                     playSfx("tap");
-                    onViewChange("vault");
-                  },
-                },
-              ]}
-            />
+                    onViewChange(card.view);
+                  }}
+                  className="dash-kpi staff-hover-lift flex flex-col items-start gap-1.5 rounded-2xl border bg-[#0D1F10] p-3.5 text-left transition active:scale-[0.98]"
+                  style={{ borderColor: `${card.color}59` }}
+                >
+                  <span className="flex w-full items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold text-[var(--fy-fg-m)]">{card.label}</span>
+                    <img
+                      src={card.icon}
+                      alt=""
+                      aria-hidden="true"
+                      width={24}
+                      height={24}
+                      loading="lazy"
+                      decoding="async"
+                      className="size-6 shrink-0 object-contain"
+                    />
+                  </span>
+                  <span className="text-lg font-black tabular-nums" style={{ color: card.color }}>
+                    {card.value}
+                  </span>
+                </button>
+              ))}
+            </div>
             <BillTicketList
               bills={ticketBills}
               layoutPreview={layoutPreview}
