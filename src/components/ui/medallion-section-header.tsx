@@ -63,7 +63,7 @@ export function MedallionSectionHeader({
     >
       {icon && (
         <span className="sf-section-icon" aria-hidden="true">
-          <img src={icon} alt="" width={30} height={30} loading="lazy" decoding="async" />
+          <img src={icon} alt="" width={24} height={24} loading="lazy" decoding="async" />
         </span>
       )}
 
