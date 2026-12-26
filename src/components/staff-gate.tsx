@@ -225,7 +225,8 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
 
   return (
     <div
-      className="mx-auto mt-5 w-full max-w-sm rounded-[24px] border border-white/12 bg-[#131C20]/94 p-6 text-center text-[#F1F6F4] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.8)] backdrop-blur-xl"
+      className="mx-auto mt-5 w-full max-w-sm rounded-[24px] border bg-[#0D1F10]/95 p-6 text-center text-[#F1F6F4] shadow-[0_18px_50px_-24px_rgba(0,0,0,0.7)] backdrop-blur-xl"
+      style={{ borderColor: "rgba(0, 166, 81, 0.35)" }}
       id="staff-pin"
     >
       <img
@@ -234,7 +235,7 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
         width={88}
         height={88}
         decoding="async"
-        className="mx-auto mb-2.5 size-20 select-none object-contain drop-shadow-[0_10px_22px_rgba(0,212,255,0.3)]"
+        className="mx-auto mb-2.5 size-20 select-none object-contain drop-shadow-[0_10px_22px_rgba(166,255,0,0.25)]"
       />
       <StatusPill status="pin" id="staff-pin-locked-pill" className="mb-2" />
       <p className="font-display text-lg font-bold tracking-tight text-white">ใส่รหัส PIN ร้าน / เจ้าของ</p>
@@ -248,7 +249,7 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
             className={
               i < pin.length
                 ? "on !border-[#A6FF00] !bg-[#A6FF00]"
-                : "!border-white/20 !bg-[#0B1114]"
+                : "!border-[#00A651]/40 !bg-[#050816]"
             }
           />
         ))}
@@ -363,13 +364,17 @@ export function StaffGate({
   if (state === "open" || !isStaffPath) return <>{children}</>;
   return (
     <div
-      className="relative flex min-h-screen w-full flex-col items-center justify-center bg-[#07140c] bg-[url('/assets/staff-atmosphere/bg-lounge-mobile.webp')] bg-cover bg-center px-4 pt-16 pb-10 text-[#F4FFE8] md:bg-[url('/assets/staff-atmosphere/bg-lounge-desktop.webp')]"
+      className="relative flex min-h-screen w-full flex-col items-center justify-center bg-[#050816] px-4 pt-16 pb-10 text-[#F4FFE8]"
+      style={{
+        backgroundImage:
+          "radial-gradient(ellipse 90% 55% at 50% -12%, rgba(0, 166, 81, 0.18), transparent 70%), radial-gradient(ellipse 45% 32% at 92% -4%, rgba(255, 196, 0, 0.07), transparent 70%)",
+      }}
       id="staff-gate"
     >
       <a
         href={getStorefrontHref("/")}
         id="staff-back-home"
-        className="fixed top-3 left-3 z-40 inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#00D4FF]/30 bg-[#131C20]/90 px-2.5 py-0.5 text-[11px] font-bold text-[#F1F6F4] no-underline shadow-md transition hover:border-[#A6FF00] active:scale-95 md:top-6 md:left-6 md:min-h-11 md:px-3.5 md:py-1 md:text-xs"
+        className="fixed top-3 left-3 z-40 inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#00A651]/40 bg-[#0D1F10]/90 px-2.5 py-0.5 text-[11px] font-bold text-[#E7F5E9] no-underline shadow-md transition hover:border-[#A6FF00] active:scale-95 md:top-6 md:left-6 md:min-h-11 md:px-3.5 md:py-1 md:text-xs"
       >
         <BadgeIcon name="ui-back" size="sm" />
         <span>กลับหน้าหลัก</span>
@@ -377,7 +382,7 @@ export function StaffGate({
       <div className="hidden md:block">
         <CleanWordmark showAvatar showCrown />
       </div>
-      <p className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[#00D4FF]/35 bg-[#131C20]/90 px-3 py-1 text-[11px] font-extrabold text-[#00D4FF] md:mt-4">
+      <p className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[#00A651]/40 bg-[#0D1F10]/90 px-3 py-1 text-[11px] font-extrabold text-[#A6FF00] md:mt-4">
         <BadgeIcon name="ui-unlock" size="2xs" />
         <span>เฉพาะพนักงานหน้าร้าน &amp; เจ้าของร้าน</span>
       </p>
@@ -390,7 +395,8 @@ export function StaffGate({
         <div
           id="staff-offline"
           role="alert"
-          className="mx-auto mt-6 w-full max-w-sm rounded-[24px] border border-white/15 bg-[#131C20] p-6 text-center"
+          className="mx-auto mt-6 w-full max-w-sm rounded-[24px] border bg-[#0D1F10] p-6 text-center"
+          style={{ borderColor: "rgba(0, 166, 81, 0.35)" }}
         >
           <p className="font-display text-lg font-bold text-white">เชื่อมต่อเซิร์ฟเวอร์ไม่ได้</p>
           <p className="mt-2 text-sm text-[#9AB0A8]">
