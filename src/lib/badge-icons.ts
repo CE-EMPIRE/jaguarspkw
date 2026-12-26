@@ -183,10 +183,10 @@ export function productBadgeIconName(itemId: string, cat?: string): BadgeIconNam
 export function expenseCategoryIcon(category?: string | null, note?: string | null): BadgeIconName {
   const s = `${category ?? ""} ${note ?? ""}`.toLowerCase();
   if (s.includes("น้ำแข็ง")) return "raw-ice";
-  if (s.includes("น้ำสมุนไพร") && s.includes("ขวด")) return "raw-herbal-1l";
+  if (s.includes("น้ำสมุนไพร") && s.includes("ขวด")) return "raw-bottles";
   if (s.includes("ใบ") || s.includes("แก๊ส") || s.includes("ท่อม")) return "raw-leaf";
-  if (s.includes("น้ำตาล")) return "raw-sugar";
-  if (s.includes("มิกเซอร์")) return "raw-mixer";
+  if (s.includes("น้ำตาล")) return "raw-syrup";
+  if (s.includes("มิกเซอร์")) return "raw-syrup";
   if (s.includes("ไซรัป") || s.includes("ติ่งฟง") || s.includes("syrup")) return "raw-syrup";
   if (s.includes("ฟาเทค")) return "pro-fatech";
   if (s.includes("แคปซูล")) return "pro-cap-gy";
