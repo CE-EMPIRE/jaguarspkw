@@ -3,8 +3,8 @@ import { classifyOrderPayment } from "@/lib/sales-totals";
 import { AnimatedMoney } from "@/components/ui/animated-money";
 import { StaffLiveEmpty } from "@/components/staff/staff-live-empty";
 import { playSfx, unlockSfx } from "@/lib/sfx";
-import { StaffFilledIcon } from "@/components/staff/staff-filled-icons";
 import { STAFF_VIBRANT_ICONS } from "@/lib/staff-vibrant-icons";
+import { BRAND_ASSETS } from "@/lib/brand-assets";
 import { fmtBillDateTime, parseStructuredBill } from "@/lib/bill-format";
 import { BILL_HISTORY_GROUPS, classifyBillHistoryRow } from "@/lib/bill-history-groups";
 import { resolveStaffBillMiniIcon, resolveStaffBillRowIcon } from "@/lib/staff-bill-icons";
@@ -199,45 +199,45 @@ export function KpiBentoGrid({ cards }: { cards: KpiBentoCard[] }) {
 export function QuickActionsRow({
   onNavigate,
 }: {
-  onNavigate: (view: "pos" | "ledger" | "stock" | "shift" | "media") => void;
+  onNavigate: (view: "pos" | "orders" | "ledger" | "stock" | "menu" | "shift" | "media") => void;
 }) {
   const actions = [
     {
       view: "pos" as const,
       label: "ขาย/POS",
       icon: STAFF_VIBRANT_ICONS.pos,
-      filled: null,
       primary: true,
       tone: "emerald",
     },
     {
-      view: "ledger" as const,
-      label: "ลงจ่าย",
-      icon: null,
-      filled: "receipt" as const,
-      primary: false,
-      tone: "amber",
-    },
-    {
-      view: "stock" as const,
-      label: "ซื้อของ",
-      icon: STAFF_VIBRANT_ICONS.stock,
-      filled: null,
+      view: "orders" as const,
+      label: "ออเดอร์",
+      icon: BRAND_ASSETS.ops_modern.orders_list,
       primary: false,
       tone: "sky",
     },
     {
-      view: "shift" as const,
-      label: "ปิดกะ",
-      icon: null,
-      filled: "shift" as const,
+      view: "stock" as const,
+      label: "สต็อก",
+      icon: STAFF_VIBRANT_ICONS.stock,
       primary: false,
-      tone: "amber",
+      tone: "sky",
+    },
+    {
+      view: "menu" as const,
+      label: "แก้เมนู",
+      icon: "/icons/3d/ui-store.webp",
+      primary: false,
+      tone: "emerald",
     },
   ];
+  const secondary = [
+    { view: "ledger" as const, label: "ลงจ่าย" },
+    { view: "shift" as const, label: "ปิดกะ" },
+  ];
   return (
-    <div className="grid gap-2">
-      <div id="staff-quick-actions" className="grid grid-cols-4 gap-2">
+    <div id="staff-quick-actions" className="grid gap-2">
+      <div className="grid grid-cols-4 gap-2">
         {actions.map((a, i) => (
           <button
             key={a.view}
@@ -252,13 +252,34 @@ export function QuickActionsRow({
             className={`dash-quick-action sf-reveal ${a.primary ? "is-primary" : ""}`}
           >
             <span className="sf-qa-ico">
-              {a.icon ? (
-                <img src={a.icon} alt="" aria-hidden="true" width={36} height={36} decoding="async" />
-              ) : (
-                <StaffFilledIcon name={a.filled ?? "shift"} size={32} />
-              )}
+              <img
+                src={a.icon}
+                alt=""
+                aria-hidden="true"
+                width={36}
+                height={36}
+                loading="lazy"
+                decoding="async"
+                className="size-9 shrink-0 object-contain"
+              />
             </span>
             <span>{a.label}</span>
+          </button>
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        {secondary.map((a) => (
+          <button
+            key={a.view}
+            type="button"
+            onClick={() => {
+              unlockSfx();
+              playSfx("tap");
+              onNavigate(a.view);
+            }}
+            className="fy-ghost-btn min-h-[44px] !text-xs"
+          >
+            {a.label}
           </button>
         ))}
       </div>

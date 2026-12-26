@@ -203,8 +203,8 @@ export function StaffWorkspaceHeading({
           <source media="(max-width: 767px)" srcSet={atmosphere.mobile} />
           <img src={atmosphere.desktop} alt="" width={1440} height={320} decoding="async" />
         </picture>
-        <img className="sw-atmosphere-silk" src={STAFF_AMBIENT_FX.silk} alt="" width={1280} height={720} decoding="async" />
-        <img className="sw-atmosphere-shimmer" src={STAFF_AMBIENT_FX.shimmer} alt="" width={512} height={512} decoding="async" />
+        <img className="sw-atmosphere-silk hidden md:block" src={STAFF_AMBIENT_FX.silk} alt="" width={1280} height={720} decoding="async" loading="lazy" />
+        <img className="sw-atmosphere-shimmer hidden md:block" src={STAFF_AMBIENT_FX.shimmer} alt="" width={512} height={512} decoding="async" loading="lazy" />
       </div>
       <div>
         <p className="sw-eyebrow">

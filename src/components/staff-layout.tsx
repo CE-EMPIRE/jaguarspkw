@@ -24,6 +24,7 @@ import "@/styles/staff-glass-refresh.css";
 import "@/styles/staff-direction-b.css";
 import "@/styles/staff-vivid-icons.css";
 import "@/styles/staff-neon-jungle.css";
+import "@/styles/staff-mobile-perf.css";
 
 // Load the complete mobile menu dialog only when it is first opened.
 const JaguarStaffMenuSheet = lazy(() => import("@/components/ui/jaguar-staff-menu-sheet"));
@@ -177,13 +178,11 @@ export function StaffLayout({
   children,
 }: StaffLayoutProps) {
   const headerRef = useRef<HTMLElement>(null);
-  const mainRef = useRef<HTMLElement>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [sheetMounted, setSheetMounted] = useState(false);
   useEffect(() => {
     if (drawerOpen) setSheetMounted(true);
   }, [drawerOpen]);
-  const [compactHeader, setCompactHeader] = useState(false);
   const [landmarks, setLandmarks] = useState<SmartLandmark[]>([]);
   const { speakingText, voiceMuted, toggleVoice } = useVoiceAnnouncer();
   const activeBottomTab = drawerOpen ? "menu" : resolveActiveBottomTab(activeView);
@@ -237,7 +236,7 @@ export function StaffLayout({
     };
   }, []);
 
-  // Auto-compact sticky header & show Scroll-to-Top button smoothly via passive rAF scroll listener
+  // Compact the sticky header from scroll without re-rendering the whole shell.
   useEffect(() => {
     if (typeof window === "undefined") return;
     let raf = 0;
@@ -245,8 +244,12 @@ export function StaffLayout({
       if (raf) return;
       raf = window.requestAnimationFrame(() => {
         raf = 0;
+        const header = headerRef.current;
+        if (!header) return;
         const y = window.scrollY || 0;
-        setCompactHeader((prev) => (y > 52 ? true : y < 20 ? false : prev));
+        const compact = header.dataset.compact === "true";
+        if (y > 52 && !compact) header.dataset.compact = "true";
+        else if (y < 20 && compact) header.dataset.compact = "false";
       });
     };
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -257,16 +260,7 @@ export function StaffLayout({
     };
   }, []);
 
-  // Replay the workspace enter transition each time the active view changes.
-  useEffect(() => {
-    const main = mainRef.current;
-    if (!main || typeof window === "undefined") return;
-    main.classList.remove("sf-view-enter");
-    void main.offsetWidth;
-    main.classList.add("sf-view-enter");
-  }, [activeView]);
-
-  // Scan visible [data-smart-section] landmarks inside the currently active (non-hidden) tab
+  // Scan visible [data-smart-section] landmarks only when the menu sheet is open.
   const refreshLandmarks = useCallback(() => {
     if (typeof document === "undefined") return;
     const nodes = Array.from(document.querySelectorAll<HTMLElement>("main [data-smart-section]"));
@@ -283,7 +277,7 @@ export function StaffLayout({
   }, []);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (!drawerOpen || typeof window === "undefined") return;
     const t = window.setTimeout(refreshLandmarks, 90);
     return () => window.clearTimeout(t);
   }, [activeView, drawerOpen, refreshLandmarks]);
@@ -366,7 +360,7 @@ export function StaffLayout({
       {/* ── Top Command Bar (Instrument Frame): brand · status · 5-tab rail · utilities ── */}
       <header
         ref={headerRef}
-        data-compact={compactHeader}
+        data-compact="false"
         className="sf-header jg-layer-header sticky top-0"
       >
         <div className="sf-header-row mx-auto max-w-[1440px]">
@@ -583,7 +577,7 @@ export function StaffLayout({
           />
           <p className="sw-sidebar-note">เลือกเมนูเพื่อเริ่มงาน<br />ทุกหน้าบันทึกตามสิทธิ์เดิมของคุณ</p>
         </aside>
-        <main ref={mainRef} id="staff-main-content" tabIndex={-1} className="sf-main sw-main jg-safe-scroll-pad">
+        <main id="staff-main-content" tabIndex={-1} className="sf-main sw-main jg-safe-scroll-pad">
           <StaffWorkspaceHeading activeView={activeView} onHome={() => handleSelect("dash")} />
           <div className="sw-content">{children}</div>
         </main>
