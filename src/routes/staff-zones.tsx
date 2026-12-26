@@ -1,13 +1,14 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { StaffZonesShell } from "@/components/staff/StaffZonesShell";
+import { useEffect } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/staff-zones")({
-  head: () => ({
-    meta: [{ title: "Staff Zones · JAGUAR SPK" }, { name: "robots", content: "noindex" }],
-  }),
-  component: StaffZonesPage,
+  component: StaffZonesRedirect,
 });
 
-function StaffZonesPage() {
-  return <StaffZonesShell />;
+function StaffZonesRedirect() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    void navigate({ to: "/staff", replace: true });
+  }, [navigate]);
+  return null;
 }
