@@ -72,6 +72,49 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
+/* Extra color + motion accents (all disabled under prefers-reduced-motion) */
+@keyframes staff-fade-slide {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.staff-anim-fade {
+  animation: staff-fade-slide 180ms ease-out;
+}
+
+@keyframes staff-pop {
+  0% {
+    transform: scale(0.85);
+  }
+  60% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.staff-anim-pop {
+  animation: staff-pop 160ms ease-out;
+}
+
+.staff-hover-lift {
+  transition:
+    transform 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.staff-hover-lift:hover {
+  transform: translateY(-2px);
+}
+
 /* Micro-effects */
 .staff-pressable {
   transition: transform 120ms ease;
@@ -99,17 +142,24 @@
 
 @media (prefers-reduced-motion: reduce) {
   .staff-btn,
-  .staff-pressable {
+  .staff-pressable,
+  .staff-hover-lift {
     transition: none;
   }
 
   .staff-btn:active,
-  .staff-pressable:active {
+  .staff-pressable:active,
+  .staff-hover-lift:hover {
     transform: none;
   }
 
-  .staff-new-bill {
+  .staff-new-bill,
+  .staff-anim-fade,
+  .staff-anim-pop {
     animation: none;
+  }
+
+  .staff-new-bill {
     border-color: #a6ff00;
   }
 }

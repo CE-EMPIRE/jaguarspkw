@@ -122,7 +122,7 @@ export function KpiBentoGrid({ cards }: { cards: KpiBentoCard[] }) {
         return (
           <section
             key={card.id}
-            className={`dash-kpi sf-reveal !p-3.5 ${card.onSelect ? "cursor-pointer transition duration-150 hover:border-[var(--dash-accent)] active:scale-[0.98]" : ""}`}
+            className={`dash-kpi sf-reveal !p-3.5 ${card.onSelect ? "staff-hover-lift cursor-pointer transition duration-150 hover:border-[var(--dash-accent)] active:scale-[0.98]" : ""}`}
             data-tone={cardTone}
             data-zone={TONE_ZONE[card.tone ?? "lime"]}
             style={{ "--i": i } as CSSProperties}

@@ -81,7 +81,7 @@ export function StaffZonesShell() {
                   ? { backgroundColor: z.color, borderColor: z.color, color: "#050816" }
                   : { borderColor: `${z.color}59` }
               }
-              className={`flex items-center gap-2.5 rounded-2xl border bg-[#0D1F10] px-3.5 py-3 text-left font-bold transition active:scale-95 ${
+              className={`staff-hover-lift flex items-center gap-2.5 rounded-2xl border bg-[#0D1F10] px-3.5 py-3 text-left font-bold transition active:scale-95 ${
                 active ? "" : "text-white hover:brightness-110"
               }`}
             >
@@ -93,9 +93,17 @@ export function StaffZonesShell() {
       </nav>
 
       <section
-        className="staff-depth space-y-4 rounded-2xl border bg-[#0D1F10] p-4"
+        key={activeZone}
+        className="staff-depth staff-anim-fade space-y-4 rounded-2xl border bg-[#0D1F10] p-4"
         style={{ borderColor: `${activeZoneMeta.color}59` }}
       >
+        <div
+          aria-hidden="true"
+          className="h-1 w-full rounded-full"
+          style={{
+            background: `linear-gradient(90deg, ${activeZoneMeta.color}, transparent 75%)`,
+          }}
+        />
         {activeZone === "pos" && (
           <div className="space-y-3">
             <div className="flex items-center gap-2">
