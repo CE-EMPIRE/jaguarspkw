@@ -781,7 +781,7 @@ function JaguarOwnerDashboardInner({
           if (fresh.length > 0) {
             playSfx("newOrder");
             announceVoice("order_new", { delayMs: 220 });
-            playStaffTxSound("lounge_order");
+            playStaffTxSound("order_new");
             setNewOrdersHi(true);
             if (newOrdersHiTimer.current) window.clearTimeout(newOrdersHiTimer.current);
             newOrdersHiTimer.current = window.setTimeout(() => setNewOrdersHi(false), 2600);

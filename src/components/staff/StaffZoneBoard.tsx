@@ -5,7 +5,7 @@ import { unlockSfx, useSfxMuted } from "@/lib/sfx";
 import "@/styles/staff-tx-effects.css";
 
 export type StaffZoneView = "pos" | "stock" | "orders";
-type ZoneKey = "pos" | "stock" | "orders" | "lounge";
+type ZoneKey = "pos" | "stock" | "orders";
 
 const ZONES: Array<{
   key: ZoneKey;
@@ -18,7 +18,6 @@ const ZONES: Array<{
   { key: "pos", title: "POS", badge: "POS", asset: "ui-ledger", view: "pos", color: "#A6FF00" },
   { key: "orders", title: "Orders", badge: "ORD", asset: "ui-list", view: "orders", color: "#00D4FF" },
   { key: "stock", title: "Stock", badge: "STK", asset: "raw-bottles", view: "stock", color: "#00A651" },
-  { key: "lounge", title: "เลานจ์", badge: "VIP", asset: "ui-crown", view: "orders", color: "#FFC400" },
 ];
 
 export interface StaffZoneBoardProps {
@@ -48,7 +47,7 @@ export function StaffZoneBoard({ onNavigate, className = "" }: StaffZoneBoardPro
 
   return (
     <div className={`space-y-3 ${className}`.trim()}>
-      <nav aria-label="เลือกโซนงาน" className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+      <nav aria-label="เลือกโซนงาน" className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
         {ZONES.map((z) => {
           const active = activeZone === z.key;
           return (
@@ -177,27 +176,6 @@ export function StaffZoneBoard({ onNavigate, className = "" }: StaffZoneBoardPro
           </div>
         )}
 
-        {activeZone === "lounge" && (
-          <div className="space-y-3">
-            <div className="flex items-center gap-2">
-              <StaffIcon assetName="ui-crown" label="VIP" variant="gold" size="sm" />
-              <span
-                className="rounded-full px-2 py-0.5 text-[10px] font-black"
-                style={{ backgroundColor: activeZoneMeta.color, color: "#050816" }}
-              >
-                {activeZoneMeta.badge}
-              </span>
-              <h2 className="text-base font-bold">เลานจ์ — โซน VIP & เรียกบริการ</h2>
-            </div>
-            <button
-              type="button"
-              onClick={() => trigger("lounge_alert", "แจ้งเตือนออเดอร์เลานจ์แล้ว", "orders")}
-              className="rounded-xl bg-[#FFC400] px-4 py-2.5 text-sm font-extrabold text-[#050816] transition active:scale-95"
-            >
-              เรียกบริการเลานจ์
-            </button>
-          </div>
-        )}
       </section>
     </div>
   );
