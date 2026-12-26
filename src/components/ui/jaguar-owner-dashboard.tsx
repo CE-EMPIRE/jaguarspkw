@@ -901,7 +901,19 @@ function JaguarOwnerDashboardInner({
     );
   }, [orders, deferredSearch]);
 
-  const salesTotals = useMemo(() => summarizeOrderTotals(orders), [orders]);
+  const todaySalesTotals = useMemo(() => {
+    const now = new Date();
+    const isToday = (iso: string) => {
+      const d = new Date(iso);
+      return (
+        !Number.isNaN(d.getTime()) &&
+        d.getFullYear() === now.getFullYear() &&
+        d.getMonth() === now.getMonth() &&
+        d.getDate() === now.getDate()
+      );
+    };
+    return summarizeOrderTotals(orders.filter((o) => isToday(o.createdAt)));
+  }, [orders]);
   const ledgerSeqQuery = useQuery({
     queryKey: STAFF_QUERY_KEYS.ledger(),
     queryFn: () =>
@@ -1000,18 +1012,23 @@ function JaguarOwnerDashboardInner({
               cards={[
                 {
                   id: "sales",
-                  title: "ยอดขายรวม",
-                  valueThb: salesTotals.net,
-                  periodLabel: "สะสม",
+                  title: "ยอดขายวันนี้",
+                  valueThb: todaySalesTotals.net,
+                  periodLabel: "วันนี้",
                   tone: "lime",
                   icon: STAFF_VIBRANT_ICONS.pos,
                   channelBar: {
-                    cash: salesTotals.cash,
-                    transfer: salesTotals.transfer,
-                    other: salesTotals.other,
-                    total: salesTotals.net,
+                    cash: todaySalesTotals.cash,
+                    transfer: todaySalesTotals.transfer,
+                    other: todaySalesTotals.other,
+                    total: todaySalesTotals.net,
                   },
-                  footer: `${salesTotals.count} บิล`,
+                  footer: `${todaySalesTotals.count} บิลวันนี้ · แตะเพื่อดูบิล`,
+                  onSelect: () => {
+                    unlockSfx();
+                    playSfx("tap");
+                    onViewChange("orders");
+                  },
                 },
                 {
                   id: "profit",
@@ -1021,6 +1038,11 @@ function JaguarOwnerDashboardInner({
                   tone: "gold",
                   icon: BRAND_ASSETS.extra_ops.pending_capital,
                   description: "หัก COGS + ค่าใช้จ่ายดำเนินงาน",
+                  onSelect: () => {
+                    unlockSfx();
+                    playSfx("tap");
+                    onViewChange("ledger");
+                  },
                 },
                 {
                   id: "counter-cash",
@@ -1029,6 +1051,11 @@ function JaguarOwnerDashboardInner({
                   periodLabel: "กะปัจจุบัน",
                   tone: "sky",
                   icon: BRAND_ASSETS.extra_ops.cash_in_hand,
+                  onSelect: () => {
+                    unlockSfx();
+                    playSfx("tap");
+                    onViewChange("shift");
+                  },
                   footer: quickPockets
                     ? `ทุนหมุนเวียน ${Math.round(quickPockets.workingCapital.available).toLocaleString("th-TH")} บาท${
                         shiftSummary ? ` · คาดปิดกะ ${shiftSummary.cashExpected.toLocaleString("th-TH")} บาท` : ""
@@ -1043,6 +1070,11 @@ function JaguarOwnerDashboardInner({
                   tone: "emerald",
                   icon: STAFF_VIBRANT_ICONS.stock,
                   sparklinePoints: (dash?.weeklyBars ?? []).map((bar) => bar.revenue),
+                  onSelect: () => {
+                    unlockSfx();
+                    playSfx("tap");
+                    onViewChange("vault");
+                  },
                 },
               ]}
             />
