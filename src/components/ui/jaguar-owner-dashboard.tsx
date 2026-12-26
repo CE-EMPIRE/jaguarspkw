@@ -132,10 +132,10 @@ import { staffVaultSummary } from "@/lib/vault-api";
 import {
   BillTicketList,
   KpiBentoGrid,
-  QuickActionsRow,
   ShiftCashReconcile,
   StaffAlertStrip,
 } from "@/components/staff/staff-finance-widgets";
+import { StaffZoneBoard } from "@/components/staff/StaffZoneBoard";
 import { StaffMemberPulse } from "@/components/staff/staff-member-pulse";
 import { StaffMediaOrganizer } from "@/components/staff/staff-media-organizer";
 import { STAFF_VIBRANT_ICONS } from "@/lib/staff-vibrant-icons";
@@ -1007,7 +1007,7 @@ function JaguarOwnerDashboardInner({
         {resolved.view === "dash" && (
           <div id="staff-mobile-finance-overview" className="mb-4 flex flex-col gap-3 md:hidden">
             <StaffAlertStrip items={staffAlertItems} />
-            <QuickActionsRow onNavigate={(v) => onViewChange(v)} />
+            <StaffZoneBoard onNavigate={(v) => onViewChange(v)} />
             <KpiBentoGrid
               cards={[
                 {
@@ -1155,7 +1155,7 @@ function JaguarOwnerDashboardInner({
         {resolved.view === "dash" && (
           <div id="staff-desktop-next-actions" className="mb-4 hidden md:block">
             <div className="grid gap-3">
-              <QuickActionsRow onNavigate={(v) => onViewChange(v)} />
+              <StaffZoneBoard onNavigate={(v) => onViewChange(v)} />
               <BillTicketList
                 id="staff-bill-ticket-list-desktop"
                 bills={ticketBills}
