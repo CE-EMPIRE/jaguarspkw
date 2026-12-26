@@ -80,7 +80,10 @@ export function StaffZoneBoard({ onNavigate, className = "" }: StaffZoneBoardPro
       <section
         key={activeZone}
         className="staff-depth staff-anim-fade space-y-4 rounded-2xl border bg-[#0D1F10] p-4"
-        style={{ borderColor: `${activeZoneMeta.color}59` }}
+        style={{
+          borderColor: `${activeZoneMeta.color}59`,
+          background: `linear-gradient(160deg, ${activeZoneMeta.color}14 0%, #0D1F10 60%)`,
+        }}
       >
         <div
           aria-hidden="true"
@@ -94,7 +97,12 @@ export function StaffZoneBoard({ onNavigate, className = "" }: StaffZoneBoardPro
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <StaffIcon assetName="ui-plus" label="+" variant="neon" size="sm" />
-              <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: activeZoneMeta.color }} />
+              <span
+                className="rounded-full px-2 py-0.5 text-[10px] font-black"
+                style={{ backgroundColor: activeZoneMeta.color, color: "#050816" }}
+              >
+                {activeZoneMeta.badge}
+              </span>
               <h2 className="text-base font-bold">POS — เปิดบิลและรับชำระ</h2>
             </div>
             <div className="flex flex-wrap gap-2.5">
@@ -120,13 +128,18 @@ export function StaffZoneBoard({ onNavigate, className = "" }: StaffZoneBoardPro
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <StaffIcon assetName="ui-qr-scan" label="ORD" variant="neon" size="sm" />
-              <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: activeZoneMeta.color }} />
+              <span
+                className="rounded-full px-2 py-0.5 text-[10px] font-black"
+                style={{ backgroundColor: activeZoneMeta.color, color: "#050816" }}
+              >
+                {activeZoneMeta.badge}
+              </span>
               <h2 className="text-base font-bold">Orders — คิวบิลและจัดส่ง</h2>
             </div>
             <button
               type="button"
               onClick={() => trigger("order_new", "รับออเดอร์เข้าคิวแล้ว", "orders")}
-              className="rounded-xl bg-[#A6FF00] px-4 py-2.5 text-sm font-extrabold text-[#050816] transition active:scale-95"
+              className="rounded-xl bg-[#00D4FF] px-4 py-2.5 text-sm font-extrabold text-[#050816] transition active:scale-95"
             >
               เปิดคิวออเดอร์
             </button>
@@ -137,14 +150,19 @@ export function StaffZoneBoard({ onNavigate, className = "" }: StaffZoneBoardPro
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <StaffIcon assetName="raw-bottles" label="STK" variant="solid" size="sm" />
-              <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: activeZoneMeta.color }} />
+              <span
+                className="rounded-full px-2 py-0.5 text-[10px] font-black"
+                style={{ backgroundColor: activeZoneMeta.color, color: "#050816" }}
+              >
+                {activeZoneMeta.badge}
+              </span>
               <h2 className="text-base font-bold">Stock — เติมของ / นับจริง / ตัดเสีย</h2>
             </div>
             <div className="flex flex-wrap gap-2.5">
               <button
                 type="button"
                 onClick={() => trigger("stock_add", "เติมสต็อกเรียบร้อย", "stock")}
-                className="rounded-xl border border-[#00A651] bg-[#00A651]/25 px-4 py-2.5 text-sm font-bold text-[#A6FF00] transition active:scale-95"
+                className="rounded-xl border border-[#00A651] bg-[#00A651] px-4 py-2.5 text-sm font-extrabold text-[#050816] transition active:scale-95"
               >
                 เติมสต็อก
               </button>
@@ -163,7 +181,12 @@ export function StaffZoneBoard({ onNavigate, className = "" }: StaffZoneBoardPro
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <StaffIcon assetName="ui-crown" label="VIP" variant="gold" size="sm" />
-              <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: activeZoneMeta.color }} />
+              <span
+                className="rounded-full px-2 py-0.5 text-[10px] font-black"
+                style={{ backgroundColor: activeZoneMeta.color, color: "#050816" }}
+              >
+                {activeZoneMeta.badge}
+              </span>
               <h2 className="text-base font-bold">เลานจ์ — โซน VIP & เรียกบริการ</h2>
             </div>
             <button
