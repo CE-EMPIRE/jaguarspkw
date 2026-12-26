@@ -7,11 +7,18 @@ import { unlockSfx, useSfxMuted } from "@/lib/sfx";
 type ZoneKey = "pos" | "stock" | "orders" | "lounge";
 type StaffView = "pos" | "stock" | "orders";
 
-const ZONES: Array<{ key: ZoneKey; title: string; badge: string; asset: string; view: StaffView }> = [
-  { key: "pos", title: "POS", badge: "POS", asset: "ui-ledger", view: "pos" },
-  { key: "stock", title: "Stock", badge: "STK", asset: "raw-bottles", view: "stock" },
-  { key: "orders", title: "Orders", badge: "ORD", asset: "ui-list", view: "orders" },
-  { key: "lounge", title: "เลานจ์", badge: "VIP", asset: "ui-crown", view: "orders" },
+const ZONES: Array<{
+  key: ZoneKey;
+  title: string;
+  badge: string;
+  asset: string;
+  view: StaffView;
+  color: string;
+}> = [
+  { key: "pos", title: "POS", badge: "POS", asset: "ui-ledger", view: "pos", color: "#A6FF00" },
+  { key: "stock", title: "Stock", badge: "STK", asset: "raw-bottles", view: "stock", color: "#00A651" },
+  { key: "orders", title: "Orders", badge: "ORD", asset: "ui-list", view: "orders", color: "#00D4FF" },
+  { key: "lounge", title: "เลานจ์", badge: "VIP", asset: "ui-crown", view: "orders", color: "#FFC400" },
 ];
 
 /**
@@ -31,6 +38,8 @@ export function StaffZonesShell() {
     playStaffSound(event, { muted });
     void navigate({ to: "/staff", search: { view } });
   };
+
+  const activeZoneMeta = ZONES.find((z) => z.key === activeZone) ?? ZONES[0];
 
   return (
     <div className="min-h-screen bg-[#050816] p-4 text-white space-y-4">
@@ -66,10 +75,13 @@ export function StaffZonesShell() {
               type="button"
               onClick={() => setActiveZone(z.key)}
               aria-pressed={active}
-              className={`flex items-center gap-2.5 rounded-2xl border px-3.5 py-3 text-left font-bold transition active:scale-95 ${
+              style={
                 active
-                  ? "border-[#A6FF00] bg-[#A6FF00] text-[#050816]"
-                  : "border-[#00A651]/35 bg-[#0D1F10] text-white hover:border-[#A6FF00]/60"
+                  ? { backgroundColor: z.color, borderColor: z.color, color: "#050816" }
+                  : { borderColor: `${z.color}59` }
+              }
+              className={`flex items-center gap-2.5 rounded-2xl border bg-[#0D1F10] px-3.5 py-3 text-left font-bold transition active:scale-95 ${
+                active ? "" : "text-white hover:brightness-110"
               }`}
             >
               <StaffIcon assetName={z.asset} label={z.badge} variant={active ? "solid" : "gold"} size="sm" />
@@ -79,11 +91,15 @@ export function StaffZonesShell() {
         })}
       </nav>
 
-      <section className="space-y-4 rounded-2xl border border-[#00A651]/35 bg-[#0D1F10] p-4">
+      <section
+        className="space-y-4 rounded-2xl border bg-[#0D1F10] p-4"
+        style={{ borderColor: `${activeZoneMeta.color}59` }}
+      >
         {activeZone === "pos" && (
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <StaffIcon assetName="ui-plus" label="+" variant="neon" size="sm" />
+              <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: activeZoneMeta.color }} />
               <h2 className="text-base font-bold">POS — เปิดบิลและรับชำระ</h2>
             </div>
             <div className="flex flex-wrap gap-2.5">
@@ -109,6 +125,7 @@ export function StaffZonesShell() {
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <StaffIcon assetName="raw-bottles" label="STK" variant="solid" size="sm" />
+              <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: activeZoneMeta.color }} />
               <h2 className="text-base font-bold">Stock — เติมของ / นับจริง / ตัดเสีย</h2>
             </div>
             <div className="flex flex-wrap gap-2.5">
@@ -134,6 +151,7 @@ export function StaffZonesShell() {
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <StaffIcon assetName="ui-qr-scan" label="ORD" variant="neon" size="sm" />
+              <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: activeZoneMeta.color }} />
               <h2 className="text-base font-bold">Orders — คิวบิลและจัดส่ง</h2>
             </div>
             <button
@@ -150,6 +168,7 @@ export function StaffZonesShell() {
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <StaffIcon assetName="ui-crown" label="VIP" variant="gold" size="sm" />
+              <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: activeZoneMeta.color }} />
               <h2 className="text-base font-bold">เลานจ์ — โซน VIP & เรียกบริการ</h2>
             </div>
             <button
