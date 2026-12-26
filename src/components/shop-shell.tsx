@@ -138,7 +138,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
   };
 
   return (
-    <div className="safe-dock min-h-dvh">
+    <div className="safe-dock min-h-dvh fy-dark jspk-dark-portal">
       {!isStaffPath && (
         <header className={`topbar ${scrolled || !onHome ? "is-scrolled" : ""}`}>
           <div className="wrap flex h-16 items-center justify-between gap-3">

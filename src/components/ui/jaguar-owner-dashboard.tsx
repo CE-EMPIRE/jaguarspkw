@@ -224,7 +224,6 @@ const UnifiedHistoryWorkspace = lazyPanel(() =>
 );
 
 export type { OwnerView, LegacyOwnerView };
-type Theme = "dark" | "light";
 type StaffToast = { msg: string; error?: boolean } | null;
 
 export interface JaguarOwnerDashboardProps {
@@ -643,26 +642,6 @@ function JaguarOwnerDashboardInner({
     });
   }, [sfxMuted, toggleSfxMuted, setToast]);
 
-  const [theme, setTheme] = useState<Theme>(() => {
-    try {
-      return window.localStorage.getItem("jg-staff-theme:v1") === "light" ? "light" : "dark";
-    } catch {
-      return "dark";
-    }
-  });
-  const handleToggleTheme = useCallback(() => {
-    const next: Theme = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    try {
-      window.localStorage.setItem("jg-staff-theme:v1", next);
-    } catch {
-      /* ignore storage errors */
-    }
-    setToast({
-      msg: next === "dark" ? "เปลี่ยนเป็นโหมดมืดด้าน (Matte Dark #0B1114)" : "เปลี่ยนเป็นโหมดสว่าง (Daylight Paper #F6FAF7)",
-    });
-  }, [theme, setToast]);
-
   const [financeModalTab, setFinanceModalTab] = useState<FinanceControlTab | null>(null);
   const [orderFilter, setOrderFilter] = useState<
     "all" | "received" | "delivering" | "delivered" | "cancelled" | "cash" | "qr"
@@ -965,14 +944,14 @@ function JaguarOwnerDashboardInner({
 
   return (
     <div
-      className={`fy-root jg-app min-h-dvh overflow-x-clip ${theme === "dark" ? "fy-dark" : ""}`}
-      style={{ "--fy-a": FY_ACCENT, backgroundColor: "var(--jg-canvas, #090D12)" } as CSSProperties}
+      className="fy-root jg-app fy-dark min-h-dvh overflow-x-clip"
+      style={{ "--fy-a": FY_ACCENT, backgroundColor: "var(--color-bg, #050816)" } as CSSProperties}
       data-eye="jaguar"
-      data-staff-theme={theme}
-      data-v43-backdrop={theme === "dark" ? "true" : undefined}
+      data-staff-theme="dark"
+      data-v43-backdrop="true"
       id="owner-dashboard"
     >
-      <JaguarFixedStaffBackdrop activeView={activeView} theme={theme} />
+      <JaguarFixedStaffBackdrop activeView={activeView} theme="dark" />
       <JaguarStaffActionFxStage />
       <StaffLayout
         isOwner={isOwner}
@@ -988,8 +967,6 @@ function JaguarOwnerDashboardInner({
         onRefresh={() => void loadData(false, true)}
         soundOn={!sfxMuted}
         onToggleSound={handleToggleSound}
-        theme={theme}
-        onToggleTheme={handleToggleTheme}
         token={token}
         activeOrders={activeOrders.length}
         lowStockCount={lowStockCount}
@@ -1006,7 +983,7 @@ function JaguarOwnerDashboardInner({
           <div id="staff-mobile-finance-overview" className="mb-4 flex flex-col gap-3 md:hidden">
             <StaffAlertStrip items={staffAlertItems} />
             <StaffZoneBoard onNavigate={(v) => onViewChange(v)} />
-            <div id="staff-dash-stats" className="grid grid-cols-2 gap-2.5">
+            <div id="staff-dash-stats" className="grid grid-cols-2 gap-2">
               {[
                 {
                   id: "stock",
@@ -1063,8 +1040,13 @@ function JaguarOwnerDashboardInner({
                     playSfx("tap");
                     onViewChange(card.view);
                   }}
-                  className="dash-kpi staff-hover-lift flex flex-col items-start gap-1.5 rounded-2xl border bg-[#0D1F10] p-3.5 text-left transition active:scale-[0.98]"
-                  style={{ borderColor: `${card.color}59` }}
+                  className="dash-kpi staff-dash-card staff-hover-lift flex flex-col items-start gap-1.5 rounded-2xl border bg-[#0D1F10] p-3.5 text-left transition active:scale-[0.98]"
+                  style={
+                    {
+                      borderColor: `${card.color}59`,
+                      "--dash-accent": card.color,
+                    } as CSSProperties
+                  }
                 >
                   <span className="flex w-full items-center justify-between gap-2">
                     <span className="text-[11px] font-bold text-[var(--fy-fg-m)]">{card.label}</span>
@@ -1186,11 +1168,11 @@ function JaguarOwnerDashboardInner({
               >
                 <KeepAliveFreeze
                   active={!route.drawerView && route.primaryTab === "dash"}
-                  deps={[isOwner, theme, dash, orders, completionPct, maxBar, quickPockets, token, staffName]}
+                  deps={[isOwner, dash, orders, completionPct, maxBar, quickPockets, token, staffName]}
                 >
                   <JaguarOwnerExecutive
                     isOwner={isOwner}
-                    theme={theme}
+                    theme="dark"
                     dash={dash}
                     orders={orders}
                     completionPct={completionPct}
@@ -1261,7 +1243,7 @@ function JaguarOwnerDashboardInner({
                   <div className={route.posSub === "sale" && route.posMode === "normal" ? "block min-w-0" : "hidden"}>
                     <KeepAliveFreeze
                       active={!route.drawerView && route.primaryTab === "pos" && route.posSub === "sale" && route.posMode === "normal"}
-                      deps={[token, staffName, deferredSearch, orders, quickPockets?.workingCapital.available, theme]}
+                      deps={[token, staffName, deferredSearch, orders, quickPockets?.workingCapital.available]}
                     >
                       <JaguarPosCounter
                         token={token}
@@ -1325,7 +1307,7 @@ function JaguarOwnerDashboardInner({
                   <div className={route.posSub === "orders" ? "grid min-w-0 grid-cols-1 gap-4" : "hidden"} id="staff-orders-panel">
                     <KeepAliveFreeze
                       active={!route.drawerView && route.primaryTab === "pos" && route.posSub === "orders"}
-                      deps={[filteredOrders, activeOrders.length, orderFilter, payFilter, sfxMuted, loading, busyCode, editingOrder, isOwner, theme]}
+                      deps={[filteredOrders, activeOrders.length, orderFilter, payFilter, sfxMuted, loading, busyCode, editingOrder, isOwner]}
                     >
                     <MedallionSectionHeader
                       domain="ops"
@@ -2212,7 +2194,7 @@ function JaguarOwnerDashboardInner({
               >
                 <KeepAliveFreeze
                   active={!route.drawerView && route.primaryTab === "shift"}
-                  deps={[token, staffName, theme]}
+                  deps={[token, staffName]}
                 >
                   <JaguarShiftClose
                     token={token}
@@ -2252,12 +2234,12 @@ function JaguarOwnerDashboardInner({
                 </div>
                 <KeepAliveFreeze
                   active={route.drawerView === "bot"}
-                  deps={[token, isOwner, theme, staffName]}
+                  deps={[token, isOwner, staffName]}
                 >
                   <BotSettingsWorkspace
                     token={token}
                     isOwner={isOwner}
-                    theme={theme}
+                    theme="dark"
                     staffName={staffName}
                     onNavigateView={onViewChange}
                   />
@@ -2290,7 +2272,7 @@ function JaguarOwnerDashboardInner({
                     ศูนย์รวมประวัติทั้งหมด · ดูแยก 9 ประเภทใน 1 เมนู
                   </span>
                 </div>
-                <KeepAliveFreeze active={route.drawerView === "logs"} deps={[token, theme]}>
+                <KeepAliveFreeze active={route.drawerView === "logs"} deps={[token]}>
                   <UnifiedHistoryWorkspace token={token} onNavigateView={onViewChange} />
                 </KeepAliveFreeze>
               </div>
@@ -2333,7 +2315,7 @@ function JaguarOwnerDashboardInner({
                       icon={REF_ICONS.settings}
                       title="ตั้งค่าระบบ & ศูนย์ตั้งต้นการเงิน"
                       subtitle="JAGUAR SPK · ตั้งต้นยอดเซฟ สำรองทุน แคชเชียร์ เสียงแจ้งเตือน และข้อมูลพนักงาน"
-                      badge={theme === "dark" ? "Matte Dark #0B1114" : "Daylight Paper #F6FAF7"}
+                      badge="JAGUAR Dark #050816"
                     />
                     {(
                       <div className="grid grid-cols-1 min-w-0 gap-4 lg:grid-cols-[1.25fr_1fr]">

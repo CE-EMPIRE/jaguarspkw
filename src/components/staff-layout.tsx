@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useIsFetching, useQueryClient } from "@tanstack/react-query";
-import { ArrowUp, Compass, Moon, Sun } from "lucide-react";
+import { ArrowUp, Compass } from "lucide-react";
 import { StaffFilledIcon, type StaffFilledIconName } from "@/components/staff/staff-filled-icons";
 import { STAFF_VIBRANT_ICONS } from "@/lib/staff-vibrant-icons";
 import { unlockStaffTxSound } from "@/lib/staff-tx-sound";
@@ -99,8 +99,6 @@ export interface StaffLayoutProps {
   onRefresh?: () => void;
   soundOn?: boolean;
   onToggleSound?: () => void;
-  theme?: "dark" | "light";
-  onToggleTheme?: () => void;
   token?: string;
   activeOrders?: number;
   lowStockCount?: number;
@@ -166,8 +164,6 @@ export function StaffLayout({
   onRefresh,
   soundOn = true,
   onToggleSound,
-  theme = "dark",
-  onToggleTheme,
   token = "",
   activeOrders = 0,
   lowStockCount = 0,
@@ -187,7 +183,6 @@ export function StaffLayout({
   const [landmarks, setLandmarks] = useState<SmartLandmark[]>([]);
   const { speakingText, voiceMuted, toggleVoice } = useVoiceAnnouncer();
   const activeBottomTab = drawerOpen ? "menu" : resolveActiveBottomTab(activeView);
-  const isDark = theme === "dark";
   const isWriteOn = writeEnabled ?? (isOwner || shiftRunning);
   const staffDisplayName = staffName.trim();
 
@@ -352,10 +347,10 @@ export function StaffLayout({
 
   return (
     <div
-      className={`fy-root min-h-dvh w-full ${isDark ? "fy-dark" : ""}`}
-      data-staff-theme={theme}
+      className="fy-root fy-dark min-h-dvh w-full"
+      data-staff-theme="dark"
       data-backoffice="true"
-      data-v43-backdrop={isDark ? "true" : undefined}
+      data-v43-backdrop="true"
     >
       <a className="sw-skip-link" href="#staff-main-content">ข้ามไปภาพรวมร้าน</a>
       {/* ── Top Command Bar (Instrument Frame): brand · status · 5-tab rail · utilities ── */}
@@ -626,25 +621,6 @@ export function StaffLayout({
                   >
                     ส่งออก CSV
                   </button>
-                  {onToggleTheme && (
-                    <button
-                      type="button"
-                      id="staff-theme-toggle"
-                      onClick={() => {
-                        unlockSfx();
-                        playSfx("tap");
-                        onToggleTheme();
-                      }}
-                      className="sf-foot-btn"
-                    >
-                      {isDark ? (
-                        <Sun size={13} aria-hidden="true" />
-                      ) : (
-                        <Moon size={13} aria-hidden="true" />
-                      )}
-                      <span>{isDark ? "โหมดสว่าง" : "โหมดมืด"}</span>
-                    </button>
-                  )}
                   {onToggleSound && (
                     <button
                       type="button"
