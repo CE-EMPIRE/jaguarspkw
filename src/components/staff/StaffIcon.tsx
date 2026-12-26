@@ -266,11 +266,11 @@ export function StaffIcon({
       aria-hidden={alt ? undefined : true}
       role={alt ? "img" : undefined}
       aria-label={alt || undefined}
-      className={`inline-flex shrink-0 select-none items-center justify-center overflow-hidden rounded-xl font-extrabold ${
+      className={
         showAsset
-          ? "border border-[#FFC400]/30 bg-[#0B1220]"
-          : VARIANT_CHIP[variant]
-      } ${SIZE_TEXT[size]} ${className}`.trim()}
+          ? `inline-flex shrink-0 select-none items-center justify-center ${className}`.trim()
+          : `inline-flex shrink-0 select-none items-center justify-center overflow-hidden rounded-xl font-extrabold ${VARIANT_CHIP[variant]} ${SIZE_TEXT[size]} ${className}`.trim()
+      }
       style={{ width: px, height: px }}
       data-staff-icon={iconName}
       data-variant={variant}
@@ -285,7 +285,8 @@ export function StaffIcon({
           decoding="async"
           draggable={false}
           onError={() => setFailedSrc(src3d)}
-          className="pointer-events-none h-full w-full object-contain p-0.5"
+          className="pointer-events-none h-full w-full object-contain"
+          style={{ filter: "drop-shadow(0 2px 6px rgba(0,0,0,0.45))" }}
         />
       ) : label ? (
         <span className="leading-none">{label}</span>
