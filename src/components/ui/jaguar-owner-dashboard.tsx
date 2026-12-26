@@ -10,6 +10,7 @@ import "@/styles/backoffice-cyber.css";
 import "@/styles/staff-flow-v5.css";
 import "@/styles/staff-glass-refresh.css";
 import "@/styles/staff-direction-b.css";
+import "@/styles/staff-mobile-perf.css";
 import {
   lazy,
   memo,
@@ -71,6 +72,7 @@ import { JaguarIcon3D } from "@/components/ui/jaguar-icon-3d";
 import { MoneyBagMiniIcon } from "@/components/ui/transaction-history";
 import { fmtBillDateTime, orderSeqByCode, resolveMiniIconForName, shortenBillItemName } from "@/lib/bill-format";
 import { staffLedgerSummary } from "@/lib/ledger-api";
+import { sameStaffOrders, useStaffDesktop } from "@/lib/staff-mobile";
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import {
   staffUpdateOrder,
@@ -556,6 +558,7 @@ function JaguarOwnerDashboardInner({
   onViewChange,
 }: JaguarOwnerDashboardProps) {
   const isOwner = token.startsWith("owner.");
+  const isDesktop = useStaffDesktop();
   const resolved = resolveStaffView(activeView);
   const canonicalView: OwnerView = resolved.view;
   const route = useMemo(() => consolidateStaffView(activeView), [activeView]);
@@ -783,8 +786,7 @@ function JaguarOwnerDashboardInner({
           const pktSig = JSON.stringify(pkt.pockets);
           setQuickPockets((prev) => (prev && JSON.stringify(prev) === pktSig ? prev : pkt.pockets));
         }
-        const ordersSig = JSON.stringify(o);
-        setOrders((prev) => (JSON.stringify(prev) === ordersSig ? prev : o));
+        setOrders((prev) => (sameStaffOrders(prev, o) ? prev : o));
       } catch (e) {
         if (seq !== reqSeqRef.current) return;
         const msg = e instanceof Error ? e.message : "";
@@ -986,6 +988,7 @@ function JaguarOwnerDashboardInner({
         {resolved.view === "dash" && (
           <div id="staff-mobile-finance-overview" className="mb-4 flex flex-col gap-3 md:hidden">
             <StaffAlertStrip items={staffAlertItems} />
+            <QuickActionsRow onNavigate={(v) => onViewChange(v)} />
             <KpiBentoGrid
               cards={[
                 {
@@ -1014,7 +1017,7 @@ function JaguarOwnerDashboardInner({
                 },
                 {
                   id: "counter-cash",
-                  title: "เงินสดเก๊ะ / ทุนหมุนเวียน",
+                  title: "เงินสดเก๊ะ",
                   valueThb: quickPockets?.counterCash.available ?? null,
                   periodLabel: "กะปัจจุบัน",
                   tone: "sky",
@@ -1036,7 +1039,11 @@ function JaguarOwnerDashboardInner({
                 },
               ]}
             />
-            <QuickActionsRow onNavigate={(v) => onViewChange(v)} />
+            <BillTicketList
+              bills={ticketBills}
+              layoutPreview={layoutPreview}
+              onViewAll={() => onViewChange("orders")}
+            />
             {shiftSummary && (
               <ShiftCashReconcile
                 openingFloat={shiftSummary.openingFloat}
@@ -1046,11 +1053,6 @@ function JaguarOwnerDashboardInner({
                 cashExpected={shiftSummary.cashExpected}
               />
             )}
-            <BillTicketList
-              bills={ticketBills}
-              layoutPreview={layoutPreview}
-              onViewAll={() => onViewChange("orders")}
-            />
             <section className="dash-card" aria-label="สมาชิก VIP และแต้มสะสม">
               <StaffMemberPulse
                 dash={dash}
@@ -1128,10 +1130,10 @@ function JaguarOwnerDashboardInner({
         {/* Keep-Alive Consolidated 5-Tab Workspace Switcher */}
           <div className="min-w-0">
             {/* TAB 1: ภาพรวม (Overview Executive) */}
-            {mountedTabs.has("dash") && (
+            {isDesktop && mountedTabs.has("dash") && (
               <div
                 // On phones the compact mobile finance overview above is the dashboard,
-                // so the dense desktop executive only renders from `md` up.
+                // so the dense desktop executive only mounts from `md` up.
                 className={!route.drawerView && route.primaryTab === "dash" ? "hidden min-w-0 md:block" : "hidden"}
                 aria-hidden={!(!route.drawerView && route.primaryTab === "dash")}
                 data-keepalive-tab="dash"
@@ -1544,6 +1546,11 @@ function JaguarOwnerDashboardInner({
                           if (orderFilter === "cash") return ch === "cash";
                           if (orderFilter === "qr") return ch === "transfer";
                           return true;
+                        }).sort((a, b) => {
+                          const rank = (status: OrderStatus) =>
+                            status === "received" ? 0 : status === "delivering" ? 1 : status === "delivered" ? 2 : 3;
+                          const byStatus = rank(a.status) - rank(b.status);
+                          return byStatus !== 0 ? byStatus : b.createdAt.localeCompare(a.createdAt);
                         });
 
                         if (visibleList.length === 0) {
