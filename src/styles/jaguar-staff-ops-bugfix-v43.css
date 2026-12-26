@@ -78,15 +78,37 @@ img[src*="/assets/ui/user-style/"] {
 .jspk-dark-portal [class*="bg-[#F6FAF7]"],
 .jspk-dark-portal [class*="bg-[#F5F7FB]"],
 .jspk-dark-portal [class*="bg-[#FFFBEB]"],
-.jspk-dark-portal [class*="bg-[#FEF3C7]"] {
+.jspk-dark-portal [class*="bg-[#FEF3C7]"],
+.jspk-dark-portal [class*="bg-[#E8F8EE]"],
+.jspk-dark-portal [class*="bg-[#F2F8F4]"],
+.jspk-dark-portal [class*="bg-[#E0F2FE]"],
+.jspk-dark-portal [class*="bg-[#EAF2EE]"],
+.jspk-dark-portal [class*="bg-amber-50"],
+.jspk-dark-portal [class*="bg-amber-100"],
+.jspk-dark-portal [class*="bg-emerald-50"],
+.jspk-dark-portal [class*="bg-emerald-100"],
+.jspk-dark-portal [class*="bg-rose-50"],
+.jspk-dark-portal [class*="bg-rose-100"],
+.jspk-dark-portal [class*="bg-sky-50"],
+.jspk-dark-portal [class*="bg-slate-200"] {
   background-color: #0D1F10 !important;
 }
 
 .jspk-dark-portal [class*="text-[#0A1F14]"],
+.jspk-dark-portal [class*="text-[#0B1114]"],
+.jspk-dark-portal [class*="text-[#475569]"],
+.jspk-dark-portal [class*="text-[#007A3D]"],
+.jspk-dark-portal [class*="text-[#008744]"],
 .jspk-dark-portal [class*="text-slate-"],
+.jspk-dark-portal [class*="text-amber-800"],
 .jspk-dark-portal [class*="text-amber-900"],
+.jspk-dark-portal [class*="text-amber-950"],
 .jspk-dark-portal [class*="text-sky-800"],
-.jspk-dark-portal [class*="text-emerald-800"] {
+.jspk-dark-portal [class*="text-sky-900"],
+.jspk-dark-portal [class*="text-emerald-800"],
+.jspk-dark-portal [class*="text-emerald-900"],
+.jspk-dark-portal [class*="text-emerald-950"],
+.jspk-dark-portal [class*="text-rose-700"] {
   color: #E0F4FF !important;
 }
 
@@ -113,4 +135,14 @@ img[src*="/assets/ui/user-style/"] {
 
 .jg-notched-bill {
   clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 10px calc(100% - 10px), 0 calc(100% - 10px), 10px 10px);
+}
+
+.jspk-dark-portal .jspk-keep-light {
+  background-color: #ffffff !important;
+  color: #06110b !important;
+}
+
+.jspk-dark-portal .jspk-keep-light p,
+.jspk-dark-portal .jspk-keep-light div {
+  color: #06110b !important;
 }
