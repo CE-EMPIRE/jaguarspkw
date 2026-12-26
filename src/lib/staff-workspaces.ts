@@ -179,6 +179,12 @@ export function filterStaffWorkspaces(query: string): readonly StaffWorkspace[] 
 /** Visual sections only: every destination remains one click away. */
 export const STAFF_WORKSPACE_SECTIONS = [
   {
+    id: "overview",
+    label: "ภาพรวมและตรวจสอบ",
+    description: "ดูสถานการณ์ร้านและค้นหารายการย้อนหลัง",
+    views: ["dash", "logs"],
+  },
+  {
     id: "sales",
     label: "ขายและออเดอร์",
     description: "เปิดบิลหน้าร้านและดูแลออเดอร์ลูกค้า",
@@ -195,12 +201,6 @@ export const STAFF_WORKSPACE_SECTIONS = [
     label: "เงินและปิดกะ",
     description: "บัญชีร้าน ตู้เซฟ และตรวจยอดสิ้นกะ",
     views: ["ledger", "vault", "shift"],
-  },
-  {
-    id: "overview",
-    label: "ภาพรวมและตรวจสอบ",
-    description: "ดูสถานการณ์ร้านและค้นหารายการย้อนหลัง",
-    views: ["dash", "logs"],
   },
   {
     id: "people",

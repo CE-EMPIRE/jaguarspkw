@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { StaffIcon } from "./StaffIcon";
 import { playStaffSound, type StaffSoundEvent } from "@/lib/staffSound";
 import { unlockSfx, useSfxMuted } from "@/lib/sfx";
+import "@/styles/staff-tx-effects.css";
 
 type ZoneKey = "pos" | "stock" | "orders" | "lounge";
 type StaffView = "pos" | "stock" | "orders";
@@ -16,8 +17,8 @@ const ZONES: Array<{
   color: string;
 }> = [
   { key: "pos", title: "POS", badge: "POS", asset: "ui-ledger", view: "pos", color: "#A6FF00" },
-  { key: "stock", title: "Stock", badge: "STK", asset: "raw-bottles", view: "stock", color: "#00A651" },
   { key: "orders", title: "Orders", badge: "ORD", asset: "ui-list", view: "orders", color: "#00D4FF" },
+  { key: "stock", title: "Stock", badge: "STK", asset: "raw-bottles", view: "stock", color: "#00A651" },
   { key: "lounge", title: "เลานจ์", badge: "VIP", asset: "ui-crown", view: "orders", color: "#FFC400" },
 ];
 
@@ -92,7 +93,7 @@ export function StaffZonesShell() {
       </nav>
 
       <section
-        className="space-y-4 rounded-2xl border bg-[#0D1F10] p-4"
+        className="staff-depth space-y-4 rounded-2xl border bg-[#0D1F10] p-4"
         style={{ borderColor: `${activeZoneMeta.color}59` }}
       >
         {activeZone === "pos" && (

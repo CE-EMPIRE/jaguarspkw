@@ -49,18 +49,18 @@ export const PRIMARY_5_NAV: readonly StaffBottomTabMeta[] = [
     targetView: "dash",
   },
   {
-    id: "orders",
-    label: "ออเดอร์",
-    short: "ออเดอร์",
-    icon: BRAND_ASSETS.ops_modern.orders_list,
-    targetView: "orders",
-  },
-  {
     id: "pos",
     label: "POS ขาย",
     short: "POS ขาย",
     icon: BRAND_ASSETS.ops_modern.pos_tablet,
     targetView: "pos",
+  },
+  {
+    id: "orders",
+    label: "ออเดอร์",
+    short: "ออเดอร์",
+    icon: BRAND_ASSETS.ops_modern.orders_list,
+    targetView: "orders",
   },
   {
     id: "shift",
