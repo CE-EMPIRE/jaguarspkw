@@ -11,16 +11,14 @@ export type StaffSoundEvent =
   | "paid"
   | "stock_add"
   | "stock_waste"
-  | "order_new"
-  | "lounge_alert";
+  | "order_new";
 
 const EVENT_CUE: Record<StaffSoundEvent, StaffTxCue> = {
   open_bill: "bill_open",
   paid: "payment",
   stock_add: "restock",
   stock_waste: "waste",
-  order_new: "lounge_order",
-  lounge_alert: "lounge_order",
+  order_new: "order_new",
 };
 
 /** Play the Thai chime + speech for a staff event. No-op when muted. */

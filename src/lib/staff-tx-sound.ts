@@ -7,7 +7,7 @@ import { isVoiceMuted } from "./voice.ts";
  * Fallback: Web Audio chime + th-TH speechSynthesis if clip playback fails.
  */
 
-export type StaffTxCue = "sale" | "payment" | "status" | "error" | "bill_open" | "restock" | "waste" | "lounge_order";
+export type StaffTxCue = "sale" | "payment" | "status" | "error" | "bill_open" | "restock" | "waste" | "order_new";
 
 export const STAFF_TX_PHRASES: Record<StaffTxCue, string> = {
   sale: "บันทึกรายการขายเรียบร้อยค่ะ",
@@ -17,7 +17,7 @@ export const STAFF_TX_PHRASES: Record<StaffTxCue, string> = {
   bill_open: "เปิดบิลแล้วค่ะ",
   restock: "เติมสต็อกเรียบร้อยค่ะ",
   waste: "ตัดเสียแล้วค่ะ",
-  lounge_order: "มีออเดอร์เลานจ์เข้าค่ะ",
+  order_new: "มีออเดอร์เข้าแล้วค่ะ",
 };
 
 export const STAFF_TX_SOUND_FILES: Partial<Record<StaffTxCue, string>> = {
@@ -63,7 +63,7 @@ function playChime(cue: StaffTxCue): void {
                 ? [440, 554]
                 : cue === "bill_open"
                   ? [523, 659]
-                  : cue === "lounge_order"
+                  : cue === "order_new"
                     ? [659, 988]
                     : [784, 1046];
 
