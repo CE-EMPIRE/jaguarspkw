@@ -10,7 +10,7 @@ import {
   STAFF_WORKSPACES,
 } from "../../lib/staff-workspaces";
 import type { LegacyOwnerView } from "../../lib/staff-views";
-import { getViewDomain } from "../../lib/domain-colors";
+import { DOMAIN_STYLES, getViewDomain } from "../../lib/domain-colors";
 
 export interface StaffWorkspaceNavigationProps {
   activeView: LegacyOwnerView;
@@ -182,12 +182,16 @@ export function StaffWorkspaceNavigation({
   );
 }
 
+const FREQUENT_VIEWS: readonly LegacyOwnerView[] = ["pos", "orders", "stock", "shift"];
+
 export function StaffWorkspaceHeading({
   activeView,
   onHome,
+  onSelect,
 }: {
   activeView: LegacyOwnerView;
   onHome: () => void;
+  onSelect?: (view: LegacyOwnerView) => void;
 }) {
   const workspace = findStaffWorkspace(activeView);
   const atmosphere = staffAtmosphere(activeView);
@@ -211,12 +215,28 @@ export function StaffWorkspaceHeading({
           JAGUAR SPK <span aria-hidden="true">/</span>{" "}
           {activeView === "dash" ? "ภาพรวมร้าน" : "พื้นที่ทำงาน"}
         </p>
-        <h1>{activeView === "dash" ? "ยอดร้านและงานถัดไป" : workspace.label}</h1>
-        <p>
-          {activeView === "dash"
-            ? "ยอดขาย เงินสด ตู้เซฟ และงานถัดไป"
-            : workspace.description}
-        </p>
+        <h1>{activeView === "dash" ? "งานที่ใช้บ่อย" : workspace.label}</h1>
+        {activeView === "dash" ? (
+          <div className="mt-2 flex flex-wrap gap-2">
+            {FREQUENT_VIEWS.map((view) => {
+              const item = findStaffWorkspace(view);
+              const accent = DOMAIN_STYLES[getViewDomain(view)].accentHex;
+              return (
+                <button
+                  key={view}
+                  type="button"
+                  onClick={() => onSelect?.(view)}
+                  className="inline-flex min-h-9 items-center rounded-full border bg-[#0D1F10]/90 px-3 text-xs font-bold transition hover:brightness-110 active:scale-95"
+                  style={{ borderColor: `${accent}59`, color: accent }}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <p>{workspace.description}</p>
+        )}
       </div>
       {activeView !== "dash" && (
         <button type="button" className="sw-home-link" onClick={onHome}>
