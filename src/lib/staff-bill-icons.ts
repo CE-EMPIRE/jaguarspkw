@@ -35,7 +35,7 @@ export const STAFF_BILL_SAFE_ICONS = {
   bottleSilver: BRAND_ASSETS.real_icons.formula_silver_1l,
   bottleKai: BRAND_ASSETS.real_icons.formula_strong_1l,
   palm: BRAND_ASSETS.real_icons.ice_palm,
-  generic: "/icons/minicons/product-generic-fallback.png",
+  generic: "/icons/minicons/product-generic-fallback.webp",
 } as const;
 
 const UNSAFE_STAFF_BILL_ICON =
