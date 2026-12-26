@@ -132,8 +132,8 @@ export function StaffWorkspaceNavigation({
                         <img
                           src={item.icon}
                           alt=""
-                          width={40}
-                          height={40}
+                          width={46}
+                          height={46}
                           decoding="async"
                           loading="lazy"
                         />

@@ -39,6 +39,7 @@ describe("staff-views contract", () => {
       "vault",
       "bot",
       "settings",
+      "media",
     ]);
     assert.deepEqual(LEGACY_OWNER_VIEWS, [...OWNER_VIEWS, "logs"]);
   });

@@ -10,6 +10,8 @@ import "@/styles/backoffice-cyber.css";
 import "@/styles/staff-flow-v5.css";
 import "@/styles/staff-glass-refresh.css";
 import "@/styles/staff-direction-b.css";
+import "@/styles/staff-vivid-icons.css";
+import "@/styles/staff-neon-jungle.css";
 import "@/styles/staff-mobile-perf.css";
 import {
   lazy,
@@ -135,6 +137,9 @@ import {
   StaffAlertStrip,
 } from "@/components/staff/staff-finance-widgets";
 import { StaffMemberPulse } from "@/components/staff/staff-member-pulse";
+import { StaffMediaOrganizer } from "@/components/staff/staff-media-organizer";
+import { STAFF_VIBRANT_ICONS } from "@/lib/staff-vibrant-icons";
+import { playStaffTxSound } from "@/lib/staff-tx-sound";
 import {
   STAFF_BILL_LAYOUT_PREVIEW,
   isStaffBillLayoutPreview,
@@ -861,13 +866,9 @@ function JaguarOwnerDashboardInner({
       });
       setOrders((prev) => prev.map((o) => (o.orderCode === orderCode ? updated : o)));
       playSfx(status === "delivered" ? "cashier" : status === "cancelled" ? "remove" : "stamp");
-      announceVoice(
-        status === "delivered"
-          ? "order_delivered"
-          : status === "cancelled"
-            ? "tx_cancelled"
-            : "order_updated",
-      );
+      if (status === "delivered") announceVoice("order_delivered");
+      else if (status === "cancelled") announceVoice("tx_cancelled");
+      else playStaffTxSound("status");
       setToast({ msg: `${orderCode} → ${STATUS_LABEL[status]}` });
       void invalidateStaffGroups(["orders", "dashboard", "salesAnalysis", "ledger", "pockets", "shift"]);
       void fetchStaffDashboard(token, true).then(setDash).catch(() => {});
@@ -997,7 +998,7 @@ function JaguarOwnerDashboardInner({
                   valueThb: salesTotals.net,
                   periodLabel: "สะสม",
                   tone: "lime",
-                  icon: BRAND_ASSETS.extra_ops.total_revenue,
+                  icon: STAFF_VIBRANT_ICONS.pos,
                   channelBar: {
                     cash: salesTotals.cash,
                     transfer: salesTotals.transfer,
@@ -1034,7 +1035,7 @@ function JaguarOwnerDashboardInner({
                   valueThb: quickPockets?.safe?.available ?? null,
                   periodLabel: "สะสม",
                   tone: "emerald",
-                  icon: BRAND_ASSETS.ops_modern.shift_safe,
+                  icon: STAFF_VIBRANT_ICONS.stock,
                   sparklinePoints: (dash?.weeklyBars ?? []).map((bar) => bar.revenue),
                 },
               ]}
@@ -1858,13 +1859,9 @@ function JaguarOwnerDashboardInner({
                                             prev.map((x) => (x.orderCode === updated.orderCode ? updated : x)),
                                           );
                                           playSfx(editingOrder.status === "cancelled" ? "remove" : "save");
-                                          announceVoice(
-                                            editingOrder.status === "cancelled"
-                                              ? "tx_cancelled"
-                                              : editingOrder.status === "delivered"
-                                                ? "order_delivered"
-                                                : "order_updated",
-                                          );
+                                          if (editingOrder.status === "cancelled") announceVoice("tx_cancelled");
+                                          else if (editingOrder.status === "delivered") announceVoice("order_delivered");
+                                          else playStaffTxSound("status");
                                           setEditingOrder(null);
                                           setToast({
                                             msg:
@@ -2273,11 +2270,16 @@ function JaguarOwnerDashboardInner({
                   </button>
                   <span className="text-[11px] font-bold text-[var(--fy-fg-m)]">
                     พื้นที่ทำงาน ·{" "}
-                    {route.drawerView === "stamp" ? "สมาชิก VIP & ปั๊มแต้ม" : "ตั้งค่าระบบ"}
+                    {route.drawerView === "stamp"
+                      ? "สมาชิก VIP & ปั๊มแต้ม"
+                      : route.drawerView === "media"
+                        ? "อัลบั้มและจัดระเบียบไฟล์"
+                        : "ตั้งค่าระบบ"}
                   </span>
                 </div>
 
                 {route.drawerView === "stamp" && stampConsole}
+                {route.drawerView === "media" && <StaffMediaOrganizer />}
 
                 {route.drawerView === "settings" && (
                   <div className="grid min-w-0 grid-cols-1 gap-4" id="staff-settings-panel">

@@ -454,6 +454,25 @@ export function announceVoice(
   lastPlayedAt = now;
 
   unlockSfx();
+  try {
+    const ctx = getSharedAudioContext();
+    if (ctx && typeof ctx.createOscillator === "function") {
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(kind.includes("order") ? 698 : 880, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.08, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.18);
+    }
+  } catch {
+    /* ignore */
+  }
   const delayMs = opts?.delayMs ?? 75;
 
   window.setTimeout(() => {

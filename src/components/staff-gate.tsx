@@ -7,6 +7,7 @@ import { safeSessionStorageSet } from "@/lib/ops-validators";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import { StatusPill } from "@/components/ui/status-pill";
 import "@/styles/staff-glass-refresh.css";
+import "@/styles/staff-neon-jungle.css";
 import "@/styles/staff-mobile-perf.css";
 
 // Staff backoffice pages are PIN-locked; every customer page is public.
@@ -361,7 +362,7 @@ export function StaffGate({
   if (state === "open" || !isStaffPath) return <>{children}</>;
   return (
     <div
-      className="relative flex min-h-screen w-full flex-col items-center justify-center bg-[#080F14] bg-[url('/assets/backgrounds/bg-staff-mobile-dark.webp')] bg-cover bg-center px-4 pt-16 pb-10 text-[#F1F6F4] md:bg-[url('/assets/backgrounds/bg-staff-desktop-dark.webp')]"
+      className="relative flex min-h-screen w-full flex-col items-center justify-center bg-[#07140c] bg-[url('/assets/staff-atmosphere/bg-lounge-mobile.webp')] bg-cover bg-center px-4 pt-16 pb-10 text-[#F4FFE8] md:bg-[url('/assets/staff-atmosphere/bg-lounge-desktop.webp')]"
       id="staff-gate"
     >
       <a

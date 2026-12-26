@@ -1,9 +1,10 @@
 import React, { type CSSProperties } from "react";
 import { classifyOrderPayment } from "@/lib/sales-totals";
-import { BRAND_ASSETS } from "@/lib/brand-assets";
 import { AnimatedMoney } from "@/components/ui/animated-money";
 import { StaffLiveEmpty } from "@/components/staff/staff-live-empty";
 import { playSfx, unlockSfx } from "@/lib/sfx";
+import { STAFF_VIBRANT_ICONS } from "@/lib/staff-vibrant-icons";
+import { BRAND_ASSETS } from "@/lib/brand-assets";
 import { fmtBillDateTime, parseStructuredBill } from "@/lib/bill-format";
 import { BILL_HISTORY_GROUPS, classifyBillHistoryRow } from "@/lib/bill-history-groups";
 import { resolveStaffBillMiniIcon, resolveStaffBillRowIcon } from "@/lib/staff-bill-icons";
@@ -139,8 +140,8 @@ export function KpiBentoGrid({ cards }: { cards: KpiBentoCard[] }) {
                   src={card.icon}
                   alt=""
                   aria-hidden="true"
-                  width={44}
-                  height={44}
+                  width={48}
+                  height={48}
                   loading="lazy"
                   decoding="async"
                   className="sf-kpi-ico"
@@ -198,13 +199,13 @@ export function KpiBentoGrid({ cards }: { cards: KpiBentoCard[] }) {
 export function QuickActionsRow({
   onNavigate,
 }: {
-  onNavigate: (view: "pos" | "orders" | "ledger" | "stock" | "menu" | "shift") => void;
+  onNavigate: (view: "pos" | "orders" | "ledger" | "stock" | "menu" | "shift" | "media") => void;
 }) {
   const actions = [
     {
       view: "pos" as const,
       label: "ขาย/POS",
-      icon: BRAND_ASSETS.ops_modern.pos_tablet,
+      icon: STAFF_VIBRANT_ICONS.pos,
       primary: true,
       tone: "emerald",
     },
@@ -218,7 +219,7 @@ export function QuickActionsRow({
     {
       view: "stock" as const,
       label: "สต็อก",
-      icon: BRAND_ASSETS.ops_modern.stock_crate,
+      icon: STAFF_VIBRANT_ICONS.stock,
       primary: false,
       tone: "sky",
     },
@@ -255,11 +256,11 @@ export function QuickActionsRow({
                 src={a.icon}
                 alt=""
                 aria-hidden="true"
-                width={24}
-                height={24}
+                width={36}
+                height={36}
                 loading="lazy"
                 decoding="async"
-                className="size-6 shrink-0 object-contain"
+                className="size-9 shrink-0 object-contain"
               />
             </span>
             <span>{a.label}</span>
@@ -282,6 +283,19 @@ export function QuickActionsRow({
           </button>
         ))}
       </div>
+      <button
+        type="button"
+        id="staff-open-media-organizer"
+        className="sf-media-launch"
+        onClick={() => {
+          unlockSfx();
+          playSfx("tap");
+          onNavigate("media");
+        }}
+      >
+        <img src={STAFF_VIBRANT_ICONS.album} alt="" aria-hidden="true" width={40} height={40} decoding="async" />
+        <span>อัลบั้มและจัดระเบียบไฟล์</span>
+      </button>
     </div>
   );
 }

@@ -5,6 +5,8 @@ import {
   type JaguarNavSlot,
 } from "../../lib/asset-map";
 import { JaguarIcon3D } from "./jaguar-icon-3d";
+import { StaffFilledIcon, type StaffFilledIconName } from "@/components/staff/staff-filled-icons";
+import { STAFF_VIBRANT_ICONS } from "@/lib/staff-vibrant-icons";
 
 export interface JaguarCenterFabNavbarProps {
   mode: "staff" | "member";
@@ -17,20 +19,25 @@ export interface JaguarCenterFabNavbarProps {
   className?: string;
 }
 
-const STAFF_DOCK_ART: Record<string, string> = {
-  overview: "/assets/ui/user-style/fintech-ops/ops-chart-emerald-glass.webp",
-  orders: "/assets/ui/user-style/staff-pos/scanner-gun-qr-slip.webp",
-  pos: "/assets/ui/user-style/staff-pos/pos-terminal-emerald-gold.webp",
-  shift: "/assets/ui/user-style/staff-pos/padlock-shift-24k-gold.webp",
-  menu: "/icons/3d/ui-menu.webp",
-};
-
 const STAFF_DOCK_DOMAIN: Record<string, string> = {
   overview: "sales",
   orders: "ops",
   pos: "sales",
   shift: "finance",
   menu: "people",
+};
+
+const STAFF_DOCK_FILLED: Record<string, StaffFilledIconName> = {
+  overview: "dash",
+  orders: "orders",
+  pos: "pos",
+  shift: "shift",
+  menu: "menu",
+};
+
+const STAFF_DOCK_VIBRANT: Partial<Record<string, string>> = {
+  orders: STAFF_VIBRANT_ICONS.orders,
+  pos: STAFF_VIBRANT_ICONS.pos,
 };
 
 function staffTabId(key: string): string {
@@ -62,7 +69,6 @@ function StaffGlassFabDock({
         {STAFF_CENTER_FAB_NAV_ITEMS.map((slot) => {
           const isActive = activeKey === slot.key;
           const domain = STAFF_DOCK_DOMAIN[slot.key] ?? "sales";
-          const art = STAFF_DOCK_ART[slot.key] ?? STAFF_DOCK_ART.menu;
 
           if (slot.isCenterFab) {
             return (
@@ -80,7 +86,7 @@ function StaffGlassFabDock({
                     aria-current={isActive ? "page" : undefined}
                     className="sf-dock-fab-btn"
                   >
-                    <img src={art} alt="" width={34} height={34} decoding="async" />
+                    <img src={STAFF_VIBRANT_ICONS.pos} alt="" width={36} height={36} decoding="async" />
                   </button>
                   {orderBadgeCount > 0 && (
                     <span
@@ -121,7 +127,11 @@ function StaffGlassFabDock({
               className={`sf-dock-tab ${isActive ? "is-active" : ""}`}
             >
               <span className="sf-dock-ico">
-                <img src={art} alt="" width={22} height={22} decoding="async" />
+                {STAFF_DOCK_VIBRANT[slot.key] ? (
+                  <img src={STAFF_DOCK_VIBRANT[slot.key]} alt="" width={30} height={30} decoding="async" />
+                ) : (
+                  <StaffFilledIcon name={STAFF_DOCK_FILLED[slot.key] ?? "menu"} size={28} />
+                )}
                 {badge > 0 && <b className="sf-dock-badge">{badge}</b>}
               </span>
               <span className="sf-dock-lbl">{slot.labelTh}</span>

@@ -31,6 +31,7 @@ import {
 import { staffUpdateOrder } from "@/lib/ops-api";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import { announceVoice } from "@/lib/voice";
+import { playStaffTxSound } from "@/lib/staff-tx-sound";
 import { ocrSlip, type SlipInfo } from "@/lib/slip-ocr";
 import {
   ADVANCE_PAYERS,
@@ -618,7 +619,7 @@ export function StaffLedgerPanel({
         });
         setCompletedReceipt(res.receipt);
         playSfx("cashier");
-        announceVoice("order_updated");
+        playStaffTxSound("payment");
         setToast({ msg: `ยืนยันออเดอร์ ${res.receipt.orderCode} (+${baht(res.receipt.incomeAmount)}) เสร็จสิ้น!` });
       } else {
         await staffAddEntry({
@@ -633,7 +634,7 @@ export function StaffLedgerPanel({
           },
         });
         playSfx("cashier");
-        announceVoice("capital_saved");
+        playStaffTxSound("payment");
         setToast({ msg: "บันทึกรายรับจากสลิป และเพิ่มเข้าเงินพักทุนอัตโนมัติแล้ว" });
       }
       setSlip(null);
