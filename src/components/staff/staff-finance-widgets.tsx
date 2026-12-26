@@ -1,9 +1,10 @@
 import React, { type CSSProperties } from "react";
 import { classifyOrderPayment } from "@/lib/sales-totals";
-import { BRAND_ASSETS } from "@/lib/brand-assets";
 import { AnimatedMoney } from "@/components/ui/animated-money";
 import { StaffLiveEmpty } from "@/components/staff/staff-live-empty";
 import { playSfx, unlockSfx } from "@/lib/sfx";
+import { StaffFilledIcon } from "@/components/staff/staff-filled-icons";
+import { STAFF_VIBRANT_ICONS } from "@/lib/staff-vibrant-icons";
 import { fmtBillDateTime, parseStructuredBill } from "@/lib/bill-format";
 import { BILL_HISTORY_GROUPS, classifyBillHistoryRow } from "@/lib/bill-history-groups";
 import { resolveStaffBillMiniIcon, resolveStaffBillRowIcon } from "@/lib/staff-bill-icons";
@@ -139,8 +140,8 @@ export function KpiBentoGrid({ cards }: { cards: KpiBentoCard[] }) {
                   src={card.icon}
                   alt=""
                   aria-hidden="true"
-                  width={44}
-                  height={44}
+                  width={48}
+                  height={48}
                   loading="lazy"
                   decoding="async"
                   className="sf-kpi-ico"
@@ -198,68 +199,82 @@ export function KpiBentoGrid({ cards }: { cards: KpiBentoCard[] }) {
 export function QuickActionsRow({
   onNavigate,
 }: {
-  onNavigate: (view: "pos" | "ledger" | "stock" | "shift") => void;
+  onNavigate: (view: "pos" | "ledger" | "stock" | "shift" | "media") => void;
 }) {
   const actions = [
     {
       view: "pos" as const,
       label: "ขาย/POS",
-      icon: BRAND_ASSETS.ops_modern.pos_tablet,
+      icon: STAFF_VIBRANT_ICONS.pos,
+      filled: null,
       primary: true,
       tone: "emerald",
     },
     {
       view: "ledger" as const,
       label: "ลงจ่าย",
-      icon: BRAND_ASSETS.ops_modern.expense_out,
+      icon: null,
+      filled: "receipt" as const,
       primary: false,
       tone: "amber",
     },
     {
       view: "stock" as const,
       label: "ซื้อของ",
-      icon: BRAND_ASSETS.ops_modern.stock_crate,
+      icon: STAFF_VIBRANT_ICONS.stock,
+      filled: null,
       primary: false,
       tone: "sky",
     },
     {
       view: "shift" as const,
       label: "ปิดกะ",
-      icon: BRAND_ASSETS.ops_modern.shift_safe,
+      icon: null,
+      filled: "shift" as const,
       primary: false,
       tone: "amber",
     },
   ];
   return (
-    <div id="staff-quick-actions" className="grid grid-cols-4 gap-2">
-      {actions.map((a, i) => (
-        <button
-          key={a.view}
-          type="button"
-          onClick={() => {
-            unlockSfx();
-            playSfx("tap");
-            onNavigate(a.view);
-          }}
-          data-tone={a.tone}
-          style={{ "--i": i } as CSSProperties}
-          className={`dash-quick-action sf-reveal ${a.primary ? "is-primary" : ""}`}
-        >
-          <span className="sf-qa-ico">
-            <img
-              src={a.icon}
-              alt=""
-              aria-hidden="true"
-              width={24}
-              height={24}
-              loading="lazy"
-              decoding="async"
-              className="size-6 shrink-0 object-contain"
-            />
-          </span>
-          <span>{a.label}</span>
-        </button>
-      ))}
+    <div className="grid gap-2">
+      <div id="staff-quick-actions" className="grid grid-cols-4 gap-2">
+        {actions.map((a, i) => (
+          <button
+            key={a.view}
+            type="button"
+            onClick={() => {
+              unlockSfx();
+              playSfx("tap");
+              onNavigate(a.view);
+            }}
+            data-tone={a.tone}
+            style={{ "--i": i } as CSSProperties}
+            className={`dash-quick-action sf-reveal ${a.primary ? "is-primary" : ""}`}
+          >
+            <span className="sf-qa-ico">
+              {a.icon ? (
+                <img src={a.icon} alt="" aria-hidden="true" width={36} height={36} decoding="async" />
+              ) : (
+                <StaffFilledIcon name={a.filled ?? "shift"} size={32} />
+              )}
+            </span>
+            <span>{a.label}</span>
+          </button>
+        ))}
+      </div>
+      <button
+        type="button"
+        id="staff-open-media-organizer"
+        className="sf-media-launch"
+        onClick={() => {
+          unlockSfx();
+          playSfx("tap");
+          onNavigate("media");
+        }}
+      >
+        <img src={STAFF_VIBRANT_ICONS.album} alt="" aria-hidden="true" width={40} height={40} decoding="async" />
+        <span>อัลบั้มและจัดระเบียบไฟล์</span>
+      </button>
     </div>
   );
 }

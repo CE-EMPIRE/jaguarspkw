@@ -1,0 +1,435 @@
+/* Staff-only vivid chrome: larger filled icons, tactile buttons, cheap mobile paint.
+   Customer storefront is untouched. No heavy multi-layer blur on phones. */
+
+.fy-root[data-backoffice] svg.lucide {
+  width: 1.28em;
+  height: 1.28em;
+  stroke-width: 2.35;
+}
+
+.fy-root[data-backoffice] .sf-filled-ico {
+  display: block;
+  flex-shrink: 0;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.28));
+}
+
+.fy-root[data-backoffice] .sf-tab .sf-filled-ico {
+  width: 22px;
+  height: 22px;
+}
+
+.fy-root[data-backoffice] .sf-iconbtn {
+  min-width: 44px;
+  min-height: 44px;
+  color: #e0b84a;
+}
+
+.fy-root[data-backoffice] .sf-iconbtn .sf-filled-ico {
+  width: 22px;
+  height: 22px;
+}
+
+.fy-root[data-backoffice] #staff-voice-toggle-btn {
+  gap: 6px;
+  padding-inline: 10px;
+  color: #a6ff00;
+  border-color: rgba(166, 255, 0, 0.38);
+}
+
+.fy-root[data-backoffice] #staff-voice-toggle-btn.is-muted {
+  color: #94a3b8;
+  border-color: rgba(148, 163, 184, 0.35);
+}
+
+.fy-root[data-backoffice] .sf-sound-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+.fy-root[data-backoffice] .sf-search-ico.sf-filled-ico,
+.fy-root[data-backoffice] .sf-search-field .sf-filled-ico {
+  width: 20px;
+  height: 20px;
+  color: #38bdf8;
+}
+
+.fy-root[data-backoffice] .sf-dock--glass .sf-dock-ico {
+  width: 40px;
+  height: 36px;
+  color: var(--dock-pig, #cdf25a);
+}
+
+.fy-root[data-backoffice] .sf-dock--glass .sf-dock-ico img,
+.fy-root[data-backoffice] .sf-dock--glass .sf-dock-fab-btn img {
+  width: 30px;
+  height: 30px;
+}
+
+.fy-root[data-backoffice] .sf-dock--glass .sf-dock-fab-btn img {
+  width: 36px;
+  height: 36px;
+}
+
+.fy-root[data-backoffice] .sw-menu-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--sw-accent, #10b981) 22%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.fy-root[data-backoffice] .sw-menu-icon img {
+  width: 46px;
+  height: 46px;
+}
+
+.fy-root[data-backoffice] .dash-quick-action .sf-qa-ico {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+}
+
+.fy-root[data-backoffice] .dash-quick-action .sf-qa-ico img,
+.fy-root[data-backoffice] .dash-quick-action .sf-qa-ico .sf-filled-ico {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}
+
+.fy-root[data-backoffice] .sf-media-launch img,
+.fy-root[data-backoffice] .sf-media-hero-ico img,
+.fy-root[data-backoffice] .sf-tab img {
+  object-fit: contain;
+}
+
+.fy-root[data-backoffice] .dash-quick-action[data-tone="emerald"] .sf-qa-ico {
+  color: #10b981;
+  background: rgba(16, 185, 129, 0.18);
+}
+.fy-root[data-backoffice] .dash-quick-action[data-tone="amber"] .sf-qa-ico {
+  color: #ffc400;
+  background: rgba(255, 196, 0, 0.18);
+}
+.fy-root[data-backoffice] .dash-quick-action[data-tone="sky"] .sf-qa-ico {
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.18);
+}
+.fy-root[data-backoffice] .dash-quick-action[data-tone="ops"] .sf-qa-ico {
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.2);
+}
+
+.fy-root[data-backoffice] .sf-media-launch {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  margin-top: 8px;
+  padding: 10px 14px;
+  border-radius: 16px 8px 16px 8px;
+  border: 1px solid rgba(56, 189, 248, 0.38);
+  background: linear-gradient(180deg, #1b3340, #102028);
+  color: #e8f7ff;
+  font-weight: 800;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 3px 0 #0a151a;
+}
+
+.fy-root[data-backoffice] .sf-media-launch:active,
+.fy-root[data-backoffice] .sf-media-btn:active,
+.fy-root[data-backoffice] .dash-quick-action:active {
+  transform: translateY(2px) scale(0.985);
+}
+
+.fy-root[data-backoffice] .sf-media {
+  display: grid;
+  gap: 14px;
+}
+
+.fy-root[data-backoffice] .sf-media-hero,
+.fy-root[data-backoffice] .sf-media-card,
+.fy-root[data-backoffice] .sf-media-summary article,
+.fy-root[data-backoffice] .sf-media-empty {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: linear-gradient(180deg, rgba(28, 36, 34, 0.96), rgba(12, 16, 15, 0.98));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.fy-root[data-backoffice] .sf-media-hero {
+  display: flex;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 18px 10px 18px 10px;
+}
+
+.fy-root[data-backoffice] .sf-media-hero h2 {
+  margin: 0 0 4px;
+  font-size: 1.15rem;
+}
+
+.fy-root[data-backoffice] .sf-media-hero p,
+.fy-root[data-backoffice] .sf-media-kicker {
+  margin: 0;
+  color: #c9c0ae;
+  font-size: 12px;
+}
+
+.fy-root[data-backoffice] .sf-media-hero-ico {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.16);
+}
+
+.fy-root[data-backoffice] .sf-media-pick,
+.fy-root[data-backoffice] .sf-media-export {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.fy-root[data-backoffice] .sf-media-export {
+  grid-template-columns: 1fr;
+}
+
+.fy-root[data-backoffice] .sf-media-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(224, 184, 74, 0.32);
+  background: linear-gradient(180deg, #2a2c31, #141518);
+  color: #f6f1e6;
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: center;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 3px 0 #0a0b0d;
+}
+
+.fy-root[data-backoffice] .sf-media-btn.is-primary {
+  background: linear-gradient(180deg, #e7f7a4, #b7de45 55%, #8fbf28);
+  color: #1a2408;
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.fy-root[data-backoffice] .sf-media-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.fy-root[data-backoffice] .sf-media-summary article {
+  padding: 10px 12px;
+  border-radius: 14px;
+}
+
+.fy-root[data-backoffice] .sf-media-summary strong {
+  display: block;
+  font-size: 1.05rem;
+}
+
+.fy-root[data-backoffice] .sf-media-summary span {
+  color: #c9c0ae;
+  font-size: 11px;
+}
+
+.fy-root[data-backoffice] .sf-media-summary article[data-cat="slip"] { color: #38bdf8; }
+.fy-root[data-backoffice] .sf-media-summary article[data-cat="receipt"] { color: #ffc400; }
+.fy-root[data-backoffice] .sf-media-summary article[data-cat="stock"] { color: #10b981; }
+.fy-root[data-backoffice] .sf-media-summary article[data-cat="docs"] { color: #c084fc; }
+.fy-root[data-backoffice] .sf-media-summary article[data-cat="other"] { color: #818cf8; }
+
+.fy-root[data-backoffice] .sf-media-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(0, 0, 0, 0.28);
+  color: #38bdf8;
+}
+
+.fy-root[data-backoffice] .sf-media-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: #f6f1e6;
+}
+
+.fy-root[data-backoffice] .sf-media-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.fy-root[data-backoffice] .sf-media-filters button {
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: #efe4c4;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.fy-root[data-backoffice] .sf-media-filters button.is-on {
+  background: #38bdf8;
+  color: #05222f;
+  border-color: #38bdf8;
+}
+
+.fy-root[data-backoffice] .sf-media-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fy-root[data-backoffice] .sf-media-card {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 16px;
+}
+
+.fy-root[data-backoffice] .sf-media-thumb {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.28);
+  color: #38bdf8;
+}
+
+.fy-root[data-backoffice] .sf-media-thumb img {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+}
+
+.fy-root[data-backoffice] .sf-media-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.fy-root[data-backoffice] .sf-media-copy strong,
+.fy-root[data-backoffice] .sf-media-suggest {
+  overflow-wrap: anywhere;
+}
+
+.fy-root[data-backoffice] .sf-media-copy span,
+.fy-root[data-backoffice] .sf-media-copy p {
+  margin: 0;
+  color: #c9c0ae;
+  font-size: 12px;
+}
+
+.fy-root[data-backoffice] .sf-media-copy label {
+  display: grid;
+  gap: 4px;
+  font-size: 11px;
+  color: #efe4c4;
+}
+
+.fy-root[data-backoffice] .sf-media-copy input,
+.fy-root[data-backoffice] .sf-media-copy select {
+  min-height: 36px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.28);
+  color: #f6f1e6;
+  padding: 0 8px;
+}
+
+.fy-root[data-backoffice] .sf-media-remove {
+  align-self: start;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(251, 113, 133, 0.4);
+  background: rgba(251, 113, 133, 0.12);
+  color: #fecdd3;
+  font-weight: 800;
+}
+
+.fy-root[data-backoffice] .sf-media-empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 28px 16px;
+  border-radius: 16px;
+  color: #38bdf8;
+  text-align: center;
+}
+
+.fy-root[data-backoffice] .sf-media-progress,
+.fy-root[data-backoffice] .sf-media-notice {
+  margin: 0;
+  color: #a6ff00;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+@media (min-width: 720px) {
+  .fy-root[data-backoffice] .sf-media-summary {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .fy-root[data-backoffice] .sf-media-export {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 430px) {
+  .fy-root[data-backoffice] .sf-media-pick {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 767px) {
+  .fy-root[data-backoffice] .sw-main {
+    padding-bottom: calc(196px + env(safe-area-inset-bottom));
+  }
+  .fy-root[data-backoffice] .sf-header,
+  .fy-root[data-backoffice].fy-dark .sf-header,
+  .fy-root[data-backoffice] .sf-dock--glass,
+  .fy-root[data-backoffice].fy-dark .dash-kpi,
+  .fy-root[data-backoffice].fy-dark .dash-card,
+  .fy-root[data-backoffice].fy-dark .sf-latest-bills,
+  .fy-root[data-backoffice] .fy-card {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .fy-root[data-backoffice] .sf-sound-label {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fy-root[data-backoffice] .sf-media-launch,
+  .fy-root[data-backoffice] .sf-media-btn,
+  .fy-root[data-backoffice] .dash-quick-action {
+    transition: none;
+  }
+}

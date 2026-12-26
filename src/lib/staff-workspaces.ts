@@ -41,7 +41,7 @@ export const STAFF_WORKSPACES: readonly StaffWorkspace[] = [
     label: "ขายหน้าร้าน",
     description: "เลือกสินค้า รับเงิน และเปิดบิลขายใหม่",
     action: "เปิดบิลขาย",
-    icon: "/assets/ui/user-style/staff-pos/pos-terminal-emerald-gold.webp",
+    icon: "/assets/ui/user-style/fintech-ops/ops-pos-lounge.webp",
     tone: "mint",
   },
   {
@@ -49,7 +49,7 @@ export const STAFF_WORKSPACES: readonly StaffWorkspace[] = [
     label: "ออเดอร์ลูกค้า",
     description: "รับออเดอร์ อัปเดตสถานะ และตรวจรายการบิล",
     action: "จัดการออเดอร์",
-    icon: "/assets/ui/user-style/staff-pos/scanner-gun-qr-slip.webp",
+    icon: "/assets/ui/user-style/fintech-ops/ops-orders-lounge.webp",
     tone: "sky",
   },
   {
@@ -81,7 +81,7 @@ export const STAFF_WORKSPACES: readonly StaffWorkspace[] = [
     label: "สต็อกสินค้า",
     description: "ตรวจคงเหลือ รับของเข้า และปรับจำนวนสินค้า",
     action: "เปิดคลังสินค้า",
-    icon: "/assets/ui/user-style/fintech-ops/ops-stock-pallet-purple.webp",
+    icon: "/assets/ui/user-style/fintech-ops/ops-stock-lounge.webp",
     tone: "sky",
   },
   {
@@ -149,6 +149,15 @@ export const STAFF_WORKSPACES: readonly StaffWorkspace[] = [
     icon: "/assets/ui/user-style/fintech-ops/ops-settings-gear-lock.webp",
     tone: "neutral",
   },
+  {
+    view: "media",
+    label: "อัลบั้มและจัดระเบียบไฟล์",
+    description: "เลือกจากอัลบั้มมือถือ วิเคราะห์สลิป ใบเสร็จ สต็อก และเอกสาร",
+    action: "เปิดอัลบั้มไฟล์",
+    icon: "/assets/ui/user-style/fintech-ops/ops-files-album-vibrant.webp",
+    tone: "sky",
+    keywords: "อัลบั้ม ไฟล์ รูป สลิป ใบเสร็จ จัดระเบียบ media album organizer",
+  },
 ];
 
 export function findStaffWorkspace(view: LegacyOwnerView): StaffWorkspace {
@@ -203,7 +212,7 @@ export const STAFF_WORKSPACE_SECTIONS = [
     id: "system",
     label: "ระบบและการแจ้งเตือน",
     description: "Telegram และการตั้งค่าหลังบ้าน",
-    views: ["bot", "settings"],
+    views: ["bot", "settings", "media"],
   },
 ] as const satisfies readonly {
   id: string;

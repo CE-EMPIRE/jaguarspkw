@@ -39,6 +39,7 @@ import {
 import { isSixDigitPin } from "@/lib/ops-validators";
 import { playSfx } from "@/lib/sfx";
 import { announceVoice } from "@/lib/voice";
+import { playStaffTxSound } from "@/lib/staff-tx-sound";
 import {
   detectSlipPaymentMethod,
   formatSlipPhone,
@@ -714,7 +715,8 @@ export function JaguarPosCounter({
         (sale.cannabisEarned ?? 0) > 0 ||
         Boolean(sale.memberSnapshot) ||
         Boolean(submittedMember);
-      announceVoice(didStampOrCard ? "pos_stamp_sale" : "pos_sale");
+      if (didStampOrCard) announceVoice("pos_stamp_sale");
+      else playStaffTxSound("sale");
       setQuotaReceipt(null);
       setReceipt(completedReceipt);
       setSessionReceipts((prev) => [completedReceipt, ...prev.filter((x) => x.orderCode !== sale.orderCode)].slice(0, 12));

@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Loader2 } from "@/components/staff/StaffLucide3DBridge";
 import { parsePageParam } from "@/lib/ops-validators";
 import { playSfx, unlockSfx } from "@/lib/sfx";
+import { playStaffTxSound } from "@/lib/staff-tx-sound";
 import {
   isLegacyOrOwnerView,
   withStaffPick,
@@ -219,6 +220,7 @@ function Console({
   const fail = useCallback(
     (e: unknown) => {
       playSfx("error");
+      playStaffTxSound("error");
       const m = msgOf(e);
       if (isExpired(m)) onExpired();
       else setToast({ msg: m, error: true });

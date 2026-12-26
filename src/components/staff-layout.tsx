@@ -1,22 +1,10 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useIsFetching, useQueryClient } from "@tanstack/react-query";
-import {
-  ArrowUp,
-  Compass,
-  LayoutDashboard,
-  LayoutGrid,
-  Moon,
-  ReceiptText,
-  RefreshCw,
-  ScanBarcode,
-  Search,
-  Sun,
-  Vault,
-  Volume2,
-  VolumeX,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowUp, Compass, Moon, Sun } from "lucide-react";
+import { StaffFilledIcon, type StaffFilledIconName } from "@/components/staff/staff-filled-icons";
+import { STAFF_VIBRANT_ICONS } from "@/lib/staff-vibrant-icons";
+import { unlockStaffTxSound } from "@/lib/staff-tx-sound";
 import { JaguarStaffProfileSwitcher } from "@/components/staff/JaguarStaffProfileSwitcher";
 import { BRAND_ASSETS } from "@/lib/brand-assets";
 import { AnimatedMoney } from "@/components/ui/animated-money";
@@ -34,6 +22,8 @@ import "@/styles/staff-flow-v5.css";
 import "@/styles/staff-workspaces-2027.css";
 import "@/styles/staff-glass-refresh.css";
 import "@/styles/staff-direction-b.css";
+import "@/styles/staff-vivid-icons.css";
+import "@/styles/staff-neon-jungle.css";
 
 // Load the complete mobile menu dialog only when it is first opened.
 const JaguarStaffMenuSheet = lazy(() => import("@/components/ui/jaguar-staff-menu-sheet"));
@@ -85,12 +75,12 @@ export const PRIMARY_5_NAV: readonly StaffBottomTabMeta[] = [
   },
 ];
 
-const NAV_TAB_ICONS: Record<BottomBarTabId, LucideIcon> = {
-  dash: LayoutDashboard,
-  orders: ReceiptText,
-  pos: ScanBarcode,
-  shift: Vault,
-  menu: LayoutGrid,
+const NAV_TAB_ICONS: Record<BottomBarTabId, StaffFilledIconName> = {
+  dash: "dash",
+  orders: "orders",
+  pos: "pos",
+  shift: "shift",
+  menu: "menu",
 };
 
 export interface StaffLayoutProps {
@@ -327,6 +317,7 @@ export function StaffLayout({
 
   const handleSelect = (view: LegacyOwnerView, postEvent?: string) => {
     unlockSfx();
+    unlockStaffTxSound();
     playSfx(view === "pos" ? "tap" : "filter");
     onViewChange(view);
     setDrawerOpen(false);
@@ -460,7 +451,17 @@ export function StaffLayout({
                   data-slot={tab.id}
                   className="sf-tab"
                 >
-                  <TabIcon size={17} strokeWidth={1.9} aria-hidden="true" />
+                  {tab.id === "pos" || tab.id === "orders" ? (
+                    <img
+                      src={tab.id === "pos" ? STAFF_VIBRANT_ICONS.pos : STAFF_VIBRANT_ICONS.orders}
+                      alt=""
+                      width={26}
+                      height={26}
+                      decoding="async"
+                    />
+                  ) : (
+                    <StaffFilledIcon name={TabIcon} size={22} />
+                  )}
                   <span className="sf-tab-label">{tab.label}</span>
                   {badge > 0 && <span className="sf-tab-badge">{badge}</span>}
                 </button>
@@ -496,21 +497,21 @@ export function StaffLayout({
             <button
               type="button"
               id="staff-voice-toggle-btn"
-              onClick={toggleVoice}
+              onClick={() => {
+                unlockStaffTxSound();
+                toggleVoice();
+              }}
               title={
                 voiceMuted
-                  ? "เสียงผู้หญิงแจ้งเตือนปิดอยู่ (แตะเพื่อเปิด)"
-                  : "เสียงผู้หญิงแจ้งเตือนเปิดอยู่ (แตะเพื่อปิด)"
+                  ? "เสียงทำรายการปิดอยู่ (แตะเพื่อเปิด)"
+                  : "เสียงทำรายการเปิดอยู่ (แตะเพื่อปิด)"
               }
-              aria-label={voiceMuted ? "เปิดเสียงผู้หญิงแจ้งเตือน" : "ปิดเสียงผู้หญิงแจ้งเตือน"}
+              aria-label={voiceMuted ? "เปิดเสียงทำรายการ" : "ปิดเสียงทำรายการ"}
               aria-pressed={!voiceMuted}
               className={`sf-iconbtn ${voiceMuted ? "is-muted" : speakingText ? "is-live" : ""}`}
             >
-              {voiceMuted ? (
-                <VolumeX size={17} aria-hidden="true" />
-              ) : (
-                <Volume2 size={17} aria-hidden="true" />
-              )}
+              <StaffFilledIcon name={voiceMuted ? "sound-off" : "sound-on"} size={22} />
+              <span className="sf-sound-label">{voiceMuted ? "เสียงปิด" : "เสียงเปิด"}</span>
             </button>
 
             {onRefresh && (
@@ -524,7 +525,7 @@ export function StaffLayout({
                 aria-label="รีเฟรชข้อมูลหลังบ้าน"
                 className="sf-iconbtn sf-iconbtn--refresh"
               >
-                <RefreshCw size={16} className={loading ? "animate-spin" : ""} aria-hidden="true" />
+                <StaffFilledIcon name="refresh" size={22} className={loading ? "animate-spin" : ""} />
               </button>
             )}
           </div>
@@ -557,7 +558,7 @@ export function StaffLayout({
         {showSearch && onSearchChange && (
           <div className="sf-search">
             <label className="sf-search-field">
-              <Search size={16} strokeWidth={2} className="sf-search-ico" aria-hidden="true" />
+              <StaffFilledIcon name="search" size={20} className="sf-search-ico" />
               <input
                 type="search"
                 value={search}
@@ -653,13 +654,16 @@ export function StaffLayout({
                     <button
                       type="button"
                       id="admin-sfx-toggle"
-                      onClick={onToggleSound}
+                      onClick={() => {
+                        unlockStaffTxSound();
+                        onToggleSound();
+                      }}
                       className="sf-foot-btn"
                     >
                       {soundOn ? (
-                        <Volume2 size={13} aria-hidden="true" />
+                        <StaffFilledIcon name="sound-on" size={18} />
                       ) : (
-                        <VolumeX size={13} aria-hidden="true" />
+                        <StaffFilledIcon name="sound-off" size={18} />
                       )}
                       <span>{soundOn ? "เสียงเปิด" : "เสียงปิด"}</span>
                     </button>

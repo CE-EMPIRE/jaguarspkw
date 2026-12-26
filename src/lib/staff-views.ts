@@ -20,7 +20,8 @@ export type OwnerView =
   | "ledger"
   | "vault"
   | "bot"
-  | "settings";
+  | "settings"
+  | "media";
 
 export type LegacyOwnerView = OwnerView | "logs";
 
@@ -44,6 +45,7 @@ export const OWNER_VIEWS: readonly OwnerView[] = [
   "vault",
   "bot",
   "settings",
+  "media",
 ] as const;
 
 export const LEGACY_OWNER_VIEWS: readonly LegacyOwnerView[] = [
@@ -71,7 +73,7 @@ export type PosSubTab = "sale" | "orders";
 export type PosSaleMode = "normal" | "perks" | "staffbuy";
 export type LedgerSubTab = "ledger" | "vault";
 export type StockSubTab = "stock" | "boil" | "menu";
-export type DrawerOnlyView = "stamp" | "bot" | "settings" | "logs";
+export type DrawerOnlyView = "stamp" | "bot" | "settings" | "logs" | "media";
 
 export const PRIMARY_5_TABS: readonly PrimaryStaffTab[] = ["dash", "pos", "ledger", "stock", "shift"];
 
@@ -134,6 +136,8 @@ export function consolidateStaffView(raw?: string | null): ConsolidatedStaffRout
         return { ...base, primaryTab: "dash", drawerView: "logs", settingsSub: "logs" };
       }
       return { ...base, primaryTab: "dash", drawerView: "settings", settingsSub: resolved.subTab ?? "general" };
+    case "media":
+      return { ...base, primaryTab: "dash", drawerView: "media" };
   }
 }
 

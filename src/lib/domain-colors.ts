@@ -197,6 +197,7 @@ export const VIEW_DOMAIN: Record<OwnerView, DomainId> = {
   staffbuy: "people",
   bot: "system",
   settings: "system",
+  media: "ops",
 };
 
 export function getDomainStyle(domain: DomainId): DomainStyle {
