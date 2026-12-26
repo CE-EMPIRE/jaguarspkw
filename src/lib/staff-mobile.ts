@@ -16,16 +16,49 @@ export function useStaffDesktop(minWidth = 768) {
   return desktop;
 }
 
-export function sameStaffOrders(
-  prev: readonly { orderCode: string; status: string; total: number; updatedAt: string }[],
-  next: readonly { orderCode: string; status: string; total: number; updatedAt: string }[],
+type StaffOrderSnap = {
+  orderCode: string;
+  status: string;
+  total: number;
+  updatedAt: string;
+  vipTag?: string | null;
+  area?: string | null;
+  note?: string | null;
+  staffLabel?: string | null;
+  items?: readonly { id?: string; name?: string; qty?: number; price?: number }[];
+};
+
+function sameStaffOrderItems(
+  prev: StaffOrderSnap["items"],
+  next: StaffOrderSnap["items"],
 ) {
+  if (prev === next) return true;
+  if (!prev || !next || prev.length !== next.length) return false;
+  for (let i = 0; i < prev.length; i++) {
+    const a = prev[i];
+    const b = next[i];
+    if (a.id !== b.id || a.name !== b.name || a.qty !== b.qty || a.price !== b.price) return false;
+  }
+  return true;
+}
+
+export function sameStaffOrders(prev: readonly StaffOrderSnap[], next: readonly StaffOrderSnap[]) {
   if (prev === next) return true;
   if (prev.length !== next.length) return false;
   for (let i = 0; i < prev.length; i++) {
     const a = prev[i];
     const b = next[i];
-    if (a.orderCode !== b.orderCode || a.status !== b.status || a.total !== b.total || a.updatedAt !== b.updatedAt) {
+    if (
+      a.orderCode !== b.orderCode ||
+      a.status !== b.status ||
+      a.total !== b.total ||
+      a.updatedAt !== b.updatedAt ||
+      a.vipTag !== b.vipTag ||
+      a.area !== b.area ||
+      a.note !== b.note ||
+      a.staffLabel !== b.staffLabel ||
+      !sameStaffOrderItems(a.items, b.items)
+    ) {
       return false;
     }
   }

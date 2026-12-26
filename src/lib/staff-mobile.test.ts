@@ -4,11 +4,13 @@ import { sameStaffDash, sameStaffOrders } from "./staff-mobile.ts";
 
 describe("staff mobile snapshot equality", () => {
   it("treats unchanged order lists as equal without serializing every field", () => {
-    const a = [{ orderCode: "A1", status: "received", total: 50, updatedAt: "t1" }];
-    const b = [{ orderCode: "A1", status: "received", total: 50, updatedAt: "t1" }];
-    const c = [{ orderCode: "A1", status: "delivering", total: 50, updatedAt: "t2" }];
+    const a = [{ orderCode: "A1", status: "received", total: 50, updatedAt: "t1", vipTag: "ทอง" }];
+    const b = [{ orderCode: "A1", status: "received", total: 50, updatedAt: "t1", vipTag: "ทอง" }];
+    const c = [{ orderCode: "A1", status: "delivering", total: 50, updatedAt: "t2", vipTag: "ทอง" }];
+    const d = [{ orderCode: "A1", status: "received", total: 50, updatedAt: "t1", vipTag: "เงิน" }];
     assert.equal(sameStaffOrders(a, b), true);
     assert.equal(sameStaffOrders(a, c), false);
+    assert.equal(sameStaffOrders(a, d), false);
   });
 
   it("compares dashboard counters used by the overview poll", () => {
