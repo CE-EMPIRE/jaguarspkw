@@ -722,6 +722,8 @@ function JaguarOwnerDashboardInner({
     status: OrderStatus;
   } | null>(null);
   const seenOrderIds = useRef<Set<string> | null>(null);
+  const [newOrdersHi, setNewOrdersHi] = useState(false);
+  const newOrdersHiTimer = useRef<number | null>(null);
   const lastFetchRef = useRef<number>(0);
   const inFlightRef = useRef(false);
   const reqSeqRef = useRef(0);
@@ -779,6 +781,10 @@ function JaguarOwnerDashboardInner({
           if (fresh.length > 0) {
             playSfx("newOrder");
             announceVoice("order_new", { delayMs: 220 });
+            playStaffTxSound("lounge_order");
+            setNewOrdersHi(true);
+            if (newOrdersHiTimer.current) window.clearTimeout(newOrdersHiTimer.current);
+            newOrdersHiTimer.current = window.setTimeout(() => setNewOrdersHi(false), 2600);
             setToast({ msg: `บิลสั่งจองหน้าร้านใหม่! ${fresh[0].orderCode} (฿${fresh[0].total})` });
           }
         }
@@ -1072,7 +1078,7 @@ function JaguarOwnerDashboardInner({
             return (
               <div
                 id="staff-incoming-order-banner"
-                className="fy-card mb-4 flex flex-wrap items-center justify-between gap-3 border-amber-500/35 px-4 py-3"
+                className={`fy-card mb-4 flex flex-wrap items-center justify-between gap-3 border-amber-500/35 px-4 py-3 ${newOrdersHi ? "staff-new-bill" : ""}`}
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <BrandStatusBadge kind="pending" size="sm" />
