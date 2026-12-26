@@ -360,7 +360,7 @@ function Home() {
 
           <div>
             <div className="rise inline-flex flex-wrap items-center gap-2">
-              <p className="eyebrow">หน้าร้านเปิด 24 ชม. · ซอยบุญศิริ 6 สมุทรปราการ</p>
+              <p className="eyebrow">เปิด 24 ชม. · ซอยบุญศิริ 6 สมุทรปราการ</p>
             </div>
             <h1 id="hero-title" className="street-title rise rise-1 mt-3">
               <span className="tilt">ต้มสด</span> <span className="hl">เย็นเจี๊ยบ</span>
@@ -368,11 +368,11 @@ function Home() {
               <span className="gold">แวะรับหน้าร้าน</span>
             </h1>
             <p className="lede rise rise-2 mt-4 max-w-md">
-              น้ำสมุนไพรแช่เย็น 1 ลิตร โปรเขียว-เหลือง และดอกคัดเกรด เปิดบริการหน้าร้านซอยบุญศิริ 6 ตลอด 24 ชม. รับชำระเงินสดและโอนสแกน QR
+              น้ำสมุนไพรแช่เย็นขวด 1 ลิตร มีทั้งโปรเขียว-เหลืองและดอกคัดเกรด แวะหน้าร้านซอยบุญศิริ 6 ได้ตลอด 24 ชม. จ่ายเงินสดหรือสแกน QR ก็ได้
             </p>
             <div className="rise rise-3 mt-6 flex flex-col gap-3.5 sm:flex-row sm:items-center">
               <Link to="/" hash="menu" className="jg-cyber-cta-primary !min-h-12 !px-6 !text-sm" id="hero-cta-menu">
-                <span>เลือกเมนูหน้าร้าน</span> <ArrowRight size={18} />
+                <span>ดูเมนูแล้วสั่งเลย</span> <ArrowRight size={18} />
               </Link>
               {visibility.showComboPromo && (
                 <button
@@ -904,8 +904,11 @@ function Home() {
               </div>
               <div className="p-5 md:p-8">
                 <p className="eyebrow">แวะซื้อหน้าร้านซอยบุญศิริ 6</p>
+                <span className="mt-2 inline-flex w-fit items-center rounded-full border border-[#00D4FF]/40 bg-[#00D4FF]/10 px-2.5 py-0.5 text-[11px] font-extrabold text-[#00D4FF]">
+                  3 ขั้นตอนง่ายๆ
+                </span>
                 <h2 id="how-title" className="h-section mt-2">
-                  รับของง่าย 3 ขั้นตอน
+                  สั่งง่าย แค่ 3 ขั้นตอน
                 </h2>
                 <ol className="mt-5 grid gap-3">
                   {[
