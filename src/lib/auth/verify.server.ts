@@ -1,4 +1,5 @@
 import { getRequest } from "@tanstack/react-start/server";
+import { resolveDatabaseUrl } from "../../../scripts/database-url.mjs";
 import { gateIdentityEnabled } from "./gate-identity.server.ts";
 import { auth, authConfigured } from "./server.ts";
 
@@ -13,7 +14,7 @@ import { auth, authConfigured } from "./server.ts";
  */
 
 /** True when a real database is configured server-side. */
-const databaseConfigured = Boolean(process.env.DATABASE_URL?.trim());
+const databaseConfigured = Boolean(resolveDatabaseUrl(process.env));
 
 /** Re-export so callers can branch on it without importing `server.ts`. */
 export { authConfigured };
