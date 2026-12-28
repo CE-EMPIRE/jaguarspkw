@@ -121,3 +121,14 @@ test("staff atmosphere covers every workspace with local responsive assets", asy
   assert.match(scope, /1100ms ease-out 1 both/);
   assert.doesNotMatch(scope, /infinite/);
 });
+
+test("the staff accounts card shows for owners only and stays findable by search", () => {
+  const render = (extra) =>
+    renderToStaticMarkup(React.createElement(StaffWorkspaceNavigation, { ...props, ...extra }));
+  assert.doesNotMatch(render({}), /href="\/staff-accounts"/);
+  for (const variant of ["cards", "rail"]) {
+    const html = render({ canManageAccounts: true, variant });
+    assert.equal((html.match(/href="\/staff-accounts"/g) ?? []).length, 1);
+    for (const item of STAFF_WORKSPACES) assert.ok(html.includes(`data-staff-view="${item.view}"`), item.view);
+  }
+});

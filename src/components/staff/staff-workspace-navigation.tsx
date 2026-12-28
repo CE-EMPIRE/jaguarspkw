@@ -22,6 +22,30 @@ export interface StaffWorkspaceNavigationProps {
   activeOrders?: number;
   lowStockCount?: number;
   variant?: "cards" | "rail";
+  /** Owner sessions only: adds the staff-accounts card to the people section. */
+  canManageAccounts?: boolean;
+}
+
+/** A page of its own rather than a workspace view, so it is not in STAFF_WORKSPACES. */
+const ACCOUNTS_CARD = {
+  href: "/staff-accounts",
+  label: "พนักงานและสิทธิ์",
+  description: "เพิ่มบัญชีพนักงาน ตั้ง PIN และเปิด–ปิดสิทธิ์เข้าใช้",
+  action: "จัดการบัญชีพนักงาน",
+  icon: "/brand/ui/ic-user.webp",
+};
+
+/** Task groups for this search, with the people section kept when only the accounts card matches. */
+function menuGroups(query: string, canManageAccounts: boolean) {
+  const groups = groupStaffWorkspaces(query).map((group) => ({ ...group, showAccounts: false }));
+  const key = query.trim().toLocaleLowerCase("th-TH");
+  const text = `${ACCOUNTS_CARD.label} ${ACCOUNTS_CARD.description} ${ACCOUNTS_CARD.action}`;
+  if (!canManageAccounts || !text.toLocaleLowerCase("th-TH").includes(key)) return groups;
+  return STAFF_WORKSPACE_SECTIONS.flatMap((section) => {
+    const group = groups.find((item) => item.id === section.id);
+    if (section.id !== "people") return group ? [group] : [];
+    return [{ ...section, items: group?.items ?? [], showAccounts: true }];
+  });
 }
 
 export function StaffWorkspaceNavigation({
@@ -31,11 +55,16 @@ export function StaffWorkspaceNavigation({
   activeOrders = 0,
   lowStockCount = 0,
   variant = "cards",
+  canManageAccounts = false,
 }: StaffWorkspaceNavigationProps) {
   const [query, setQuery] = useState("");
   const id = useId();
-  const groups = groupStaffWorkspaces(query);
-  const itemCount = groups.reduce((sum, group) => sum + group.items.length, 0);
+  const groups = menuGroups(query, canManageAccounts);
+  const itemCount = groups.reduce(
+    (sum, group) => sum + group.items.length + (group.showAccounts ? 1 : 0),
+    0,
+  );
+  const totalCount = STAFF_WORKSPACES.length + (canManageAccounts ? 1 : 0);
   const searchRef = useRef<HTMLInputElement>(null);
   const clearSearch = () => {
     setQuery("");
@@ -53,13 +82,13 @@ export function StaffWorkspaceNavigation({
             <p>แบ่งพื้นที่ตามงานจริง · ทุกเมนูเปิดตรง ไม่มีหมวดซ้อน</p>
           </div>
           <span className="sw-count">
-            {STAFF_WORKSPACE_SECTIONS.length} กลุ่ม · {STAFF_WORKSPACES.length} งาน
+            {STAFF_WORKSPACE_SECTIONS.length} กลุ่ม · {totalCount} งาน
           </span>
         </div>
       )}
       {isRail && (
         <p className="sw-rail-caption">
-          พื้นที่ทำงาน <span>{STAFF_WORKSPACES.length}</span>
+          พื้นที่ทำงาน <span>{totalCount}</span>
         </p>
       )}
       <div className="sw-search">
@@ -174,12 +203,48 @@ export function StaffWorkspaceNavigation({
                   </a>
                 );
               })}
+              {group.showAccounts && (
+                <a
+                  href={ACCOUNTS_CARD.href}
+                  id={`${id}-staff-accounts`}
+                  aria-label={ACCOUNTS_CARD.label}
+                  aria-describedby={`${id}-staff-accounts-description`}
+                  className="sw-menu-card"
+                  data-tone="mint"
+                  data-domain="people"
+                >
+                  <span className="sw-card-top">
+                    <span className="sw-menu-icon">
+                      <img
+                        src={ACCOUNTS_CARD.icon}
+                        alt=""
+                        width={46}
+                        height={46}
+                        decoding="async"
+                        loading={isRail ? "lazy" : "eager"}
+                      />
+                    </span>
+                  </span>
+                  <span className="sw-menu-copy">
+                    <span className="sw-menu-title">{ACCOUNTS_CARD.label}</span>
+                    <span className="sw-menu-description" id={`${id}-staff-accounts-description`}>
+                      {ACCOUNTS_CARD.description}
+                    </span>
+                  </span>
+                  {!isRail && (
+                    <span className="sw-card-action">
+                      {ACCOUNTS_CARD.action}
+                      <ArrowRight size={15} aria-hidden="true" />
+                    </span>
+                  )}
+                </a>
+              )}
             </div>
           </section>
         ))}
       </nav>
       <p className="sw-search-status" role="status" aria-live="polite" aria-atomic="true">
-        {query ? `พบ ${itemCount} งาน จาก ${STAFF_WORKSPACES.length} งาน` : ""}
+        {query ? `พบ ${itemCount} งาน จาก ${totalCount} งาน` : ""}
       </p>
       {itemCount === 0 && (
         <p className="sw-empty">

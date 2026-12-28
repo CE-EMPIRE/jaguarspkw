@@ -21,6 +21,7 @@ export function JaguarBottomActionSheet({
   onPrefetch,
   activeOrders,
   lowStockCount,
+  canManageAccounts,
   footer,
   headerNote,
 }: JaguarBottomActionSheetProps) {
@@ -111,6 +112,7 @@ export function JaguarBottomActionSheet({
             onPrefetch={onPrefetch}
             activeOrders={activeOrders}
             lowStockCount={lowStockCount}
+            canManageAccounts={canManageAccounts}
           />
         </div>
 
