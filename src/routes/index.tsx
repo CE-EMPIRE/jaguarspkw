@@ -16,6 +16,7 @@ import { CyberLiveRadarGif } from "@/components/ui/cyber-motion-badges";
 import { isItemVisibleOnStorefront } from "@/lib/storefront-visibility";
 import { useScrollReveal } from "@/components/ui/holo-tilt";
 import { flyToCart } from "@/lib/fly-to-cart";
+import { MagicSpotlightCard, ShimmerBadge } from "@/components/motion/jaguar-magicui";
 
 const TeslaMarketingShowcase = lazy(() =>
   import("@/components/tesla-marketing-showcase").then((m) => ({ default: m.TeslaMarketingShowcase })),
@@ -1167,7 +1168,7 @@ const ProductCard = memo(function ProductCard({
   const modernIcon = getModernProductIcon(activeItem.id, activeItem.cat);
   const showTop1Ribbon = Boolean((hot || isTopHot) && activeItem.inStock);
 
-  return (
+  const card = (
     <article
       data-cat={activeItem.cat}
       data-reveal=""
@@ -1191,7 +1192,7 @@ const ProductCard = memo(function ProductCard({
             </span>
           )}
           {activeItem.cat === "promo_gy" && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-[#A6FF00]/40 bg-[#050816]/90 px-2 py-0.5 text-[10px] font-black text-[#A6FF00] shadow-2xs">
+            <ShimmerBadge variant="lime" style={{ padding: "2px 8px", fontSize: "10px" }}>
               <img
                 src={BRAND_ASSETS.products_modern.pro_green_yellow}
                 alt=""
@@ -1204,7 +1205,7 @@ const ProductCard = memo(function ProductCard({
               />
               <GreenYellowChips size="xs" />
               <span>โปรคุ้ม</span>
-            </span>
+          </ShimmerBadge>
           )}
           {isSuperboof3g && (
             <span className="p-gold-3g-badge" id="badge-superboof-3g">
@@ -1313,6 +1314,17 @@ const ProductCard = memo(function ProductCard({
         </div>
       </div>
     </article>
+  );
+
+  return showTop1Ribbon ? (
+    <MagicSpotlightCard
+      gradientSize={280}
+      style={{ background: "transparent", border: "none", boxShadow: "none" }}
+    >
+      {card}
+    </MagicSpotlightCard>
+  ) : (
+    card
   );
 });
 
