@@ -1,0 +1,76 @@
+/* ─────────────────────────────────────────────────────────────
+   JAGUAR SPK · Motion FX v3 (visible motion pass, additive layer)
+   Inspired by owner's 28.12 spec sheets: Glowing Active CTA, sheen sweeps,
+   pulsing beacons, aurora pods — Executive Dark v3 palette:
+   lime #A6FF00 · gold #FFC400 · surface #0D1F10
+   Imported LAST in src/styles.css. Pure CSS on existing classes —
+   no markup changes. Reduced-motion users get no loops.
+   ───────────────────────────────────────────────────────────── */
+
+/* — 1) Storefront: TOP 1 ribbon gold sheen sweep — */
+.jg-cyber-top1-ribbon { position: relative; overflow: hidden; }
+.jg-cyber-top1-ribbon::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.55) 50%, transparent 70%);
+  transform: translateX(-120%);
+}
+@keyframes jg-fx-ribbon-sweep {
+  0% { transform: translateX(-120%); }
+  55%, 100% { transform: translateX(120%); }
+}
+
+/* — 2) Storefront: price pill lime-gold sheen — */
+.jg-cyber-price-pill { position: relative; overflow: hidden; }
+.jg-cyber-price-pill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 196, 0, 0.4) 50%, transparent 65%);
+  transform: translateX(-130%);
+}
+@keyframes jg-fx-price-sheen {
+  0% { transform: translateX(-130%); }
+  60%, 100% { transform: translateX(130%); }
+}
+
+/* — 3) Storefront CTA "สั่งซื้อ": breathing lime glow (Glowing Active) — */
+@keyframes jg-fx-cta-breathe {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(166, 255, 0, 0.35), 0 0 14px rgba(166, 255, 0, 0.22); }
+  50% { box-shadow: 0 0 0 6px rgba(166, 255, 0, 0), 0 0 22px rgba(166, 255, 0, 0.4); }
+}
+
+/* — 4) Staff CTA (jg-staff-btn-primary-cyber): same breathing glow — */
+
+/* — 5) Staff step beacon: pulsing ring — */
+@keyframes jg-fx-beacon-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(166, 255, 0, 0.45); }
+  70% { box-shadow: 0 0 0 10px rgba(166, 255, 0, 0); }
+}
+
+/* — 6) Staff mini icon pods: hover aurora lift (hover devices only) — */
+@keyframes jg-fx-pod-drift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .jg-cyber-top1-ribbon::after { animation: jg-fx-ribbon-sweep 2.8s var(--ease-out-quint, ease-out) infinite; }
+  .jg-cyber-price-pill::after { animation: jg-fx-price-sheen 3.4s var(--ease-out-quint, ease-out) infinite; }
+  .jg-cyber-cta-primary { animation: jg-fx-cta-breathe 2.4s ease-in-out infinite; }
+  .jg-staff-btn-primary-cyber { animation: jg-fx-cta-breathe 2.6s ease-in-out infinite; }
+  .jg-step-cta-beacon { animation: jg-fx-beacon-pulse 1.6s ease-out infinite; }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .jg-mini-icon-pod {
+    transition: transform 150ms var(--ease-spring, ease-out), filter 150ms ease-out;
+    background-size: 200% 200%;
+    animation: jg-fx-pod-drift 6s ease-in-out infinite;
+  }
+  .jg-mini-icon-pod:hover {
+    transform: translateY(-2px);
+    filter: saturate(1.35) brightness(1.08);
+  }
+}
