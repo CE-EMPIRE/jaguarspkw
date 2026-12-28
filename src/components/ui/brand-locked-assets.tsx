@@ -318,6 +318,7 @@ export function BrandPngButton({
   darkPlate,
   ariaLabel,
   title,
+  tone,
   onClick,
   className = "",
   imgClassName = "",
@@ -331,6 +332,7 @@ export function BrandPngButton({
   darkPlate?: boolean;
   ariaLabel?: string;
   title?: string;
+  tone?: "lime" | "emerald" | "cyan" | "gold" | "coral" | "purple" | "silver" | "obsidian" | "ghost";
   onClick?: () => void;
   className?: string;
   imgClassName?: string;
@@ -354,6 +356,7 @@ export function BrandPngButton({
       aria-busy={loading || undefined}
       aria-label={ariaLabel ?? meta.label}
       title={title ?? ariaLabel ?? meta.label}
+      data-tone={tone}
       onClick={onClick}
       className={`group relative inline-flex max-w-full shrink-0 cursor-pointer items-center justify-center rounded-full transition duration-150 hover:brightness-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A6FF00] disabled:cursor-not-allowed disabled:opacity-45 ${
         usePlate ? "bg-[#090D0B] p-0.5 shadow-sm ring-1 ring-white/12" : ""

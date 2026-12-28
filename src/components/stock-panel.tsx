@@ -627,7 +627,8 @@ export function StaffStockPanel({
             />
           </div>
           <p
-            className={`mt-1.5 font-sans text-2xl font-black tabular-nums sm:text-3xl ${
+            data-tone={alertItems.length > 0 ? "coral" : "emerald"}
+            className={`jg-ui-status-pill mt-1.5 inline-flex w-fit items-center gap-1 rounded-full px-2.5 py-1 font-sans text-2xl font-black tabular-nums sm:text-3xl ${
               alertItems.length > 0 ? "text-rose-300" : "text-[#00A651]"
             }`}
           >
@@ -759,7 +760,8 @@ export function StaffStockPanel({
                   type="button"
                   onClick={startCheckMode}
                   id="stock-start-batch-check"
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-sky-400/45 bg-sky-500/12 px-3.5 text-xs font-extrabold text-sky-200 transition hover:border-sky-300 hover:bg-sky-500/20 active:scale-95"
+                  data-tone="purple"
+                  className="jg-ui-action-button jg-ui-action-tile inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-sky-400/45 bg-sky-500/12 px-3.5 text-xs font-extrabold text-sky-200 transition hover:border-sky-300 hover:bg-sky-500/20 active:scale-95"
                 >
                   <img
                     src={BRAND_ASSETS.extra_ops.stock_audit}
@@ -1886,12 +1888,13 @@ export function StaffStockPanel({
           </div>
           <button
             type="button"
+            data-tone="purple"
             onClick={() => {
               unlockSfx();
               playSfx("tap");
               onOpenBoil();
             }}
-            className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#A6FF00] px-4 text-xs font-extrabold text-[#050816] transition hover:brightness-105 active:scale-95"
+            className="jg-ui-action-button jg-ui-action-tile inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#A6FF00] px-4 text-xs font-extrabold text-[#050816] transition hover:brightness-105 active:scale-95"
           >
             <BadgeIcon name="pot-boil" size="xs" />
             <span>เปิดหน้าคำนวณหม้อต้ม</span>

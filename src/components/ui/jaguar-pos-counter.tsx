@@ -17,8 +17,6 @@ import {
   RotateCcw,
   Search,
   ShoppingCart,
-  Stamp,
-  Ticket,
   Trash2,
   UserCheck,
   X,
@@ -61,6 +59,7 @@ import { createPortal } from "react-dom";
 import { staffProductDisplayName, staffProductNameMatchesQuery } from "@/lib/asset-map";
 import { STAFF_SUBCAT_PARENT_LABEL } from "@/lib/menu-subcats";
 import { JaguarIcon3D } from "@/components/ui/jaguar-icon-3d";
+import { JaguarHoldConfirmButton } from "@/components/ui/jaguar-button";
 
 type PosCat = "all" | "bottle" | "promo_gy" | "flower" | "smoke" | "addon" | "combo";
 
@@ -907,15 +906,15 @@ export function JaguarPosCounter({
             id="pos-sticky-checkout"
             className="jg-layer-float pointer-events-none fixed inset-x-0 bottom-[calc(6.75rem+env(safe-area-inset-bottom,0px))] mx-auto max-w-[430px] px-3 md:hidden"
           >
-            <div className="pointer-events-auto flex items-center gap-2 rounded-[20px] border border-[var(--sf-frame-line)] bg-[var(--sf-frame)] p-2 shadow-[0_18px_40px_-18px_rgba(3,12,8,0.7)]">
+            <div className="jg-ui-pos-checkout pointer-events-auto flex flex-wrap items-center gap-2 rounded-[20px] border border-[var(--sf-frame-line)] bg-[var(--sf-frame)] p-2 shadow-[0_18px_40px_-18px_rgba(3,12,8,0.7)]">
               <button
                 type="button"
                 onClick={() => document.getElementById("pos-register")?.scrollIntoView({ behavior: "smooth", block: "start" })}
-                className="min-w-0 flex-1 pl-1.5 text-left"
+                className="jg-ui-pos-checkout__total min-w-0 flex-1 pl-1.5 text-left"
                 aria-label="ดูตะกร้า"
               >
                 <span className="block text-[10.5px] font-bold text-[var(--sf-frame-muted)]">{totalCount} ชิ้น · แตะดูบิล</span>
-                <span className="block font-sans text-lg font-black leading-tight tabular-nums text-[var(--sf-cash-frame)]">
+                <span className="jg-ui-pos-checkout__total-amount block text-lg font-black leading-tight">
                   ฿{total.toLocaleString("th-TH")}
                 </span>
               </button>
@@ -923,20 +922,35 @@ export function JaguarPosCounter({
                 type="button"
                 id="pos-sticky-cash"
                 disabled={busy}
+                data-tone="emerald"
                 onClick={() => void checkout({ method: "cash" })}
-                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--sf-fill-emerald)] px-3.5 text-sm font-black text-[var(--sf-on-fill-emerald)] active:scale-95 disabled:opacity-50"
+                className="jg-ui-action-button jg-ui-pos-checkout__secondary inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--sf-fill-emerald)] px-3.5 text-sm font-black text-[var(--sf-on-fill-emerald)] active:scale-95 disabled:opacity-50"
               >
-                รับเงินสด
+                <JaguarIcon3D name="cash-drawer" size={28} alt="" glow={false} className="jg-ui-icon-frameless" />
+                <span>รับเงินสด</span>
               </button>
               <button
                 type="button"
                 id="pos-sticky-qr"
                 disabled={busy}
+                data-tone="cyan"
                 onClick={() => void checkout({ method: "qr" })}
-                className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--sf-frame-line)] bg-white/10 px-3.5 text-sm font-black text-[var(--sf-frame-text)] active:scale-95 disabled:opacity-50"
+                className="jg-ui-action-button jg-ui-pos-checkout__secondary inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--sf-frame-line)] bg-white/10 px-3.5 text-sm font-black text-[var(--sf-frame-text)] active:scale-95 disabled:opacity-50"
               >
-                โอน QR
+                <JaguarIcon3D name="promptpay-qr-mobile" size={28} alt="" glow={false} className="jg-ui-icon-frameless" />
+                <span>โอน QR</span>
               </button>
+              <JaguarHoldConfirmButton
+                id="pos-sticky-hold-checkout"
+                ariaLabel="กดค้างเพื่อยืนยันบันทึกขาย"
+                labelTh="กดยืนยันบันทึกขาย"
+                confirmedLabelTh="บันทึกขายแล้ว"
+                sublabelTh="กดค้าง 0.45 วิ เพื่อยืนยัน"
+                icon="pos-terminal"
+                disabled={busy}
+                onConfirm={() => void checkout()}
+                className="jg-ui-pos-checkout__hold"
+              />
             </div>
           </div>,
           document.body,
@@ -1292,7 +1306,10 @@ export function JaguarPosCounter({
                                   ฿{item.price}
                                 </span>
                                 {isLowStock ? (
-                                  <span className="rounded-full border border-[var(--sf-amber)]/35 bg-[var(--sf-amber-soft)] px-1.5 py-0.5 font-sans tabular-nums text-[9px] font-extrabold text-[var(--sf-amber)]">
+                                  <span
+                                    className="jg-ui-status-pill rounded-full border border-[var(--sf-amber)]/35 bg-[var(--sf-amber-soft)] px-1.5 py-0.5 font-sans tabular-nums text-[9px] font-extrabold text-[var(--sf-amber)]"
+                                    data-tone="coral"
+                                  >
                                     เหลือ {item.stockQty}
                                   </span>
                                 ) : (
@@ -1402,9 +1419,11 @@ export function JaguarPosCounter({
                 type="button"
                 onClick={() => openReceiptVipSlip(receipt)}
                 id="pos-vip-slip-btn"
-                className="fy-pill-btn !min-h-[38px] w-full"
+                data-tone="gold"
+                className="jg-ui-action-button inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl"
               >
-                <Ticket size={14} /> การ์ดสลิป VIP (PNG)
+                <JaguarIcon3D name="vip-crown" size={28} alt="" glow={false} className="jg-ui-icon-frameless" />
+                <span>การ์ดสลิป VIP (PNG)</span>
               </button>
 
               <div className="flex flex-wrap gap-1.5">
@@ -1497,12 +1516,12 @@ export function JaguarPosCounter({
                       ฿{item.price * qty}
                     </p>
                   </div>
-                  <div className="flex items-center gap-1">
+                  <div className="jg-ui-stepper flex items-center gap-1">
                     <button
                       type="button"
                       onClick={() => decItem(item.id)}
                       aria-label={`ลด ${staffProductDisplayName(item.name)}`}
-                      className="pos-qty-minus grid size-11 place-items-center rounded-xl border transition hover:border-[var(--fy-border-strong)] active:scale-95"
+                      className="jg-ui-stepper__button pos-qty-minus grid size-11 place-items-center rounded-xl border transition hover:border-[var(--fy-border-strong)] active:scale-95"
                     >
                       <Minus size={16} />
                     </button>
@@ -1511,7 +1530,7 @@ export function JaguarPosCounter({
                       type="button"
                       onClick={() => addItem(item)}
                       aria-label={`เพิ่ม ${staffProductDisplayName(item.name)}`}
-                      className="pos-qty-plus grid size-11 place-items-center rounded-xl transition active:scale-95"
+                      className="jg-ui-stepper__button pos-qty-plus grid size-11 place-items-center rounded-xl transition active:scale-95"
                     >
                       <Plus size={16} />
                     </button>
@@ -1803,7 +1822,7 @@ export function JaguarPosCounter({
                       playSfx("tap");
                       setCashInput(String(effectivePayable));
                     }}
-                    className="flex min-h-10 items-center justify-center rounded-xl border border-[var(--sf-emerald)]/35 bg-[var(--sf-emerald-soft)] px-2.5 text-xs font-bold tabular-nums text-[var(--sf-emerald-ink)] transition hover:border-[var(--sf-emerald)]/55 active:scale-95"
+                    className="jg-ui-preset flex min-h-10 items-center justify-center rounded-xl border border-[var(--sf-emerald)]/35 bg-[var(--sf-emerald-soft)] px-2.5 text-xs font-bold tabular-nums text-[var(--sf-emerald-ink)] transition hover:border-[var(--sf-emerald)]/55 active:scale-95"
                     id="pos-cash-exact"
                   >
                     รับพอดี ฿{effectivePayable.toLocaleString("th-TH")}
@@ -1824,7 +1843,7 @@ export function JaguarPosCounter({
                         playSfx("tap");
                         setCashInput(String(effectivePayable));
                       }}
-                      className="flex min-h-10 items-center justify-center rounded-xl border border-[var(--sf-emerald)]/35 bg-[var(--sf-emerald-soft)] px-2 text-xs font-bold tabular-nums text-[var(--sf-emerald-ink)] active:scale-95"
+                      className="jg-ui-preset flex min-h-10 items-center justify-center rounded-xl border border-[var(--sf-emerald)]/35 bg-[var(--sf-emerald-soft)] px-2 text-xs font-bold tabular-nums text-[var(--sf-emerald-ink)] active:scale-95"
                       id="pos-cash-exact"
                     >
                       พอดี ฿{effectivePayable}
@@ -1840,7 +1859,7 @@ export function JaguarPosCounter({
                           setCashInput(String(base + n.value));
                         }}
                         id={`pos-tap-note-${n.value}`}
-                        className="flex min-h-10 items-center justify-between gap-1 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2 py-1 text-[11px] font-bold text-[var(--fy-fg)] transition hover:border-[var(--sf-emerald)]/50 active:scale-95"
+                        className="jg-ui-preset flex min-h-10 items-center justify-between gap-1 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2 py-1 text-[11px] font-bold text-[var(--fy-fg)] transition hover:border-[var(--sf-emerald)]/50 active:scale-95"
                       >
                         <ThaiMoneyIcon denom={n.value} size="xs" />
                         <span className="font-mono tabular-nums">+{n.value}</span>
@@ -1860,7 +1879,7 @@ export function JaguarPosCounter({
                           setCashInput(String(base + c.value));
                         }}
                         id={`pos-tap-coin-${c.value}`}
-                        className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2 py-1 text-[11px] font-bold text-[var(--fy-fg)] transition hover:border-[var(--sf-emerald)]/50 active:scale-95"
+                        className="jg-ui-preset flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-2 py-1 text-[11px] font-bold text-[var(--fy-fg)] transition hover:border-[var(--sf-emerald)]/50 active:scale-95"
                       >
                         <ThaiMoneyIcon denom={c.value} size="xs" />
                         <span className="font-mono tabular-nums">+{c.value}</span>
@@ -2013,9 +2032,10 @@ export function JaguarPosCounter({
                         playSfx("tap");
                         onGoStamp(resolvedMember.lookupKey);
                       }}
-                      className="flex min-h-[32px] items-center justify-center gap-1 rounded-lg bg-[var(--sf-fill-amber)] px-2.5 text-[11px] font-black text-[var(--sf-on-fill-amber)] transition hover:brightness-105 active:scale-95"
+                      data-tone="gold"
+                      className="jg-ui-action-button flex min-h-[32px] items-center justify-center gap-1 rounded-lg bg-[var(--sf-fill-amber)] px-2.5 text-[11px] font-black text-[var(--sf-on-fill-amber)] transition hover:brightness-105 active:scale-95"
                     >
-                      <Stamp size={12} />
+                      <JaguarIcon3D name="vip-crown" size={28} alt="" glow={false} className="jg-ui-icon-frameless" />
                       <span>แต้มครบ 10! กดเปิดบัตรแลกฟรี</span>
                     </button>
                   )}
@@ -2182,7 +2202,7 @@ export function JaguarPosCounter({
                 {quotaMode ? "ยอดที่พนักงานเลือกจ่าย" : "ยอดสุทธิ"}
               </span>
               <span
-                className="font-sans text-xl font-extrabold tabular-nums text-[var(--sf-amber)] sm:text-2xl"
+                className="jg-ui-numeric text-xl font-extrabold text-[var(--sf-amber)] sm:text-2xl"
                 id="pos-total"
               >
                 ฿{effectivePayable.toLocaleString("th-TH")}
@@ -2191,8 +2211,9 @@ export function JaguarPosCounter({
             <button
               type="button"
               disabled={ticketEntries.length === 0 || busy}
+              data-tone="lime"
               onClick={() => void checkout()}
-              className="jg-staff-btn-primary-cyber min-h-11 w-full px-4 text-sm tabular-nums disabled:opacity-40"
+              className="jg-ui-action-button inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm tabular-nums disabled:opacity-40"
               id="pos-checkout"
             >
               {busy ? (

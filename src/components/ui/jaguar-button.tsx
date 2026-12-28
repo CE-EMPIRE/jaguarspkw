@@ -20,6 +20,7 @@ export type JaguarButtonVariant =
   | "cyan"
   | "coral"
   | "purple"
+  | "silver"
   | "ghost";
 
 export type JaguarButtonSize = "sm" | "md" | "lg" | "xl";
@@ -31,6 +32,7 @@ const VARIANT_CLASS: Record<JaguarButtonVariant, string> = {
   cyan: "jspk-btn-cyan",
   coral: "jspk-btn-coral",
   purple: "jspk-btn-purple",
+  silver: "jspk-btn-silver",
   ghost: "jspk-btn-ghost",
 };
 
@@ -115,8 +117,9 @@ export function JaguarButton({
       type="button"
       disabled={disabled || loading}
       data-active={active ? "true" : undefined}
+      data-tone={variant}
       onClick={handleClick}
-      className={`jspk-btn ${VARIANT_CLASS[variant]} ${SIZE_CLASS[size]} ${
+      className={`jspk-btn jg-ui-action-button ${VARIANT_CLASS[variant]} ${SIZE_CLASS[size]} ${
         fullWidth ? "w-full" : ""
       } ${burstFx && motionFx ? motionFx : ""} ${className}`.trim()}
       {...rest}
@@ -155,6 +158,8 @@ export function JaguarButton({
  * Prevents accidental POS bill submission or Shift Close on mobile screens.
  */
 export interface JaguarHoldConfirmButtonProps {
+  id?: string;
+  ariaLabel?: string;
   labelTh: string;
   confirmedLabelTh?: string;
   sublabelTh?: string;
@@ -168,6 +173,8 @@ export interface JaguarHoldConfirmButtonProps {
 }
 
 export function JaguarHoldConfirmButton({
+  id,
+  ariaLabel,
   labelTh,
   confirmedLabelTh = "ยืนยันสำเร็จ!",
   sublabelTh = "กดค้าง 0.45 วิ เพื่อยืนยัน",
@@ -182,6 +189,7 @@ export function JaguarHoldConfirmButton({
   const [holding, setHolding] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const clearHold = () => {
     if (timerRef.current) {
@@ -191,13 +199,20 @@ export function JaguarHoldConfirmButton({
     setHolding(false);
   };
 
-  useEffect(() => () => clearHold(), []);
+  useEffect(
+    () => () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
+    },
+    [],
+  );
 
   const startHold = () => {
-    if (disabled || confirmed) return;
+    if (disabled || confirmed || timerRef.current) return;
     setHolding(true);
     triggerJaguarTactileFeedback("tap", { sound: false, haptic: true });
     timerRef.current = setTimeout(() => {
+      timerRef.current = null;
       setHolding(false);
       setConfirmed(true);
       triggerJaguarTactileFeedback(
@@ -205,7 +220,10 @@ export function JaguarHoldConfirmButton({
         { sound: soundEnabled, haptic: true },
       );
       onConfirm();
-      setTimeout(() => setConfirmed(false), 1400);
+      resetTimerRef.current = setTimeout(() => {
+        setConfirmed(false);
+        resetTimerRef.current = null;
+      }, 1400);
     }, holdDurationMs);
   };
 
@@ -218,8 +236,13 @@ export function JaguarHoldConfirmButton({
 
   return (
     <button
+      id={id}
       type="button"
+      aria-label={ariaLabel ?? labelTh}
       disabled={disabled}
+      data-holding={holding ? "true" : "false"}
+      data-confirmed={confirmed ? "true" : "false"}
+      data-tone={variant}
       onPointerDown={startHold}
       onPointerUp={clearHold}
       onPointerLeave={clearHold}
@@ -228,7 +251,7 @@ export function JaguarHoldConfirmButton({
         if ((e.key === "Enter" || e.key === " ") && !holding) startHold();
       }}
       onKeyUp={clearHold}
-      className={`jspk-btn jspk-btn-obsidian jspk-btn-xl w-full select-none justify-between ${
+      className={`jspk-btn jg-ui-action-button jspk-btn-obsidian jspk-btn-xl w-full select-none justify-between ${
         confirmed ? (variant === "gold" ? "fx-shift-close border-[#FFC400]" : "fx-add-to-cart border-[#A6FF00]") : ""
       } ${className}`.trim()}
     >
@@ -316,14 +339,14 @@ export function JaguarQuantityStepper({
 
   return (
     <div
-      className={`relative inline-flex items-center gap-2 rounded-full border border-white/12 bg-[#061014]/90 p-1 ${className}`.trim()}
+      className={`jg-ui-stepper relative inline-flex items-center gap-2 rounded-full border border-white/12 bg-[#061014]/90 p-1 ${className}`.trim()}
     >
       <button
         type="button"
         onClick={dec}
         disabled={value <= min}
         aria-label="ลดจำนวน"
-        className="inline-flex h-9 w-9 items-center justify-center rounded-full transition active:scale-90 disabled:opacity-35"
+        className="jg-ui-stepper__button inline-flex h-9 w-9 items-center justify-center rounded-full transition active:scale-90 disabled:opacity-35"
       >
         {use3DSkins ? (
           <img
@@ -358,7 +381,7 @@ export function JaguarQuantityStepper({
           onClick={inc}
           disabled={value >= max}
           aria-label="เพิ่มจำนวน"
-          className="inline-flex h-9 w-9 items-center justify-center rounded-full transition active:scale-90 disabled:opacity-35"
+          className="jg-ui-stepper__button inline-flex h-9 w-9 items-center justify-center rounded-full transition active:scale-90 disabled:opacity-35"
         >
           {use3DSkins ? (
             <img
@@ -463,7 +486,7 @@ export function JaguarFloatPresetGroup({
               triggerJaguarTactileFeedback("tap", { sound: soundEnabled, haptic: true });
               onSelectFloat(amt);
             }}
-            className={`min-h-[44px] rounded-2xl border px-3 py-2 font-mono text-sm font-black tabular-nums transition active:scale-95 ${
+            className={`jg-ui-preset min-h-[44px] rounded-2xl border px-3 py-2 font-mono text-sm font-black tabular-nums transition active:scale-95 ${
               !isAffordable
                 ? "cursor-not-allowed border-white/10 bg-white/[0.02] text-white/25 opacity-40"
                 : isSelected
@@ -883,7 +906,7 @@ export function JaguarOrderCardActions({
           </JaguarButton>
         )}
         {onDispatchRider && (
-          <JaguarButton variant="lime" size="sm" icon="delivery-scooter" soundEnabled={soundEnabled} onClick={onDispatchRider}>
+          <JaguarButton variant="cyan" size="sm" icon="delivery-scooter" soundEnabled={soundEnabled} onClick={onDispatchRider}>
             ส่งไรเดอร์
           </JaguarButton>
         )}

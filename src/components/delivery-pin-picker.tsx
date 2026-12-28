@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { APIProvider, AdvancedMarker, Map as GoogleMap, type MapMouseEvent } from "@vis.gl/react-google-maps";
-import { Check, Loader2, LocateFixed, MapPin, Navigation, Sparkles, X } from "lucide-react";
+import { Check, Loader2, LocateFixed, MapPin, Sparkles, X } from "lucide-react";
 import { computeDeliveryRouteEta, SHOP_COORDS, type DeliveryEtaResult } from "@/lib/marketing-api";
 import { playSfx, unlockSfx } from "@/lib/sfx";
+import { JaguarIcon3D } from "@/components/ui/jaguar-icon-3d";
 
 export type SelectedDeliveryPin = {
   lat: number;
@@ -232,14 +233,15 @@ export function DeliveryPinPicker({
           <button
             type="button"
             id="cart-toggle-pin-picker"
+            data-tone="cyan"
             onClick={() => {
               unlockSfx();
               playSfx("tap");
               setExpanded((v) => !v);
             }}
-            className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-amber-400/50 bg-amber-400/15 px-2.5 text-[11px] font-extrabold text-amber-200 transition active:scale-95"
+            className="jg-ui-action-button inline-flex min-h-9 items-center gap-1 rounded-xl border border-amber-400/50 bg-amber-400/15 px-2.5 text-[11px] font-extrabold text-amber-200 transition active:scale-95"
           >
-            <Navigation size={12} />
+            <JaguarIcon3D name="delivery-scooter" size={28} alt="" glow={false} className="jg-ui-icon-frameless" />
             <span>{expanded ? "พับเก็บ" : value ? "แก้หมุด" : "ปักหมุด"}</span>
           </button>
         </div>
