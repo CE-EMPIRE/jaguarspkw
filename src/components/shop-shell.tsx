@@ -255,7 +255,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
           {!memberPortal && shop.count > 0 && !shop.cartOpen && (
             <button
               type="button"
-              className={`cartbar ${bump ? "cartbar-pop" : ""} !items-center !border !border-[#00A651]/40 !bg-white/96 !text-[#0A1F14] !shadow-[0_14px_34px_rgba(10,31,20,0.16)] backdrop-blur-md`}
+              className={`cartbar ${bump ? "cartbar-pop" : ""} !items-center !border !rounded-[20px] !border-[#00A651]/40 !bg-[#0D1F10] !text-[#0A1F14] !shadow-[0_14px_34px_rgba(10,31,20,0.16)] backdrop-blur-md`}
               onClick={() => shop.setCartOpen(true)}
               id="dock-cartbar"
             >
