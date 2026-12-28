@@ -29,6 +29,7 @@ import {
   staffLookup,
   staffPurgeTestMembers,
   staffSearchMembers,
+  staffResetMemberPin,
   staffUpdateMember,
   type MemberSearchFilter,
   type MemberSearchResult,
@@ -1714,6 +1715,27 @@ function EditMemberModal({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [onClose, saving]);
 
+  const [newPin, setNewPin] = useState<string | null>(null);
+  const [confirmPin, setConfirmPin] = useState(false);
+  const handleResetPin = async () => {
+    if (saving) return;
+    if (!confirmPin) {
+      setConfirmPin(true);
+      return;
+    }
+    setLocalError(null);
+    setSaving(true);
+    try {
+      setNewPin((await staffResetMemberPin({ data: { token, userId: target.userId } })).pin);
+    } catch (err) {
+      setLocalError(err instanceof Error ? err.message : "ตั้ง PIN ใหม่ไม่สำเร็จ");
+      onError(err);
+    } finally {
+      setConfirmPin(false);
+      setSaving(false);
+    }
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (saving) return;
@@ -1975,6 +1997,28 @@ function EditMemberModal({
                 <span>{target.phone ? formatThaiPhone(target.phone) : "ยังไม่ระบุเบอร์"}</span>
                 <Lock size={14} aria-hidden="true" />
               </div>
+            )}
+          </div>
+
+          {/* New PIN for a member who forgot it or never had one */}
+          <div className="grid grid-cols-1 min-w-0 gap-2 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)]/50 p-3">
+            <span className="text-xs font-bold text-[var(--fy-fg)]">รหัส PIN ของลูกค้า</span>
+            {newPin ? (
+              <div role="status">
+                <p id="staff-reset-pin" className="font-mono text-3xl font-black tracking-[0.28em] text-[var(--fy-fg)]">
+                  {newPin}
+                </p>
+                <p className="mt-1 text-xs text-[var(--fy-fg-m)]">แสดงครั้งเดียว แจ้งลูกค้าได้เลย PIN เดิมใช้ไม่ได้แล้ว</p>
+              </div>
+            ) : (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void handleResetPin()}
+                className="fy-ghost-btn !min-h-[44px] w-full !text-sm font-bold"
+              >
+                {confirmPin ? "กดอีกครั้งเพื่อยืนยัน" : "ตั้ง PIN ใหม่"}
+              </button>
             )}
           </div>
 

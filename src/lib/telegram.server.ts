@@ -757,7 +757,7 @@ export async function handleTelegramMessage(chatId: string, name: string, textRa
     if (!staffPin()) return "ยังไม่ได้ตั้งค่า STAFF_PIN";
     try {
       const { token } = await loginStaff(args[0] ?? "");
-      assertStaff(token);
+      await assertStaff(token);
     } catch (e) {
       return `❌ ${esc(e instanceof Error ? e.message : "PIN ไม่ถูกต้อง")}`;
     }

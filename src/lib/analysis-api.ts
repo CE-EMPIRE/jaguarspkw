@@ -43,7 +43,7 @@ export const staffSalesAnalysis = createServerFn({ method: "POST" })
     const { assertStaff } = await import("./staff.server.ts");
     const { ensureBatchAndWithdrawalTables } = await import("./batch.server.ts");
     const { listStock } = await import("./stock.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     const sql = await getSql();
     await ensureBatchAndWithdrawalTables(sql);
 
@@ -149,7 +149,7 @@ export const staffSaveAnalysisSchedule = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<AnalysisScheduleConfig> => {
     const { assertOwner } = await import("./staff.server.ts");
     const { ensureBatchAndWithdrawalTables } = await import("./batch.server.ts");
-    assertOwner(data.token);
+    await assertOwner(data.token);
     const sql = await getSql();
     await ensureBatchAndWithdrawalTables(sql);
 
@@ -184,7 +184,7 @@ export const staffSendAnalysisTelegram = createServerFn({ method: "POST" })
     const { ensureBatchAndWithdrawalTables } = await import("./batch.server.ts");
     const { listStock } = await import("./stock.server.ts");
     const { notifyStaff, telegramConfigured } = await import("./telegram.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     const sql = await getSql();
     await ensureBatchAndWithdrawalTables(sql);
 

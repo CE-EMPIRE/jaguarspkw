@@ -50,7 +50,7 @@ function Login() {
         />
         <p className="kicker mt-3">คลับสมาชิก VIP · JAGUAR SPK</p>
         <h1 className="jg-type-display is-emerald-gold mt-1 text-3xl">บัตรสะสมแต้ม</h1>
-        <p className="lede mt-1.5 text-sm">เข้าไวสุด! เลือกกรอกแค่ 1 อย่าง: PIN 6 หลัก · ชื่อเล่น · หรือเบอร์โทร</p>
+        <p className="lede mt-1.5 text-sm">ใส่ชื่อเล่นหรือเบอร์โทร คู่กับ PIN 6 หลัก</p>
         <div className="mt-5">
           {authEnabled ? (
             <MemberAuthForm onDone={() => window.location.assign(dest)} />
