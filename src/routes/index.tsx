@@ -16,7 +16,7 @@ import { CyberLiveRadarGif } from "@/components/ui/cyber-motion-badges";
 import { isItemVisibleOnStorefront } from "@/lib/storefront-visibility";
 import { useScrollReveal } from "@/components/ui/holo-tilt";
 import { flyToCart } from "@/lib/fly-to-cart";
-import { MagicSpotlightCard, ShimmerBadge } from "@/components/motion/jaguar-magicui";
+import { BorderBeamGold, MagicSpotlightCard, ShimmerBadge } from "@/components/motion/jaguar-magicui";
 
 const TeslaMarketingShowcase = lazy(() =>
   import("@/components/tesla-marketing-showcase").then((m) => ({ default: m.TeslaMarketingShowcase })),
@@ -1322,6 +1322,7 @@ const ProductCard = memo(function ProductCard({
       style={{ background: "transparent", border: "none", boxShadow: "none" }}
     >
       {card}
+      <BorderBeamGold size={46} duration={7} />
     </MagicSpotlightCard>
   ) : (
     card
