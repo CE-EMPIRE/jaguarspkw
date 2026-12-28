@@ -62,11 +62,13 @@ export function HoldToConfirmCheckout({
   onConfirm,
   disabled,
   label = "กดค้างเพื่อยืนยันชำระเงิน",
+  className,
 }: {
   totalBaht: number;
   onConfirm: () => void;
   disabled?: boolean;
   label?: string;
+  className?: string;
 }) {
   const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const [holding, setHolding] = useState(false);
@@ -94,7 +96,7 @@ export function HoldToConfirmCheckout({
     <button
       type="button"
       disabled={disabled}
-      className={`jg-ab jg-ab--lime is-glow${holding ? " is-holding" : ""}`}
+      className={`jg-ab jg-ab--lime is-glow${holding ? " is-holding" : ""}${className ? ` ${className}` : ""}`}
       onPointerDown={(e) => { e.preventDefault(); start(); }}
       onPointerUp={clear}
       onPointerLeave={clear}
