@@ -19,6 +19,7 @@ import {
   type StaffSession,
 } from "@/components/staff-gate";
 import { BadgeIcon } from "@/components/ui/badge-icon";
+import { FadeMount } from "@/components/motion/jaguar-motion";
 
 const StaffMemberConsole = lazy(() =>
   import("@/components/staff-member-console").then((m) => ({
@@ -156,7 +157,9 @@ function StaffPage() {
 
   return (
     <div className="min-h-dvh w-full p-0">
-      <Console session={session} onLogout={logout} onExpired={handleExpired} setToast={setToast} />
+      <FadeMount rise={10}>
+        <Console session={session} onLogout={logout} onExpired={handleExpired} setToast={setToast} />
+      </FadeMount>
       {toast && (
         <div className={`toast ${toast.error ? "is-error" : ""}`} role="status" id="staff-toast">
           {toast.msg}

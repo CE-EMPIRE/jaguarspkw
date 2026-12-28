@@ -1,0 +1,51 @@
+/* ============================================================
+   Jaguar Motion 2026 — additive fluid-motion layer (v1)
+   Aligns overlay open/close curves with the Framer springs in
+   src/components/motion/jaguar-motion.tsx. Pure CSS: no-JS safe.
+   Everything is scoped under (prefers-reduced-motion: no-preference)
+   so the global reduced-motion guard in styles.css stays the winner.
+   ============================================================ */
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  /* Dialog: springy overshoot pop-in, quicker dismiss */
+  [data-slot="dialog-content"][data-state="open"] {
+    animation-duration: 320ms;
+    animation-timing-function: var(--ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
+  }
+  [data-slot="dialog-content"][data-state="closed"] {
+    animation-duration: 170ms;
+    animation-timing-function: cubic-bezier(0.4, 0, 1, 1);
+  }
+
+  /* Sheet panels: quint glide (full-height panels overshoot badly, keep elegant) */
+  [data-slot="sheet-content"][data-state="open"] {
+    animation-duration: 430ms;
+    animation-timing-function: var(--ease-out-quint, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+  [data-slot="sheet-content"][data-state="closed"] {
+    animation-duration: 240ms;
+    animation-timing-function: cubic-bezier(0.4, 0, 1, 1);
+  }
+
+  /* Menus, popovers, tooltips: snappy quint */
+  [role="menu"][data-state="open"],
+  [data-slot="popover-content"][data-state="open"],
+  [role="tooltip"][data-state="delayed-open"] {
+    animation-duration: 200ms;
+    animation-timing-function: var(--ease-out-quint, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+  [role="menu"][data-state="closed"],
+  [data-slot="popover-content"][data-state="closed"] {
+    animation-duration: 140ms;
+  }
+
+  /* Overlay scrims: slightly quicker fade for a lighter feel */
+  [data-slot="dialog-overlay"],
+  [data-slot="sheet-overlay"] {
+    animation-duration: 220ms;
+  }
+}
