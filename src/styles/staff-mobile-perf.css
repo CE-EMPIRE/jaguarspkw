@@ -135,3 +135,36 @@
     animation: none !important;
   }
 }
+
+/* Dock press and active-bar movement are springs driven by motion/react;
+   a CSS transform transition here would make them lag behind the finger. */
+.fy-root[data-backoffice] .sf-dock--glass .sf-dock-tab {
+  transition: color 150ms ease;
+}
+
+.fy-root[data-backoffice] .sf-dock--glass .sf-dock-fab-btn {
+  touch-action: manipulation;
+  transition:
+    box-shadow 160ms ease,
+    filter 160ms ease;
+}
+
+.fy-root[data-backoffice] .sf-dock--glass .sf-dock-active-bar {
+  position: absolute;
+  bottom: -4px;
+  left: calc(50% - 10px);
+  width: 20px;
+  height: 3px;
+  border-radius: 999px;
+  background: #a6ff00;
+}
+
+.fy-root[data-backoffice] .sf-accounts-link {
+  min-height: 44px;
+  text-decoration: none;
+}
+
+/* The dock now floats over content, so labels need a solid backing (blur is off here). */
+.fy-root[data-backoffice][data-staff-theme] .sf-dock.sf-dock--glass {
+  background: linear-gradient(180deg, #1a1d22, #101215);
+}

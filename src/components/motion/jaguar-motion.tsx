@@ -27,11 +27,29 @@ interface FadeMountProps {
   rise?: number;
 }
 
-/** Mount spring fade-rise. Re-mount it (via key) to replay the entrance. */
+/**
+ * Mount spring fade-rise. Re-mount it (via key) to replay the entrance.
+ *
+ * `rise={0}` fades only. Use it around anything holding `position: fixed`
+ * children: a transform (or `will-change: transform`) on an ancestor pins them
+ * to that ancestor instead of the screen.
+ */
 export function FadeMount({ children, className, delay = 0, rise = 14 }: FadeMountProps) {
   const reduce = useReducedMotion();
   if (reduce) {
     return <div className={className}>{children}</div>;
+  }
+  if (rise === 0) {
+    return (
+      <motion.div
+        className={className}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.22, ease: "easeOut", delay }}
+      >
+        {children}
+      </motion.div>
+    );
   }
   return (
     <motion.div

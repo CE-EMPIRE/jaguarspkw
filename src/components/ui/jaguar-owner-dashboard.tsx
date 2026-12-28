@@ -228,6 +228,8 @@ type StaffToast = { msg: string; error?: boolean } | null;
 
 export interface JaguarOwnerDashboardProps {
   token: string;
+  /** Session role is owner (personal accounts included): may open /staff-accounts. */
+  canManageAccounts?: boolean;
   staffName: string;
   onStaffNameChange: (name: string) => void;
   onLogout: () => void;
@@ -558,6 +560,7 @@ function JaguarOwnerDashboardInner({
   stampConsole,
   activeView,
   onViewChange,
+  canManageAccounts = false,
 }: JaguarOwnerDashboardProps) {
   const isOwner = token.startsWith("owner.");
   const isDesktop = useStaffDesktop();
@@ -955,6 +958,7 @@ function JaguarOwnerDashboardInner({
       <JaguarStaffActionFxStage />
       <StaffLayout
         isOwner={isOwner}
+        canManageAccounts={canManageAccounts}
         activeView={activeView}
         onViewChange={onViewChange}
         staffName={staffName}

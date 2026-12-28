@@ -47,6 +47,24 @@ function bangkokTodayStartIso(): string {
   return new Date(Date.parse(`${bkkToday}T00:00:00+07:00`)).toISOString();
 }
 
+/**
+ * Start of the open shift while no shift has ever been closed: the first
+ * recorded activity, NOT today's midnight. The shop runs 24h, so restarting at
+ * 00:00 silently dropped the previous evening's cash from the drawer total.
+ * Once a close exists, callers use its created_at instead.
+ */
+export async function openShiftSinceIso(sql: Sql): Promise<string> {
+  const [row] = await sql<{ ms: number | null }>`
+    select floor(extract(epoch from min(t)) * 1000)::float8 as ms
+    from (
+      select min(created_at) as t from orders
+      union all select min(created_at) from ledger_entries
+      union all select min(created_at) from pocket_adjustments
+      union all select min(created_at) from stamp_events
+    ) first_activity`;
+  return row?.ms != null ? new Date(Number(row.ms)).toISOString() : bangkokTodayStartIso();
+}
+
 export async function ensureBatchAndWithdrawalTables(sql: Sql) {
   const key = sql as unknown as object;
   if (ensuredBatchSql.has(key)) return;
@@ -251,7 +269,7 @@ export async function getPocketBalances(sql: Sql): Promise<PocketBalances> {
     limit 1`;
 
   const hasShift = Boolean(lastShift);
-  const shiftSince = lastShift?.created_at ?? bangkokTodayStartIso();
+  const shiftSince = lastShift?.created_at ?? (await openShiftSinceIso(sql));
   // Must match computeShiftWindow in ops-api.ts: when the float was not configured,
   // the next opening float is counted cash minus the safe transfer (not counted cash alone).
   const prevShiftFloat = lastShift
@@ -922,7 +940,7 @@ async function getRawManagedPocketBalance(sql: Sql, pocket: ManagedPocket): Prom
     order by created_at desc, id desc
     limit 1`;
   const hasShift = Boolean(lastShift);
-  const shiftSince = lastShift?.created_at ?? bangkokTodayStartIso();
+  const shiftSince = lastShift?.created_at ?? (await openShiftSinceIso(sql));
   const prevShiftFloat = lastShift
     ? lastShift.float_configured
       ? Math.max(0, Math.round(lastShift.next_opening_float))

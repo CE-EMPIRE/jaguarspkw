@@ -12,6 +12,9 @@ import {
 import type { LegacyOwnerView } from "../../lib/staff-views";
 import { DOMAIN_STYLES, getViewDomain } from "../../lib/domain-colors";
 
+/** Preloaded by the /staff route, so it is available when a card icon fails. */
+const MENU_ICON_FALLBACK = "/assets/icons/extra_ops/ic-overview.png";
+
 export interface StaffWorkspaceNavigationProps {
   activeView: LegacyOwnerView;
   onSelect: (view: LegacyOwnerView) => void;
@@ -135,7 +138,15 @@ export function StaffWorkspaceNavigation({
                           width={46}
                           height={46}
                           decoding="async"
-                          loading="lazy"
+                          // The mobile sheet shows these at once; iOS can leave lazy
+                          // images blank inside a scrolling overlay.
+                          loading={isRail ? "lazy" : "eager"}
+                          onError={(event) => {
+                            const img = event.currentTarget;
+                            if (img.dataset.fallback) return;
+                            img.dataset.fallback = "true";
+                            img.src = MENU_ICON_FALLBACK;
+                          }}
                         />
                       </span>
                       {badge > 0 && (

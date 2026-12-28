@@ -1,4 +1,6 @@
 import React from "react";
+import { MotionConfig, motion } from "motion/react";
+import { JAGUAR_SPRING, JAGUAR_SPRING_SNAPPY } from "@/components/motion/jaguar-motion";
 import {
   STAFF_CENTER_FAB_NAV_ITEMS,
   MEMBER_CENTER_FAB_NAV_ITEMS,
@@ -59,87 +61,114 @@ function StaffGlassFabDock({
   "activeKey" | "orderBadgeCount" | "menuBadgeCount" | "onSelectTab" | "onOpenActionSheet"
 >) {
   return (
-    <nav
-      id="staff-bottom-tabbar"
-      aria-label="แถบนำทางพนักงาน"
-      className="sf-dock-wrap sf-dock-wrap--staff"
-      data-center-fab="true"
-    >
-      <div className="sf-dock sf-dock--glass">
-        {STAFF_CENTER_FAB_NAV_ITEMS.map((slot) => {
-          const isActive = activeKey === slot.key;
-          const domain = STAFF_DOCK_DOMAIN[slot.key] ?? "sales";
+    <MotionConfig reducedMotion="user">
+      <motion.nav
+        layoutRoot
+        id="staff-bottom-tabbar"
+        aria-label="แถบนำทางพนักงาน"
+        className="sf-dock-wrap sf-dock-wrap--staff"
+        data-center-fab="true"
+      >
+        <div className="sf-dock sf-dock--glass">
+          {STAFF_CENTER_FAB_NAV_ITEMS.map((slot) => {
+            const isActive = activeKey === slot.key;
+            const domain = STAFF_DOCK_DOMAIN[slot.key] ?? "sales";
 
-          if (slot.isCenterFab) {
-            return (
-              <div
-                key={slot.key}
-                className={`sf-dock-fab ${isActive ? "is-active" : ""}`}
-                data-domain={domain}
-              >
-                <span className="sf-dock-fab-ring">
-                  <button
-                    type="button"
-                    id={`staff-bottom-tab-${slot.key}`}
-                    onClick={() => onSelectTab(slot)}
-                    aria-label={slot.labelTh}
-                    aria-current={isActive ? "page" : undefined}
-                    className="sf-dock-fab-btn"
-                  >
-                    <img src={STAFF_VIBRANT_ICONS.pos} alt="" width={36} height={36} decoding="async" />
-                  </button>
-                  {orderBadgeCount > 0 && (
-                    <span
-                      className="sf-dock-fab-badge"
-                      aria-label={`ออเดอร์ค้าง ${orderBadgeCount} บิล`}
+            if (slot.isCenterFab) {
+              return (
+                <div
+                  key={slot.key}
+                  className={`sf-dock-fab ${isActive ? "is-active" : ""}`}
+                  data-domain={domain}
+                >
+                  <span className="sf-dock-fab-ring">
+                    <motion.button
+                      whileTap={{ y: 4, scale: 0.94 }}
+                      transition={JAGUAR_SPRING_SNAPPY}
+                      type="button"
+                      id={`staff-bottom-tab-${slot.key}`}
+                      onClick={() => onSelectTab(slot)}
+                      aria-label={slot.labelTh}
+                      aria-current={isActive ? "page" : undefined}
+                      className="sf-dock-fab-btn"
                     >
-                      {orderBadgeCount}
-                    </span>
+                      <img
+                        src={STAFF_VIBRANT_ICONS.pos}
+                        alt=""
+                        width={36}
+                        height={36}
+                        decoding="async"
+                      />
+                    </motion.button>
+                    {orderBadgeCount > 0 && (
+                      <span
+                        className="sf-dock-fab-badge"
+                        aria-label={`ออเดอร์ค้าง ${orderBadgeCount} บิล`}
+                      >
+                        {orderBadgeCount}
+                      </span>
+                    )}
+                  </span>
+                  <span className="sf-dock-fab-lbl" aria-hidden="true">
+                    {slot.labelTh}
+                  </span>
+                </div>
+              );
+            }
+
+            const badge =
+              slot.key === "orders" ? orderBadgeCount : slot.key === "menu" ? menuBadgeCount : 0;
+
+            return (
+              <motion.button
+                whileTap={{ scale: 0.92 }}
+                transition={JAGUAR_SPRING_SNAPPY}
+                key={slot.key}
+                type="button"
+                id={`staff-bottom-tab-${staffTabId(slot.key)}`}
+                onClick={() => {
+                  if (slot.isActionSheetTrigger && onOpenActionSheet) {
+                    onOpenActionSheet();
+                  } else {
+                    onSelectTab(slot);
+                  }
+                }}
+                aria-current={isActive ? "page" : undefined}
+                aria-label={slot.labelTh}
+                aria-haspopup={slot.isActionSheetTrigger ? "dialog" : undefined}
+                data-slot={slot.key}
+                data-domain={domain}
+                className={`sf-dock-tab ${isActive ? "is-active" : ""}`}
+              >
+                <span className="sf-dock-ico">
+                  {STAFF_DOCK_VIBRANT[slot.key] ? (
+                    <img
+                      src={STAFF_DOCK_VIBRANT[slot.key]}
+                      alt=""
+                      width={30}
+                      height={30}
+                      decoding="async"
+                    />
+                  ) : (
+                    <StaffFilledIcon name={STAFF_DOCK_FILLED[slot.key] ?? "menu"} size={28} />
                   )}
+                  {badge > 0 && <b className="sf-dock-badge">{badge}</b>}
                 </span>
-                <span className="sf-dock-fab-lbl" aria-hidden="true">
-                  {slot.labelTh}
-                </span>
-              </div>
-            );
-          }
-
-          const badge =
-            slot.key === "orders" ? orderBadgeCount : slot.key === "menu" ? menuBadgeCount : 0;
-
-          return (
-            <button
-              key={slot.key}
-              type="button"
-              id={`staff-bottom-tab-${staffTabId(slot.key)}`}
-              onClick={() => {
-                if (slot.isActionSheetTrigger && onOpenActionSheet) {
-                  onOpenActionSheet();
-                } else {
-                  onSelectTab(slot);
-                }
-              }}
-              aria-current={isActive ? "page" : undefined}
-              aria-label={slot.labelTh}
-              aria-haspopup={slot.isActionSheetTrigger ? "dialog" : undefined}
-              data-slot={slot.key}
-              data-domain={domain}
-              className={`sf-dock-tab ${isActive ? "is-active" : ""}`}
-            >
-              <span className="sf-dock-ico">
-                {STAFF_DOCK_VIBRANT[slot.key] ? (
-                  <img src={STAFF_DOCK_VIBRANT[slot.key]} alt="" width={30} height={30} decoding="async" />
-                ) : (
-                  <StaffFilledIcon name={STAFF_DOCK_FILLED[slot.key] ?? "menu"} size={28} />
+                <span className="sf-dock-lbl">{slot.labelTh}</span>
+                {isActive && (
+                  <motion.span
+                    layoutId="sf-dock-active-bar"
+                    transition={JAGUAR_SPRING}
+                    className="sf-dock-active-bar"
+                    aria-hidden="true"
+                  />
                 )}
-                {badge > 0 && <b className="sf-dock-badge">{badge}</b>}
-              </span>
-              <span className="sf-dock-lbl">{slot.labelTh}</span>
-            </button>
-          );
-        })}
-      </div>
-    </nav>
+              </motion.button>
+            );
+          })}
+        </div>
+      </motion.nav>
+    </MotionConfig>
   );
 }
 
@@ -228,19 +257,11 @@ export function JaguarCenterFabNavbar({
               }}
               aria-current={isActive ? "page" : undefined}
               className={`relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl py-1 transition-colors ${
-                isActive
-                  ? "bg-white/[0.08] text-[#A6FF00]"
-                  : "text-white/70 hover:text-white"
+                isActive ? "bg-white/[0.08] text-[#A6FF00]" : "text-white/70 hover:text-white"
               }`}
             >
               <span className="relative inline-flex">
-                <JaguarIcon3D
-                  name={slot.icon}
-                  size={26}
-                  alt=""
-                  active={isActive}
-                  glow={isActive}
-                />
+                <JaguarIcon3D name={slot.icon} size={26} alt="" active={isActive} glow={isActive} />
                 {showOrdersBadge && (
                   <span className="absolute -right-2 -top-1 inline-flex min-w-[18px] items-center justify-center rounded-full bg-[#0088FF] px-1 py-0.5 font-mono text-[10px] font-extrabold leading-none text-white">
                     {orderBadgeCount}

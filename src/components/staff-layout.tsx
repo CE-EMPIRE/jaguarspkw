@@ -87,6 +87,7 @@ const NAV_TAB_ICONS: Record<BottomBarTabId, StaffFilledIconName> = {
 
 export interface StaffLayoutProps {
   isOwner: boolean;
+  canManageAccounts?: boolean;
   activeView: LegacyOwnerView;
   onViewChange: (v: LegacyOwnerView) => void;
   staffName: string;
@@ -152,6 +153,7 @@ interface SmartLandmark {
 
 export function StaffLayout({
   isOwner,
+  canManageAccounts = false,
   activeView,
   onViewChange,
   staffName,
@@ -572,6 +574,9 @@ export function StaffLayout({
             lowStockCount={lowStockCount}
           />
           <p className="sw-sidebar-note">เลือกเมนูเพื่อเริ่มงาน<br />ทุกหน้าบันทึกตามสิทธิ์เดิมของคุณ</p>
+          {canManageAccounts && (
+            <a href="/staff-accounts" className="sf-foot-btn sf-accounts-link">จัดการบัญชีพนักงาน</a>
+          )}
         </aside>
         <main id="staff-main-content" tabIndex={-1} className="sf-main sw-main jg-safe-scroll-pad">
           <StaffWorkspaceHeading activeView={activeView} onHome={() => handleSelect("dash")} onSelect={handleSelect} />
@@ -612,6 +617,11 @@ export function StaffLayout({
             footer={
               <div className="sf-foot">
                 <div className="sf-foot-row">
+                  {canManageAccounts && (
+                    <a href="/staff-accounts" id="staff-accounts-link" className="sf-foot-btn sf-accounts-link">
+                      จัดการบัญชีพนักงาน
+                    </a>
+                  )}
                   <button type="button" onClick={() => handleSelect("ledger", "jg-open-slip-ocr")} className="sf-foot-btn">สแกนสลิปโอนเงิน</button>
                   <button
                     type="button"

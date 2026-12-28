@@ -157,22 +157,14 @@ function StaffPage() {
 
   return (
     <div className="min-h-dvh w-full p-0">
-      <FadeMount rise={10}>
+      {/* Fade only: the bottom dock inside is position: fixed. */}
+      <FadeMount rise={0}>
         <Console session={session} onLogout={logout} onExpired={handleExpired} setToast={setToast} />
       </FadeMount>
       {toast && (
         <div className={`toast ${toast.error ? "is-error" : ""}`} role="status" id="staff-toast">
           {toast.msg}
         </div>
-      )}
-      {session.role === "owner" && (
-        <a
-          href="/staff-accounts"
-          id="staff-accounts-link"
-          className="fixed right-3 bottom-20 z-40 inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#FFC400]/45 bg-[#0D1F10]/95 px-3 py-1 text-[11px] font-bold text-[#FFC400] no-underline shadow-md transition hover:border-[#A6FF00] md:right-6 md:bottom-6"
-        >
-          จัดการบัญชีพนักงาน
-        </a>
       )}
     </div>
   );
@@ -294,6 +286,7 @@ function Console({
     <Suspense fallback={<BackofficeLoadingFallback />}>
       <JaguarOwnerDashboard
         token={session.token}
+        canManageAccounts={role === "owner"}
         staffName={staffName}
         onStaffNameChange={handleStaffNameChange}
         onLogout={onLogout}
