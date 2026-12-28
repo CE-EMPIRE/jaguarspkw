@@ -122,3 +122,53 @@ button[id^="redeem-"]::after {
     animation: jg-fx-stamp-breathe 1.8s ease-out infinite;
   }
 }
+
+/* ─────────────────────────────────────────────────────────────
+   Motion FX v3.2 — restyle real action buttons (owner order 29.12
+   "ลงมือตาม workflow เดิม" — wire Expense/ShiftLock/Telegram)
+   CSS-only restyle of existing buttons by stable ids; zero logic
+   changes. Scoped to :not(:disabled) so functional states stay.
+   ───────────────────────────────────────────────────────────── */
+
+/* Expense submit (coral) — @jaguar_spk_ui §3 */
+#ledger-log-expense-submit:not(:disabled) {
+  border: 1px solid rgba(255, 69, 58, 0.45);
+  background: linear-gradient(180deg, rgba(255, 69, 58, 0.14), rgba(255, 69, 58, 0.04)), #0d1f10;
+  color: #ff8f88;
+  position: relative;
+  overflow: hidden;
+}
+@keyframes jg-fx-expense-breathe {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 69, 58, 0.3), 0 0 10px rgba(255, 69, 58, 0.15); }
+  50% { box-shadow: 0 0 0 5px rgba(255, 69, 58, 0), 0 0 18px rgba(255, 69, 58, 0.3); }
+}
+
+/* Shift close confirm (titanium silver + 24K gold trim) — §3 */
+#shift-close-submit:not(:disabled) {
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  background: linear-gradient(180deg, rgba(148, 163, 184, 0.14), rgba(148, 163, 184, 0.04)), #050816;
+  box-shadow: inset 0 0 0 1px rgba(255, 196, 0, 0.4), inset 0 1px 0 rgb(255 255 255 / 0.08), 0 0 14px rgba(148, 163, 184, 0.15);
+}
+
+/* Telegram shift receipt (cyan + scan beam) — §2 */
+#shift-telegram-send:not(:disabled) {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(0, 136, 255, 0.45);
+  color: #7cc4ff;
+  background: linear-gradient(180deg, rgba(0, 136, 255, 0.14), rgba(0, 136, 255, 0.04)), #0d1f10;
+}
+#shift-telegram-send:not(:disabled)::after {
+  content: "";
+  position: absolute;
+  top: 0; bottom: 0; left: -40%;
+  width: 30%;
+  background: linear-gradient(100deg, transparent, rgba(0, 136, 255, 0.5), transparent);
+  pointer-events: none;
+}
+@keyframes jg-fx-tg-scanbeam { 0% { left: -40%; } 100% { left: 120%; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  #ledger-log-expense-submit:not(:disabled) { animation: jg-fx-expense-breathe 2.6s ease-in-out infinite; }
+  #shift-telegram-send:not(:disabled)::after { animation: jg-fx-tg-scanbeam 2.6s ease-in-out infinite; }
+}
