@@ -16,6 +16,20 @@ test("prefers the canonical unprefixed DATABASE_URL", () => {
   );
 });
 
+test("prefers SHOP_DATABASE_URL, the database the shop moved to", () => {
+  assert.equal(
+    resolveDatabaseUrl({
+      DATABASE_URL: "postgres://old/db",
+      SHOP_DATABASE_URL: "postgres://new/db",
+    }),
+    "postgres://new/db",
+  );
+  assert.equal(
+    resolveDatabaseUrl({ DATABASE_URL: "postgres://old/db", SHOP_DATABASE_URL: " " }),
+    "postgres://old/db",
+  );
+});
+
 test("trims whitespace and treats blank values as unset", () => {
   assert.equal(
     resolveDatabaseUrl({ DATABASE_URL: "  postgres://canonical/db \n" }),
