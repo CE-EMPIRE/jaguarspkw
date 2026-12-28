@@ -572,11 +572,9 @@ export function StaffLayout({
             onPrefetch={handlePrefetch}
             activeOrders={activeOrders}
             lowStockCount={lowStockCount}
+            canManageAccounts={canManageAccounts}
           />
           <p className="sw-sidebar-note">เลือกเมนูเพื่อเริ่มงาน<br />ทุกหน้าบันทึกตามสิทธิ์เดิมของคุณ</p>
-          {canManageAccounts && (
-            <a href="/staff-accounts" className="sf-foot-btn sf-accounts-link">จัดการบัญชีพนักงาน</a>
-          )}
         </aside>
         <main id="staff-main-content" tabIndex={-1} className="sf-main sw-main jg-safe-scroll-pad">
           <StaffWorkspaceHeading activeView={activeView} onHome={() => handleSelect("dash")} onSelect={handleSelect} />
@@ -612,16 +610,12 @@ export function StaffLayout({
             onPrefetch={handlePrefetch}
             activeOrders={activeOrders}
             lowStockCount={lowStockCount}
+            canManageAccounts={canManageAccounts}
             onClose={() => setDrawerOpen(false)}
             headerNote={`${isOwner ? "เจ้าของร้าน" : "พนักงานกะ"}${staffDisplayName ? ` · ${staffDisplayName}` : ""}${safeBalance !== undefined ? ` · เซฟ ฿${Math.round(safeBalance).toLocaleString("th-TH")}` : ""}`}
             footer={
               <div className="sf-foot">
                 <div className="sf-foot-row">
-                  {canManageAccounts && (
-                    <a href="/staff-accounts" id="staff-accounts-link" className="sf-foot-btn sf-accounts-link">
-                      จัดการบัญชีพนักงาน
-                    </a>
-                  )}
                   <button type="button" onClick={() => handleSelect("ledger", "jg-open-slip-ocr")} className="sf-foot-btn">สแกนสลิปโอนเงิน</button>
                   <button
                     type="button"

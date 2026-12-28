@@ -159,11 +159,6 @@
   background: #a6ff00;
 }
 
-.fy-root[data-backoffice] .sf-accounts-link {
-  min-height: 44px;
-  text-decoration: none;
-}
-
 /* The dock now floats over content, so labels need a solid backing (blur is off here). */
 .fy-root[data-backoffice][data-staff-theme] .sf-dock.sf-dock--glass {
   background: linear-gradient(180deg, #1a1d22, #101215);
