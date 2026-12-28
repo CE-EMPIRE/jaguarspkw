@@ -13,6 +13,7 @@ import "@/styles/staff-mobile-perf.css";
 // Staff backoffice pages are PIN-locked; every customer page is public.
 export const BACKOFFICE_PATHS = [
   "/staff",
+  "/staff-accounts",
   "/staff-zones",
   "/dashboard",
   "/products",
@@ -32,7 +33,7 @@ export const STAFF_TOKEN_KEY = "jg-staff-token";
 export const STAFF_EVENT = "jg-staff-change";
 /** One-shot notice shown above the PIN screen (e.g. session expired). */
 export const STAFF_NOTICE_KEY = "jg-staff-notice";
-export type StaffSession = { token: string; expiresAt: number; role?: "staff" | "owner" };
+export type StaffSession = { token: string; expiresAt: number; role?: "staff" | "owner"; name?: string | null };
 
 function msgOf(e: unknown) {
   return e instanceof Error ? e.message : "รหัส PIN ไม่ถูกต้อง";
@@ -43,24 +44,33 @@ let restrictedFallbackSession: StaffSession | null = null;
 export type StaffPinStatus = {
   configured: boolean;
   previewPin: string | null;
+  accountsMode: boolean;
+  needsFirstAccount: boolean;
   session: StaffSession | null;
   /** True when neither the API nor the fallback could be reached (network down). */
   unreachable?: boolean;
 };
 
-let cachedPinMode: { configured: boolean; previewPin: string | null; at: number } | null = null;
+let cachedPinMode: { configured: boolean; previewPin: string | null; accountsMode: boolean; needsFirstAccount: boolean; at: number } | null = null;
 let inflightPinStatus: Promise<StaffPinStatus> | null = null;
 const PIN_CACHE_TTL_MS = 15_000;
 
-export function readCachedPinMode(): { configured: boolean; previewPin: string | null } | null {
+export function readCachedPinMode(): { configured: boolean; previewPin: string | null; accountsMode: boolean; needsFirstAccount: boolean } | null {
   if (cachedPinMode && Date.now() - cachedPinMode.at < PIN_CACHE_TTL_MS) {
-    return { configured: cachedPinMode.configured, previewPin: cachedPinMode.previewPin };
+    return { configured: cachedPinMode.configured, previewPin: cachedPinMode.previewPin, accountsMode: cachedPinMode.accountsMode, needsFirstAccount: cachedPinMode.needsFirstAccount };
   }
   return null;
 }
 
-export function primeCachedPinMode(mode: { configured: boolean; previewPin: string | null }) {
-  cachedPinMode = { ...mode, at: Date.now() };
+export function primeCachedPinMode(
+  mode: { configured: boolean; previewPin: string | null; accountsMode?: boolean; needsFirstAccount?: boolean },
+) {
+  cachedPinMode = {
+    ...mode,
+    accountsMode: Boolean(mode.accountsMode),
+    needsFirstAccount: Boolean(mode.needsFirstAccount),
+    at: Date.now(),
+  };
 }
 
 export function fetchStaffPinStatus(
@@ -76,12 +86,20 @@ export function fetchStaffPinStatus(
       const data = (await res.json()) as {
         configured?: boolean;
         previewPin?: string | null;
+        accountsMode?: boolean;
+        needsFirstAccount?: boolean;
+        name?: string | null;
         authenticated?: boolean;
         token?: string | null;
         expiresAt?: number | null;
         role?: "staff" | "owner" | null;
       };
-      const mode = { configured: Boolean(data.configured), previewPin: data.previewPin ?? null };
+      const mode = {
+        configured: Boolean(data.configured),
+        previewPin: data.previewPin ?? null,
+        accountsMode: Boolean(data.accountsMode),
+        needsFirstAccount: Boolean(data.needsFirstAccount),
+      };
       primeCachedPinMode(mode);
       if (data.authenticated && data.token && data.expiresAt) {
         const role: "staff" | "owner" =
@@ -90,7 +108,7 @@ export function fetchStaffPinStatus(
             : data.token.startsWith("owner.")
               ? "owner"
               : "staff";
-        const session: StaffSession = { token: data.token, expiresAt: data.expiresAt, role };
+        const session: StaffSession = { token: data.token, expiresAt: data.expiresAt, role, name: data.name ?? null };
         writeStaffSession(session);
         return { ...mode, session };
       }
@@ -100,12 +118,12 @@ export function fetchStaffPinStatus(
         try {
           const m = await fallbackGetMode();
           primeCachedPinMode(m);
-          return { ...m, session: readStaffSession() };
+          return { previewPin: m.previewPin, configured: m.configured, accountsMode: false, needsFirstAccount: false, session: readStaffSession() };
         } catch {
           /* fall through */
         }
       }
-      return { configured: false, previewPin: null, session: readStaffSession(), unreachable: true };
+      return { configured: false, previewPin: null, accountsMode: false, needsFirstAccount: false, session: readStaffSession(), unreachable: true };
     }
   })().finally(() => {
     if (inflightPinStatus === p) inflightPinStatus = null;
@@ -147,13 +165,31 @@ export async function logoutStaffSession() {
   window.dispatchEvent(new Event(STAFF_EVENT));
 }
 
-export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null; onUnlock: (s: StaffSession) => void }) {
+export function PinScreen({
+  previewPin,
+  accountsMode,
+  needsFirstAccount,
+  onUnlock,
+}: {
+  previewPin: string | null;
+  accountsMode: boolean;
+  needsFirstAccount: boolean;
+  onUnlock: (s: StaffSession) => void;
+}) {
   const [pin, setPin] = useState("");
+  const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const showName = accountsMode || needsFirstAccount;
 
   const submit = async (value = pin) => {
     if (value.length < 4 || busy) return;
+    const trimmedName = name.trim();
+    if (showName && trimmedName.length < 2) {
+      playSfx("error");
+      setError("กรุณาใส่ชื่อผู้ใช้อย่างน้อย 2 ตัวอักษร");
+      return;
+    }
     unlockSfx();
     setBusy(true);
     setError(null);
@@ -162,11 +198,12 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
         method: "POST",
         headers: { "content-type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ pin: value }),
+        body: JSON.stringify({ pin: value, name: showName ? trimmedName : "" }),
       });
       const data = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         role?: "staff" | "owner";
+        name?: string | null;
         expiresAt?: number;
         token?: string;
         error?: string;
@@ -178,9 +215,16 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
         return;
       }
       playSfx(data.role === "owner" ? "vipFanfare" : "unlock");
+      if (data.name) {
+        try {
+          sessionStorage.setItem("jg-staff-name", data.name);
+        } catch {
+          /* ignore restricted storage */
+        }
+      }
       // Loaded on demand: the voice pack is only needed after a successful unlock.
       void import("@/lib/voice").then((m) => m.announceVoice("staff_welcome", { delayMs: 220 }));
-      onUnlock({ token: data.token, expiresAt: data.expiresAt, role: data.role });
+      onUnlock({ token: data.token, expiresAt: data.expiresAt, role: data.role, name: data.name ?? null });
     } catch (e) {
       playSfx("error");
       setError(msgOf(e));
@@ -195,6 +239,7 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLElement && e.target.tagName === "INPUT") return;
       if (/^\d$/.test(e.key)) {
         unlockSfx();
         playSfx("keypad");
@@ -238,10 +283,26 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
         className="mx-auto mb-2.5 size-20 select-none object-contain drop-shadow-[0_10px_22px_rgba(166,255,0,0.25)]"
       />
       <StatusPill status="pin" id="staff-pin-locked-pill" className="mb-2" />
-      <p className="font-display text-lg font-bold tracking-tight text-white">ใส่รหัส PIN ร้าน / เจ้าของ</p>
+      <p className="font-display text-lg font-bold tracking-tight text-white">
+        {showName ? "ล็อกอินด้วยชื่อผู้ใช้ + PIN" : "ใส่รหัส PIN ร้าน / เจ้าของ"}
+      </p>
       <p className="mt-1 text-xs font-medium text-[#9AB0A8]">
         ปลดล็อกด้วยรหัสพนักงาน หรือรหัสเจ้าของร้าน <span className="whitespace-nowrap">(12 ชม.)</span>
       </p>
+      {showName && (
+        <input
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") void submitRef.current();
+          }}
+          placeholder="ชื่อผู้ใช้ เช่น บอส / แพรวา"
+          autoComplete="off"
+          id="staff-account-name"
+          className="mt-4 w-full rounded-xl border border-[#00A651]/40 bg-[#050816] px-3.5 py-2.5 text-center text-sm font-bold text-white outline-none focus:border-[#A6FF00]"
+        />
+      )}
       <div className="pin-dots mt-5" aria-label={`ใส่แล้ว ${pin.length} หลัก`}>
         {Array.from({ length: Math.max(4, pin.length) }, (_, i) => (
           <i
@@ -275,7 +336,7 @@ export function PinScreen({ previewPin, onUnlock }: { previewPin: string | null;
           type="button"
           aria-label="ยืนยัน"
           className="pin-ok-btn !rounded-full !border-[#00E676]/55 !bg-[#A6FF00] !font-extrabold !text-[#050816] hover:brightness-105"
-          disabled={pin.length < 4 || busy}
+          disabled={pin.length < 4 || busy || (showName && name.trim().length < 2)}
           onClick={() => void submit()}
           id="pin-ok"
         >
@@ -299,7 +360,7 @@ export function StaffGate({
   getMode: () => Promise<{ previewPin: string | null; configured: boolean }>;
 }) {
   const [state, setState] = useState<"loading" | "locked" | "open">("loading");
-  const [mode, setMode] = useState<{ previewPin: string | null; configured: boolean } | null>(null);
+  const [mode, setMode] = useState<{ previewPin: string | null; configured: boolean; accountsMode?: boolean; needsFirstAccount?: boolean } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [retryNonce, setRetryNonce] = useState(0);
@@ -334,7 +395,7 @@ export function StaffGate({
       }
       const status = await fetchStaffPinStatus(() => getModeRef.current());
       if (!active) return;
-      setMode({ configured: status.configured, previewPin: status.previewPin });
+      setMode({ configured: status.configured, previewPin: status.previewPin, accountsMode: status.accountsMode, needsFirstAccount: status.needsFirstAccount });
       if (status.session) {
         setState("open");
         setLoadError(false);
@@ -430,6 +491,8 @@ export function StaffGate({
           )}
           <PinScreen
             previewPin={mode.previewPin}
+            accountsMode={Boolean(mode.accountsMode)}
+            needsFirstAccount={Boolean(mode.needsFirstAccount)}
             onUnlock={(s) => {
               writeStaffSession(s);
               setState("open");
