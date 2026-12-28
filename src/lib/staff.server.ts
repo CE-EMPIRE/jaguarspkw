@@ -173,9 +173,13 @@ export async function loginStaff(pinInput: string): Promise<{ token: string; exp
 }
 
 export function verifyStaffToken(explicitToken?: string): { role: StaffRole; expiresAt: number; token: string } | null {
-  if (!staffPin() && !ownerPin()) return null;
   const raw = readStaffCookieToken() || explicitToken;
   if (!raw) return null;
+  const accountSession = verifyAccountTokenSync(raw);
+  if (accountSession) {
+    return { role: accountSession.role, expiresAt: accountSession.expiresAt, token: accountSession.token };
+  }
+  if (!staffPin() && !ownerPin()) return null;
   const parts = raw.split(".");
   if (parts.length !== 3) return null;
   const role = parts[0] === "owner" || parts[0] === "staff" ? parts[0] : null;
@@ -191,9 +195,11 @@ export function verifyStaffToken(explicitToken?: string): { role: StaffRole; exp
 
 /** Require a valid `staff` OR `owner` session (from signed HttpOnly cookie or explicit token). */
 export function assertStaff(token?: string): StaffRole {
-  if (!staffPin() && !ownerPin()) throw new StaffError("ยังไม่ได้ตั้งรหัส PIN ในระบบ", "not_configured");
   const verified = verifyStaffToken(token);
-  if (!verified) throw new StaffError("กรุณาใส่ PIN ใหม่", "expired");
+  if (!verified) {
+    if (!staffPin() && !ownerPin()) throw new StaffError("ยังไม่ได้ตั้งรหัส PIN ในระบบ", "not_configured");
+    throw new StaffError("กรุณาใส่ PIN ใหม่", "expired");
+  }
   return verified.role;
 }
 
@@ -201,7 +207,7 @@ export function assertStaff(token?: string): StaffRole {
 export function upgradeSinglePinSessionIfNeeded(
   session: { role: StaffRole; expiresAt: number; token: string } | null,
 ): { role: StaffRole; expiresAt: number; token: string } | null {
-  if (!session || session.role === "owner" || hasExplicitOwnerPin()) return session;
+  if (!session || session.role === "owner" || hasExplicitOwnerPin() || isAccountToken(session.token)) return session;
   const oPin = ownerPin();
   if (!oPin) return session;
   const payload = `owner.${session.expiresAt}`;
@@ -217,4 +223,248 @@ export function assertOwner(token?: string): "owner" {
     throw new StaffError("เฉพาะเจ้าของร้าน (Owner) เท่านั้น", "forbidden");
   }
   return "owner";
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Per-person staff accounts (name + PIN, owner-managed via /staff-accounts).
+//
+// Security model:
+//  - Each account row stores only a salted SHA-256 PIN hash (never the PIN).
+//  - Account sessions use a distinct token shape `a.<id>.<o|s>.<exp>.<sig>`
+//    signed with HMAC-SHA256 over BETTER_AUTH_SECRET, so every existing
+//    `assertStaff()` / `assertOwner()` call site keeps working unchanged.
+//  - Account active/role changes are re-checked against the DB on every
+//    `/api/staff-pin` GET (the gate polls it on focus), so a deactivated
+//    account loses access on its next page focus.
+//  - Login rate limiting reuses the `staff_pin_failures` table (5 fails / 15 min per IP).
+// ─────────────────────────────────────────────────────────────────────────────
+
+const ACCOUNT_TOKEN_PREFIX = "a";
+
+function accountTokenKey() {
+  const salt = process.env.BETTER_AUTH_SECRET ?? "jaguar-spk-preview";
+  return createHash("sha256").update(`${salt}|staff-account`).digest();
+}
+
+function accountHashPin(pin: string): string {
+  const salt = process.env.BETTER_AUTH_SECRET ?? "jaguar-spk-preview";
+  return createHash("sha256").update(`${pin}|${salt}|staff-account`).digest("hex");
+}
+
+function constantTimeHashMatch(pin: string, storedHash: string): boolean {
+  const a = createHash("sha256").update(pin).digest();
+  const b = Buffer.from(storedHash, "hex");
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+export function normalizeAccountName(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const name = raw.trim().replace(/\s+/g, " ").slice(0, 40);
+  return name.length >= 2 ? name : null;
+}
+
+export function isValidAccountPin(pin: unknown): pin is string {
+  return typeof pin === "string" && /^\d{4,12}$/.test(pin);
+}
+
+export async function staffAccountsCount(): Promise<number> {
+  const sql = await getSql();
+  const [{ n }] = await sql<{ n: number }>`select count(*)::int as n from staff_accounts`;
+  return n;
+}
+
+/** True once at least one staff account exists (per-person login takes over from env PINs). */
+export async function staffAccountsMode(): Promise<boolean> {
+  try {
+    return (await staffAccountsCount()) > 0;
+  } catch {
+    return false;
+  }
+}
+
+export function isAccountToken(token: string | null | undefined): boolean {
+  return typeof token === "string" && token.startsWith(`${ACCOUNT_TOKEN_PREFIX}.`);
+}
+
+function signAccountToken(accountId: number, role: StaffRole, exp: number): string {
+  const payload = `${ACCOUNT_TOKEN_PREFIX}.${accountId}.${role === "owner" ? "o" : "s"}.${exp}`;
+  return createHmac("sha256", accountTokenKey()).update(payload).digest("base64url");
+}
+
+function issueAccountToken(accountId: number, role: StaffRole, exp: number): string {
+  return `${ACCOUNT_TOKEN_PREFIX}.${accountId}.${role === "owner" ? "o" : "s"}.${exp}.${signAccountToken(accountId, role, exp)}`;
+}
+
+/** Crypto-only sync verification for account tokens (DB freshness is checked separately). */
+function verifyAccountTokenSync(raw: string): { role: StaffRole; accountId: number; expiresAt: number; token: string } | null {
+  const parts = raw.split(".");
+  if (parts.length !== 5 || parts[0] !== ACCOUNT_TOKEN_PREFIX) return null;
+  const accountId = Number(parts[1]);
+  const role: StaffRole | null = parts[2] === "o" ? "owner" : parts[2] === "s" ? "staff" : null;
+  const exp = Number(parts[3]);
+  if (!Number.isInteger(accountId) || accountId <= 0 || !role) return null;
+  if (!Number.isFinite(exp) || exp < Date.now()) return null;
+  if (!safeEqual(parts[4], signAccountToken(accountId, role, exp))) return null;
+  return { role, accountId, expiresAt: exp, token: raw };
+}
+
+/** Fresh DB check for an account session: is the account still active, and what is its current role/name? */
+export async function freshAccountSession(
+  session: { role: StaffRole; token: string },
+): Promise<{ accountId: number; name: string; role: StaffRole; active: boolean } | null> {
+  const verified = verifyAccountTokenSync(session.token);
+  if (!verified) return null;
+  const sql = await getSql();
+  const rows = await sql<{ accountId: number; name: string; role: StaffRole; active: boolean }>`
+    select id as "accountId", name, role, active from staff_accounts where id = ${verified.accountId} limit 1`;
+  return rows[0] ?? null;
+}
+
+export type StaffAccountRow = {
+  id: number;
+  name: string;
+  role: StaffRole;
+  active: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+async function accountFailureGuard() {
+  const sql = await getSql();
+  const ip = clientIp();
+  const [{ n }] = await sql<{ n: number }>`
+    select count(*)::int as n from staff_pin_failures
+    where ip = ${ip} and created_at > now() - make_interval(mins => ${LOCK_MINUTES})`;
+  if (n >= MAX_FAILURES) {
+    throw new StaffError("ใส่รหัสผิดเกินกำหนด กรุณารอสักครู่แล้วลองใหม่", "locked");
+  }
+  return { sql, ip };
+}
+
+/** Login with a personal account (name + PIN). Used once any account exists. */
+export async function loginStaffAccount(
+  nameInput: string,
+  pin: string,
+): Promise<{ token: string; expiresAt: number; role: StaffRole; name: string; accountId: number }> {
+  const name = normalizeAccountName(nameInput);
+  if (!name) throw new StaffError("กรุณาระบุชื่อผู้ใช้ (อย่างน้อย 2 ตัวอักษร)", "bad_pin");
+  if (!isValidAccountPin(pin)) throw new StaffError("รหัส PIN ไม่ถูกต้อง", "bad_pin");
+  const { sql, ip } = await accountFailureGuard();
+  const rows = await sql<{ id: number; name: string; pin_hash: string; role: StaffRole; active: boolean }>`
+    select id, name, pin_hash, role, active from staff_accounts
+    where lower(name) = lower(${name}) limit 1`;
+  const account = rows[0] ?? null;
+  const match = account ? constantTimeHashMatch(pin, account.pin_hash) : false;
+  if (!account || !match || !account.active) {
+    await sql`insert into staff_pin_failures (ip) values (${ip})`;
+    void sql`delete from staff_pin_failures where created_at < now() - interval '1 day'`.catch(() => {});
+    // Generic message: never reveals whether the name or the PIN was wrong.
+    throw new StaffError("ชื่อผู้ใช้หรือรหัส PIN ไม่ถูกต้อง", "bad_pin");
+  }
+  await sql`delete from staff_pin_failures where ip = ${ip}`;
+  const exp = Date.now() + TOKEN_TTL_MS;
+  const token = issueAccountToken(account.id, account.role, exp);
+  writeStaffAuthCookie(token, exp);
+  return { token, expiresAt: exp, role: account.role, name: account.name, accountId: account.id };
+}
+
+/**
+ * First-run bootstrap: when no account exists yet, the first name+PIN login
+ * becomes the owner account. Single-statement atomic guard so two concurrent
+ * claims can never both succeed.
+ */
+export async function claimFirstOwnerAccount(
+  nameInput: string,
+  pin: string,
+): Promise<{ token: string; expiresAt: number; role: StaffRole; name: string; accountId: number }> {
+  const name = normalizeAccountName(nameInput);
+  if (!name) throw new StaffError("กรุณาระบุชื่อผู้ใช้ (อย่างน้อย 2 ตัวอักษร)", "bad_pin");
+  if (!isValidAccountPin(pin)) throw new StaffError("รหัส PIN ไม่ถูกต้อง", "bad_pin");
+  const { sql, ip } = await accountFailureGuard();
+  const hash = accountHashPin(pin);
+  const rows = await sql<{ id: number; name: string }>`
+    insert into staff_accounts (name, pin_hash, role)
+    select ${name}, ${hash}, 'owner'
+    where not exists (select 1 from staff_accounts)
+    returning id, name`;
+  const row = rows[0] ?? null;
+  if (!row) {
+    await sql`insert into staff_pin_failures (ip) values (${ip})`;
+    throw new StaffError("ระบบมีบัญชีเจ้าของแล้ว กรุณาล็อกอินด้วยบัญชีของคุณ", "bad_pin");
+  }
+  await sql`delete from staff_pin_failures where ip = ${ip}`;
+  const exp = Date.now() + TOKEN_TTL_MS;
+  const token = issueAccountToken(row.id, "owner", exp);
+  writeStaffAuthCookie(token, exp);
+  return { token, expiresAt: exp, role: "owner", name: row.name, accountId: row.id };
+}
+
+/** Owner-only guard for the /staff-accounts admin API: crypto verify + fresh DB check. */
+export async function requireOwnerAccountSession(): Promise<{ role: "owner"; expiresAt: number; token: string }> {
+  const session = verifyStaffToken();
+  if (!session || session.role !== "owner") {
+    throw new StaffError("เฉพาะเจ้าของร้าน (Owner) เท่านั้น", "forbidden");
+  }
+  if (isAccountToken(session.token)) {
+    const fresh = await freshAccountSession(session);
+    if (!fresh || !fresh.active || fresh.role !== "owner") {
+      throw new StaffError("เซสชันไม่ถูกต้อง กรุณาล็อกอินใหม่", "expired");
+    }
+  }
+  return session;
+}
+
+export async function listStaffAccounts(): Promise<StaffAccountRow[]> {
+  const sql = await getSql();
+  return sql<StaffAccountRow>`select id, name, role, active, created_at, updated_at
+    from staff_accounts order by active desc, role asc, name asc`;
+}
+
+export async function createStaffAccount(
+  nameInput: unknown,
+  pin: unknown,
+  roleInput: unknown,
+): Promise<StaffAccountRow> {
+  const name = normalizeAccountName(nameInput);
+  if (!name) throw new StaffError("ชื่อผู้ใช้ต้องมีความยาว 2-40 ตัวอักษร", "bad_pin");
+  if (!isValidAccountPin(pin)) throw new StaffError("รหัส PIN ต้องเป็นตัวเลข 4-12 หลัก", "bad_pin");
+  const role: StaffRole = roleInput === "owner" ? "owner" : "staff";
+  const sql = await getSql();
+  const dupe = await sql<{ n: number }>`select count(*)::int as n from staff_accounts where lower(name) = lower(${name})`;
+  if ((dupe[0]?.n ?? 0) > 0) throw new StaffError("มีชื่อผู้ใช้นี้อยู่แล้ว", "bad_pin");
+  const rows = await sql<StaffAccountRow>`
+    insert into staff_accounts (name, pin_hash, role) values (${name}, ${accountHashPin(pin)}, ${role})
+    returning id, name, role, active, created_at, updated_at`;
+  return rows[0];
+}
+
+export async function updateStaffAccount(
+  idInput: unknown,
+  patch: { pin?: unknown; role?: unknown; active?: unknown },
+): Promise<StaffAccountRow> {
+  const id = Number(idInput);
+  if (!Number.isInteger(id) || id <= 0) throw new StaffError("ไม่พบบัญชีผู้ใช้", "bad_pin");
+  const sql = await getSql();
+  const currentRows = await sql<{ id: number; name: string; role: StaffRole; active: boolean; pin_hash: string }>`
+    select id, name, role, active, pin_hash from staff_accounts where id = ${id} limit 1`;
+  const current = currentRows[0] ?? null;
+  if (!current) throw new StaffError("ไม่พบบัญชีผู้ใช้", "bad_pin");
+
+  const nextRole: StaffRole = patch.role === "owner" ? "owner" : patch.role === "staff" ? "staff" : current.role;
+  const nextActive = typeof patch.active === "boolean" ? patch.active : current.active;
+  if (current.role === "owner" && (nextRole !== "owner" || !nextActive)) {
+    const [{ n }] = await sql<{ n: number }>`
+      select count(*)::int as n from staff_accounts
+      where role = 'owner' and active and id <> ${id}`;
+    if (n <= 0) {
+      throw new StaffError("ต้องเหลือบัญชีเจ้าของที่เปิดใช้งานอย่างน้อย 1 บัญชี", "forbidden");
+    }
+  }
+  const nextHash = isValidAccountPin(patch.pin) ? accountHashPin(patch.pin) : current.pin_hash;
+  const rows = await sql<StaffAccountRow>`
+    update staff_accounts
+    set pin_hash = ${nextHash}, role = ${nextRole}, active = ${nextActive}, updated_at = now()
+    where id = ${id}
+    returning id, name, role, active, created_at, updated_at`;
+  return rows[0];
 }
