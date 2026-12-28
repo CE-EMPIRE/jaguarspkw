@@ -215,6 +215,7 @@ html .fy-root[data-backoffice] .sf-dock--glass .sf-dock-fab.is-active .sf-dock-f
 }
 .sw-sheet .sw-menu-card {
   --jg-card-tint: rgb(0 166 81 / 0.3);
+  --sw-accent: var(--jg-brand-lime);
   --sf-ink: var(--jg-brand-ink);
   --sf-ink-2: #b9c9bf;
   --sf-line: rgb(255 255 255 / 0.1);
@@ -232,22 +233,25 @@ html .fy-root[data-backoffice] .sf-dock--glass .sf-dock-fab.is-active .sf-dock-f
   background: linear-gradient(180deg, var(--jg-card-tint), transparent 75%);
   pointer-events: none;
 }
-.sw-sheet .sw-menu-card[data-tone="mint"] {
-  --sw-accent: var(--jg-brand-lime);
+/* Category colours follow lib/domain-colors.ts: sales green, orders and chat
+   blue, stock and production purple, money and members gold, system silver */
+.sw-sheet
+  .sw-menu-card:is([data-staff-view="orders"], [data-staff-view="bot"], [data-staff-view="media"]) {
+  --jg-card-tint: rgb(56 189 248 / 0.24);
+  --sw-accent: #87cfff;
 }
-.sw-sheet .sw-menu-card[data-tone="gold"] {
+.sw-sheet
+  .sw-menu-card:is([data-staff-view="stock"], [data-staff-view="menu"], [data-staff-view="boil"]) {
+  --jg-card-tint: rgb(168 85 247 / 0.28);
+  --sw-accent: #c4a4f5;
+}
+.sw-sheet .sw-menu-card:is([data-domain="finance"], [data-domain="people"]) {
   --jg-card-tint: rgb(255 196 0 / 0.24);
   --sw-accent: var(--jg-brand-gold);
 }
-.sw-sheet .sw-menu-card[data-tone="sky"] {
-  --jg-card-tint: rgb(0 136 255 / 0.28);
-}
-.sw-sheet .sw-menu-card[data-tone="neutral"] {
+.sw-sheet .sw-menu-card:is([data-staff-view="settings"], [data-staff-view="logs"]) {
   --jg-card-tint: rgb(148 163 184 / 0.22);
-}
-.sw-sheet .sw-menu-card[data-domain="people"] {
-  --jg-card-tint: rgb(168 85 247 / 0.28);
-  --sw-accent: #c4a4f5;
+  --sw-accent: #cbd5e1;
 }
 .sw-sheet .sw-menu-card.is-current {
   border-color: var(--sw-accent);
