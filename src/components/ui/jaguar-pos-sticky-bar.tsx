@@ -131,7 +131,7 @@ export function JaguarPosStickyCheckoutBar({
             </button>
           )}
           <HoldToConfirmCheckout
-            totalThb={totalThb}
+            totalBaht={totalThb}
             onConfirm={onCheckoutCash}
             disabled={disabled}
             label="กดค้าง · รับเงิน"

@@ -63,7 +63,7 @@ function RestyleShowcase() {
 
       <Section title="1 · POS Checkout & Cash (เขียวมรกต / ไลม์)">
         <HoldToConfirmCheckout
-          totalThb={350}
+          totalBaht={350}
           onConfirm={() => { setHolds((h) => h + 1); setNote(`ยืนยันสำเร็จ (hold ครั้งที่ ${holds + 1})`); }}
         />
         <CashActionButton amount={350} onClick={() => setNote("ปุ่มรับเงินสด (emerald)")} />
