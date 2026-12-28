@@ -1557,18 +1557,6 @@ async function ensureShiftCloseCols(sql: Sql): Promise<void> {
   ensuredShiftColsSql.add(key);
 }
 
-const bkkShiftDateFmt = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "Asia/Bangkok",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
-
-function bangkokMidnightIso(): string {
-  const bkkToday = bkkShiftDateFmt.format(new Date());
-  return new Date(Date.parse(`${bkkToday}T00:00:00+07:00`)).toISOString();
-}
-
 type ShiftPrevCloseSeed = {
   created_at: string;
   cash_counted: number;
@@ -1578,7 +1566,7 @@ type ShiftPrevCloseSeed = {
 };
 
 async function computeShiftWindow(sql: Sql, preloadedLastClose?: ShiftPrevCloseSeed | null): Promise<Omit<ShiftSummary, "recentCloses">> {
-  const { ensureBatchAndWithdrawalTables, getFinanceConfig } = await import("./batch.server.ts");
+  const { ensureBatchAndWithdrawalTables, getFinanceConfig, openShiftSinceIso } = await import("./batch.server.ts");
   await Promise.all([ensureShiftCloseCols(sql), ensureBatchAndWithdrawalTables(sql)]);
 
   const lastClosePromise = preloadedLastClose !== undefined
@@ -1596,7 +1584,7 @@ async function computeShiftWindow(sql: Sql, preloadedLastClose?: ShiftPrevCloseS
   const [financeCfg, lastClose] = await Promise.all([getFinanceConfig(sql), lastClosePromise]);
 
   const hasPrevClose = Boolean(lastClose[0]);
-  const sinceAt = lastClose[0]?.created_at ?? bangkokMidnightIso();
+  const sinceAt = lastClose[0]?.created_at ?? (await openShiftSinceIso(sql));
   const prevCloseFloat = lastClose[0]
     ? lastClose[0].float_configured
       ? Math.max(0, Math.round(Number(lastClose[0].next_opening_float)))
