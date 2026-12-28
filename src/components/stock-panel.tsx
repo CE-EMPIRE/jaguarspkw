@@ -707,7 +707,7 @@ export function StaffStockPanel({
                       type="button"
                       id="stock-enable-write-btn"
                       onClick={onRequestOwnerUnlock}
-                      className="jg-clean-btn !min-h-[36px] !px-3 !text-xs"
+                      className="jg-clean-btn !min-h-[44px] !px-3 !text-xs"
                     >
                       <BadgeIcon name="ui-unlock" size="2xs" />
                       <span>ปลดล็อกแก้ไขสต็อก</span>
@@ -1132,7 +1132,7 @@ export function StaffStockPanel({
                         setCost(it.cost ? String(it.cost) : "");
                         setLow(it.tracked ? String(it.low) : "5");
                       }}
-                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#00A651] bg-[#00A651]/20 px-3 text-xs font-bold text-white transition active:scale-95"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#00A651] bg-[#00A651]/20 px-3 text-xs font-bold text-white transition active:scale-95"
                     >
                       <img
                         src={BRAND_ASSETS.extra_ops.restock}

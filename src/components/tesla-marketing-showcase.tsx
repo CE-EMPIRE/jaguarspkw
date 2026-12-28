@@ -216,9 +216,9 @@ export function TeslaMarketingShowcase({ showComboPromo = false }: { showComboPr
             type="button"
             onClick={() => handleSlideAction(activeSlide)}
             id={`promo-slide-cta-${activeSlide.id}`}
-            className="flex min-h-[36px] min-w-0 flex-1 items-center gap-2 text-left transition hover:opacity-90 sm:flex-initial"
+            className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 text-left transition hover:opacity-90 sm:flex-initial"
           >
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#FFC400]/45 bg-[#FFC400]/15 px-2 py-0.5 font-mono text-[10px] font-extrabold text-[#FFC400] sm:px-2.5 sm:text-[11px]">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#FFC400]/45 bg-[#FFC400]/15 px-2 py-0.5 font-mono text-[11px] font-extrabold text-[#FFC400] sm:px-2.5 sm:text-[11px]">
               <Flame size={11} />
               {activeSlide.badge}
             </span>
@@ -240,7 +240,7 @@ export function TeslaMarketingShowcase({ showComboPromo = false }: { showComboPr
                 void runAiConcierge(CONCIERGE_PRESETS[0]);
               }
             }}
-            className="inline-flex min-h-[36px] min-w-0 items-center justify-center gap-1 rounded-full border border-[#A6FF00]/35 bg-[#00A651]/20 px-2.5 text-[11px] font-extrabold text-[#A6FF00] transition hover:bg-[#00A651]/30 active:scale-95 sm:gap-1.5 sm:px-3.5 sm:text-xs"
+            className="inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1 rounded-full border border-[#A6FF00]/35 bg-[#00A651]/20 px-2.5 text-[11px] font-extrabold text-[#A6FF00] transition hover:bg-[#00A651]/30 active:scale-95 sm:gap-1.5 sm:px-3.5 sm:text-xs"
           >
             <Sparkles size={13} className="shrink-0 text-[#A6FF00]" />
             <span className="truncate">AI จัดเซต</span>
@@ -254,7 +254,7 @@ export function TeslaMarketingShowcase({ showComboPromo = false }: { showComboPr
               playSfx("tap");
               setActiveModal("referral");
             }}
-            className="inline-flex min-h-[36px] min-w-0 items-center justify-center gap-1 rounded-full border border-white/15 bg-[#050816]/80 px-2.5 text-[11px] font-bold text-slate-200 transition hover:border-[#A6FF00]/45 active:scale-95 sm:gap-1.5 sm:px-3.5 sm:text-xs"
+            className="inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1 rounded-full border border-white/15 bg-[#050816]/80 px-2.5 text-[11px] font-bold text-slate-200 transition hover:border-[#A6FF00]/45 active:scale-95 sm:gap-1.5 sm:px-3.5 sm:text-xs"
           >
             <Users size={13} className="shrink-0 text-[#FFC400]" />
             <span className="truncate">ชวนเพื่อน</span>
@@ -356,7 +356,7 @@ export function TeslaMarketingShowcase({ showComboPromo = false }: { showComboPr
                   <div className="mt-3.5 rounded-2xl border border-emerald-600/25 bg-[#F6FAF7] p-3.5">
                     <div className="flex items-center justify-between gap-2">
                       <p className="font-display text-sm font-black text-amber-900">{aiRec.headline}</p>
-                      <span className="rounded-full border border-emerald-600/35 bg-[#E8F8EE] px-2 py-0.5 text-[10px] font-bold text-emerald-900">
+                      <span className="rounded-full border border-emerald-600/35 bg-[#E8F8EE] px-2 py-0.5 text-[11px] font-bold text-emerald-900">
                         {aiRec.providerLabel}
                       </span>
                     </div>
@@ -442,7 +442,7 @@ export function TeslaMarketingShowcase({ showComboPromo = false }: { showComboPr
                 </label>
 
                 <div className="mt-3 rounded-2xl border border-emerald-600/20 bg-[#F6FAF7] p-3">
-                  <p className="text-[10px] font-bold text-amber-800">ลิงก์ชวนเพื่อนส่วนตัวของคุณ</p>
+                  <p className="text-[11px] font-bold text-amber-800">ลิงก์ชวนเพื่อนส่วนตัวของคุณ</p>
                   <p className="mt-0.5 break-all font-mono text-xs font-semibold text-[#0A1F14]">{shareUrl}</p>
                 </div>
 

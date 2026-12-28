@@ -26,7 +26,7 @@ const STAFF_DOCK_DOMAIN: Record<string, string> = {
   orders: "ops",
   pos: "sales",
   shift: "finance",
-  menu: "people",
+  menu: "system",
 };
 
 const STAFF_DOCK_FILLED: Record<string, StaffFilledIconName> = {
@@ -38,7 +38,6 @@ const STAFF_DOCK_FILLED: Record<string, StaffFilledIconName> = {
 };
 
 const STAFF_DOCK_VIBRANT: Partial<Record<string, string>> = {
-  orders: STAFF_VIBRANT_ICONS.orders,
   pos: STAFF_VIBRANT_ICONS.pos,
 };
 

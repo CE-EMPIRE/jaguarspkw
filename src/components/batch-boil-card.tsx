@@ -631,7 +631,7 @@ export function BatchBoilCard({
             type="button"
             id="boil-clone-btn"
             onClick={cloneLastBatch}
-            className="jg-clean-btn !min-h-[36px] !px-3 !text-[11px]"
+            className="jg-clean-btn !min-h-[44px] !px-3 !text-[11px]"
           >
             <CopyCheck size={12} /> ดึงสูตรจากหม้อล่าสุด
           </button>
@@ -750,7 +750,7 @@ export function BatchBoilCard({
                             onError(e);
                           }
                         }}
-                        className="jg-medallion-btn !min-h-[36px] !min-w-[36px]"
+                        className="jg-medallion-btn !min-h-[44px] !min-w-[44px]"
                         title="ลบประวัติหม้อ"
                         aria-label={`ลบประวัติหม้อ ${b.batchCode}`}
                       >

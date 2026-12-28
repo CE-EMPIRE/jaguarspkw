@@ -107,7 +107,7 @@ export function FintechAmountKeypad({
             type="button"
             id={id ? `${id}-add-${delta}` : undefined}
             onClick={() => tapAddPreset(delta)}
-            className="min-h-[36px] flex-1 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2.5 font-sans text-xs font-bold tabular-nums text-[var(--fy-fg)] transition hover:border-[var(--fintech-cobalt)]/45 hover:bg-[var(--fintech-cobalt)]/10 hover:text-[var(--fintech-cobalt)] active:scale-95"
+            className="min-h-[44px] flex-1 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2.5 font-sans text-xs font-bold tabular-nums text-[var(--fy-fg)] transition hover:border-[var(--fintech-cobalt)]/45 hover:bg-[var(--fintech-cobalt)]/10 hover:text-[var(--fintech-cobalt)] active:scale-95"
           >
             +฿{delta.toLocaleString("th-TH")}
           </button>
@@ -121,7 +121,7 @@ export function FintechAmountKeypad({
               playSfx("tap");
               applyNum(targetAmount);
             }}
-            className="min-h-[36px] rounded-xl bg-[var(--fintech-cobalt)] px-3 text-xs font-bold whitespace-nowrap text-white shadow-xs transition hover:brightness-110 active:scale-95"
+            className="min-h-[44px] rounded-xl bg-[var(--fintech-cobalt)] px-3 text-xs font-bold whitespace-nowrap text-white shadow-xs transition hover:brightness-110 active:scale-95"
           >
             {targetLabel} ฿{Math.round(targetAmount).toLocaleString("th-TH")}
           </button>

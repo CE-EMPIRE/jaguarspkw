@@ -238,7 +238,7 @@ export function StaffWorkspaceHeading({
                   type="button"
                   onClick={() => onSelect?.(view)}
                   className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-full border bg-[#0D1F10]/90 px-1 text-xs font-bold md:min-h-9 md:px-3 transition hover:brightness-110 active:scale-95"
-                  style={{ borderColor: `${accent}59`, color: accent }}
+                  style={{ borderColor: `${accent}59`, color: `color-mix(in srgb, ${accent} 78%, #ffffff)` }}
                 >
                   {item.label}
                 </button>

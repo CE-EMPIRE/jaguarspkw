@@ -74,11 +74,14 @@ describe("staff-views contract", () => {
     assert.deepEqual(resolveStaffView("nonexistent"), { view: "dash" });
   });
 
-  it("maps every OwnerView to a valid 6-domain semantic color theme with distinct accents", () => {
+  it("maps every OwnerView to a valid 6-domain semantic color theme", () => {
     const domains = Object.keys(DOMAIN_STYLES);
     assert.equal(domains.length, 6);
     const hexes = new Set(Object.values(DOMAIN_STYLES).map((d) => d.accentHex));
-    assert.equal(hexes.size, 6, "each of the 6 domains must have a unique accent hex");
+    assert.equal(hexes.size, 5, "only finance and people share an accent");
+    assert.equal(DOMAIN_STYLES.people.accentHex, DOMAIN_STYLES.finance.accentHex);
+    assert.equal(VIEW_DOMAIN.stock, "production");
+    assert.equal(VIEW_DOMAIN.bot, "ops");
 
     for (const v of OWNER_VIEWS) {
       const domId = VIEW_DOMAIN[v];

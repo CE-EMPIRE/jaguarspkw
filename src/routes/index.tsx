@@ -419,7 +419,7 @@ function Home() {
             <div>
               <Link
                 to="/track"
-                className="jg-glass-pill rise rise-3 mt-2.5 inline-flex min-h-9 items-center gap-2 rounded-full border border-[#A6FF00]/25 bg-[#0D1F10]/92 px-3.5 py-1 text-xs font-bold text-[#F4F9F5] shadow-xs transition hover:border-[#A6FF00]/55"
+                className="jg-glass-pill rise rise-3 mt-2.5 inline-flex min-h-11 items-center gap-2 rounded-full border border-[#A6FF00]/25 bg-[#0D1F10]/92 px-3.5 py-1 text-xs font-bold text-[#F4F9F5] shadow-xs transition hover:border-[#A6FF00]/55"
                 id="hero-track-link"
               >
                 <Package size={14} className="shrink-0 text-[#A6FF00]" />
@@ -454,7 +454,7 @@ function Home() {
                 >
                   {/* Left 55% Clean Dark Zone */}
                   <div className="flex min-h-[188px] w-[55%] max-w-[55%] flex-col justify-center py-4 pr-2 pl-4 sm:min-h-[230px] sm:py-6 sm:pl-7">
-                    <span className="inline-flex w-fit items-center gap-1 rounded-full border border-[#FFC400]/45 bg-[#050816]/85 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wider text-[#FFC400] uppercase">
+                    <span className="inline-flex w-fit items-center gap-1 rounded-full border border-[#FFC400]/45 bg-[#050816]/85 px-2.5 py-0.5 text-[11px] font-extrabold tracking-wider text-[#FFC400] uppercase">
                       HOT COMBO · ฿150
                     </span>
                     <h2 className="mt-1.5 font-display text-lg leading-tight font-black text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] sm:text-2xl md:text-3xl">
@@ -471,7 +471,7 @@ function Home() {
                           cart.add(COMBO.id);
                           cart.setCartOpen(true);
                         }}
-                        className="jg-cyber-cta-primary !min-h-9 !px-3.5 !text-xs sm:!min-h-10 sm:!px-5 sm:!text-sm"
+                        className="jg-cyber-cta-primary !min-h-11 !px-3.5 !text-xs sm:!min-h-11 sm:!px-5 sm:!text-sm"
                       >
                         <span>สั่งชุดคอมโบ ฿{COMBO.price}</span>
                       </button>
@@ -489,7 +489,7 @@ function Home() {
                 >
                   {/* Left 55% Clean Dark Zone */}
                   <div className="flex min-h-[188px] w-[55%] max-w-[55%] flex-col justify-center py-4 pr-2 pl-4 sm:min-h-[230px] sm:py-6 sm:pl-7">
-                    <span className="inline-flex w-fit items-center gap-1 rounded-full border border-[#A6FF00]/45 bg-[#050816]/85 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wider text-[#A6FF00] uppercase">
+                    <span className="inline-flex w-fit items-center gap-1 rounded-full border border-[#A6FF00]/45 bg-[#050816]/85 px-2.5 py-0.5 text-[11px] font-extrabold tracking-wider text-[#A6FF00] uppercase">
                       VIP CLUB · 10 แถม 1
                     </span>
                     <h2 className="mt-1.5 font-display text-lg leading-tight font-black text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] sm:text-2xl md:text-3xl">
@@ -502,7 +502,7 @@ function Home() {
                       <Link
                         to="/card"
                         id="banner-vip-cta"
-                        className="jg-cyber-cta-primary !min-h-9 !px-3.5 !text-xs sm:!min-h-10 sm:!px-5 sm:!text-sm"
+                        className="jg-cyber-cta-primary !min-h-11 !px-3.5 !text-xs sm:!min-h-11 sm:!px-5 sm:!text-sm"
                       >
                         <span>เปิดบัตร VIP 10+1</span>
                       </Link>
@@ -1192,7 +1192,7 @@ const ProductCard = memo(function ProductCard({
             </span>
           )}
           {activeItem.cat === "promo_gy" && (
-            <ShimmerBadge variant="lime" style={{ padding: "2px 8px", fontSize: "10px" }}>
+            <ShimmerBadge variant="lime" style={{ padding: "2px 8px", fontSize: "11px" }}>
               <img
                 src={BRAND_ASSETS.products_modern.pro_green_yellow}
                 alt=""
@@ -1225,8 +1225,8 @@ const ProductCard = memo(function ProductCard({
         />
       </div>
       <div className="p-body">
-        <div className="flex items-center justify-between gap-2">
-          <p className="p-kind inline-flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+          <p className="p-kind inline-flex items-center gap-1.5 whitespace-nowrap">
             <img
               src={modernIcon}
               alt=""
@@ -1253,7 +1253,7 @@ const ProductCard = memo(function ProductCard({
             <button
               type="button"
               onClick={() => setUseAlt(false)}
-              className={`min-h-[30px] rounded-lg px-2 text-[11px] font-extrabold transition ${
+              className={`min-h-[44px] rounded-lg px-2 text-[11px] font-extrabold transition ${
                 !useAlt
                   ? "bg-gradient-to-r from-amber-400 to-yellow-300 text-zinc-950 shadow-xs"
                   : "text-slate-300 hover:text-white"
@@ -1264,7 +1264,7 @@ const ProductCard = memo(function ProductCard({
             <button
               type="button"
               onClick={() => setUseAlt(true)}
-              className={`min-h-[30px] rounded-lg px-2 text-[11px] font-extrabold transition ${
+              className={`min-h-[44px] rounded-lg px-2 text-[11px] font-extrabold transition ${
                 useAlt
                   ? "bg-[#A6FF00] text-[#050816] shadow-xs"
                   : "text-slate-300 hover:text-white"

@@ -51,13 +51,13 @@ function resolveCategoryDomain(cat: HistoryCategoryId): DomainId {
     case "shift_vault":
       return "finance";
     case "stock":
-      return "ops";
     case "boil":
       return "production";
     case "perks_draw":
     case "vip":
       return "people";
     case "telegram":
+      return "ops";
     case "all":
       return "system";
   }

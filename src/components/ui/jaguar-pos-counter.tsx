@@ -1154,7 +1154,7 @@ export function JaguarPosCounter({
                     setCat(t.id);
                   }}
                   id={`pos-cat-${t.id}`}
-                  className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-extrabold whitespace-nowrap transition active:scale-95 ${
+                  className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-extrabold whitespace-nowrap transition active:scale-95 ${
                     on ? "sf-filter-on" : "sf-filter-idle"
                   }`}
                 >
@@ -1430,7 +1430,7 @@ export function JaguarPosCounter({
                 <button
                   type="button"
                   onClick={() => printThermalReceipt(receipt)}
-                  className="jg-clean-btn flex-1 !min-h-[36px] !px-2.5 !text-xs"
+                  className="jg-clean-btn flex-1 !min-h-[44px] !px-2.5 !text-xs"
                   id="pos-print-receipt"
                 >
                   <Printer size={13} /> พิมพ์ใบเสร็จ
@@ -1442,7 +1442,7 @@ export function JaguarPosCounter({
                       playSfx("tap");
                       onGoStamp(stampTargetForReceipt);
                     }}
-                    className="jg-clean-btn flex-1 !min-h-[36px] !px-2.5 !text-xs"
+                    className="jg-clean-btn flex-1 !min-h-[44px] !px-2.5 !text-xs"
                   >
                     <BadgeIcon name="ui-stamp" size="xs" /> บัตรแต้ม
                   </button>

@@ -109,7 +109,7 @@ export function EcosystemFilterBar({
                   playSfx("filter");
                   f.set({ employee: e.target.value });
                 }}
-                className="min-h-[36px] rounded-xl border border-white/12 bg-[#111D16] px-2.5 text-xs font-bold text-white"
+                className="min-h-[44px] rounded-xl border border-white/12 bg-[#111D16] px-2.5 text-xs font-bold text-white"
               >
                 <option value="all">ทุกคน</option>
                 {employees.map((name) => (
@@ -130,7 +130,7 @@ export function EcosystemFilterBar({
                   playSfx("filter");
                   f.set({ category: e.target.value as EcoCategory });
                 }}
-                className="min-h-[36px] rounded-xl border border-white/12 bg-[#111D16] px-2.5 text-xs font-bold text-white"
+                className="min-h-[44px] rounded-xl border border-white/12 bg-[#111D16] px-2.5 text-xs font-bold text-white"
               >
                 {ECO_CATEGORIES.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -146,7 +146,7 @@ export function EcosystemFilterBar({
               <select
                 value={f.branch}
                 onChange={(e) => f.set({ branch: e.target.value as "main" })}
-                className="min-h-[36px] rounded-xl border border-white/12 bg-[#111D16] px-2.5 text-xs font-bold text-white"
+                className="min-h-[44px] rounded-xl border border-white/12 bg-[#111D16] px-2.5 text-xs font-bold text-white"
               >
                 {BRANCHES.map((b) => (
                   <option key={b.id} value={b.id}>

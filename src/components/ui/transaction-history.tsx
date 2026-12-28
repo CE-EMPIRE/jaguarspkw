@@ -1168,7 +1168,7 @@ export function TransactionHistoryList({
                                         key={p.key}
                                         type="button"
                                         onClick={() => setEditPocket(p.key)}
-                                        className={`min-h-[36px] rounded-lg border px-2 text-[11px] font-extrabold transition ${
+                                        className={`min-h-[44px] rounded-lg border px-2 text-[11px] font-extrabold transition ${
                                           editPocket === p.key
                                             ? "border-[#A6FF00] bg-[#A6FF00] text-[#050816]"
                                             : "border-[var(--fy-border)] bg-[var(--fy-surface-2)] text-[var(--fy-fg)]"
@@ -1207,7 +1207,7 @@ export function TransactionHistoryList({
                                           onChange={(e) => setEditAdvancedBy(e.target.value)}
                                           placeholder="หรือระบุชื่ออื่น..."
                                           maxLength={40}
-                                          className="min-h-[36px] min-w-[120px] flex-1 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2.5 text-base font-bold text-[var(--fy-fg)] sm:text-xs"
+                                          className="min-h-[44px] min-w-[120px] flex-1 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-2.5 text-base font-bold text-[var(--fy-fg)] sm:text-xs"
                                         />
                                       </div>
                                       <label className="inline-flex items-center gap-2 text-xs font-bold text-[var(--fy-fg-m)]">

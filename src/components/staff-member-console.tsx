@@ -840,7 +840,7 @@ export function StaffMemberConsole({
               id="staff-toggle-hide-test"
               aria-pressed={hideTest}
               onClick={handleToggleHideTest}
-              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition active:scale-95 ${
+              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition active:scale-95 ${
                 hideTest
                   ? "border-[#FFC400]/60 bg-[#FFC400] text-[#050816]"
                   : "border-[#94A3B8]/30 bg-[#111D16] text-[#94A3B8] hover:text-white"
@@ -861,7 +861,7 @@ export function StaffMemberConsole({
                 id="staff-purge-test-btn"
                 disabled={purgingTest}
                 onClick={() => void handlePurgeTestAccounts()}
-                className="jg-clean-btn-danger !min-h-[36px] px-3 !text-xs disabled:opacity-50"
+                className="jg-clean-btn-danger !min-h-[44px] px-3 !text-xs disabled:opacity-50"
               >
                 {purgingTest ? (
                   <Loader2 size={13} className="animate-spin" />
