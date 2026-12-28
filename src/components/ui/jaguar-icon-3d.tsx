@@ -192,7 +192,8 @@ export function JaguarStatusPill({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold backdrop-blur-md ${activeTone.wellBgClass} ${activeTone.wellBorderClass} ${activeTone.textClass} ${className}`.trim()}
+      className={`jg-ui-status-pill inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold backdrop-blur-md ${activeTone.wellBgClass} ${activeTone.wellBorderClass} ${activeTone.textClass} ${className}`.trim()}
+      data-tone={tone ?? resolved.tone}
       {...rest}
     >
       {pulseDot && (
@@ -204,10 +205,11 @@ export function JaguarStatusPill({
       )}
       <JaguarIcon3D
         name={icon}
-        size={18}
+        size={28}
         alt=""
         glow={false}
         basePath={basePath}
+        className="jg-ui-icon-frameless"
       />
       <span>{label}</span>
     </span>

@@ -1528,7 +1528,7 @@ export function StaffLedgerPanel({
                           playSfx("tap");
                           setExAmt(String((Number(exAmt) || 0) + v));
                         }}
-                        className="min-h-[40px] min-w-[48px] rounded-xl border border-[#FFC400]/35 bg-[#14231A] px-3 py-1.5 font-mono text-xs font-bold text-[#FFC400] transition hover:border-[#FFC400] active:scale-95"
+                        className="jg-ui-preset min-h-[40px] min-w-[48px] rounded-xl border border-[#FFC400]/35 bg-[#14231A] px-3 py-1.5 font-mono text-xs font-bold text-[#FFC400] transition hover:border-[#FFC400] active:scale-95"
                       >
                         +{v}
                       </button>
@@ -1554,7 +1554,8 @@ export function StaffLedgerPanel({
                     id="ledger-log-expense-submit"
                     type="submit"
                     disabled={!canEdit || busy || !(Number(exAmt) > 0)}
-                    className="min-h-[48px] w-full rounded-xl border border-emerald-500/50 bg-emerald-600 px-4 text-xs font-extrabold text-white transition hover:bg-emerald-500 disabled:opacity-45 sm:text-sm"
+                    data-tone="coral"
+                    className="jg-ui-action-button min-h-[48px] w-full rounded-xl border border-emerald-500/50 bg-emerald-600 px-4 text-xs font-extrabold text-white transition hover:bg-emerald-500 disabled:opacity-45 sm:text-sm"
                   >
                     {busy ? (
                       <Loader2 size={15} className="animate-spin" />
@@ -1938,6 +1939,8 @@ export function StaffLedgerPanel({
                     id="ledger-ocr-slip-btn"
                     asset="ocr-slip"
                     size="xs"
+                    tone="cyan"
+                    className="jg-ui-action-button jg-ui-action-tile"
                     loading={ocrBusy}
                     ariaLabel="เลือกรูปสลิปเพื่อตรวจสลิป OCR"
                     onClick={() => {
@@ -1950,12 +1953,13 @@ export function StaffLedgerPanel({
                     <button
                       type="button"
                       id="ledger-ocr-manual-btn"
+                      data-tone="cyan"
                       onClick={() => {
                         unlockSfx();
                         playSfx("tap");
                         setSlip({ amount: 50, ref: null, bank: "PromptPay", dateIso: new Date().toISOString(), raw: "" });
                       }}
-                      className="rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-bold text-emerald-300"
+                      className="jg-ui-action-button rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-bold text-emerald-300"
                     >
                       กรอกยอดเอง
                     </button>

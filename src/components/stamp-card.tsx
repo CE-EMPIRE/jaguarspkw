@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Check, Copy, Crown, Gift, History, Loader2, LogOut, QrCode, RefreshCw, ShoppingBag, Sparkles } from "lucide-react";
+import { Check, Copy, Crown, Gift, History, Loader2, LogOut, RefreshCw, ShoppingBag, Sparkles } from "lucide-react";
 import { JaguarIcon3D } from "@/components/ui/jaguar-icon-3d";
 import { QrNight } from "@/components/qr-night";
 import { MemberAuthForm } from "@/components/member-auth-form";
@@ -377,11 +377,13 @@ export function StampCard({ kind }: { kind: StampKind }) {
         <div className="panel grid gap-3 p-4">
           <button
             type="button"
-            className="bounce-qr plate plate-em h-14 w-full text-base"
+            data-tone="gold"
+            className="jg-ui-action-button inline-flex h-14 w-full items-center justify-center gap-2 rounded-full text-base"
             onClick={() => setNight(true)}
             id="open-qr"
           >
-            <QrCode size={20} className="mr-2" /> {ready ? "แสดง QR รับของฟรีทันที!" : "แสดง QR ให้พนักงานสแกนปั๊มแต้ม"}
+            <JaguarIcon3D name={ready ? "vip-crown" : "vip-crown-card"} size={28} alt="" glow={ready} className="jg-ui-icon-frameless" />
+            <span>{ready ? "แสดง QR รับของฟรีทันที!" : "แสดง QR ให้พนักงานสแกนปั๊มแต้ม"}</span>
           </button>
 
           <div className="grid grid-cols-2 gap-2.5">

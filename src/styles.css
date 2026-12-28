@@ -9,6 +9,7 @@
 @import "./styles/jaguar-pin-lounge-vivid.css";
 @import "./styles/jaguar-menu-icon-theme.css";
 @import "./styles/jaguar-magicui-adapt-v1.css";
+@import "./styles/jaguar-ui-button-actions.css";
 @custom-variant dark (&:where(.fy-dark, .fy-dark *));
 
 /* ─────────────────────────────────────────────────────────────

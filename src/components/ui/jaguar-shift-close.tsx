@@ -504,12 +504,13 @@ export function JaguarShiftClose({
             <button
               type="button"
               id="shift-open-finance-cashier"
+              data-tone="gold"
               onClick={() => {
                 unlockSfx();
                 playSfx("drawerOpen");
                 setFinanceTab("cashier");
               }}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#00A651] bg-[#A6FF00] px-3 text-xs font-black text-[#0B1114] transition hover:brightness-105 active:scale-95"
+              className="jg-ui-action-button inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#00A651] bg-[#A6FF00] px-3 text-xs font-black text-[#0B1114] transition hover:brightness-105 active:scale-95"
             >
               <BadgeIcon name="fin-cashier" size="2xs" />
               <span>จัดการเก๊ะ / เซฟ</span>
@@ -517,13 +518,14 @@ export function JaguarShiftClose({
             <button
               type="button"
               id="shift-quick-close"
+              data-tone="silver"
               onClick={() => {
                 unlockSfx();
                 playSfx("tap");
                 document.getElementById("shift-close-form")?.scrollIntoView({ behavior: "smooth", block: "start" });
                 window.setTimeout(() => document.getElementById("shift-cash-input")?.focus({ preventScroll: true }), 380);
               }}
-              className="jg-action-spring inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#FFC400]/65 bg-[#FFC400]/16 px-3 text-xs font-extrabold text-amber-700 hover:border-[#FFC400] hover:bg-[#FFC400]/26 dark:text-[#FFC400]"
+              className="jg-ui-action-button jg-action-spring inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#FFC400]/65 bg-[#FFC400]/16 px-3 text-xs font-extrabold text-amber-700 hover:border-[#FFC400] hover:bg-[#FFC400]/26 dark:text-[#FFC400]"
             >
               <BadgeIcon name="staff-cashbox" size="2xs" />
               <span>ปิดกะด่วน</span>
@@ -963,7 +965,7 @@ export function JaguarShiftClose({
                       setSafeTransfer(String(preset.val));
                     }
                   }}
-                  className={`min-h-[36px] rounded-xl border px-2.5 text-xs font-bold transition active:scale-95 disabled:cursor-not-allowed disabled:border-dashed disabled:opacity-40 disabled:active:scale-100 ${
+                  className={`jg-ui-preset min-h-[36px] rounded-xl border px-2.5 text-xs font-bold transition active:scale-95 disabled:cursor-not-allowed disabled:border-dashed disabled:opacity-40 disabled:active:scale-100 ${
                     active
                       ? "border-[#FFC400] bg-[#FFC400] text-[#0B1114]"
                       : "border-[var(--fy-border-strong)] bg-[var(--fy-card)] text-[var(--fy-fg)] hover:border-[#FFC400]/50"
@@ -1036,7 +1038,8 @@ export function JaguarShiftClose({
               id="shift-close-submit"
               type="submit"
               disabled={busy}
-              className="jg-staff-btn-gold-cyber jg-step-cta-beacon min-h-[46px] px-5 text-xs disabled:opacity-45 sm:text-sm"
+              data-tone="silver"
+              className="jg-ui-action-button inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl px-5 text-xs disabled:opacity-45 sm:text-sm"
             >
               {busy ? (
                 <Loader2 size={16} className="animate-spin" />
@@ -1061,7 +1064,8 @@ export function JaguarShiftClose({
             <button
               id="shift-telegram-send"
               type="button"
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--fy-border-strong)] bg-[var(--fy-surface-2)] px-3.5 text-xs font-bold text-[var(--fy-fg)] transition hover:border-[#38BDF8]/45 active:scale-95"
+              data-tone="cyan"
+              className="jg-ui-action-button inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--fy-border-strong)] bg-[var(--fy-surface-2)] px-3.5 text-xs font-bold text-[var(--fy-fg)] transition hover:border-[#38BDF8]/45 active:scale-95"
               onClick={() => {
                 unlockSfx();
                 playSfx("tap");
