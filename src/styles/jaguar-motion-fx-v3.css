@@ -172,3 +172,43 @@ button[id^="redeem-"]::after {
   #ledger-log-expense-submit:not(:disabled) { animation: jg-fx-expense-breathe 2.6s ease-in-out infinite; }
   #shift-telegram-send:not(:disabled)::after { animation: jg-fx-tg-scanbeam 2.6s ease-in-out infinite; }
 }
+
+/* ─────────────────────────────────────────────────────────────
+   Motion FX v3.3 — slip OCR + JG01 boil pot (owner order 29.12
+   "Apply" — ต่อคิว @jaguar_spk_ui §2/§3). CSS-only by stable ids.
+   ───────────────────────────────────────────────────────────── */
+
+/* สแกนสลิปโอน & AI OCR (cyan scan beam) — §2 */
+#ledger-ocr-slip-btn:not(:disabled) {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(0, 136, 255, 0.45);
+  color: #7cc4ff;
+  background: linear-gradient(180deg, rgba(0, 136, 255, 0.14), rgba(0, 136, 255, 0.04)), #0d1f10;
+}
+#ledger-ocr-slip-btn:not(:disabled)::after {
+  content: "";
+  position: absolute;
+  top: 0; bottom: 0; left: -40%;
+  width: 30%;
+  background: linear-gradient(100deg, transparent, rgba(0, 136, 255, 0.5), transparent);
+  pointer-events: none;
+}
+
+/* หม้อต้มน้ำสมุนไพร JG01 (amethyst purple) — §3 */
+#boil-tab-pot:not(:disabled) {
+  border: 1px solid rgba(168, 85, 247, 0.45);
+  color: #c4a4f5;
+  background: linear-gradient(180deg, rgba(168, 85, 247, 0.14), rgba(168, 85, 247, 0.04)), #0d1f10;
+  position: relative;
+  overflow: hidden;
+}
+@keyframes jg-fx-pot-breathe {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(168, 85, 247, 0.28), 0 0 10px rgba(168, 85, 247, 0.14); }
+  50% { box-shadow: 0 0 0 5px rgba(168, 85, 247, 0), 0 0 18px rgba(168, 85, 247, 0.28); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #ledger-ocr-slip-btn:not(:disabled)::after { animation: jg-fx-tg-scanbeam 2.6s ease-in-out infinite; }
+  #boil-tab-pot:not(:disabled) { animation: jg-fx-pot-breathe 2.8s ease-in-out infinite; }
+}
