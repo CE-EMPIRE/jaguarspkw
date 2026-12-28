@@ -2,6 +2,7 @@
 
 import React from "react";
 import { JaguarIcon3D } from "./jaguar-icon-3d";
+import { HoldToConfirmCheckout } from "./jaguar-action-buttons";
 import { filterNonEmptyPosCategories, type JaguarIconName } from "../../lib/asset-map";
 
 export interface JaguarPosCategoryPillItem {
@@ -129,15 +130,13 @@ export function JaguarPosStickyCheckoutBar({
               <span>โอน QR</span>
             </button>
           )}
-          <button
-            type="button"
+          <HoldToConfirmCheckout
+            totalThb={totalThb}
+            onConfirm={onCheckoutCash}
             disabled={disabled}
-            onClick={onCheckoutCash}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#A6FF00] to-[#00C853] px-3.5 py-2 text-xs font-black text-[#050816] shadow-[0_4px_14px_rgba(166,255,0,0.35)] transition active:scale-95 disabled:opacity-45"
-          >
-            <span>รับเงิน</span>
-            <span className="font-mono tabular-nums">฿{totalThb.toLocaleString("th-TH")}</span>
-          </button>
+            label="กดค้าง · รับเงิน"
+            className="!rounded-xl !px-3.5 !py-2 text-xs !text-[#050816] !bg-none !bg-gradient-to-r !from-[#A6FF00] !to-[#00C853] !border-0"
+          />
         </div>
       </div>
     </div>
