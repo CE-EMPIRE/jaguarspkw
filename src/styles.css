@@ -6,6 +6,7 @@
 @import "./styles/jaguar-executive-dark-v3.css";
 @import "./styles/jaguar-2026-award-polish.css";
 @import "./styles/jaguar-motion-2026.css";
+@import "./styles/jaguar-pin-lounge-vivid.css";
 @import "./styles/jaguar-menu-icon-theme.css";
 @custom-variant dark (&:where(.fy-dark, .fy-dark *));
 
