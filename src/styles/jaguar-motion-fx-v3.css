@@ -74,3 +74,51 @@
     filter: saturate(1.35) brightness(1.08);
   }
 }
+
+/* ─────────────────────────────────────────────────────────────
+   Motion FX v3.1 — VIP stamp & slip buttons (owner order 29.12 "apply and continue")
+   CSS-only, additive: no markup replaced. VIP crown gold shimmer per
+   @jaguar_spk_ui spec §3; lime breathing glow on stamp actions.
+   ───────────────────────────────────────────────────────────── */
+
+/* VIP slip card button (POS) — 24K gold shimmer + breathing glow */
+#pos-vip-slip-btn {
+  position: relative;
+  overflow: hidden;
+}
+#pos-vip-slip-btn::after,
+button[id^="redeem-"]::after {
+  content: "";
+  position: absolute;
+  top: 0; bottom: 0; left: -50%;
+  width: 40%;
+  transform: skewX(-16deg);
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+  pointer-events: none;
+}
+@keyframes jg-fx-vip-shimmer {
+  0% { left: -50%; }
+  60%, 100% { left: 130%; }
+}
+@keyframes jg-fx-vip-breathe {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 196, 0, 0.3), 0 0 12px rgba(255, 196, 0, 0.18); }
+  50% { box-shadow: 0 0 0 5px rgba(255, 196, 0, 0), 0 0 20px rgba(255, 196, 0, 0.35); }
+}
+@keyframes jg-fx-stamp-breathe {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(166, 255, 0, 0.28); }
+  70% { box-shadow: 0 0 0 7px rgba(166, 255, 0, 0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #pos-vip-slip-btn::after,
+  button[id^="redeem-"]::after {
+    animation: jg-fx-vip-shimmer 3s var(--ease-out-quint, ease-out) infinite;
+  }
+  #pos-vip-slip-btn,
+  button[id^="redeem-"] {
+    animation: jg-fx-vip-breathe 2.8s ease-in-out infinite;
+  }
+  button[id^="stamp-"] {
+    animation: jg-fx-stamp-breathe 1.8s ease-out infinite;
+  }
+}
