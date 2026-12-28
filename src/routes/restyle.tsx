@@ -15,8 +15,7 @@ import {
   TelegramDispatchButton,
   VipStampButton,
 } from "@/components/ui/jaguar-action-buttons";
-// BISECT-A: motion imports disabled to isolate the SSR suspense hang
-// import { MagicSpotlightCard, ShimmerBadge } from "@/components/motion/jaguar-magicui";
+import { MagicSpotlightCard, ShimmerBadge } from "@/components/motion/jaguar-magicui";
 
 /**
  * JAGUAR SPK · Restyle Showcase (@jaguar_spk_ui)
@@ -52,7 +51,7 @@ function RestyleShowcase() {
   return (
     <main className="min-h-dvh bg-[#050816] pb-10 text-white">
       <header className="mx-auto w-full max-w-[430px] px-4 pt-6">
-        <span className="jg-ab-pill is-active">RESTYLE SHOWCASE · V1</span>
+        <ShimmerBadge variant="gold">RESTYLE SHOWCASE · V1</ShimmerBadge>
         <h1 className="font-display mt-2 text-2xl font-black">
           JAGUAR <span className="text-[#FFC400]">SPK</span> · Component Spec
         </h1>
@@ -111,7 +110,23 @@ function RestyleShowcase() {
         </div>
       </Section>
 
-      <Section title="5 · Cards & Badges (BISECT-A off)"><span className="jg-ab-pill">motion section disabled for SSR test</span></Section>
+      <Section title="5 · Cards & Badges (motion)">
+        <MagicSpotlightCard className="p-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <ShimmerBadge>TOP 1 ขายดี</ShimmerBadge>
+              <p className="font-display mt-2 text-base font-black">สูตรแดง 1L</p>
+              <p className="text-xs text-white/60">ชี้เมาส์ดู spotlight + ขอบ lime → gold</p>
+            </div>
+            <span className="font-mono text-lg font-black text-[#A6FF00]">฿50</span>
+          </div>
+        </MagicSpotlightCard>
+        <div className="flex flex-wrap gap-2">
+          <ShimmerBadge variant="lime">LIVE 24 ชม.</ShimmerBadge>
+          <ShimmerBadge variant="gold">VIP · 10 แถม 1</ShimmerBadge>
+          <ShimmerBadge variant="lime">โปรคุ้ม</ShimmerBadge>
+        </div>
+      </Section>
 
       <footer className="mx-auto w-full max-w-[430px] px-4 pt-4 text-center">
         <p className="text-[10px] text-white/40">
