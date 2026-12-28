@@ -30,7 +30,6 @@
   padding: 1px;
   opacity: 0;
   pointer-events: none;
-  z-index: 2;
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
