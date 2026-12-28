@@ -10,6 +10,7 @@ import { ShopShell } from "@/components/shop-shell";
 import { StaffGate } from "@/components/staff-gate";
 import { getStaffMode } from "@/lib/loyalty-api";
 import appCss from "../styles.css?url";
+import gradientsCss from "../styles/jaguar-gradient-lift-v1.css?url";
 
 const APP_NAME = "JAGUAR SPK";
 
@@ -82,6 +83,7 @@ export const Route = createRootRoute({
       { rel: "icon", type: "image/png", sizes: "64x64", href: "/favicon.png" },
       { rel: "icon", type: "image/png", sizes: "192x192", href: "/icons/icon-192.png" },
       { rel: "stylesheet", href: appCss },
+      { rel: "stylesheet", href: gradientsCss },
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "apple-touch-icon", sizes: "180x180", href: "/icons/apple-touch-icon.png" },
     ],
