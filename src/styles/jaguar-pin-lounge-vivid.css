@@ -1,0 +1,101 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   JAGUAR SPK · Pin Lounge & Vivid Icon Pods — 2026 (brief 28.12)
+   Owner brief: ชุดไอคอนสดใสคมชัด 4 ชิ้น — POS เขียวมรกต+นีออนไลม์+ขอบทอง ·
+   Stock อำพันเรืองแสง · Orders ม่วง-ทอง-ไลม์ ทึบขึ้น ·
+   Dispensary Lounge ambience บนหน้า PIN (เขียว-ม่วง-ทองเรืองแสง กลาง/ซ้ายโล่งอ่านง่าย)
+   Layer rules: additive only · storefront untouched (scoped .fy-root[data-backoffice]) ·
+   filter/border/background only (no transform overrides) · no forced radius.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 1. PIN gate — dispensary lounge ambience ───────────────────────────── */
+#staff-gate {
+  background:
+    radial-gradient(58rem 38rem at 94% 6%, rgba(124, 58, 237, 0.16), transparent 62%),
+    radial-gradient(52rem 34rem at -10% 20%, rgba(0, 230, 118, 0.11), transparent 60%),
+    radial-gradient(66rem 44rem at 50% 126%, rgba(0, 230, 118, 0.15), transparent 66%),
+    radial-gradient(44rem 30rem at 6% 100%, rgba(212, 175, 55, 0.1), transparent 58%),
+    radial-gradient(120% 92% at 50% 40%, transparent 52%, rgba(2, 5, 14, 0.6) 100%),
+    #050816;
+}
+
+/* PIN cards: emerald rim light + gold hairline + lounge glow under */
+#staff-gate [class*="rounded-[24px]"] {
+  border-color: rgba(166, 255, 0, 0.3);
+  box-shadow:
+    inset 0 1px 0 rgba(166, 255, 0, 0.18),
+    inset 0 0 0 1px rgba(212, 175, 55, 0.22),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.5),
+    0 26px 64px -26px rgba(0, 230, 118, 0.35);
+}
+
+/* ── 2. Menu-sheet cards — per-view vivid tint (more opaque, more alive) ── */
+.fy-root[data-backoffice] .sw-menu-card[data-staff-view="pos"] {
+  background-image: linear-gradient(150deg, rgba(0, 230, 118, 0.14), rgba(212, 175, 55, 0.08) 58%, transparent);
+}
+.fy-root[data-backoffice] .sw-menu-card[data-staff-view="stock"] {
+  background-image: linear-gradient(150deg, rgba(255, 196, 0, 0.12), rgba(255, 122, 0, 0.05) 58%, transparent);
+}
+.fy-root[data-backoffice] .sw-menu-card[data-staff-view="orders"] {
+  background-image: linear-gradient(150deg, rgba(124, 58, 237, 0.16), rgba(212, 175, 55, 0.07) 55%, rgba(166, 255, 0, 0.07));
+}
+
+/* ── 3. Icon pods — crisp edge + saturated art per view ─────────────────── */
+.fy-root[data-backoffice] .sw-menu-icon img {
+  filter: saturate(1.3) contrast(1.05);
+}
+.fy-root[data-backoffice] .sw-menu-card[data-staff-view="pos"] .sw-menu-icon {
+  border-color: rgba(166, 255, 0, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 0 0 1px rgba(212, 175, 55, 0.38),
+    0 10px 26px -10px rgba(0, 230, 118, 0.55);
+}
+.fy-root[data-backoffice] .sw-menu-card[data-staff-view="pos"] .sw-menu-icon img {
+  filter: saturate(1.38) contrast(1.06) drop-shadow(0 0 6px rgba(166, 255, 0, 0.3));
+}
+.fy-root[data-backoffice] .sw-menu-card[data-staff-view="stock"] .sw-menu-icon {
+  border-color: rgba(255, 196, 0, 0.5);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 226, 150, 0.25),
+    inset 0 0 14px rgba(255, 176, 0, 0.16),
+    0 10px 26px -10px rgba(255, 176, 0, 0.45);
+}
+.fy-root[data-backoffice] .sw-menu-card[data-staff-view="stock"] .sw-menu-icon img {
+  filter: saturate(1.36) contrast(1.06) drop-shadow(0 0 6px rgba(255, 196, 0, 0.3));
+}
+.fy-root[data-backoffice] .sw-menu-card[data-staff-view="orders"] .sw-menu-icon {
+  border-color: rgba(167, 139, 250, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 0 0 1px rgba(212, 175, 55, 0.3),
+    0 10px 26px -10px rgba(124, 58, 237, 0.5);
+}
+.fy-root[data-backoffice] .sw-menu-card[data-staff-view="orders"] .sw-menu-icon img {
+  filter: saturate(1.36) contrast(1.07) drop-shadow(0 0 6px rgba(124, 58, 237, 0.38));
+}
+
+/* ── 4. Rail + mobile dock — neon edge glow per slot ────────────────────── */
+.fy-root[data-backoffice] .sf-tab[data-slot="pos"] img,
+.fy-root[data-backoffice] .sf-dock-tab[data-slot="pos"] img,
+.fy-root[data-backoffice] .sf-dock-fab[data-domain="pos"] img {
+  filter: saturate(1.3) drop-shadow(0 0 7px rgba(0, 230, 118, 0.42));
+}
+.fy-root[data-backoffice] .sf-tab[data-slot="orders"] img,
+.fy-root[data-backoffice] .sf-dock-tab[data-slot="orders"] img,
+.fy-root[data-backoffice] .sf-dock-fab[data-domain="orders"] img {
+  filter: saturate(1.3) drop-shadow(0 0 7px rgba(124, 58, 237, 0.45));
+}
+.fy-root[data-backoffice] .sf-tab[data-slot="shift"] svg,
+.fy-root[data-backoffice] .sf-dock-tab[data-slot="shift"] svg {
+  filter: drop-shadow(0 0 6px rgba(255, 196, 0, 0.35));
+}
+
+/* ── 5. Mini pods — crisp edge + vivid art everywhere ──────────────────── */
+.fy-root[data-backoffice] .jg-mini-icon-pod {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 6px 16px -8px rgba(0, 0, 0, 0.6);
+}
+.fy-root[data-backoffice] .jg-mini-icon-pod img {
+  filter: saturate(1.32) contrast(1.04);
+}
