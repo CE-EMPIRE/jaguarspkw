@@ -135,7 +135,7 @@ export function JaguarPosStickyCheckoutBar({
             onConfirm={onCheckoutCash}
             disabled={disabled}
             label="กดค้าง · รับเงิน"
-            className="!rounded-xl !px-3.5 !py-2 text-xs !text-[#050816] !bg-none !bg-gradient-to-r !from-[#A6FF00] !to-[#00C853] !border-0"
+            className="!rounded-xl !px-3.5 !py-2 text-xs"
           />
         </div>
       </div>
