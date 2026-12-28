@@ -163,6 +163,8 @@ export interface JaguarHoldConfirmButtonProps {
   labelTh: string;
   confirmedLabelTh?: string;
   sublabelTh?: string;
+  /** Shown once the hold completes. Use a pending wording when onConfirm still has to reach the server. */
+  confirmedSublabelTh?: string;
   variant?: "lime" | "gold" | "coral";
   icon?: JaguarIconName;
   holdDurationMs?: number;
@@ -178,6 +180,7 @@ export function JaguarHoldConfirmButton({
   labelTh,
   confirmedLabelTh = "ยืนยันสำเร็จ!",
   sublabelTh = "กดค้าง 0.45 วิ เพื่อยืนยัน",
+  confirmedSublabelTh = "บันทึกเรียบร้อย",
   variant = "lime",
   icon = variant === "gold" ? "safe-vault" : "pos-terminal",
   holdDurationMs = JAGUAR_MOTION_MS.posHoldConfirm,
@@ -283,7 +286,7 @@ export function JaguarHoldConfirmButton({
               confirmed || holding ? "text-[#050816]/80" : "text-white/60"
             }`}
           >
-            {confirmed ? "บันทึกเรียบร้อย" : holding ? "กำลังยืนยัน..." : sublabelTh}
+            {confirmed ? confirmedSublabelTh : holding ? "กำลังยืนยัน..." : sublabelTh}
           </span>
         </span>
       </span>

@@ -1,0 +1,371 @@
+/* POS on phones: bill panel above the dock + compact three-column product tiles. */
+.jg-pos-panel {
+  position: fixed;
+  inset-inline: 0;
+  bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  max-width: 430px;
+  margin-inline: auto;
+  padding: 10px 14px 26px;
+  border: 1px solid #2c3744;
+  border-bottom: 0;
+  border-radius: 20px 20px 0 0;
+  background: #121a21;
+  box-shadow: 0 -14px 32px rgb(0 0 0 / 0.55);
+  color: #f1f5f9;
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.jg-pos-panel > * + * {
+  margin-top: 6px;
+}
+
+.jg-pos-panel :is(small, .jg-pos-panel__change) {
+  color: #a7b4c4;
+  font-size: 12px;
+}
+
+.jg-pos-panel :is(b, strong, input[type="number"]) {
+  font-variant-numeric: tabular-nums;
+}
+
+.jg-pos-panel button:focus-visible,
+.jg-pos-panel input:focus-visible {
+  outline: 2px solid #e0b85a;
+  outline-offset: 1px;
+}
+
+.jg-pos-panel button:disabled {
+  opacity: 0.45;
+}
+
+.jg-pos-panel input {
+  min-width: 0;
+  background: transparent;
+  color: inherit;
+  /* 16px stops iOS from zooming the page on focus. */
+  font-size: 16px;
+}
+
+.jg-pos-panel input::placeholder {
+  color: #a7b4c4;
+  font-size: 14px;
+}
+
+.jg-pos-panel input[type="number"] {
+  appearance: textfield;
+}
+
+.jg-pos-panel__head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.jg-pos-panel__head > button {
+  min-width: 44px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  padding-inline: 6px;
+  font-weight: 700;
+}
+
+.jg-pos-panel__head > .is-info {
+  color: #38bdf8;
+}
+
+.jg-pos-panel__head > .is-danger {
+  color: #ff7a7a;
+}
+
+.jg-pos-panel__total {
+  flex: 1;
+  min-width: 0;
+}
+
+.jg-pos-panel__total > :is(small, b) {
+  display: block;
+}
+
+.jg-pos-panel__total > b,
+.jg-pos-panel__adjust {
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.jg-pos-panel__adjust {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.jg-pos-panel__adjust input {
+  width: 100%;
+  border-bottom: 2px solid #38bdf8;
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.jg-pos-panel__lines {
+  max-height: 94px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.jg-pos-panel__lines > li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 47px;
+}
+
+.jg-pos-panel__lines img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+}
+
+.jg-pos-panel__lines p {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.jg-pos-panel__lines p > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jg-pos-panel__lines p > b {
+  color: #e0b85a;
+  font-size: 13px;
+}
+
+.jg-pos-panel__lines strong {
+  min-width: 24px;
+  text-align: center;
+}
+
+.jg-pos-panel__lines button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  flex: none;
+  place-items: center;
+  border: 1px solid #2c3744;
+  border-radius: 12px;
+  background: #151d24;
+}
+
+.jg-pos-panel__member {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 10px;
+  border: 1px solid #2c3744;
+  border-radius: 12px;
+  background: #151d24;
+}
+
+.jg-pos-panel__member > input {
+  flex: 1;
+  height: 44px;
+  outline: 0;
+}
+
+.jg-pos-panel__member > small {
+  flex: none;
+  color: #e0b85a;
+  font-weight: 600;
+}
+
+.jg-pos-panel__member > ul {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(100% + 4px);
+  z-index: 1;
+  overflow: hidden;
+  border: 1px solid #3ed598;
+  border-radius: 12px;
+  background: #0f161c;
+}
+
+.jg-pos-panel__member li > button {
+  width: 100%;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-inline: 12px;
+  text-align: left;
+}
+
+.jg-pos-panel__chips {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.jg-pos-panel__chips > * {
+  height: 44px;
+  border: 1px solid #2c3744;
+  border-radius: 12px;
+  background: #151d24;
+  font-weight: 600;
+  text-align: center;
+}
+
+.jg-pos-panel__chips > [aria-pressed="true"] {
+  border-color: #3ed598;
+  background: #143526;
+}
+
+.jg-pos-panel__change {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.jg-pos-panel__change > b {
+  color: #3ed598;
+  font-size: 18px;
+}
+
+.jg-pos-panel__change[data-short] > b {
+  color: #ff7a7a;
+}
+
+.jg-pos-panel__pay,
+.jg-pos-panel__after {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.jg-pos-panel__pay > button.jspk-btn {
+  min-height: 56px;
+  justify-content: center;
+  padding-inline: 8px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 14px;
+  background: #3ed598;
+  box-shadow: none;
+}
+
+.jg-pos-panel__pay > button.jspk-btn:last-child {
+  background: #38bdf8;
+}
+
+.jg-pos-panel__pay > button.jspk-btn span {
+  color: #04180f;
+}
+
+.jg-pos-panel__pay > button.jspk-btn span span span {
+  font-size: 12px;
+}
+
+.jg-pos-panel__pay > button.jspk-btn span span span:first-child {
+  font-size: 16px;
+}
+
+/* The two buttons share one row, so the HOLD badge makes way for the label. */
+.jg-pos-panel__pay > button.jspk-btn > span:last-child {
+  display: none;
+}
+
+.jg-pos-panel__after > button {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid #2c3744;
+  border-radius: 12px;
+  background: #151d24;
+  font-weight: 600;
+}
+
+@media (max-height: 780px) {
+  .jg-pos-panel__lines {
+    max-height: 47px;
+  }
+}
+
+@media (max-width: 767.98px) {
+  /* Room to scroll every product above the panel before the full register starts. */
+  .jg-pos-products[data-has-bill] {
+    min-height: 100dvh;
+  }
+
+  /* The three-column grid already shows these products, so phones keep the space. */
+  .jg-pos-products > [data-smart-section="ขายด่วน 3 อันดับ"] {
+    display: none;
+  }
+
+  /* The dock already names this page and leads back to the overview. */
+  .sw-workspace-heading[data-view="pos"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .sw-workspace-heading[data-view="pos"] .sw-home-link {
+    display: none;
+  }
+
+  /* Toasts would cover the change amount and the pay buttons at the bottom. */
+  body:has(.jg-pos-panel) #staff-toast {
+    top: 10rem;
+    bottom: auto;
+  }
+
+  .jg-pos-products [role="tab"] {
+    min-height: 44px;
+  }
+
+  .jg-pos-grid > .jg-pos-tile {
+    min-height: 112px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding: 8px 6px;
+    text-align: center;
+  }
+
+  .jg-pos-tile > div {
+    width: 100%;
+    flex: none;
+  }
+
+  .jg-pos-tile > div > p:first-child {
+    -webkit-line-clamp: 2;
+    padding-right: 0;
+    font-size: 13px;
+  }
+
+  .jg-pos-tile > div > div {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .jg-pos-tile > div > div > span:first-child {
+    font-size: 14px;
+  }
+
+  .jg-pos-tile :is(.jg-pos-tile__cue, .pos-add-chip) {
+    display: none;
+  }
+
+  .jg-pos-tile :is(.pos-count-badge, .jg-ui-status-pill) {
+    font-size: 12px;
+  }
+}
