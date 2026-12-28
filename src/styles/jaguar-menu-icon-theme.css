@@ -1,0 +1,111 @@
+/* ============================================================
+   Jaguar Menu Icon Theme — "Signal Chips" (additive v1)
+   New menu-icon style over Executive Dark v3.0 + Award Polish.
+   - Storefront dock (.dock .nav-link): lime signal dot under the
+     active tab, lime duotone glow on the active icon, springy
+     press feedback on the icon.
+   - Backoffice (.fy-root[data-backoffice]): tone hairline ring
+     around .sw-menu-icon and .sf-qa-ico pods + tone glow on hover.
+   Additive only: no backgrounds replaced; the only new pseudo
+   element is the scoped ::after signal dot. Hover is guarded for
+   touch; this layer's own animation is disabled under
+   prefers-reduced-motion so the global guard stays the winner.
+   ============================================================ */
+
+/* ── Storefront dock ── */
+.dock .nav-link {
+  position: relative;
+}
+
+.dock .nav-link.is-on::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0.26rem;
+  width: 0.32rem;
+  height: 0.32rem;
+  border-radius: 999px;
+  background: #A6FF00;
+  box-shadow:
+    0 0 0 3px rgb(166 255 0 / 0.16),
+    0 0 10px rgb(166 255 0 / 0.6);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.dock .nav-link.is-on .nav-ic {
+  filter: drop-shadow(0 0 10px rgb(166 255 0 / 0.5)) drop-shadow(0 3px 2px rgb(0 0 0 / 0.7));
+}
+
+.dock .nav-link:active .nav-ic {
+  transform: translateY(-1px) scale(0.94);
+}
+
+@media (hover: hover) {
+  .dock .nav-link:hover .nav-ic {
+    filter: drop-shadow(0 0 8px rgb(166 255 0 / 0.35)) drop-shadow(0 2px 2px rgb(0 0 0 / 0.7));
+  }
+}
+
+/* ── Backoffice signal chips ── */
+.fy-root[data-backoffice] .sw-menu-icon {
+  border-color: color-mix(in srgb, var(--jg-acc, #A6FF00) 26%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.16),
+    0 0 0 1px color-mix(in srgb, var(--jg-acc, #A6FF00) 14%, transparent),
+    0 10px 26px -16px color-mix(in srgb, var(--jg-acc, #A6FF00) 55%, transparent);
+}
+
+.fy-root[data-backoffice] .dash-quick-action .sf-qa-ico {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.16),
+    0 0 0 1px color-mix(in srgb, var(--jg-acc, #A6FF00) 20%, transparent),
+    0 10px 26px -16px color-mix(in srgb, var(--jg-acc, #A6FF00) 60%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dock .nav-link.is-on::after {
+    animation: jgSignalDotIn 260ms var(--ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)) both;
+  }
+  @keyframes jgSignalDotIn {
+    from {
+      opacity: 0;
+      transform: translateX(-50%) scale(0.4);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+  }
+  .fy-root[data-backoffice] .sw-menu-icon {
+    transition:
+      transform 170ms cubic-bezier(0.34, 1.56, 0.64, 1),
+      box-shadow 170ms ease,
+      border-color 170ms ease,
+      filter 170ms ease;
+  }
+  .fy-root[data-backoffice] .dash-quick-action .sf-qa-ico {
+    transition:
+      transform 170ms cubic-bezier(0.34, 1.56, 0.64, 1),
+      box-shadow 170ms ease,
+      border-color 170ms ease,
+      filter 170ms ease;
+  }
+}
+
+@media (hover: hover) {
+  .fy-root[data-backoffice] .sw-menu-icon:hover {
+    filter: drop-shadow(0 0 9px color-mix(in srgb, var(--jg-acc, #A6FF00) 42%, transparent)) saturate(1.18);
+  }
+  .fy-root[data-backoffice] .dash-quick-action:hover .sf-qa-ico {
+    filter: drop-shadow(0 0 9px color-mix(in srgb, var(--jg-acc, #A6FF00) 42%, transparent)) saturate(1.18);
+  }
+}
+
+.fy-root[data-backoffice] .sw-menu-icon:active,
+.fy-root[data-backoffice] .dash-quick-action:active .sf-qa-ico {
+  box-shadow:
+    inset 0 2px 6px rgb(0 0 0 / 0.5),
+    inset 0 1px 0 rgb(255 255 255 / 0.1),
+    0 0 0 2px color-mix(in srgb, var(--jg-acc, #A6FF00) 38%, transparent);
+}
