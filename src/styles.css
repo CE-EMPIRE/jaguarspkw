@@ -4,6 +4,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "./styles/jaguar-executive-dark-v3.css";
+@import "./styles/jaguar-2026-award-polish.css";
 @custom-variant dark (&:where(.fy-dark, .fy-dark *));
 
 /* ─────────────────────────────────────────────────────────────

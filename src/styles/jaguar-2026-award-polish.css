@@ -1,0 +1,282 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   JAGUAR SPK · 2026 Award Polish — icons · mini icons · buttons · actions
+   Style A: Luxury Fintech over Executive Dark v3.0 tokens
+   (#050816 canvas · #0D1F10 panel · #A6FF00 lime · #00A651 green · #FFC400 gold)
+   Layer rules: additive only. Staff chrome is scoped under .fy-root[data-backoffice];
+   the customer storefront gets only universal focus visibility.
+   Motion tokens (owner spec): hover 120–180ms · press 160–220ms · spring overshoot,
+   every effect disabled under prefers-reduced-motion, hover guarded for touch.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 1. Duotone icons: depth now, accent glow on demand ───────────────────── */
+
+.fy-root[data-backoffice] .sf-filled-ico {
+  transition: transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1), filter 150ms ease;
+}
+
+.fy-root[data-backoffice] .sf-tab:active .sf-filled-ico,
+.fy-root[data-backoffice] .sf-iconbtn:active .sf-filled-ico {
+  transform: scale(0.9);
+  transition-duration: 110ms;
+}
+
+@media (hover: hover) {
+  .fy-root[data-backoffice] .sf-tab:hover .sf-filled-ico,
+  .fy-root[data-backoffice] .sf-iconbtn:hover .sf-filled-ico,
+  .fy-root[data-backoffice] .sf-media-btn:hover .sf-filled-ico {
+    transform: scale(1.08);
+    filter: drop-shadow(0 0 9px color-mix(in srgb, currentColor 48%, transparent))
+      drop-shadow(0 1px 0 rgba(0, 0, 0, 0.3));
+  }
+}
+
+/* ── 2. Icon pods 2026: aurora orb + top-light + glass edge + spring ─────── */
+
+.fy-root[data-backoffice] .sw-menu-icon {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(120% 90% at 18% 0%,
+      color-mix(in srgb, var(--sw-accent, #10b981) 32%, transparent), transparent 62%),
+    radial-gradient(90% 70% at 92% 100%,
+      color-mix(in srgb, var(--sw-accent, #10b981) 15%, transparent), transparent 58%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(5, 8, 22, 0.35));
+  border: 1px solid color-mix(in srgb, var(--sw-accent, #10b981) 42%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -6px 12px -6px rgba(0, 0, 0, 0.55),
+    0 10px 26px -14px rgba(0, 0, 0, 0.8);
+  transition:
+    transform 170ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 170ms ease,
+    border-color 170ms ease;
+}
+
+.fy-root[data-backoffice] .sw-menu-icon:active {
+  transform: translateY(0) scale(0.93);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  transition-duration: 120ms;
+}
+
+@media (hover: hover) {
+  .fy-root[data-backoffice] .sw-menu-icon:hover {
+    transform: translateY(-2px) scale(1.04);
+    border-color: color-mix(in srgb, var(--sw-accent, #10b981) 78%, transparent);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      0 0 0 1px color-mix(in srgb, var(--sw-accent, #10b981) 22%, transparent),
+      0 16px 36px -10px color-mix(in srgb, var(--sw-accent, #10b981) 42%, transparent);
+  }
+}
+
+/* Quick-action pods: one accent per domain tone */
+.fy-root[data-backoffice] .dash-quick-action .sf-qa-ico {
+  --jg-acc: #a6ff00;
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(120% 90% at 18% 0%,
+      color-mix(in srgb, var(--jg-acc) 26%, transparent), transparent 62%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(5, 8, 22, 0.4));
+  border: 1px solid color-mix(in srgb, var(--jg-acc) 40%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 10px 26px -14px rgba(0, 0, 0, 0.8);
+  transition:
+    transform 170ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 170ms ease,
+    border-color 170ms ease;
+}
+
+.fy-root[data-backoffice] .dash-quick-action[data-tone="emerald"] .sf-qa-ico { --jg-acc: #10b981; }
+.fy-root[data-backoffice] .dash-quick-action[data-tone="amber"] .sf-qa-ico { --jg-acc: #f59e0b; }
+.fy-root[data-backoffice] .dash-quick-action[data-tone="sky"] .sf-qa-ico { --jg-acc: #38bdf8; }
+.fy-root[data-backoffice] .dash-quick-action[data-tone="ops"] .sf-qa-ico { --jg-acc: #a6ff00; }
+
+.fy-root[data-backoffice] .dash-quick-action:active .sf-qa-ico {
+  transform: translateY(0) scale(0.93);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  transition-duration: 120ms;
+}
+
+@media (hover: hover) {
+  .fy-root[data-backoffice] .dash-quick-action:hover .sf-qa-ico {
+    transform: translateY(-2px) scale(1.04);
+    border-color: color-mix(in srgb, var(--jg-acc, #a6ff00) 75%, transparent);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      0 0 0 1px color-mix(in srgb, var(--jg-acc, #a6ff00) 20%, transparent),
+      0 16px 36px -10px color-mix(in srgb, var(--jg-acc, #a6ff00) 40%, transparent);
+  }
+}
+
+/* Dock icons: keep the paint cheap on mobile — glow only */
+.fy-root[data-backoffice] .sf-dock--glass .sf-dock-ico {
+  transition: transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1), filter 150ms ease;
+}
+
+@media (hover: hover) {
+  .fy-root[data-backoffice] .sf-dock--glass .sf-dock-ico:hover {
+    transform: translateY(-2px);
+    filter: drop-shadow(0 0 8px color-mix(in srgb, var(--dock-pig, #cdf25a) 45%, transparent));
+  }
+}
+
+/* ── 3. Buttons 2026 ─────────────────────────────────────────────────────── */
+
+/* 3a. Primary glossy: shimmer sweep + depth press (pseudo verified free) */
+.pinpad .pin-ok-btn,
+.fy-root[data-backoffice] .sf-media-btn.is-primary {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.pinpad .pin-ok-btn::before,
+.fy-root[data-backoffice] .sf-media-btn.is-primary::before {
+  content: "";
+  position: absolute;
+  top: -60%;
+  bottom: -60%;
+  left: -45%;
+  width: 38%;
+  transform: translateX(-140%) rotate(14deg);
+  background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.pinpad .pin-ok-btn:active,
+.fy-root[data-backoffice] .sf-media-btn.is-primary:active {
+  transform: translateY(1px) scale(0.97);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 6px 18px -10px rgba(166, 255, 0, 0.4);
+  transition-duration: 120ms;
+}
+
+@media (hover: hover) {
+  .pinpad .pin-ok-btn:hover::before,
+  .fy-root[data-backoffice] .sf-media-btn.is-primary:hover::before {
+    opacity: 1;
+    transform: translateX(340%) rotate(14deg);
+    transition: transform 640ms cubic-bezier(0.22, 0.61, 0.36, 1), opacity 180ms ease;
+  }
+}
+
+/* 3b. Secondary + footer buttons: neon edge glow on hover, tactile press */
+.fy-root[data-backoffice] .sf-foot-btn,
+.fy-root[data-backoffice] .sf-media-btn,
+.fy-root[data-backoffice] .sf-iconbtn {
+  min-height: 44px;
+  transition:
+    transform 170ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-color 170ms ease,
+    box-shadow 170ms ease,
+    filter 170ms ease;
+}
+
+.fy-root[data-backoffice] .sf-foot-btn:active,
+.fy-root[data-backoffice] .sf-media-btn:active,
+.fy-root[data-backoffice] .sf-iconbtn:active {
+  transform: translateY(1px) scale(0.97);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.4);
+  transition-duration: 120ms;
+}
+
+@media (hover: hover) {
+  .fy-root[data-backoffice] .sf-foot-btn:hover,
+  .fy-root[data-backoffice] .sf-media-btn:not(.is-primary):hover,
+  .fy-root[data-backoffice] .sf-iconbtn:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.06);
+  }
+
+  .fy-root[data-backoffice] .sf-foot-btn:hover,
+  .fy-root[data-backoffice] .sf-iconbtn:hover {
+    border-color: rgba(166, 255, 0, 0.55);
+    box-shadow:
+      0 0 0 1px rgba(166, 255, 0, 0.18),
+      0 10px 24px -14px rgba(0, 0, 0, 0.75);
+  }
+}
+
+/* 3c. Pinpad digits: tactile keypad with accent feedback */
+.pinpad button {
+  min-height: 44px;
+  transition:
+    transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.pinpad button:active {
+  transform: translateY(1px) scale(0.95);
+  border-color: rgba(166, 255, 0, 0.6);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+  transition-duration: 110ms;
+}
+
+@media (hover: hover) {
+  .pinpad button:hover {
+    border-color: rgba(166, 255, 0, 0.45);
+    box-shadow: 0 0 0 1px rgba(166, 255, 0, 0.12), 0 8px 20px -14px rgba(0, 0, 0, 0.9);
+  }
+}
+
+/* 3d. KPI cards: hover lift already exists — add the neon edge */
+.fy-root[data-backoffice] .dash-kpi {
+  transition:
+    transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+@media (hover: hover) {
+  .fy-root[data-backoffice] .dash-kpi:hover {
+    box-shadow:
+      0 0 0 1px rgba(166, 255, 0, 0.14),
+      0 18px 40px -18px rgba(0, 0, 0, 0.85);
+  }
+}
+
+/* ── 4. Focus visibility (WCAG AA, everywhere in the app) ────────────────── */
+
+.fy-root button:focus-visible,
+.fy-root a:focus-visible,
+.fy-root [role="button"]:focus-visible,
+.jspk-dark-portal button:focus-visible,
+.jspk-dark-portal a:focus-visible,
+#staff-gate button:focus-visible {
+  outline: 2px solid #a6ff00;
+  outline-offset: 3px;
+}
+
+/* ── 5. Reduced motion: the polish layer's motion turns off only ────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .fy-root[data-backoffice] .sf-filled-ico,
+  .fy-root[data-backoffice] .sw-menu-icon,
+  .fy-root[data-backoffice] .dash-quick-action .sf-qa-ico,
+  .fy-root[data-backoffice] .sf-dock--glass .sf-dock-ico,
+  .fy-root[data-backoffice] .sf-foot-btn,
+  .fy-root[data-backoffice] .sf-media-btn,
+  .fy-root[data-backoffice] .sf-iconbtn,
+  .fy-root[data-backoffice] .dash-kpi,
+  .pinpad button,
+  .pinpad .pin-ok-btn {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .pinpad .pin-ok-btn::before,
+  .fy-root[data-backoffice] .sf-media-btn.is-primary::before {
+    display: none;
+  }
+}
