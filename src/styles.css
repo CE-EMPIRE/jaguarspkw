@@ -10,6 +10,7 @@
 @import "./styles/jaguar-menu-icon-theme.css";
 @import "./styles/jaguar-magicui-adapt-v1.css";
 @import "./styles/jaguar-motion-fx-v3.css";
+@import "./styles/jaguar-action-buttons-v1.css";
 @import "./styles/jaguar-ui-button-actions.css";
 @custom-variant dark (&:where(.fy-dark, .fy-dark *));
 
