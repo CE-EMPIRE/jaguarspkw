@@ -30,6 +30,7 @@ export interface StaffWorkspaceNavigationProps {
 const ACCOUNTS_CARD = {
   href: "/staff-accounts",
   label: "พนักงานและสิทธิ์",
+  summary: "บัญชี PIN และสิทธิ์",
   description: "เพิ่มบัญชีพนักงาน ตั้ง PIN และเปิด–ปิดสิทธิ์เข้าใช้",
   action: "จัดการบัญชีพนักงาน",
   icon: "/brand/ui/ic-user.webp",
@@ -183,23 +184,22 @@ export function StaffWorkspaceNavigation({
                           {badge}
                         </span>
                       )}
+                      {!isRail && (
+                        <span className="sw-card-go">
+                          {active ? (
+                            <Check size={16} aria-hidden="true" />
+                          ) : (
+                            <ArrowRight size={16} aria-hidden="true" />
+                          )}
+                        </span>
+                      )}
                     </span>
                     <span className="sw-menu-copy">
                       <span className="sw-menu-title">{item.label}</span>
                       <span className="sw-menu-description" id={`${id}-${item.view}-description`}>
-                        {item.description}
+                        {isRail ? item.description : item.summary}
                       </span>
                     </span>
-                    {!isRail && (
-                      <span className="sw-card-action">
-                        {active ? "กำลังเปิดหน้านี้" : item.action}
-                        {active ? (
-                          <Check size={15} aria-hidden="true" />
-                        ) : (
-                          <ArrowRight size={15} aria-hidden="true" />
-                        )}
-                      </span>
-                    )}
                   </a>
                 );
               })}
@@ -224,19 +224,18 @@ export function StaffWorkspaceNavigation({
                         loading={isRail ? "lazy" : "eager"}
                       />
                     </span>
+                    {!isRail && (
+                      <span className="sw-card-go">
+                        <ArrowRight size={16} aria-hidden="true" />
+                      </span>
+                    )}
                   </span>
                   <span className="sw-menu-copy">
                     <span className="sw-menu-title">{ACCOUNTS_CARD.label}</span>
                     <span className="sw-menu-description" id={`${id}-staff-accounts-description`}>
-                      {ACCOUNTS_CARD.description}
+                      {isRail ? ACCOUNTS_CARD.description : ACCOUNTS_CARD.summary}
                     </span>
                   </span>
-                  {!isRail && (
-                    <span className="sw-card-action">
-                      {ACCOUNTS_CARD.action}
-                      <ArrowRight size={15} aria-hidden="true" />
-                    </span>
-                  )}
                 </a>
               )}
             </div>

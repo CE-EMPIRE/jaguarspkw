@@ -33,10 +33,14 @@ const { StaffWorkspaceNavigation } = await import(
 const props = { activeView: "quota", onSelect() {}, activeOrders: 3, lowStockCount: 2 };
 test("all tasks have a visible label, description and unique destination in each navigation instance", () => {
   const html = renderToStaticMarkup(React.createElement(StaffWorkspaceNavigation, props));
+  const rail = renderToStaticMarkup(
+    React.createElement(StaffWorkspaceNavigation, { ...props, variant: "rail" }),
+  );
   for (const item of STAFF_WORKSPACES) {
     assert.ok(html.includes(`data-staff-view="${item.view}"`), item.view);
     assert.ok(html.includes(`aria-label="${item.label}"`), item.label);
-    assert.ok(html.includes(item.description), item.description);
+    assert.ok(html.includes(item.summary), item.summary);
+    assert.ok(rail.includes(item.description), item.description);
   }
   assert.equal((html.match(/aria-current="page"/g) ?? []).length, 1);
   assert.match(html, /ออเดอร์ค้าง 3 รายการ/);
