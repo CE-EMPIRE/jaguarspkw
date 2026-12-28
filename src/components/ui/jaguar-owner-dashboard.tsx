@@ -73,6 +73,7 @@ import {
 import { JaguarIcon3D } from "@/components/ui/jaguar-icon-3d";
 import { MoneyBagMiniIcon } from "@/components/ui/transaction-history";
 import { fmtBillDateTime, orderSeqByCode, resolveMiniIconForName, shortenBillItemName } from "@/lib/bill-format";
+import { staffSalesAnalysis } from "@/lib/analysis-api";
 import { staffLedgerSummary } from "@/lib/ledger-api";
 import { sameStaffOrders, useStaffDesktop } from "@/lib/staff-mobile";
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
@@ -82,6 +83,7 @@ import {
   type OrderStatus,
   type OrderView,
   type StaffDashboardData,
+  staffShiftSummary,
 } from "@/lib/ops-api";
 import {
   staffSystemLogs,
@@ -112,15 +114,16 @@ import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/laz
 import type { PocketBalances } from "@/lib/batch-constants";
 import { MENU } from "@/lib/catalog";
 import { ORDER_FILTER_COLORS } from "@/lib/domain-colors";
-import { classifyOrderPayment, summarizeOrderTotals } from "@/lib/sales-totals";
+import { classifyOrderPayment } from "@/lib/sales-totals";
+import { formatOverviewBaht, splitDailyOutflow } from "@/lib/overview-summary";
 import {
   fetchStaffDashboard,
   fetchStaffOrders,
   fetchStaffPockets,
-  fetchStaffShift,
   getCachedStaffStock,
   invalidateStaffGroups,
   prefetchAllStaffCoreTabs,
+  DEFAULT_ANALYSIS_FILTER,
   STAFF_QUERY_KEYS,
   staffQueryClient,
 } from "@/lib/staff-query";
@@ -128,12 +131,12 @@ import { JaguarOwnerExecutive } from "@/components/ui/jaguar-owner-executive";
 import { OpenUnifiedHistoryButton } from "@/components/ui/open-unified-history-button";
 import { BRAND_ASSETS, getModernProductIcon } from "@/lib/brand-assets";
 import { STAFF_NAVIGATE_VIEW_EVENT } from "@/lib/history-hub";
-import { staffVaultSummary } from "@/lib/vault-api";
 import {
   BillTicketList,
   ShiftCashReconcile,
   StaffAlertStrip,
 } from "@/components/staff/staff-finance-widgets";
+import { StaffOverviewBento } from "@/components/staff/StaffOverviewBento";
 import { StaffZoneBoard } from "@/components/staff/StaffZoneBoard";
 import { StaffMemberPulse } from "@/components/staff/staff-member-pulse";
 import { StaffMediaOrganizer } from "@/components/staff/staff-media-organizer";
@@ -673,25 +676,13 @@ function JaguarOwnerDashboardInner({
     () => getCachedStaffStock()?.items.filter((i) => i.qty <= i.low).length ?? 0,
   );
   const [quickWcOpen, setQuickWcOpen] = useState(false);
-  const [vaultSummary, setVaultSummary] = useState<Awaited<ReturnType<typeof staffVaultSummary>> | null>(null);
-  const [shiftSummary, setShiftSummary] = useState<Awaited<ReturnType<typeof fetchStaffShift>> | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    void staffVaultSummary({ data: { token, range: "all" } })
-      .then((r) => {
-        if (active) setVaultSummary(r);
-      })
-      .catch(() => {});
-    void fetchStaffShift(token)
-      .then((r) => {
-        if (active) setShiftSummary(r);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [token]);
+  // Same cache key the POS, ledger and shift close invalidate, so the drawer equation follows new sales.
+  const { data: shiftSummary = null } = useQuery({
+    queryKey: STAFF_QUERY_KEYS.shift(),
+    queryFn: () => staffShiftSummary({ data: { token } }),
+    enabled: Boolean(token),
+    refetchInterval: 30_000,
+  });
   const [loading, setLoading] = useState(false);
   const [busyCode, setBusyCode] = useState<string | null>(null);
   const [editingOrder, setEditingOrder] = useState<{
@@ -881,19 +872,26 @@ function JaguarOwnerDashboardInner({
     );
   }, [orders, deferredSearch]);
 
-  const todaySalesTotals = useMemo(() => {
-    const now = new Date();
-    const isToday = (iso: string) => {
-      const d = new Date(iso);
-      return (
-        !Number.isNaN(d.getTime()) &&
-        d.getFullYear() === now.getFullYear() &&
-        d.getMonth() === now.getMonth() &&
-        d.getDate() === now.getDate()
-      );
-    };
-    return summarizeOrderTotals(orders.filter((o) => isToday(o.createdAt)));
-  }, [orders]);
+  // `orders` holds at most 40 rows, so today's totals come from the full-day analysis instead.
+  const { data: todayAnalysis } = useQuery({
+    queryKey: STAFF_QUERY_KEYS.salesAnalysis(),
+    queryFn: () => staffSalesAnalysis({ data: { token, ...DEFAULT_ANALYSIS_FILTER } }),
+    enabled: Boolean(token),
+    refetchInterval: 30_000,
+  });
+  const todaySales = useMemo(
+    () =>
+      todayAnalysis
+        ? {
+            net: todayAnalysis.analysis.totalRevenue,
+            count: todayAnalysis.analysis.orderCount,
+            cash: todayAnalysis.analysis.channels.cash.revenue,
+            transfer: todayAnalysis.analysis.channels.qr.revenue,
+            other: todayAnalysis.analysis.channels.delivery.revenue,
+          }
+        : null,
+    [todayAnalysis],
+  );
   const ledgerSeqQuery = useQuery({
     queryKey: STAFF_QUERY_KEYS.ledger(),
     queryFn: () =>
@@ -902,9 +900,17 @@ function JaguarOwnerDashboardInner({
       }),
     enabled: Boolean(token),
     staleTime: 30_000,
+    refetchInterval: 30_000,
   });
+  const todayOutflow = useMemo(
+    () => (ledgerSeqQuery.data ? splitDailyOutflow(ledgerSeqQuery.data.expenseByCat) : null),
+    [ledgerSeqQuery.data],
+  );
   const recentBills = useMemo(() => {
-    const live = orders.filter((o) => o.status !== "cancelled");
+    // The order board lists waiting bills first; "latest" must follow the bill time.
+    const live = orders
+      .filter((o) => o.status !== "cancelled")
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
     const seq = orderSeqByCode(ledgerSeqQuery.data?.feed ?? []);
     return live.slice(0, 8).map((o) => ({
       code: o.orderCode,
@@ -982,100 +988,22 @@ function JaguarOwnerDashboardInner({
         onOpenQuickWorkingCapital={() => setQuickWcOpen(true)}
         onLogout={onLogout}
       >
-        {/* Mobile-only finance overview: alert strip → Bento KPI → quick actions → shift reconcile → bill tickets */}
+        {/* Mobile-only finance overview: alert strip → sales summary → quick actions → shift reconcile → latest bills → members */}
         {resolved.view === "dash" && (
           <div id="staff-mobile-finance-overview" className="mb-4 flex flex-col gap-3 md:hidden">
             <StaffAlertStrip items={staffAlertItems} />
-            <StaffZoneBoard onNavigate={(v) => onViewChange(v)} />
-            <div id="staff-dash-stats" className="grid grid-cols-2 gap-2">
-              {[
-                {
-                  id: "stock",
-                  label: "สต๊อกใกล้หมด",
-                  value: `${lowStockCount} รายการ`,
-                  icon: "/icons/3d/ui-box-in.webp",
-                  color: "#00A651",
-                  view: "stock" as const,
-                },
-                {
-                  id: "transfer",
-                  label: "ยอดขายโอนวันนี้",
-                  value: `฿${Math.round(todaySalesTotals.transfer).toLocaleString("th-TH")}`,
-                  icon: "/icons/3d/ui-qr-scan.webp",
-                  color: "#00D4FF",
-                  view: "orders" as const,
-                },
-                {
-                  id: "counter",
-                  label: "ยอดขายหน้าร้านวันนี้",
-                  value: `฿${Math.round(todaySalesTotals.cash).toLocaleString("th-TH")}`,
-                  icon: "/icons/3d/ui-cash.webp",
-                  color: "#A6FF00",
-                  view: "pos" as const,
-                },
-                {
-                  id: "expense",
-                  label: "ค่าใช้จ่ายวันนี้",
-                  value:
-                    shiftSummary?.cashExpensesOut != null || vaultSummary?.period.expenses != null
-                      ? `฿${Math.round(shiftSummary?.cashExpensesOut ?? vaultSummary?.period.expenses ?? 0).toLocaleString("th-TH")}`
-                      : "—",
-                  icon: "/icons/3d/ui-trash-red.webp",
-                  color: "#EF4444",
-                  view: "ledger" as const,
-                },
-                {
-                  id: "withdraw",
-                  label: "เบิกเงินวันนี้",
-                  value:
-                    shiftSummary?.counterWithdrawalsOut != null
-                      ? `฿${Math.round(shiftSummary.counterWithdrawalsOut).toLocaleString("th-TH")}`
-                      : "—",
-                  icon: "/icons/3d/fin-safe-out.webp",
-                  color: "#FFC400",
-                  view: "shift" as const,
-                },
-              ].map((card) => (
-                <button
-                  key={card.id}
-                  type="button"
-                  onClick={() => {
-                    unlockSfx();
-                    playSfx("tap");
-                    onViewChange(card.view);
-                  }}
-                  className="dash-kpi staff-dash-card staff-hover-lift flex flex-col items-start gap-1.5 rounded-2xl border bg-[#0D1F10] p-3.5 text-left transition active:scale-[0.98]"
-                  style={
-                    {
-                      borderColor: `${card.color}59`,
-                      "--dash-accent": card.color,
-                    } as CSSProperties
-                  }
-                >
-                  <span className="flex w-full items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold text-[var(--fy-fg-m)]">{card.label}</span>
-                    <img
-                      src={card.icon}
-                      alt=""
-                      aria-hidden="true"
-                      width={24}
-                      height={24}
-                      loading="lazy"
-                      decoding="async"
-                      className="size-6 shrink-0 object-contain"
-                    />
-                  </span>
-                  <span className="text-lg font-black tabular-nums" style={{ color: card.color }}>
-                    {card.value}
-                  </span>
-                </button>
-              ))}
-            </div>
-            <BillTicketList
-              bills={ticketBills}
-              layoutPreview={layoutPreview}
-              onViewAll={() => onViewChange("orders")}
+            <StaffOverviewBento
+              sales={todaySales}
+              expenses={todayOutflow?.expenses ?? null}
+              withdrawals={todayOutflow?.withdrawals ?? null}
+              lowStockCount={lowStockCount}
+              onOpen={(view) => {
+                unlockSfx();
+                playSfx("tap");
+                onViewChange(view);
+              }}
             />
+            <StaffZoneBoard compact onNavigate={(v) => onViewChange(v)} />
             {shiftSummary && (
               <ShiftCashReconcile
                 openingFloat={shiftSummary.openingFloat}
@@ -1085,6 +1013,11 @@ function JaguarOwnerDashboardInner({
                 cashExpected={shiftSummary.cashExpected}
               />
             )}
+            <BillTicketList
+              bills={ticketBills.slice(0, 3)}
+              layoutPreview={layoutPreview}
+              onViewAll={() => onViewChange("orders")}
+            />
             <section className="dash-card" aria-label="สมาชิก VIP และแต้มสะสม">
               <StaffMemberPulse
                 dash={dash}
@@ -1311,14 +1244,18 @@ function JaguarOwnerDashboardInner({
                   <div className={route.posSub === "orders" ? "grid min-w-0 grid-cols-1 gap-4" : "hidden"} id="staff-orders-panel">
                     <KeepAliveFreeze
                       active={!route.drawerView && route.primaryTab === "pos" && route.posSub === "orders"}
-                      deps={[filteredOrders, activeOrders.length, orderFilter, payFilter, sfxMuted, loading, busyCode, editingOrder, isOwner]}
+                      deps={[filteredOrders, todaySales, activeOrders.length, orderFilter, payFilter, sfxMuted, loading, busyCode, editingOrder, isOwner]}
                     >
                     <MedallionSectionHeader
                       domain="ops"
                       icon={REF_ICONS.history}
                       title="รายการบิลขายหน้าร้าน & สั่งจอง"
                       subtitle="ตรวจสอบบิลขายหน้าร้าน กระทบยอดเงินสด / โอน QR และจัดการคิวรับสินค้า"
-                      badge={`${filteredOrders.filter((o) => o.status !== "cancelled").length} บิล`}
+                      badge={
+                        deferredSearch.trim()
+                          ? `พบ ${filteredOrders.filter((o) => o.status !== "cancelled").length} บิล`
+                          : `${todaySales?.count ?? "—"} บิลวันนี้`
+                      }
                       actions={
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="dash-chip dash-chip-static sf-chip-live min-h-[36px]">
@@ -1360,72 +1297,62 @@ function JaguarOwnerDashboardInner({
                     />
 
                     {/* Instrument Frame KPI strip — same raised cards as the overview */}
-                    {(() => {
-                      const tot = summarizeOrderTotals(filteredOrders);
-                      const cashSum = tot.cash;
-                      const qrSum = tot.transfer;
-                      const otherSum = tot.other;
-                      const totalSum = tot.net;
-                      return (
-                        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3" id="orders-live-cash-strip">
-                          <section
-                            className="dash-kpi sf-reveal !p-3.5"
-                            data-tone="emerald"
-                            style={{ "--i": 0 } as CSSProperties}
-                            aria-label="รับเงินสด"
-                          >
-                            <p className="dash-kpi-label leading-snug">รับเงินสด</p>
-                            <div className="sf-kpi-value-row">
-                              <p className="dash-kpi-value is-income !text-[1.35rem]">
-                                ฿{cashSum.toLocaleString("th-TH")}
-                              </p>
-                              <BadgeIcon name="ui-cash" size="lg" className="sf-kpi-ico" />
-                            </div>
-                          </section>
-                          <section
-                            className="dash-kpi sf-reveal !p-3.5"
-                            data-tone="ink"
-                            style={{ "--i": 1 } as CSSProperties}
-                            aria-label="โอน / QR"
-                          >
-                            <p className="dash-kpi-label leading-snug">โอน / QR</p>
-                            <div className="sf-kpi-value-row">
-                              <p className="dash-kpi-value !text-[1.35rem]">฿{qrSum.toLocaleString("th-TH")}</p>
-                              <BadgeIcon name="ui-qr-scan" size="lg" className="sf-kpi-ico" />
-                            </div>
-                          </section>
-                          <section
-                            className="dash-kpi sf-reveal !p-3.5"
-                            data-tone="amber"
-                            style={{ "--i": 2 } as CSSProperties}
-                            aria-label="คิวรอรับ"
-                          >
-                            <p className="dash-kpi-label leading-snug">คิวรอรับ</p>
-                            <div className="sf-kpi-value-row">
-                              <p className="dash-kpi-value is-gold !text-[1.35rem]">{activeOrders.length} บิล</p>
-                              <BadgeIcon name="ui-verify" size="lg" className="sf-kpi-ico" />
-                            </div>
-                          </section>
-                          <section
-                            className="dash-kpi sf-reveal !p-3.5"
-                            data-tone="ink"
-                            style={{ "--i": 3 } as CSSProperties}
-                            aria-label={`ยอดรวมสุทธิ ${tot.count} บิล`}
-                          >
-                            <p className="dash-kpi-label leading-snug">ยอดรวมสุทธิ ({tot.count})</p>
-                            <div className="sf-kpi-value-row">
-                              <p className="dash-kpi-value !text-[1.35rem]">฿{totalSum.toLocaleString("th-TH")}</p>
-                              <BadgeIcon name="ui-crown" size="lg" className="sf-kpi-ico" />
-                            </div>
-                            <p className="dash-kpi-sub !text-[10.5px] leading-snug tabular-nums" id="orders-net-breakdown">
-                              สด ฿{cashSum.toLocaleString("th-TH")} + โอน ฿{qrSum.toLocaleString("th-TH")}
-                              {otherSum > 0 ? ` + อื่นๆ/โควต้า ฿${otherSum.toLocaleString("th-TH")}` : ""}
-                              {tot.cancelledCount > 0 ? ` · ยกเลิก ${tot.cancelledCount} บิล (ไม่นับ)` : ""}
-                            </p>
-                          </section>
+                    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3" id="orders-live-cash-strip">
+                      <section
+                        className="dash-kpi sf-reveal !p-3.5"
+                        data-tone="emerald"
+                        style={{ "--i": 0 } as CSSProperties}
+                        aria-label="รับเงินสดวันนี้"
+                      >
+                        <p className="dash-kpi-label leading-snug">รับเงินสดวันนี้</p>
+                        <div className="sf-kpi-value-row">
+                          <p className="dash-kpi-value is-income !text-[1.35rem]">
+                            {formatOverviewBaht(todaySales?.cash)}
+                          </p>
+                          <BadgeIcon name="ui-cash" size="lg" className="sf-kpi-ico" />
                         </div>
-                      );
-                    })()}
+                      </section>
+                      <section
+                        className="dash-kpi sf-reveal !p-3.5"
+                        data-tone="ink"
+                        style={{ "--i": 1 } as CSSProperties}
+                        aria-label="โอน / QR วันนี้"
+                      >
+                        <p className="dash-kpi-label leading-snug">โอน / QR วันนี้</p>
+                        <div className="sf-kpi-value-row">
+                          <p className="dash-kpi-value !text-[1.35rem]">{formatOverviewBaht(todaySales?.transfer)}</p>
+                          <BadgeIcon name="ui-qr-scan" size="lg" className="sf-kpi-ico" />
+                        </div>
+                      </section>
+                      <section
+                        className="dash-kpi sf-reveal !p-3.5"
+                        data-tone="amber"
+                        style={{ "--i": 2 } as CSSProperties}
+                        aria-label="คิวรอรับ"
+                      >
+                        <p className="dash-kpi-label leading-snug">คิวรอรับ</p>
+                        <div className="sf-kpi-value-row">
+                          <p className="dash-kpi-value is-gold !text-[1.35rem]">{activeOrders.length} บิล</p>
+                          <BadgeIcon name="ui-verify" size="lg" className="sf-kpi-ico" />
+                        </div>
+                      </section>
+                      <section
+                        className="dash-kpi sf-reveal !p-3.5"
+                        data-tone="ink"
+                        style={{ "--i": 3 } as CSSProperties}
+                        aria-label={`ยอดรวมสุทธิวันนี้ ${todaySales?.count ?? 0} บิล`}
+                      >
+                        <p className="dash-kpi-label leading-snug">ยอดรวมสุทธิวันนี้ ({todaySales?.count ?? "—"})</p>
+                        <div className="sf-kpi-value-row">
+                          <p className="dash-kpi-value !text-[1.35rem]">{formatOverviewBaht(todaySales?.net)}</p>
+                          <BadgeIcon name="ui-crown" size="lg" className="sf-kpi-ico" />
+                        </div>
+                        <p className="dash-kpi-sub !text-[10.5px] leading-snug tabular-nums" id="orders-net-breakdown">
+                          สด {formatOverviewBaht(todaySales?.cash)} + โอน {formatOverviewBaht(todaySales?.transfer)}
+                          {todaySales && todaySales.other > 0 ? ` + อื่นๆ/โควต้า ${formatOverviewBaht(todaySales.other)}` : ""}
+                        </p>
+                      </section>
+                    </div>
 
                     {/* Row 1 — fulfilment status filter */}
                     <div className="flex min-w-0 items-center justify-between gap-2">

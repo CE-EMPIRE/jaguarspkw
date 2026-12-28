@@ -27,6 +27,8 @@ export interface StaffZoneBoardProps {
   /** Navigate to the real backoffice view after an action. */
   onNavigate: (view: StaffZoneView) => void;
   className?: string;
+  /** One row of buttons without the zone cards (mobile overview). */
+  compact?: boolean;
 }
 
 /**
@@ -34,7 +36,7 @@ export interface StaffZoneBoardProps {
  * top switcher). Actions play the Thai transaction sound and call
  * onNavigate; mute state stays in sync with the global sound settings.
  */
-export function StaffZoneBoard({ onNavigate, className = "" }: StaffZoneBoardProps) {
+export function StaffZoneBoard({ onNavigate, className = "", compact = false }: StaffZoneBoardProps) {
   const [muted] = useSfxMuted();
   const [lastAction, setLastAction] = useState("พร้อมรับรายการ");
 
@@ -44,6 +46,35 @@ export function StaffZoneBoard({ onNavigate, className = "" }: StaffZoneBoardPro
     playStaffSound(event, { muted });
     onNavigate(view);
   };
+
+  if (compact) {
+    const base = "min-h-12 rounded-xl border px-2 text-[13px] font-bold transition active:scale-95";
+    return (
+      <div className={`grid grid-cols-3 gap-2 ${className}`.trim()} role="group" aria-label="งานออเดอร์และสต็อก">
+        <button
+          type="button"
+          onClick={() => trigger("order_new", "รับออเดอร์เข้าคิวแล้ว", "orders")}
+          className={`${base} border-[#00D4FF]/50 bg-[#00D4FF]/10 text-[#7DE8FF]`}
+        >
+          เปิดคิวออเดอร์
+        </button>
+        <button
+          type="button"
+          onClick={() => trigger("stock_add", "เติมสต็อกเรียบร้อย", "stock")}
+          className={`${base} border-[#34D399]/50 bg-[#34D399]/10 text-[#6EE7B7]`}
+        >
+          เติมสต็อก
+        </button>
+        <button
+          type="button"
+          onClick={() => trigger("stock_waste", "ยืนยันตัดเสียแล้ว", "stock")}
+          className={`${base} border-[#EF4444]/50 bg-[#EF4444]/10 text-red-200`}
+        >
+          ตัดเสีย
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className={`space-y-3 ${className}`.trim()}>
