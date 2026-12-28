@@ -228,7 +228,7 @@ export function StaffWorkspaceHeading({
         </p>
         <h1>{activeView === "dash" ? "งานที่ใช้บ่อย" : workspace.label}</h1>
         {activeView === "dash" ? (
-          <div className="mt-2 flex flex-wrap gap-2">
+          <div className="mt-2 grid grid-cols-2 gap-1.5 min-[360px]:grid-cols-4 md:flex md:flex-wrap md:gap-2">
             {FREQUENT_VIEWS.map((view) => {
               const item = findStaffWorkspace(view);
               const accent = DOMAIN_STYLES[getViewDomain(view)].accentHex;
@@ -237,7 +237,7 @@ export function StaffWorkspaceHeading({
                   key={view}
                   type="button"
                   onClick={() => onSelect?.(view)}
-                  className="inline-flex min-h-9 items-center rounded-full border bg-[#0D1F10]/90 px-3 text-xs font-bold transition hover:brightness-110 active:scale-95"
+                  className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-full border bg-[#0D1F10]/90 px-1 text-xs font-bold md:min-h-9 md:px-3 transition hover:brightness-110 active:scale-95"
                   style={{ borderColor: `${accent}59`, color: accent }}
                 >
                   {item.label}
