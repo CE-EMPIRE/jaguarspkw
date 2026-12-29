@@ -1,0 +1,404 @@
+/* ============================================================
+   JAGUAR SPK · Living surface v1 (back office)
+   Loaded after jaguar-living-surface-v1.css, whose lamp it shares.
+
+   The open workspace or menu section sets one light (--jl-light). The page
+   behind, the plate under the section tabs, the stage under each 3D icon and
+   the edge of the card all take their colour from it.
+
+   This is a work screen that stays open all day: nothing loops. Movement
+   answers a tap, a scroll or a page change, with transform and opacity only.
+   ============================================================ */
+
+/* ── 1. Lights per kind of work ───────────────────────────── */
+
+[data-scene="service"] {
+  --jl-light: #7cc8ff;
+  --jl-light-rgb: 56 150 255;
+}
+[data-scene="stock"] {
+  --jl-light: #c4a4f5;
+  --jl-light-rgb: 150 90 245;
+}
+[data-scene="product"] {
+  --jl-light: #ffb547;
+  --jl-light-rgb: 255 140 40;
+}
+[data-scene="money"] {
+  --jl-light: #ffc400;
+  --jl-light-rgb: 255 176 0;
+}
+[data-scene="system"] {
+  --jl-light: #cbd5e1;
+  --jl-light-rgb: 140 165 195;
+}
+
+/* A pool of light on the floor, under whatever 3D icon stands there */
+.sw-beam {
+  position: absolute;
+  z-index: -1;
+  inset: -30% -45% -25%;
+  background: radial-gradient(50% 50% at 50% 62%, rgb(var(--jl-light-rgb) / 0.62), rgb(var(--jl-light-rgb) / 0.18) 55%, transparent 100%);
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+/* ── 2. Page behind the work ──────────────────────────────── */
+
+html .fy-root[data-backoffice] {
+  position: relative;
+  background-color: transparent !important;
+}
+/* Its own solid colour would cover the lamp */
+html #owner-dashboard:has(.fy-root[data-backoffice]) {
+  background: transparent !important;
+}
+.fy-root[data-backoffice] > .jl-ambient {
+  background: #050816;
+}
+.fy-root[data-backoffice] .jl-lamp {
+  opacity: 0.8;
+}
+/* No mist behind working text; in the sheet the lamp alone is enough */
+.fy-root[data-backoffice] .jl-mist,
+.sw-sheet :is(.jl-mist, .jl-pool) {
+  display: none;
+}
+
+/* ── 3. Workspace heading ─────────────────────────────────── */
+
+html .fy-root[data-backoffice] .sw-workspace-heading {
+  isolation: isolate;
+  border-color: rgb(var(--jl-light-rgb) / 0.35);
+  border-radius: 22px;
+  background: linear-gradient(100deg, rgb(var(--jl-light-rgb) / 0.2), transparent 60%), linear-gradient(180deg, rgb(20 32 36), rgb(9 16 24));
+}
+html .fy-root[data-backoffice] .sw-workspace-heading[data-home="dash"] {
+  border: 0;
+  background: none;
+}
+.sw-heading-copy {
+  flex: 1;
+  min-width: 0;
+}
+.sw-heading-stage {
+  display: grid;
+  flex: none;
+  isolation: isolate;
+  width: 64px;
+  height: 64px;
+  place-items: center;
+}
+.sw-heading-stage img {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+
+/* Shortcuts on the overview: icon on its stage, name underneath */
+.sw-quick {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.sw-quick button {
+  position: relative;
+  display: flex;
+  overflow: hidden;
+  isolation: isolate;
+  min-height: 96px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 2px;
+  border: 1px solid rgb(var(--jl-light-rgb) / 0.4);
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgb(20 32 36), rgb(9 16 24));
+  color: #f4f9f5;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.sw-quick img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+.sw-quick .sw-beam {
+  inset: -10% -10% 0;
+}
+@media (min-width: 768px) {
+  .sw-quick {
+    max-width: 640px;
+    gap: 12px;
+  }
+  .sw-quick button {
+    font-size: 14px;
+  }
+}
+
+/* ── 4. Menu sheet ────────────────────────────────────────── */
+
+.sw-sheet.sf-sheet {
+  border-color: rgb(255 255 255 / 0.12);
+  background: #050816;
+  --sf-ink: #f4f9f5;
+  --sf-ink-2: #b9c9bf;
+}
+.sw-sheet :is(.sf-sheet-head, .sf-grip) {
+  position: relative;
+  z-index: 1;
+}
+.sw-sheet .sw-directory--cards {
+  position: relative;
+  isolation: isolate;
+}
+/* The lamp hangs above the title and lights the sheet from edge to edge */
+.sw-sheet .jl-ambient {
+  inset: -110px -16px 0;
+}
+.sw-sheet .jl-ambient-view {
+  height: 92dvh;
+}
+.sw-sheet .sw-search {
+  margin-bottom: 10px;
+  border-color: rgb(255 255 255 / 0.14);
+  border-radius: 16px;
+  background: rgb(9 18 22 / 0.9);
+}
+.sw-sheet .sw-task-section-head {
+  border-bottom: 0;
+  margin-bottom: 4px;
+}
+
+/* The desktop sidebar shows the same artwork without a frame */
+html .fy-root[data-backoffice] .sw-directory--rail .sw-menu-icon {
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+
+/* Section tabs */
+.sw-tabs {
+  position: sticky;
+  z-index: 3;
+  /* Cancels the padding of the sheet, so no card shows above the bar */
+  top: -6px;
+  display: flex;
+  isolation: isolate;
+  gap: 2px;
+  margin: 0 -8px 16px;
+  padding: 5px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 22px;
+  background: rgb(9 18 22 / 0.97);
+  scrollbar-width: none;
+}
+.sw-tabs::-webkit-scrollbar {
+  display: none;
+}
+.sw-tabs button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 46px;
+  padding: 0 14px 0 8px;
+  border-radius: 17px;
+  color: #b9c9bf;
+  font-size: 14px;
+  font-weight: 600;
+}
+.sw-tabs button[aria-selected="true"] {
+  color: #050816;
+}
+.sw-tabs img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.45));
+}
+.sw-tabs button[aria-selected="true"] img {
+  scale: 1.14;
+}
+
+/* Cards */
+.sw-sheet .sw-menu-grid {
+  gap: 12px;
+}
+.sw-sheet .sw-menu-card {
+  --sw-accent: var(--jl-light);
+  overflow: hidden;
+  isolation: isolate;
+  gap: 8px;
+  padding: 14px;
+  border-color: rgb(255 255 255 / 0.1);
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgb(20 32 36), rgb(9 16 24));
+  view-timeline: --sw-card block;
+}
+.sw-sheet .sw-menu-card.is-current {
+  border-color: var(--jl-light);
+}
+.sw-sheet .sw-menu-card::before {
+  content: none;
+}
+.sw-sheet .sw-card-top {
+  align-items: flex-start;
+}
+.sw-sheet .sw-menu-icon {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.sw-sheet .sw-menu-icon img {
+  width: 72px;
+  height: 72px;
+}
+.sw-sheet .sw-card-go {
+  width: 32px;
+  height: 32px;
+  border: 1px solid rgb(var(--jl-light-rgb) / 0.4);
+  border-radius: 50%;
+  background: rgb(5 8 22 / 0.6);
+}
+.sw-sheet .sw-card-go::after {
+  content: none;
+}
+.sw-sheet .sw-menu-card.is-current .sw-card-go {
+  background: var(--jl-light);
+  color: #050816;
+}
+.sw-sheet .sw-menu-copy {
+  gap: 2px;
+}
+.sw-sheet .sw-menu-title {
+  font-size: 15px;
+}
+.sw-sheet .sw-menu-description {
+  font-size: 12px;
+}
+.sw-sheet .sw-menu-badge {
+  color: #050816;
+}
+
+@media (max-width: 767px) {
+  /* An odd last card lies down across both columns */
+  .sw-sheet .sw-menu-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+  }
+  .sw-sheet .sw-menu-card:last-child:nth-child(odd) .sw-card-top {
+    display: contents;
+  }
+  .sw-sheet .sw-menu-card:last-child:nth-child(odd) :is(.sw-menu-badge, .sw-card-go) {
+    order: 1;
+  }
+}
+
+/* ── 5. Movement ──────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Page or section opens: cards rise in turn, then the light comes on */
+  .sw-sheet .sw-menu-card,
+  .sw-quick button {
+    animation: sw-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--i, 0) * 45ms);
+    transition:
+      border-color 200ms ease,
+      scale 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .sw-heading-stage img {
+    animation: sw-land 560ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+  .sw-heading-stage .sw-beam {
+    animation: sw-light 700ms 120ms ease-out both;
+  }
+  .sw-beam {
+    transition: opacity 260ms ease;
+  }
+  .sw-tabs button,
+  .sw-tabs img {
+    transition:
+      color 200ms ease,
+      scale 380ms cubic-bezier(0.34, 1.7, 0.5, 1);
+  }
+  .sw-menu-icon img,
+  .sw-quick img {
+    transition:
+      translate 320ms cubic-bezier(0.34, 1.7, 0.5, 1),
+      scale 320ms cubic-bezier(0.34, 1.7, 0.5, 1);
+  }
+
+  /* The finger moves the icons: each leans as its card crosses the sheet */
+  @supports (animation-timeline: view()) {
+    .sw-sheet .sw-menu-icon img {
+      animation: sw-lean linear both;
+      animation-timeline: --sw-card;
+    }
+  }
+}
+
+/* A press lowers the card, lifts the icon and turns the light up */
+.sw-sheet .sw-menu-card:active,
+.sw-quick button:active {
+  transform: none;
+  scale: 0.965;
+}
+:is(.sw-sheet .sw-menu-card, .sw-quick button):active .sw-beam {
+  opacity: 1;
+}
+:is(.sw-sheet .sw-menu-card, .sw-quick button):active img {
+  translate: 0 -4px;
+  scale: 1.08;
+}
+@media (hover: hover) {
+  .sw-sheet .sw-menu-card:hover,
+  .sw-quick button:hover {
+    transform: none;
+    border-color: rgb(var(--jl-light-rgb) / 0.8);
+  }
+  :is(.sw-sheet .sw-menu-card, .sw-quick button):hover .sw-beam {
+    opacity: 1;
+  }
+  :is(.sw-sheet .sw-menu-card, .sw-quick button):hover img {
+    translate: 0 -3px;
+    scale: 1.06;
+  }
+}
+
+@keyframes sw-rise {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+}
+@keyframes sw-land {
+  from {
+    opacity: 0;
+    translate: 0 -14px;
+    rotate: -10deg;
+  }
+}
+@keyframes sw-light {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sw-lean {
+  from {
+    rotate: -7deg;
+  }
+  to {
+    rotate: 7deg;
+  }
+}
