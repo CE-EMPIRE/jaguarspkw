@@ -260,20 +260,14 @@ html:has(.fy-root.fy-dark) {
   color: var(--sf-ink-2);
   overflow-wrap: anywhere;
 }
-.sw-card-action {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding-top: 12px;
-  border-top: 1px solid var(--sf-line);
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1.6;
+.sw-card-go {
+  display: grid;
+  flex-shrink: 0;
+  margin-left: auto;
+  place-items: center;
   color: var(--sw-accent);
 }
-.sw-card-action svg {
-  flex-shrink: 0;
+.sw-card-go svg {
   transition: transform 180ms ease;
 }
 .sw-menu-badge {
@@ -287,6 +281,10 @@ html:has(.fy-root.fy-dark) {
   font:
     800 11px/1.6 "JetBrains Mono",
     monospace;
+}
+/* In the cards the badge sits beside the icon; the arrow owns the corner. */
+.sw-directory--cards .sw-menu-badge {
+  position: static;
 }
 .sw-menu-card.is-current {
   border-color: var(--sw-accent);
@@ -303,7 +301,7 @@ html:has(.fy-root.fy-dark) {
     transform: translateY(-3px);
     border-color: var(--sw-accent);
   }
-  .sw-menu-card:hover .sw-card-action svg {
+  .sw-menu-card:hover .sw-card-go svg {
     transform: translateX(3px);
   }
 }
@@ -527,14 +525,14 @@ html:has(.fy-root.fy-dark) {
 }
 @media (prefers-reduced-motion: reduce) {
   .sw-menu-card,
-  .sw-card-action svg,
+  .sw-card-go svg,
   .sw-content :is(.fy-card, .dash-card) {
     transition: none;
   }
   .sw-menu-card:hover,
   .sw-menu-card:active,
   .sw-directory--rail .sw-menu-card:hover,
-  .sw-menu-card:hover .sw-card-action svg {
+  .sw-menu-card:hover .sw-card-go svg {
     transform: none;
   }
 }
@@ -558,18 +556,18 @@ a.sw-menu-card { text-decoration: none; touch-action: manipulation; }
 
 /* Adapted line-slide cue from UI Buttons (MIT; public/licenses/ui-buttons-MIT.txt).
    A decorative transform only: labels never move, duplicate or disappear. */
-.sw-card-action { position: relative; }
-.sw-card-action::after {
+.sw-card-go { position: relative; }
+.sw-card-go::after {
   content: ""; position: absolute; left: 0; right: 0; bottom: -5px; height: 2px;
   background: currentColor; transform: scaleX(0); transform-origin: left center;
   transition: transform 180ms ease; pointer-events: none;
 }
-.sw-menu-card:focus-visible .sw-card-action::after { transform: scaleX(1); }
+.sw-menu-card:focus-visible .sw-card-go::after { transform: scaleX(1); }
 @media (hover: hover) {
-  .sw-menu-card:hover .sw-card-action::after { transform: scaleX(1); }
+  .sw-menu-card:hover .sw-card-go::after { transform: scaleX(1); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sw-card-action::after { transition: none; }
+  .sw-card-go::after { transition: none; }
 }
 
 /* Attached atmosphere packs: staff heading only, never behind financial data. */

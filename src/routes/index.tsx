@@ -1,8 +1,8 @@
-import { lazy, memo, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { lazy, memo, Suspense, useDeferredValue, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, ChevronLeft, ChevronRight, Clock3, LogIn, MapPin, MessageCircle, Minus, Package, Plus, RotateCcw, ShieldCheck, Sparkles } from "lucide-react";
 import { COMBO, FREE_SHIP, LINE_ID, LINE_URL, MAPS_URL, STAMP_GOAL, type MenuCat } from "@/lib/catalog";
-import { useShopCart, useShopMenu, type CartLine, type LiveMenuItem } from "@/lib/loyalty";
+import { useShopCart, useShopCartActions, useShopMenu, type CartLine, type LiveMenuItem } from "@/lib/loyalty";
 import { useMyCard } from "@/lib/use-my-card";
 import { getBackofficeHref, getConfiguredBackofficeHost, isBackofficeHost, isMemberCardHost } from "@/lib/domain-mode";
 import { JaguarMascot } from "@/components/jaguar-mascot";
@@ -11,12 +11,14 @@ import { BrandDisplay, BrandEyebrow, BrandPrice } from "@/components/ui/brand-ty
 import { MenuSubcatChips } from "@/components/menu-subcat-chips";
 import { filterItemsBySubcat, subcatChipsForCat, validSubcatSelection } from "@/lib/menu-subcats";
 import { useMenuSubcats } from "@/lib/menu-subcats-store";
-import { BRAND_ASSETS, getModernProductIcon } from "@/lib/brand-assets";
+import { BRAND_ASSETS } from "@/lib/brand-assets";
 import { CyberLiveRadarGif } from "@/components/ui/cyber-motion-badges";
 import { isItemVisibleOnStorefront } from "@/lib/storefront-visibility";
 import { useScrollReveal } from "@/components/ui/holo-tilt";
 import { flyToCart } from "@/lib/fly-to-cart";
-import { BorderBeamGold, MagicSpotlightCard, ShimmerBadge } from "@/components/motion/jaguar-magicui";
+import { ShimmerBadge } from "@/components/motion/jaguar-magicui";
+import { AmbientScene } from "@/components/living/ambient-scene";
+import { ChipPlate } from "@/components/living/chip-plate";
 
 const TeslaMarketingShowcase = lazy(() =>
   import("@/components/tesla-marketing-showcase").then((m) => ({ default: m.TeslaMarketingShowcase })),
@@ -148,14 +150,22 @@ type Filter = "all" | "hot" | MenuCat;
 const TAPE = ["หน้าร้านเปิด 24 ชม.", "รับเงินสด & โอน QR", "สะสม 10 แถม 1", "โปรเขียว-เหลือง", "ซอยบุญศิริ 6", "เฉพาะ 20+"];
 
 const FILTERS: { id: Filter; label: string; sub: string; icon: string; gy?: boolean }[] = [
-  { id: "all", label: "ทั้งหมด", sub: "เมนูครบหน้าร้าน", icon: BRAND_ASSETS.vip.badge_vip },
-  { id: "hot", label: "ขายดีอันดับ 1", sub: "ยอดนิยมประจำร้าน", icon: BRAND_ASSETS.decor_front.badge_hex },
-  { id: "bottle", label: "น้ำสมุนไพร", sub: "แช่เย็นจัด 1L", icon: BRAND_ASSETS.products_modern.kratom_red_1l },
+  { id: "all", label: "ทั้งหมด", sub: "เมนูครบหน้าร้าน", icon: "/assets/icons/chips/basket.webp" },
+  { id: "hot", label: "ขายดีอันดับ 1", sub: "ยอดนิยมประจำร้าน", icon: "/assets/icons/chips/crown.webp" },
+  { id: "bottle", label: "น้ำสมุนไพร", sub: "แช่เย็นจัด 1L", icon: "/assets/icons/chips/bottle.webp" },
   { id: "promo_gy", label: "โปรเขียว-เหลือง", sub: "แคปซูล · ฟาเทค · เซต", icon: BRAND_ASSETS.products_modern.pro_green_yellow, gy: true },
-  { id: "flower", label: "ดอกกัญชา", sub: "โหลแก้วคัดเกรด", icon: BRAND_ASSETS.products_modern.cannabis_jar },
+  { id: "flower", label: "ดอกกัญชา", sub: "โหลแก้วคัดเกรด", icon: "/assets/icons/chips/crystal.webp" },
   { id: "smoke", label: "บุหรี่", sub: "ซองพร้อมหยิบ", icon: BRAND_ASSETS.products_modern.cigarettes },
-  { id: "addon", label: "มิกเซอร์", sub: "น้ำตาลสดแท้แช่เย็น", icon: BRAND_ASSETS.extra_ops.sugar_sweetener },
+  { id: "addon", label: "มิกเซอร์", sub: "น้ำตาลสดแท้แช่เย็น", icon: "/assets/icons/chips/palm.webp" },
 ];
+
+/** Cut-out bottles for the lit card stage. Photos uploaded by the shop are never replaced. */
+const STAGE_CUTOUTS: Record<string, string> = {
+  red: "/brand/menu-v2/kratom-red-cut.webp",
+  silver: "/brand/menu-v2/kratom-silver-cut.webp",
+  kai: "/brand/menu-v2/kratom-kai-cut.webp",
+};
+const isBundledImage = (src: string) => src.startsWith("/assets/") || src.startsWith("/brand/");
 
 function Home() {
   const navigate = useNavigate();
@@ -175,7 +185,10 @@ function Home() {
 
   const { menu, visibility, findLiveProduct } = useShopMenu();
   const cart = useShopCart();
-  const [filter, setFilter] = useState<Filter>("all");
+  // The tapped pill highlights at once; the product grid follows in an
+  // interruptible render, so a tap never waits for the cards.
+  const [selectedFilter, setFilter] = useState<Filter>("all");
+  const filter = useDeferredValue(selectedFilter);
   const [promoSlide, setPromoSlide] = useState<0 | 1>(1);
   const subcatSnap = useMenuSubcats();
   const [subcatSel, setSubcatSel] = useState("all");
@@ -218,11 +231,11 @@ function Home() {
       return;
     }
     const rail = segRef.current;
-    const btn = rail?.querySelector<HTMLElement>(`#filter-${filter}`);
+    const btn = rail?.querySelector<HTMLElement>(`#filter-${selectedFilter}`);
     if (!rail || !btn) return;
     const targetLeft = btn.offsetLeft - rail.clientWidth / 2 + btn.clientWidth / 2;
     rail.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
-  }, [filter]);
+  }, [selectedFilter]);
 
   // Reset active filter if staff hid that category from storefront
   useEffect(() => {
@@ -274,7 +287,8 @@ function Home() {
   const comboQty = cart.qty(COMBO.id);
 
   return (
-    <>
+    <div className="jl-home">
+      <AmbientScene scene={filter} />
       {/* ── Hero ── */}
       <section className="hero-street relative overflow-hidden" aria-labelledby="hero-title">
         <img
@@ -576,7 +590,7 @@ function Home() {
         )}
 
         {/* ── Menu (3D Dimensional JAGUAR SPK Showcase Banner + Live Grid) ── */}
-        <section id="menu" className="section wall wall-menu !mt-5" aria-labelledby="menu-title">
+        <section id="menu" data-scene={filter} className="section wall wall-menu !mt-5" aria-labelledby="menu-title">
           <div
             data-reveal=""
             className="relative overflow-hidden rounded-3xl border border-[#A6FF00]/30 bg-[#07150C]/90 px-4 py-4 sm:px-6 sm:py-5"
@@ -633,7 +647,7 @@ function Home() {
                   />
                   ต้มสด · แช่เย็นเจี๊ยบ
                 </span>
-                <p className="rounded-full border border-[#FFC400]/35 bg-[#FFC400]/12 px-2.5 py-0.5 font-sans tabular-nums text-xs font-extrabold text-[#FFC400]">
+                <p className="jl-count tabular-nums">
                   {displayCount} รายการ
                 </p>
               </div>
@@ -685,14 +699,15 @@ function Home() {
 
           {/* Clean Minimalist Filter Pills */}
           <div className="seg-wrap mt-3.5 mb-3">
-            <div ref={segRef} className="seg" role="tablist" aria-label="กรองเมนู">
+            <div ref={segRef} className="seg jl-rail" role="tablist" aria-label="กรองเมนู">
+              <ChipPlate railRef={segRef} activeId={selectedFilter} />
               {visibleFilters.map((f) => (
                 <button
                   key={f.id}
                   type="button"
                   role="tab"
                   data-cat={f.id}
-                  aria-selected={filter === f.id}
+                  aria-selected={selectedFilter === f.id}
                   onClick={() => {
                     setFilter(f.id);
                     setSubcatSel("all");
@@ -703,11 +718,11 @@ function Home() {
                   <img
                     src={f.icon}
                     alt=""
-                    width={20}
-                    height={20}
+                    width={34}
+                    height={34}
                     loading={hydrated ? "eager" : "lazy"}
                     decoding="async"
-                    className="size-5 shrink-0 object-contain"
+                    className="jl-chip-icon"
                   />
                   <span>{f.label}</span>
                   {f.gy && <GreenYellowChips size="xs" />}
@@ -729,16 +744,19 @@ function Home() {
             />
           )}
 
-          <div ref={gridRef} key={`${filter}:${activeSubcat}`} className="p-grid mt-1">
+          <div ref={gridRef} className="p-grid mt-1">
             {visible.map((item, i) => (
               <ProductCard
                 key={item.id}
                 item={item}
                 altVariant={item.id === "superboof" ? superboof1Item : undefined}
                 index={i}
+                itemQty={cart.qty(item.id)}
+                altQty={item.id === "superboof" ? cart.qty("superboof1") : 0}
+                feature={i === 0 && item.cat === "bottle"}
               />
             ))}
-            {showComboCard && <ComboMenuCard index={visible.length} existingCount={visible.length} />}
+            {showComboCard && <ComboMenuCard index={visible.length} existingCount={visible.length} qty={comboQty} />}
           </div>
           {filter !== "bottle" && filter !== "addon" && (
             <p className="mt-4 text-xs text-muted">
@@ -991,7 +1009,7 @@ function Home() {
           </p>
         </footer>
       </div>
-    </>
+    </div>
   );
 }
 
@@ -1080,7 +1098,7 @@ function ClubSection() {
 }
 
 const QtyStepper = memo(function QtyStepper({ id, qty, label }: { id: string; qty: number; label: string }) {
-  const cart = useShopCart();
+  const cart = useShopCartActions();
   return (
     <div className="stepper">
       <button type="button" aria-label={`ลด ${label}`} onClick={() => cart.remove(id)} id={`qty-minus-${id}`}>
@@ -1110,19 +1128,25 @@ const ProductCard = memo(function ProductCard({
   item,
   altVariant,
   index,
+  itemQty,
+  altQty,
+  feature = false,
 }: {
   item: LiveMenuItem;
   altVariant?: LiveMenuItem;
   index: number;
+  itemQty: number;
+  altQty: number;
+  /** Lays the card out on its side across two columns */
+  feature?: boolean;
 }) {
-  const cart = useShopCart();
+  const cart = useShopCartActions();
   const [useAlt, setUseAlt] = useState(false);
   const activeItem = useAlt && altVariant ? altVariant : item;
   const [burstKey, setBurstKey] = useState(0);
   const [pulsing, setPulsing] = useState(false);
   const pulseTimerRef = useRef<number | undefined>(undefined);
-  const qty = cart.qty(activeItem.id);
-  const hot = item.id === "red" || item.id === "superboof";
+  const qty = activeItem === item ? itemQty : altQty;
   const isTopHot = Boolean(item.hotRank && item.hotRank <= 3 && activeItem.inStock);
   const isSuperboof3g = activeItem.id === "superboof";
 
@@ -1165,32 +1189,30 @@ const ProductCard = memo(function ProductCard({
             ? "มิกเซอร์ & เสริม"
             : "ดอกกัญชา";
 
-  const modernIcon = getModernProductIcon(activeItem.id, activeItem.cat);
-  const showTop1Ribbon = Boolean((hot || isTopHot) && activeItem.inStock);
+  // Drinks stand on a lit stage; every other category keeps a still picture
+  const onStage = activeItem.cat === "bottle" || activeItem.cat === "addon";
+  const cutout = isBundledImage(activeItem.image) ? STAGE_CUTOUTS[activeItem.id] : undefined;
+  const isLow = activeItem.stockQty !== undefined && activeItem.stockQty <= (activeItem.stockLow ?? 5);
 
-  const card = (
+  return (
     <article
       data-cat={activeItem.cat}
       data-reveal=""
-      className={`p-card transition-all duration-150 ${isTopHot ? "is-hot-card" : ""} ${!activeItem.inStock ? "is-out-card" : ""} ${
-        pulsing ? "scale-[0.97] !border-amber-400 ring-4 ring-emerald-400/50" : ""
-      }`}
-      style={{ "--reveal-delay": `${(index % 4) * 65}ms` } as CSSProperties}
+      data-tone={cutout ? activeItem.id : undefined}
+      className={`p-card jl-card ${onStage ? "is-stage" : ""} ${feature ? "is-feature" : ""} ${isTopHot ? "is-hot-card" : ""} ${
+        !activeItem.inStock ? "is-out-card" : ""
+      } ${pulsing ? "is-pulsing" : ""}`}
+      style={
+        {
+          "--reveal-delay": `${(index % 4) * 65}ms`,
+          "--jl-level": qty > 0 ? Math.min(0.2 + qty * 0.1, 0.9) : 0,
+        } as CSSProperties
+      }
     >
       <span className="p-spotlight" aria-hidden="true" />
       <div className="p-media relative">
         <div className="p-media-badges">
-          {showTop1Ribbon ? (
-            <span className="jg-cyber-top1-ribbon" aria-label="TOP 1 สินค้าขายดี">
-              TOP 1
-            </span>
-          ) : (
-            <span
-              className={`p-tag inline-flex items-center gap-1 ${!activeItem.inStock ? "is-out" : ""}`}
-            >
-              <span>{tagLabel}</span>
-            </span>
-          )}
+          <span className={`p-tag ${isTopHot ? "is-hot" : ""} ${!activeItem.inStock ? "is-out" : ""}`}>{tagLabel}</span>
           {activeItem.cat === "promo_gy" && (
             <ShimmerBadge variant="lime" style={{ padding: "2px 8px", fontSize: "10px" }}>
               <img
@@ -1214,10 +1236,16 @@ const ProductCard = memo(function ProductCard({
             </span>
           )}
         </div>
+        {onStage && (
+          <>
+            <i className="jl-beam" aria-hidden="true" />
+            <i className="jl-liquid" aria-hidden="true" />
+          </>
+        )}
         <img
-          src={activeItem.image}
+          src={cutout ?? activeItem.image}
           alt={activeItem.name}
-          className="p-img"
+          className={`p-img ${cutout ? "is-cutout" : ""}`}
           loading="lazy"
           decoding="async"
           width={768}
@@ -1225,25 +1253,15 @@ const ProductCard = memo(function ProductCard({
         />
       </div>
       <div className="p-body">
-        <div className="flex items-center justify-between gap-2">
-          <p className="p-kind inline-flex items-center gap-1.5">
-            <img
-              src={modernIcon}
-              alt=""
-              aria-hidden="true"
-              width={18}
-              height={18}
-              loading="lazy"
-              decoding="async"
-              className="size-4 shrink-0 object-contain"
-            />
+        <div className="jl-meta">
+          <p className="p-kind">
             <span>{kindLabel}</span>
             {activeItem.cat === "promo_gy" && <GreenYellowChips size="xs" />}
           </p>
           {activeItem.stockQty !== undefined && activeItem.inStock && (
-            <span className={`p-stock ${activeItem.stockQty <= (activeItem.stockLow ?? 5) ? "is-low" : ""}`}>
+            <span className={`p-stock ${isLow ? "is-low" : ""}`}>
               <i aria-hidden />
-              {activeItem.stockQty <= (activeItem.stockLow ?? 5) ? `เหลือ ${activeItem.stockQty} ชิ้น` : "พร้อมหยิบ"}
+              {isLow ? `เหลือ ${activeItem.stockQty}` : "พร้อม"}
             </span>
           )}
         </div>
@@ -1277,7 +1295,7 @@ const ProductCard = memo(function ProductCard({
           <p className="p-note">{activeItem.note}</p>
         )}
         <div className="p-foot relative flex items-center justify-between gap-2">
-          <span className="jg-cyber-price-pill text-base" aria-label={`ราคา ${activeItem.price} บาท`}>
+          <span className="jl-price" aria-label={`ราคา ${activeItem.price} บาท`}>
             ฿{activeItem.price.toLocaleString("th-TH")}
           </span>
           <div className="relative">
@@ -1315,25 +1333,20 @@ const ProductCard = memo(function ProductCard({
       </div>
     </article>
   );
-
-  return showTop1Ribbon ? (
-    <MagicSpotlightCard
-      gradientSize={280}
-      style={{ background: "transparent", border: "none", boxShadow: "none" }}
-    >
-      {card}
-      <BorderBeamGold size={46} duration={7} />
-    </MagicSpotlightCard>
-  ) : (
-    card
-  );
 });
 
-const ComboMenuCard = memo(function ComboMenuCard({ index, existingCount }: { index: number; existingCount: number }) {
-  const cart = useShopCart();
+const ComboMenuCard = memo(function ComboMenuCard({
+  index,
+  existingCount,
+  qty,
+}: {
+  index: number;
+  existingCount: number;
+  qty: number;
+}) {
+  const cart = useShopCartActions();
   const [burstKey, setBurstKey] = useState(0);
   const [pulsing, setPulsing] = useState(false);
-  const qty = cart.qty(COMBO.id);
 
   const spanSm = existingCount % 2 === 0 ? 2 : 1;
   const spanMd = existingCount % 3 === 0 ? 3 : 3 - (existingCount % 3);
