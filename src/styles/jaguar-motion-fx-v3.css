@@ -35,7 +35,7 @@
   60%, 100% { transform: translateX(130%); }
 }
 
-/* — 3) Storefront CTA "สั่งซื้อ": breathing lime glow (Glowing Active) — */
+/* — 3) Breathing lime glow. Repaints every frame: one focal button per screen only — */
 @keyframes jg-fx-cta-breathe {
   0%, 100% { box-shadow: 0 0 0 0 rgba(166, 255, 0, 0.35), 0 0 14px rgba(166, 255, 0, 0.22); }
   50% { box-shadow: 0 0 0 6px rgba(166, 255, 0, 0), 0 0 22px rgba(166, 255, 0, 0.4); }
@@ -56,9 +56,15 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .jg-cyber-top1-ribbon::after { animation: jg-fx-ribbon-sweep 2.8s var(--ease-out-quint, ease-out) infinite; }
-  .jg-cyber-price-pill::after { animation: jg-fx-price-sheen 3.4s var(--ease-out-quint, ease-out) infinite; }
-  .jg-cyber-cta-primary { animation: jg-fx-cta-breathe 2.4s ease-in-out infinite; }
+  /* These repeat on every product card, so each one plays as its card scrolls
+     into view and then stops. Endless loops here kept phones busy (about 80%
+     of a mid-range CPU) while nobody touched the page. */
+  .p-card[data-revealed="true"] .jg-cyber-top1-ribbon::after {
+    animation: jg-fx-ribbon-sweep 1.8s var(--ease-out-quint, ease-out) calc(var(--reveal-delay, 0ms) + 350ms) 2;
+  }
+  .p-card[data-revealed="true"] .jg-cyber-price-pill::after {
+    animation: jg-fx-price-sheen 1.6s var(--ease-out-quint, ease-out) calc(var(--reveal-delay, 0ms) + 450ms) 1;
+  }
   .jg-staff-btn-primary-cyber { animation: jg-fx-cta-breathe 2.6s ease-in-out infinite; }
   .jg-step-cta-beacon { animation: jg-fx-beacon-pulse 1.6s ease-out infinite; }
 }

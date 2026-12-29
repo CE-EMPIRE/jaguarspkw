@@ -5,21 +5,28 @@
 
 import { useEffect } from "react";
 import { useRouter } from "@tanstack/react-router";
-import {
-  collectRoutePathsFromTree,
-  installPreviewHostBridge,
-} from "@/lib/preview-host-bridge";
 
 export function PreviewHostBridge() {
   const router = useRouter();
 
   useEffect(() => {
-    return installPreviewHostBridge({
-      navigate: (path) => {
-        router.history.push(path);
-      },
-      getRoutePaths: () => collectRoutePathsFromTree(router.routeTree),
+    // Loaded only inside a frame: the bridge pulls in zod, which shop visitors never need.
+    if (window.parent === window) return;
+    let cancelled = false;
+    let uninstall: (() => void) | undefined;
+    void import("@/lib/preview-host-bridge").then((bridge) => {
+      if (cancelled) return;
+      uninstall = bridge.installPreviewHostBridge({
+        navigate: (path) => {
+          router.history.push(path);
+        },
+        getRoutePaths: () => bridge.collectRoutePathsFromTree(router.routeTree),
+      });
     });
+    return () => {
+      cancelled = true;
+      uninstall?.();
+    };
   }, [router]);
 
   return null;

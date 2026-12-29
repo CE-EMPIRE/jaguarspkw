@@ -1,8 +1,8 @@
-import { lazy, memo, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { lazy, memo, Suspense, useDeferredValue, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, ChevronLeft, ChevronRight, Clock3, LogIn, MapPin, MessageCircle, Minus, Package, Plus, RotateCcw, ShieldCheck, Sparkles } from "lucide-react";
 import { COMBO, FREE_SHIP, LINE_ID, LINE_URL, MAPS_URL, STAMP_GOAL, type MenuCat } from "@/lib/catalog";
-import { useShopCart, useShopMenu, type CartLine, type LiveMenuItem } from "@/lib/loyalty";
+import { useShopCart, useShopCartActions, useShopMenu, type CartLine, type LiveMenuItem } from "@/lib/loyalty";
 import { useMyCard } from "@/lib/use-my-card";
 import { getBackofficeHref, getConfiguredBackofficeHost, isBackofficeHost, isMemberCardHost } from "@/lib/domain-mode";
 import { JaguarMascot } from "@/components/jaguar-mascot";
@@ -175,7 +175,10 @@ function Home() {
 
   const { menu, visibility, findLiveProduct } = useShopMenu();
   const cart = useShopCart();
-  const [filter, setFilter] = useState<Filter>("all");
+  // The tapped pill highlights at once; the product grid follows in an
+  // interruptible render, so a tap never waits for the cards.
+  const [selectedFilter, setFilter] = useState<Filter>("all");
+  const filter = useDeferredValue(selectedFilter);
   const [promoSlide, setPromoSlide] = useState<0 | 1>(1);
   const subcatSnap = useMenuSubcats();
   const [subcatSel, setSubcatSel] = useState("all");
@@ -218,11 +221,11 @@ function Home() {
       return;
     }
     const rail = segRef.current;
-    const btn = rail?.querySelector<HTMLElement>(`#filter-${filter}`);
+    const btn = rail?.querySelector<HTMLElement>(`#filter-${selectedFilter}`);
     if (!rail || !btn) return;
     const targetLeft = btn.offsetLeft - rail.clientWidth / 2 + btn.clientWidth / 2;
     rail.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
-  }, [filter]);
+  }, [selectedFilter]);
 
   // Reset active filter if staff hid that category from storefront
   useEffect(() => {
@@ -692,7 +695,7 @@ function Home() {
                   type="button"
                   role="tab"
                   data-cat={f.id}
-                  aria-selected={filter === f.id}
+                  aria-selected={selectedFilter === f.id}
                   onClick={() => {
                     setFilter(f.id);
                     setSubcatSel("all");
@@ -729,16 +732,18 @@ function Home() {
             />
           )}
 
-          <div ref={gridRef} key={`${filter}:${activeSubcat}`} className="p-grid mt-1">
+          <div ref={gridRef} className="p-grid mt-1">
             {visible.map((item, i) => (
               <ProductCard
                 key={item.id}
                 item={item}
                 altVariant={item.id === "superboof" ? superboof1Item : undefined}
                 index={i}
+                itemQty={cart.qty(item.id)}
+                altQty={item.id === "superboof" ? cart.qty("superboof1") : 0}
               />
             ))}
-            {showComboCard && <ComboMenuCard index={visible.length} existingCount={visible.length} />}
+            {showComboCard && <ComboMenuCard index={visible.length} existingCount={visible.length} qty={comboQty} />}
           </div>
           {filter !== "bottle" && filter !== "addon" && (
             <p className="mt-4 text-xs text-muted">
@@ -1080,7 +1085,7 @@ function ClubSection() {
 }
 
 const QtyStepper = memo(function QtyStepper({ id, qty, label }: { id: string; qty: number; label: string }) {
-  const cart = useShopCart();
+  const cart = useShopCartActions();
   return (
     <div className="stepper">
       <button type="button" aria-label={`ลด ${label}`} onClick={() => cart.remove(id)} id={`qty-minus-${id}`}>
@@ -1110,18 +1115,22 @@ const ProductCard = memo(function ProductCard({
   item,
   altVariant,
   index,
+  itemQty,
+  altQty,
 }: {
   item: LiveMenuItem;
   altVariant?: LiveMenuItem;
   index: number;
+  itemQty: number;
+  altQty: number;
 }) {
-  const cart = useShopCart();
+  const cart = useShopCartActions();
   const [useAlt, setUseAlt] = useState(false);
   const activeItem = useAlt && altVariant ? altVariant : item;
   const [burstKey, setBurstKey] = useState(0);
   const [pulsing, setPulsing] = useState(false);
   const pulseTimerRef = useRef<number | undefined>(undefined);
-  const qty = cart.qty(activeItem.id);
+  const qty = activeItem === item ? itemQty : altQty;
   const hot = item.id === "red" || item.id === "superboof";
   const isTopHot = Boolean(item.hotRank && item.hotRank <= 3 && activeItem.inStock);
   const isSuperboof3g = activeItem.id === "superboof";
@@ -1322,18 +1331,25 @@ const ProductCard = memo(function ProductCard({
       style={{ background: "transparent", border: "none", boxShadow: "none" }}
     >
       {card}
-      <BorderBeamGold size={46} duration={7} />
+      <BorderBeamGold />
     </MagicSpotlightCard>
   ) : (
     card
   );
 });
 
-const ComboMenuCard = memo(function ComboMenuCard({ index, existingCount }: { index: number; existingCount: number }) {
-  const cart = useShopCart();
+const ComboMenuCard = memo(function ComboMenuCard({
+  index,
+  existingCount,
+  qty,
+}: {
+  index: number;
+  existingCount: number;
+  qty: number;
+}) {
+  const cart = useShopCartActions();
   const [burstKey, setBurstKey] = useState(0);
   const [pulsing, setPulsing] = useState(false);
-  const qty = cart.qty(COMBO.id);
 
   const spanSm = existingCount % 2 === 0 ? 2 : 1;
   const spanMd = existingCount % 3 === 0 ? 3 : 3 - (existingCount % 3);
