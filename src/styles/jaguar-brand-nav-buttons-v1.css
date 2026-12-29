@@ -37,21 +37,23 @@ html .fy-root[data-backoffice] .sf-dock--glass .sf-dock-tab.is-active {
   translate: 0 -4px;
 }
 html .fy-root[data-backoffice] .sf-dock--glass .sf-dock-tab.is-active .sf-dock-ico {
-  width: 42px;
-  height: 42px;
-  border-color: rgb(166 255 0 / 0.7);
-  border-radius: 50%;
-  background: var(--jg-brand-orb);
+  isolation: isolate;
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
   color: var(--jg-brand-navy);
 }
-html .fy-root[data-backoffice] .sf-dock--glass .sf-dock-tab.is-active .sf-dock-ico::before {
-  content: "";
+/* One lit disc travels between the tabs (motion layoutId in the dock) */
+.sf-dock-orb {
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: 0 0 16px rgb(166 255 0 / 0.75);
-  opacity: 0.65;
-  pointer-events: none;
+  z-index: -1;
+  top: calc(50% - 21px);
+  left: calc(50% - 21px);
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--jg-brand-orb);
+  box-shadow: 0 0 18px rgb(166 255 0 / 0.55);
 }
 
 /* POS, the raised centre button */
@@ -259,62 +261,6 @@ html .jg-border-beam-host {
   }
 }
 
-/* ── 3. Menu cards in the back-office "all menus" sheet ───── */
-
-.sw-sheet .sw-menu-grid {
-  gap: 12px;
-}
-/* An odd last card takes the full row, such as the shift-closing card */
-.sw-sheet .sw-menu-card:last-child:nth-child(odd) {
-  grid-column: 1 / -1;
-}
-.sw-sheet .sw-menu-card {
-  --jg-card-tint: rgb(0 166 81 / 0.3);
-  --sw-accent: var(--jg-brand-lime);
-  --sf-ink: var(--jg-brand-ink);
-  --sf-ink-2: #b9c9bf;
-  --sf-line: rgb(255 255 255 / 0.1);
-  isolation: isolate;
-  overflow: hidden;
-  padding: 16px;
-  border-radius: 22px;
-  background: var(--jg-brand-forest);
-}
-.sw-sheet .sw-menu-card::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: -30% 0 0;
-  background: linear-gradient(180deg, var(--jg-card-tint), transparent 75%);
-  pointer-events: none;
-}
-/* Category colours follow lib/domain-colors.ts: sales green, orders and chat
-   blue, stock and production purple, money and members gold, system silver */
-.sw-sheet
-  .sw-menu-card:is([data-staff-view="orders"], [data-staff-view="bot"], [data-staff-view="media"]) {
-  --jg-card-tint: rgb(56 189 248 / 0.24);
-  --sw-accent: #87cfff;
-}
-.sw-sheet
-  .sw-menu-card:is([data-staff-view="stock"], [data-staff-view="menu"], [data-staff-view="boil"]) {
-  --jg-card-tint: rgb(168 85 247 / 0.28);
-  --sw-accent: #c4a4f5;
-}
-.sw-sheet .sw-menu-card:is([data-domain="finance"], [data-domain="people"]) {
-  --jg-card-tint: rgb(255 196 0 / 0.24);
-  --sw-accent: var(--jg-brand-gold);
-}
-.sw-sheet .sw-menu-card:is([data-staff-view="settings"], [data-staff-view="logs"]) {
-  --jg-card-tint: rgb(148 163 184 / 0.22);
-  --sw-accent: #cbd5e1;
-}
-.sw-sheet .sw-menu-card.is-current {
-  border-color: var(--sw-accent);
-}
-.sw-sheet .sw-menu-card:active {
-  transform: scale(0.98);
-}
-
 /* ── Motion ───────────────────────────────────────────────── */
 
 @media (prefers-reduced-motion: no-preference) {
@@ -332,7 +278,6 @@ html .jg-border-beam-host {
       translate 250ms ease,
       transform 140ms ease;
   }
-  html .fy-root[data-backoffice] .sf-dock--glass .sf-dock-tab.is-active .sf-dock-ico::before,
   .dock .nav-link.is-on::before {
     animation: jg-brand-nav-pulse 2.2s ease-in-out infinite;
   }
@@ -347,18 +292,13 @@ html .jg-border-beam-host {
   .btn.btn-gold.btn-checkout::after {
     animation: jg-brand-slide 2.8s linear infinite reverse !important;
   }
-  .sw-sheet .sw-menu-card.is-current::after {
-    animation: jg-brand-card-shift 7s ease-in-out infinite alternate;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html .fy-root[data-backoffice] .sf-dock--glass .sf-dock-tab.is-active .sf-dock-ico::before,
   .dock .nav-link.is-on::before,
   .dock .nav-link.is-on::after,
   .btn.btn-primary::after,
-  .btn.btn-gold::after,
-  .sw-sheet .sw-menu-card::after {
+  .btn.btn-gold::after {
     animation: none !important;
   }
   html .fy-root[data-backoffice] .sf-dock--glass .sf-dock-tab,
@@ -367,8 +307,7 @@ html .jg-border-beam-host {
   .btn.btn-primary,
   .btn.btn-gold,
   .btn.btn-ghost,
-  html .jg-cyber-cta-primary,
-  .sw-sheet .sw-menu-card {
+  html .jg-cyber-cta-primary {
     transition: none !important;
   }
 }
@@ -385,10 +324,5 @@ html .jg-border-beam-host {
 @keyframes jg-brand-slide {
   to {
     transform: translateX(-50%);
-  }
-}
-@keyframes jg-brand-card-shift {
-  to {
-    transform: translateY(18%);
   }
 }

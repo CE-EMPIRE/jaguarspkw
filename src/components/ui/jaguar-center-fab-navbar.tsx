@@ -129,6 +129,14 @@ function StaffGlassFabDock({
                 className={`sf-dock-tab ${isActive ? "is-active" : ""}`}
               >
                 <span className="sf-dock-ico">
+                  {isActive && (
+                    <motion.span
+                      layoutId="sf-dock-orb"
+                      transition={JAGUAR_SPRING}
+                      className="sf-dock-orb"
+                      aria-hidden="true"
+                    />
+                  )}
                   <StaffNavIcon name={STAFF_DOCK_ICON[slot.key] ?? "menu"} />
                   {badge > 0 && <b className="sf-dock-badge">{badge}</b>}
                 </span>
