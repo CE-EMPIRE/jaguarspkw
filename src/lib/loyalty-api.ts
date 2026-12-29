@@ -80,7 +80,8 @@ export const getStaffMode = createServerFn({ method: "GET" }).handler(async () =
 export const staffLogin = createServerFn({ method: "POST" })
   .validator((input: { pin: string }) => ({ pin: String(input?.pin ?? "").replace(/\D/g, "").slice(0, 12) }))
   .handler(async ({ data }) => {
-    const { loginStaff } = await import("./staff.server.ts");
+    const { loginStaff, staffAccountsMode } = await import("./staff.server.ts");
+    if (await staffAccountsMode()) throw new Error("กรุณาล็อกอินด้วยชื่อผู้ใช้และ PIN ส่วนตัว");
     return loginStaff(data.pin);
   });
 
@@ -91,7 +92,7 @@ export const staffLookup = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }): Promise<StaffMemberView> => {
     const { assertStaff } = await import("./staff.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     if (!data.code) throw new Error("กรุณากรอกชื่อเล่น เบอร์โทร หรือรหัส 6 หลัก");
     const sql = await getSql();
     const { findMemberByQuery, readCard } = await import("./member-ops.server.ts");
@@ -130,7 +131,7 @@ export const staffApply = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }): Promise<StaffMemberView> => {
     const { assertStaff } = await import("./staff.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     if (!data.code) throw new Error("กรุณาระบุชื่อเล่นหรือเบอร์โทรสมาชิก");
     const sql = await getSql();
     const { createMemberInDb, findMemberByQuery, readCard, resolveProfile } = await import("./member-ops.server.ts");
@@ -236,7 +237,7 @@ export const staffSearchMembers = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }): Promise<MemberSearchResult> => {
     const { assertStaff } = await import("./staff.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     const sql = await getSql();
     const { searchMembersInDb } = await import("./member-ops.server.ts");
     return searchMembersInDb(sql, {
@@ -306,7 +307,7 @@ export const staffCreateMember = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }): Promise<{ member: StaffMemberView; generatedPin?: string }> => {
     const { assertStaff } = await import("./staff.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     const sql = await getSql();
     const { createMemberInDb } = await import("./member-ops.server.ts");
     return createMemberInDb(sql, {
@@ -388,7 +389,7 @@ export const staffUpdateMember = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }): Promise<StaffMemberView> => {
     const { assertStaff, assertOwner } = await import("./staff.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     const sql = await getSql();
     const { updateMemberInDb } = await import("./member-ops.server.ts");
     return updateMemberInDb(
@@ -405,10 +406,24 @@ export const staffUpdateMember = createServerFn({ method: "POST" })
         cannabisPoints: data.cannabisPoints,
         staffLabel: data.staffLabel,
       },
-      () => {
-        assertOwner(data.token);
+      async () => {
+        await assertOwner(data.token);
       },
     );
+  });
+
+/** Gives a member a new random PIN at the counter; it is shown to staff once. */
+export const staffResetMemberPin = createServerFn({ method: "POST" })
+  .validator((input: { token: string; userId: string }) => {
+    const userId = typeof input?.userId === "string" ? input.userId.trim().slice(0, 80) : "";
+    if (!userId) throw new Error("ไม่พบรหัสสมาชิก (userId)");
+    return { token: String(input?.token ?? ""), userId };
+  })
+  .handler(async ({ data }): Promise<{ pin: string }> => {
+    const { assertStaff } = await import("./staff.server.ts");
+    await assertStaff(data.token);
+    const { resetMemberPinInDb } = await import("./member-ops.server.ts");
+    return resetMemberPinInDb(await getSql(), data.userId);
   });
 
 /** Owner-only cleanup: deletes all detected Test/QA/E2E member accounts (or a single member by `userId`). */
@@ -419,7 +434,7 @@ export const staffPurgeTestMembers = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }): Promise<{ deletedCount: number; deletedNames: string[] }> => {
     const { assertOwner } = await import("./staff.server.ts");
-    assertOwner(data.token);
+    await assertOwner(data.token);
     const sql = await getSql();
     const { purgeTestMembersInDb } = await import("./member-ops.server.ts");
     return purgeTestMembersInDb(sql, data.userId);

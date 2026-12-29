@@ -29,6 +29,7 @@ import {
   staffLookup,
   staffPurgeTestMembers,
   staffSearchMembers,
+  staffResetMemberPin,
   staffUpdateMember,
   type MemberSearchFilter,
   type MemberSearchResult,
@@ -839,7 +840,7 @@ export function StaffMemberConsole({
               id="staff-toggle-hide-test"
               aria-pressed={hideTest}
               onClick={handleToggleHideTest}
-              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition active:scale-95 ${
+              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition active:scale-95 ${
                 hideTest
                   ? "border-[#FFC400]/60 bg-[#FFC400] text-[#050816]"
                   : "border-[#94A3B8]/30 bg-[#111D16] text-[#94A3B8] hover:text-white"
@@ -860,7 +861,7 @@ export function StaffMemberConsole({
                 id="staff-purge-test-btn"
                 disabled={purgingTest}
                 onClick={() => void handlePurgeTestAccounts()}
-                className="jg-clean-btn-danger !min-h-[36px] px-3 !text-xs disabled:opacity-50"
+                className="jg-clean-btn-danger !min-h-[44px] px-3 !text-xs disabled:opacity-50"
               >
                 {purgingTest ? (
                   <Loader2 size={13} className="animate-spin" />
@@ -1714,6 +1715,27 @@ function EditMemberModal({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [onClose, saving]);
 
+  const [newPin, setNewPin] = useState<string | null>(null);
+  const [confirmPin, setConfirmPin] = useState(false);
+  const handleResetPin = async () => {
+    if (saving) return;
+    if (!confirmPin) {
+      setConfirmPin(true);
+      return;
+    }
+    setLocalError(null);
+    setSaving(true);
+    try {
+      setNewPin((await staffResetMemberPin({ data: { token, userId: target.userId } })).pin);
+    } catch (err) {
+      setLocalError(err instanceof Error ? err.message : "ตั้ง PIN ใหม่ไม่สำเร็จ");
+      onError(err);
+    } finally {
+      setConfirmPin(false);
+      setSaving(false);
+    }
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (saving) return;
@@ -1975,6 +1997,28 @@ function EditMemberModal({
                 <span>{target.phone ? formatThaiPhone(target.phone) : "ยังไม่ระบุเบอร์"}</span>
                 <Lock size={14} aria-hidden="true" />
               </div>
+            )}
+          </div>
+
+          {/* New PIN for a member who forgot it or never had one */}
+          <div className="grid grid-cols-1 min-w-0 gap-2 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)]/50 p-3">
+            <span className="text-xs font-bold text-[var(--fy-fg)]">รหัส PIN ของลูกค้า</span>
+            {newPin ? (
+              <div role="status">
+                <p id="staff-reset-pin" className="font-mono text-3xl font-black tracking-[0.28em] text-[var(--fy-fg)]">
+                  {newPin}
+                </p>
+                <p className="mt-1 text-xs text-[var(--fy-fg-m)]">แสดงครั้งเดียว แจ้งลูกค้าได้เลย PIN เดิมใช้ไม่ได้แล้ว</p>
+              </div>
+            ) : (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void handleResetPin()}
+                className="fy-ghost-btn !min-h-[44px] w-full !text-sm font-bold"
+              >
+                {confirmPin ? "กดอีกครั้งเพื่อยืนยัน" : "ตั้ง PIN ใหม่"}
+              </button>
             )}
           </div>
 

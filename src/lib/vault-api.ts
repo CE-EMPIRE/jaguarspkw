@@ -104,7 +104,7 @@ export const staffVaultSummary = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }): Promise<VaultSummaryData> => {
     const { assertStaff } = await import("./staff.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     const { resolveRange } = await import("./date-range.ts");
     const { ensureBatchAndWithdrawalTables } = await import("./batch.server.ts");
     const { aggregateOrderRevenueCogs, expenseTotals, expenseTotalsLast7Days, splitExpenseCategories } = await import("./ledger.server.ts");
@@ -339,7 +339,7 @@ export const staffAddProfitSweep = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const { assertOwner } = await import("./staff.server.ts");
-    assertOwner(data.token);
+    await assertOwner(data.token);
     const sql = await getSql();
     await ensureSweepTable(sql);
     const [row] = await sql<{ id: number }>`
@@ -391,7 +391,7 @@ export const staffUpdateProfitSweep = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const { assertOwner } = await import("./staff.server.ts");
-    assertOwner(data.token);
+    await assertOwner(data.token);
     const sql = await getSql();
     await ensureSweepTable(sql);
     await sql`
@@ -411,7 +411,7 @@ export const staffDeleteProfitSweep = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }) => {
     const { assertOwner } = await import("./staff.server.ts");
-    assertOwner(data.token);
+    await assertOwner(data.token);
     const sql = await getSql();
     await ensureSweepTable(sql);
     await sql`delete from profit_sweeps where id = ${data.id}`;

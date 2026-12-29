@@ -787,7 +787,7 @@ export function JaguarShiftClose({
                   setShowFastCounter(true);
                 }
               }}
-              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold transition active:scale-95 ${
+              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold transition active:scale-95 ${
                 showFastCounter && countMode === "notes"
                   ? "border-[#10B981] bg-[#A6FF00] text-[#0B1114]"
                   : "border-[var(--fy-border-strong)] bg-[var(--fy-surface-2)] text-[var(--fy-fg)] hover:border-[#00A651]/55"
@@ -810,7 +810,7 @@ export function JaguarShiftClose({
                   setShowFastCounter(true);
                 }
               }}
-              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold transition active:scale-95 ${
+              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold transition active:scale-95 ${
                 showFastCounter && countMode === "keypad"
                   ? "border-[#10B981] bg-[#A6FF00] text-[#0B1114]"
                   : "border-[var(--fy-border-strong)] bg-[var(--fy-surface-2)] text-[var(--fy-fg-m)] hover:border-[#00A651]/55 hover:text-[var(--fy-fg)]"
@@ -976,7 +976,7 @@ export function JaguarShiftClose({
                       setSafeTransfer(String(preset.val));
                     }
                   }}
-                  className={`jg-ui-preset min-h-[36px] rounded-xl border px-2.5 text-xs font-bold transition active:scale-95 disabled:cursor-not-allowed disabled:border-dashed disabled:opacity-40 disabled:active:scale-100 ${
+                  className={`jg-ui-preset min-h-[44px] rounded-xl border px-2.5 text-xs font-bold transition active:scale-95 disabled:cursor-not-allowed disabled:border-dashed disabled:opacity-40 disabled:active:scale-100 ${
                     active
                       ? "border-[#FFC400] bg-[#FFC400] text-[#0B1114]"
                       : "border-[var(--fy-border-strong)] bg-[var(--fy-card)] text-[var(--fy-fg)] hover:border-[#FFC400]/50"
@@ -1452,7 +1452,7 @@ export function JaguarShiftClose({
                     <button
                       type="button"
                       onClick={() => printReport(c)}
-                      className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-xl border border-[var(--fy-border-strong)] bg-[var(--fy-card)] text-[var(--fy-fg)] transition hover:border-[#00A651]/55"
+                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--fy-border-strong)] bg-[var(--fy-card)] text-[var(--fy-fg)] transition hover:border-[#00A651]/55"
                       aria-label={`พิมพ์ใบสรุปกะ ${c.id}`}
                     >
                       <Printer size={14} />

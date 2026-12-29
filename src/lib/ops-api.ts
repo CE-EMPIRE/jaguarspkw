@@ -366,7 +366,7 @@ export const staffListOrders = createServerFn({ method: "POST" })
   .validator((input: { token: string }) => ({ token: String(input?.token ?? "") }))
   .handler(async ({ data }): Promise<OrderView[]> => {
     const { assertStaff } = await import("./staff.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     const sql = await getSql();
     const rows = await sql<OrderRow>`
       select o.id, o.order_code, o.items_json, o.total, o.status, o.area, o.note, o.staff_label,
@@ -388,7 +388,7 @@ export const staffRecentOrders = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }): Promise<OrderView[]> => {
     const { assertStaff } = await import("./staff.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     const sql = await getSql();
     const rows = await sql<OrderRow>`
       select o.id, o.order_code, o.items_json, o.total, o.status, o.area, o.note, o.staff_label,
@@ -415,7 +415,7 @@ export const staffUpdateOrderStatus = createServerFn({ method: "POST" })
   })
   .handler(async ({ data }): Promise<OrderView> => {
     const { assertStaff } = await import("./staff.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     if (!data.orderCode) throw new Error("รหัสออเดอร์ไม่ถูกต้อง");
     const orderCode = data.orderCode;
     const sql = await getSql();
@@ -520,7 +520,7 @@ export const staffCreatePosSale = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }): Promise<PosSaleResult> => {
     const { assertStaff } = await import("./staff.server.ts");
-    const role = assertStaff(data.token);
+    const role = await assertStaff(data.token);
     const effectiveStaffLabel = data.staffLabel || (role === "owner" ? "เจ้าของร้าน" : "พนักงานกะ");
     const sql = await getSql();
 
@@ -589,7 +589,7 @@ export const staffUpdateOrder = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }): Promise<OrderView> => {
     const { assertOwner } = await import("./staff.server.ts");
-    assertOwner(data.token);
+    await assertOwner(data.token);
     const sql = await getSql();
     // Order edit + stock sync commit atomically: any failure rolls back both.
     const rows = await withTransaction(sql, async (tx) => {
@@ -640,7 +640,7 @@ export const staffDashboard = createServerFn({ method: "POST" })
   .validator((input: { token: string }) => ({ token: String(input?.token ?? "") }))
   .handler(async ({ data }): Promise<StaffDashboardData> => {
     const { assertStaff } = await import("./staff.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     const [sql, { countUnifiedMembersInDb, ensureMemberCrmCols }] = await Promise.all([
       getSql(),
       import("./member-ops.server.ts"),
@@ -805,7 +805,7 @@ export const staffOrderTrend = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }): Promise<OrderTrendPoint[]> => {
     const { assertStaff } = await import("./staff.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     const sql = await getSql();
     const rows = await sql<{ d: string; cnt: string; rev: string }>`
       select
@@ -843,7 +843,7 @@ export const staffVipRetentionRadar = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }): Promise<VipRetentionRadarData> => {
     const { assertStaff } = await import("./staff.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     const sql = await getSql();
     const { queryVipRetentionRadarInDb } = await import("./member-ops.server.ts");
     return queryVipRetentionRadarInDb(sql, data.inactiveDays);
@@ -857,7 +857,7 @@ export const staffPeakHourHeatmap = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }): Promise<PeakHeatmapData> => {
     const { assertStaff } = await import("./staff.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     const sql = await getSql();
     const { queryPeakHourHeatmapInDb } = await import("./member-ops.server.ts");
     return queryPeakHourHeatmapInDb(sql, data.range);
@@ -1009,7 +1009,7 @@ export const staffSaveStorefrontVisibility = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }): Promise<StorefrontVisibilityConfig> => {
     const { assertStaff } = await import("./staff.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     const sql = await getSql();
     await ensureMenuCustomSchema(sql);
     const jsonVal = JSON.stringify(data.visibility);
@@ -1137,7 +1137,7 @@ export const staffSaveMenuItem = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }): Promise<MenuOverride> => {
     const { assertStaff } = await import("./staff.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     const sql = await getSql();
     await ensureMenuCustomSchema(sql);
     const rows = await sql<{
@@ -1212,7 +1212,7 @@ export const staffDeleteMenuItem = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }): Promise<{ ok: true; id: string; permanent: boolean; override: MenuOverride | null }> => {
     const { assertStaff } = await import("./staff.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     if (!data.id) throw new Error("ไม่พบรหัสสินค้าที่ต้องการลบ");
     const sql = await getSql();
     await ensureMenuCustomSchema(sql);
@@ -1299,7 +1299,7 @@ export const staffRestoreMenuItem = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }): Promise<{ ok: true; override: MenuOverride | null }> => {
     const { assertStaff } = await import("./staff.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     if (!data.id) throw new Error("ไม่พบรหัสสินค้า");
     const sql = await getSql();
     await ensureMenuCustomSchema(sql);
@@ -1350,7 +1350,7 @@ export const staffResetMenuItem = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }) => {
     const { assertStaff } = await import("./staff.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     const sql = await getSql();
     await sql`delete from menu_items_custom where id = ${data.id}`;
     const { invalidatePublicCaches } = await import("./bg-task.server.ts");
@@ -1430,7 +1430,7 @@ export const staffShiftSummary = createServerFn({ method: "POST" })
   .validator((input: { token: string }) => ({ token: String(input?.token ?? "") }))
   .handler(async ({ data }): Promise<ShiftSummary> => {
     const { assertStaff } = await import("./staff.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     const sql = await getSql();
     const { computeShiftWindow, ensureShiftCloseCols, toShiftCloseRecord } = await import("./shift-close.server.ts");
     await ensureShiftCloseCols(sql);
@@ -1507,7 +1507,7 @@ export const staffCloseShift = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }): Promise<ShiftCloseRecord> => {
     const { assertStaff } = await import("./staff.server.ts");
-    const role = assertStaff(data.token);
+    const role = await assertStaff(data.token);
     const effectiveStaff = data.staffLabel || (role === "owner" ? "เจ้าของร้าน" : "พนักงานกะ");
     const sql = await getSql();
     const { closeShiftInDb } = await import("./shift-close.server.ts");

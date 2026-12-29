@@ -59,7 +59,7 @@ export const staffPerksList = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<PerksListResult> => {
     const { assertStaff } = await import("./staff.server.ts");
     const { ensurePerksSchema } = await import("./perks.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     const sql = await getSql();
     await ensurePerksSchema(sql);
     const resolved = resolveRange(data.range);
@@ -229,7 +229,7 @@ export const staffRecordPerk = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<{ id: number; totalCost: number; paidAmount: number }> => {
     const { assertStaff } = await import("./staff.server.ts");
     const { recordStaffPerkInDb } = await import("./perks.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     const sql = await getSql();
     const res = await recordStaffPerkInDb(sql, data);
     const { invalidatePublicCaches } = await import("./bg-task.server.ts");
@@ -287,7 +287,7 @@ export const staffRecordPosQuotaCart = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { assertStaff } = await import("./staff.server.ts");
     const { recordPosQuotaCartInDb } = await import("./perks.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     const sql = await getSql();
     const res = await recordPosQuotaCartInDb(sql, data);
     const { invalidatePublicCaches } = await import("./bg-task.server.ts");
@@ -340,7 +340,7 @@ export const staffUpdatePerk = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { assertStaff } = await import("./staff.server.ts");
     const { ensurePerksSchema } = await import("./perks.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     const { BUNDLE_COMPONENTS_MAP, moveStock, resolvePoolSpec } = await import("./stock.server.ts");
     const db = await getSql();
     await ensurePerksSchema(db);
@@ -455,7 +455,7 @@ export const staffDeletePerk = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { assertStaff } = await import("./staff.server.ts");
     const { deletePerkInDb } = await import("./perks.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     await deletePerkInDb(await getSql(), data.id);
     const { invalidatePublicCaches } = await import("./bg-task.server.ts");
     invalidatePublicCaches();

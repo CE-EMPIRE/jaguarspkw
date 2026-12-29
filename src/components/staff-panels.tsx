@@ -750,7 +750,7 @@ export function StaffMenuPanel({
               type="button"
               id="staff-menu-collapse-all"
               onClick={toggleAllZones}
-              className="jg-action-spring inline-flex min-h-[36px] items-center gap-1 rounded-full border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-3 text-[11px] font-extrabold text-[var(--fy-fg)]"
+              className="jg-action-spring inline-flex min-h-[44px] items-center gap-1 rounded-full border border-[var(--fy-border)] bg-[var(--fy-surface-2)] px-3 text-[11px] font-extrabold text-[var(--fy-fg)]"
             >
               {allZonesCollapsed ? <ChevronDown size={13} /> : <ChevronUp size={13} />}
               <span>{allZonesCollapsed ? "กางทุกหมวด" : "ย่อทุกหมวด"}</span>
@@ -765,7 +765,7 @@ export function StaffMenuPanel({
                   playSfx("tap");
                   setShowDeletedTray((v) => !v);
                 }}
-                className="jg-action-spring inline-flex min-h-[36px] items-center gap-1 rounded-full border border-[#FF3B5C]/45 bg-[#FF3B5C]/12 px-3 text-[11px] font-extrabold text-[#FF3B5C]"
+                className="jg-action-spring inline-flex min-h-[44px] items-center gap-1 rounded-full border border-[#FF3B5C]/45 bg-[#FF3B5C]/12 px-3 text-[11px] font-extrabold text-[#FF3B5C]"
               >
                 <ArchiveRestore size={13} />
                 <span>ถังพัก ({shop.deletedMenu.length})</span>
@@ -967,7 +967,7 @@ export function StaffMenuPanel({
                 เลือกมินิไอคอนสินค้า (แตะเลือกภาพตรงสินค้าจริง)
               </span>
               <select
-                className="min-h-[36px] rounded-lg border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2.5 text-xs text-[var(--fy-fg)] focus:border-[#00D4FF] focus:outline-none"
+                className="min-h-[44px] rounded-lg border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2.5 text-xs text-[var(--fy-fg)] focus:border-[#00D4FF] focus:outline-none"
                 value={image}
                 onChange={(e) => setImage(e.target.value)}
                 id="menu-edit-image"
@@ -1771,7 +1771,7 @@ function MenuItemRow({
             disabled={!canEdit}
             onClick={() => onToggleStock(item)}
             aria-label={`สลับสถานะ ${item.name}`}
-            className={`inline-flex min-h-[36px] min-w-[38px] items-center justify-center rounded-xl transition ${
+            className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl transition ${
               !canEdit ? "cursor-not-allowed opacity-65" : ""
             }`}
           >

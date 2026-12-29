@@ -989,20 +989,20 @@ export function StaffLedgerPanel({
               type="date"
               value={sinceInput}
               onChange={(e) => setSinceInput(e.target.value)}
-              className="min-h-[36px] rounded-lg border border-white/15 bg-[#060B08] px-2.5 text-xs font-bold text-white"
+              className="min-h-[44px] rounded-lg border border-white/15 bg-[#060B08] px-2.5 text-xs font-bold text-white"
             />
             <button
               type="button"
               disabled={busy}
               onClick={() => void updateTransferSince()}
-              className="min-h-[36px] rounded-lg bg-[#38BDF8] px-3 text-xs font-extrabold text-[#050816]"
+              className="min-h-[44px] rounded-lg bg-[#38BDF8] px-3 text-xs font-extrabold text-[#050816]"
             >
               บันทึกวันเริ่มนับ
             </button>
             <button
               type="button"
               onClick={() => setEditSinceOpen(false)}
-              className="min-h-[36px] rounded-lg border border-white/15 px-3 text-xs text-[#94A3B8]"
+              className="min-h-[44px] rounded-lg border border-white/15 px-3 text-xs text-[#94A3B8]"
             >
               ยกเลิก
             </button>
@@ -1472,7 +1472,7 @@ export function StaffLedgerPanel({
                               type="button"
                               disabled={!canEdit || busy}
                               onClick={() => void quickMixer(mp.key, q)}
-                              className="min-h-[36px] rounded-lg border border-[#00A651]/50 bg-[#00A651]/20 px-3 py-1 font-sans tabular-nums text-[11px] font-extrabold text-[#A6FF00] transition hover:bg-[#A6FF00] hover:text-[#050816] disabled:opacity-45"
+                              className="min-h-[44px] rounded-lg border border-[#00A651]/50 bg-[#00A651]/20 px-3 py-1 font-sans tabular-nums text-[11px] font-extrabold text-[#A6FF00] transition hover:bg-[#A6FF00] hover:text-[#050816] disabled:opacity-45"
                             >
                               ×{q}
                               {mp.unit} ({baht(q * mp.unitPrice)})
@@ -1883,7 +1883,7 @@ export function StaffLedgerPanel({
                     playSfx("filter");
                     setAdvFilter(f.id);
                   }}
-                  className={`min-h-[36px] rounded-xl border px-3 text-xs font-extrabold transition ${
+                  className={`min-h-[44px] rounded-xl border px-3 text-xs font-extrabold transition ${
                     advFilter === f.id
                       ? "border-[#A6FF00] bg-[#A6FF00] text-[#050816]"
                       : "border-white/12 bg-[#14231A] text-[#94A3B8] hover:text-white"

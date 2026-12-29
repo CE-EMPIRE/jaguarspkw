@@ -1070,7 +1070,7 @@ function JaguarOwnerDashboardInner({
                       playSfx("tap");
                       onViewChange("orders");
                     }}
-                    className="fy-ghost-btn !min-h-[36px] !px-3.5 !text-xs"
+                    className="fy-ghost-btn !min-h-[44px] !px-3.5 !text-xs"
                   >
                     ดูบิล
                   </button>
@@ -1279,7 +1279,7 @@ function JaguarOwnerDashboardInner({
                               playSfx("tap");
                               onViewChange("shift");
                             }}
-                            className="fy-ghost-btn !min-h-[36px] !px-3.5 !text-xs"
+                            className="fy-ghost-btn !min-h-[44px] !px-3.5 !text-xs"
                           >
                             <img
                               src={BRAND_ASSETS.ops_modern.shift_safe}
@@ -1386,7 +1386,7 @@ function JaguarOwnerDashboardInner({
                                 playSfx("filter");
                                 setOrderFilter(f.id);
                               }}
-                              className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold transition active:scale-95 ${
+                              className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold transition active:scale-95 ${
                                 on ? fc.activeCls : fc.idleCls
                               }`}
                             >

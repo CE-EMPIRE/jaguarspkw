@@ -25,7 +25,7 @@ const STAFF_DOCK_DOMAIN: Record<string, string> = {
   orders: "ops",
   pos: "sales",
   shift: "finance",
-  menu: "people",
+  menu: "system",
 };
 
 const STAFF_DOCK_ICON: Record<string, StaffNavIconName> = {

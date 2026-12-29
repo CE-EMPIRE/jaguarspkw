@@ -33,3 +33,58 @@ describe("personal account login (PGLite)", () => {
     await assert.rejects(loginStaffAccount("Diw", "8642"));
   });
 });
+
+describe("personal account permissions (PGLite)", () => {
+  it("never treats a staff account as the owner, even without OWNER_PIN", async () => {
+    delete process.env.OWNER_PIN;
+    const { assertOwner, assertStaff, createStaffAccount, loginStaffAccount } = await import("./staff.server.ts");
+    await createStaffAccount("Fah", "7531", "staff");
+    const { token } = await loginStaffAccount("Fah", "7531");
+    assert.equal(await assertStaff(token), "staff");
+    await assert.rejects(assertOwner(token), { code: "forbidden" });
+    const boss = await loginStaffAccount("Boss", "135790");
+    assert.equal(await assertOwner(boss.token), "owner");
+  });
+
+  it("still accepts the shared PIN of a single-PIN shop as the owner", async () => {
+    const { assertOwner, loginStaff } = await import("./staff.server.ts");
+    assert.equal(await assertOwner((await loginStaff("2468")).token), "owner");
+  });
+
+  it("stops a signed-in account as soon as it is demoted or deactivated", async () => {
+    const { assertOwner, assertStaff, createStaffAccount, loginStaffAccount, updateStaffAccount } = await import(
+      "./staff.server.ts"
+    );
+    const account = await createStaffAccount("Mint", "9753", "owner");
+    const { token } = await loginStaffAccount("Mint", "9753");
+    assert.equal(await assertOwner(token), "owner");
+    await updateStaffAccount(account.id, { role: "staff" });
+    await assert.rejects(assertOwner(token), { code: "forbidden" });
+    await updateStaffAccount(account.id, { active: false });
+    await assert.rejects(assertStaff(token), { code: "expired" });
+  });
+
+  it("locks one account after 15 failures even when every guess comes from a new address", async () => {
+    const { getSql } = await import("./db.ts");
+    const { isThrottled, recordFailure } = await import("./login-throttle.server.ts");
+    const sql = await getSql();
+    const keysFrom = (n: number) => [
+      { key: `10.0.0.${n}`, max: 5 },
+      { key: "staff:target", max: 15 },
+    ];
+    for (let n = 0; n < 15; n++) {
+      assert.equal(await isThrottled(sql, keysFrom(n)), false);
+      await recordFailure(sql, keysFrom(n));
+    }
+    assert.equal(await isThrottled(sql, keysFrom(99)), true);
+  });
+});
+
+describe("webhooks without a configured secret", () => {
+  it("rejects unsigned Messenger events and has no built-in verify token", async () => {
+    delete process.env.FB_VERIFY_TOKEN;
+    const { getMessengerConfig, verifyFbSignature } = await import("./messenger.server.ts");
+    assert.equal(verifyFbSignature("{}", null, null), false);
+    assert.equal((await getMessengerConfig()).verifyToken, null);
+  });
+});

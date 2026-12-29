@@ -36,7 +36,7 @@ function cleanAdvPayer(p?: string | null): string | null {
 
 async function assertFinanceManager(token: string) {
   const { assertStaff } = await import("./staff.server.ts");
-  const role = assertStaff(token);
+  const role = await assertStaff(token);
   const sql = await getSql();
   if (role !== "owner") {
     const { getFinanceConfig } = await import("./batch.server.ts");
@@ -52,7 +52,7 @@ export const staffBatchOverview = createServerFn({ method: "POST" })
   .validator((i: { token: string }) => ({ token: String(i?.token ?? "") }))
   .handler(async ({ data }): Promise<BatchOverviewData> => {
     const { assertStaff } = await import("./staff.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     const { listBatchAndWithdrawalOverview } = await import("./batch.server.ts");
     const sql = await getSql();
     return listBatchAndWithdrawalOverview(sql);
@@ -66,7 +66,7 @@ export const staffQuickPocketsSnapshot = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }): Promise<{ pockets: PocketBalances; audit: WorkingCapitalAuditData }> => {
     const { assertStaff } = await import("./staff.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     const { getPocketBalances, getWorkingCapitalAudit } = await import("./batch.server.ts");
     const sql = await getSql();
     const r = resolveRange(data.range.preset ? data.range : { preset: "7d" });
@@ -98,7 +98,7 @@ export const staffBoilPlan = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }): Promise<{ rangeLabel: string; flavors: BoilPlanFlavorRow[] }> => {
     const { assertStaff } = await import("./staff.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     const { getBoilProductionPlan } = await import("./batch.server.ts");
     const sql = await getSql();
     const r = resolveRange(data.range);
@@ -354,7 +354,7 @@ export const staffRecordBoilBatch = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const { assertStaff } = await import("./staff.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     const { recordBoilBatch } = await import("./batch.server.ts");
     const sql = await getSql();
     const batch = await recordBoilBatch(sql, {
@@ -406,7 +406,7 @@ export const staffDeleteBoilBatch = createServerFn({ method: "POST" })
   .validator((i: { token: string; id: number }) => ({ token: String(i?.token ?? ""), id: Math.floor(Number(i?.id)) }))
   .handler(async ({ data }) => {
     const { assertOwner } = await import("./staff.server.ts");
-    assertOwner(data.token);
+    await assertOwner(data.token);
     const { ensureBatchAndWithdrawalTables } = await import("./batch.server.ts");
     const sql = await getSql();
     await ensureBatchAndWithdrawalTables(sql);
@@ -442,7 +442,7 @@ export const staffRecordWithdrawal = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const { assertOwner } = await import("./staff.server.ts");
-    assertOwner(data.token);
+    await assertOwner(data.token);
     if (!data.employeeName) throw new Error("กรุณาระบุชื่อพนักงานที่เบิก");
     const { recordStaffWithdrawal } = await import("./batch.server.ts");
     const sql = await getSql();
@@ -479,7 +479,7 @@ export const staffDeleteWithdrawal = createServerFn({ method: "POST" })
   .validator((i: { token: string; id: number }) => ({ token: String(i?.token ?? ""), id: Math.floor(Number(i?.id)) }))
   .handler(async ({ data }) => {
     const { assertOwner } = await import("./staff.server.ts");
-    assertOwner(data.token);
+    await assertOwner(data.token);
     const { ensureBatchAndWithdrawalTables } = await import("./batch.server.ts");
     const sql = await getSql();
     await ensureBatchAndWithdrawalTables(sql);
@@ -525,7 +525,7 @@ export const staffQuickMixerExpense = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const { assertOwner } = await import("./staff.server.ts");
-    assertOwner(data.token);
+    await assertOwner(data.token);
     const { recordMixerPresetExpense } = await import("./batch.server.ts");
     const sql = await getSql();
     const res = await recordMixerPresetExpense(sql, {

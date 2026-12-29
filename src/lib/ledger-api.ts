@@ -182,7 +182,7 @@ export const staffLedgerSummary = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }): Promise<LedgerSummary> => {
     const { assertStaff } = await import("./staff.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     const { ensureBatchAndWithdrawalTables, getPocketBalances, getWorkingCapitalAudit } = await import("./batch.server.ts");
     const sql = await getSql();
     await ensureBatchAndWithdrawalTables(sql);
@@ -427,7 +427,7 @@ export const staffMatchOrders = createServerFn({ method: "POST" })
   .validator((i: { token: string; amount: number }) => ({ token: String(i?.token ?? ""), amount: Number(i?.amount) }))
   .handler(async ({ data }): Promise<OrderMatch[]> => {
     const { assertOwner } = await import("./staff.server.ts");
-    assertOwner(data.token);
+    await assertOwner(data.token);
     if (!Number.isFinite(data.amount) || data.amount <= 0 || data.amount !== Math.round(data.amount)) return [];
     const sql = await getSql();
     const rows = await sql<{ code: string; total: number; area: string | null; at: string }>`
@@ -444,7 +444,7 @@ export const staffSuggestSlipMatches = createServerFn({ method: "POST" })
   .validator((i: { token: string; amount: number }) => ({ token: String(i?.token ?? ""), amount: Number(i?.amount) }))
   .handler(async ({ data }): Promise<SlipMatchesResult> => {
     const { assertOwner } = await import("./staff.server.ts");
-    assertOwner(data.token);
+    await assertOwner(data.token);
     if (!Number.isFinite(data.amount) || data.amount <= 0) return { orders: [], products: [] };
     const { suggestSlipMatches } = await import("./chat-pos.server.ts");
     const sql = await getSql();
@@ -474,7 +474,7 @@ export const staffConfirmSlipMatch = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const { assertOwner } = await import("./staff.server.ts");
-    assertOwner(data.token);
+    await assertOwner(data.token);
     if (!(data.amount > 0)) throw new Error("จำนวนเงินไม่ถูกต้อง");
     const { parseSlipProductCode, commitSlipSale, buildSaleReceiptData } = await import("./chat-pos.server.ts");
     const sql = await getSql();
@@ -581,7 +581,7 @@ export const staffAddEntry = createServerFn({ method: "POST" })
   })
   .handler(async ({ data }) => {
     const { assertOwner } = await import("./staff.server.ts");
-    assertOwner(data.token);
+    await assertOwner(data.token);
     const { ensureBatchAndWithdrawalTables, resolveExpensePockets } = await import("./batch.server.ts");
     const sql = await getSql();
     await ensureBatchAndWithdrawalTables(sql);
@@ -684,7 +684,7 @@ export const staffUpdateEntry = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const { assertOwner } = await import("./staff.server.ts");
-    assertOwner(data.token);
+    await assertOwner(data.token);
     const { ensureBatchAndWithdrawalTables } = await import("./batch.server.ts");
     const sql = await getSql();
     await ensureBatchAndWithdrawalTables(sql);
@@ -717,7 +717,7 @@ export const staffDeleteEntry = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }) => {
     const { assertOwner } = await import("./staff.server.ts");
-    assertOwner(data.token);
+    await assertOwner(data.token);
     const sql = await getSql();
     await sql`delete from ledger_entries where id = ${data.id}`;
     const { runInBackground } = await import("./bg-task.server.ts");

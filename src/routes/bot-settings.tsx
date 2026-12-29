@@ -230,7 +230,7 @@ export function BotSettingsWorkspace({
 
   // Messenger & AI states
   const [fbPageToken, setFbPageToken] = useState("");
-  const [fbVerifyToken, setFbVerifyToken] = useState("jaguarspk-fb-verify");
+  const [fbVerifyToken, setFbVerifyToken] = useState("");
   const [fbAppSecret, setFbAppSecret] = useState("");
   const [fbGroupThreadId, setFbGroupThreadId] = useState("");
   const [fbGroupWebhookUrl, setFbGroupWebhookUrl] = useState("");
@@ -253,7 +253,7 @@ export function BotSettingsWorkspace({
 
   useEffect(() => {
     if (!status) return;
-    setFbVerifyToken((prev) => prev || status.messenger?.verifyToken || "jaguarspk-fb-verify");
+    setFbVerifyToken((prev) => prev || status.messenger?.verifyToken || "");
     setFbGroupThreadId(status.messenger?.groupThreadId ?? "");
     setFbGroupWebhookUrl(status.messenger?.groupWebhookUrl ?? "");
     setFbGroupBroadcast(status.messenger?.groupAutoBroadcast ?? true);

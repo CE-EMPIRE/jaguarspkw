@@ -14,14 +14,16 @@
  *    server action verifies via `assertOwner()` on the server.
  */
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
-import { getCookie, getRequestIP, setCookie } from "@tanstack/react-start/server";
+import { getCookie, setCookie } from "@tanstack/react-start/server";
 import { dbSource, getSql } from "./db.ts";
+import { clearFailures, clientIp, isThrottled, recordFailure, type ThrottleKey } from "./login-throttle.server.ts";
 
 export const PREVIEW_PIN = "2468";
 export const STAFF_COOKIE_NAME = "jg_staff_auth";
 const TOKEN_TTL_MS = 12 * 60 * 60 * 1000; // 12-hour shift
 const MAX_FAILURES = 5;
-const LOCK_MINUTES = 15;
+/** Per account, across all addresses. Above MAX_FAILURES so one bad device cannot lock out the others. */
+const MAX_ACCOUNT_FAILURES = 15;
 
 export type StaffRole = "staff" | "owner";
 
@@ -93,14 +95,6 @@ function constantTimePinMatch(input: string, target: string | null): boolean {
   return target !== null && eq;
 }
 
-function clientIp() {
-  try {
-    return getRequestIP({ xForwardedFor: true }) ?? "unknown";
-  } catch {
-    return "unknown";
-  }
-}
-
 export function writeStaffAuthCookie(token: string, expiresAt: number) {
   try {
     const maxAge = Math.max(1, Math.floor((expiresAt - Date.now()) / 1000));
@@ -144,11 +138,11 @@ export async function loginStaff(pinInput: string): Promise<{ token: string; exp
   if (!sPin && !oPin) throw new StaffError("ยังไม่ได้ตั้งรหัส PIN ในระบบ", "not_configured");
 
   const sql = await getSql();
-  const ip = clientIp();
-  const [{ n }] = await sql<{ n: number }>`
-    select count(*)::int as n from staff_pin_failures
-    where ip = ${ip} and created_at > now() - make_interval(mins => ${LOCK_MINUTES})`;
-  if (n >= MAX_FAILURES) {
+  const keys: ThrottleKey[] = [
+    { key: clientIp(), max: MAX_FAILURES },
+    { key: "staff:shared-pin", max: MAX_ACCOUNT_FAILURES },
+  ];
+  if (await isThrottled(sql, keys)) {
     throw new StaffError("ใส่รหัสผิดเกินกำหนด กรุณารอสักครู่แล้วลองใหม่", "locked");
   }
 
@@ -158,13 +152,12 @@ export async function loginStaff(pinInput: string): Promise<{ token: string; exp
   const role: StaffRole | null = matchOwner ? "owner" : matchStaff ? "staff" : null;
 
   if (!role) {
-    await sql`insert into staff_pin_failures (ip) values (${ip})`;
-    void sql`delete from staff_pin_failures where created_at < now() - interval '1 day'`.catch(() => {});
+    await recordFailure(sql, keys);
     // Generic error message (never reveals remaining attempts or whether owner vs staff failed)
     throw new StaffError("รหัส PIN ไม่ถูกต้อง", "bad_pin");
   }
 
-  await sql`delete from staff_pin_failures where ip = ${ip}`;
+  for (const { key } of keys) await clearFailures(sql, key);
   const exp = Date.now() + TOKEN_TTL_MS;
   const payload = `${role}.${exp}`;
   const token = `${payload}.${sign(pinFor(role)!, payload)}`;
@@ -193,12 +186,20 @@ export function verifyStaffToken(explicitToken?: string): { role: StaffRole; exp
   return { role, expiresAt: exp, token: raw };
 }
 
-/** Require a valid `staff` OR `owner` session (from signed HttpOnly cookie or explicit token). */
-export function assertStaff(token?: string): StaffRole {
+/**
+ * Require a valid `staff` OR `owner` session (from signed HttpOnly cookie or explicit token).
+ * Personal accounts are re-read from the DB, so deactivating or demoting one applies at once.
+ */
+export async function assertStaff(token?: string): Promise<StaffRole> {
   const verified = verifyStaffToken(token);
   if (!verified) {
     if (!staffPin() && !ownerPin()) throw new StaffError("ยังไม่ได้ตั้งรหัส PIN ในระบบ", "not_configured");
     throw new StaffError("กรุณาใส่ PIN ใหม่", "expired");
+  }
+  if (isAccountToken(verified.token)) {
+    const fresh = await freshAccountSession(verified);
+    if (!fresh?.active) throw new StaffError("บัญชีนี้ถูกปิดใช้งาน กรุณาติดต่อเจ้าของร้าน", "expired");
+    return fresh.role;
   }
   return verified.role;
 }
@@ -216,10 +217,14 @@ export function upgradeSinglePinSessionIfNeeded(
   return { role: "owner", expiresAt: session.expiresAt, token };
 }
 
-/** Require a verified `owner` session on the server — rejects `staff` role when a separate OWNER_PIN is configured. */
-export function assertOwner(token?: string): "owner" {
-  const role = assertStaff(token);
-  if (role !== "owner" && hasExplicitOwnerPin()) {
+/**
+ * Require a verified `owner` session on the server. A `staff` personal account is always
+ * rejected; only a shared-PIN session in a shop with a single PIN counts as the owner.
+ */
+export async function assertOwner(token?: string): Promise<"owner"> {
+  const role = await assertStaff(token);
+  const sharedSinglePin = !hasExplicitOwnerPin() && !isAccountToken(verifyStaffToken(token)?.token);
+  if (role !== "owner" && !sharedSinglePin) {
     throw new StaffError("เฉพาะเจ้าของร้าน (Owner) เท่านั้น", "forbidden");
   }
   return "owner";
@@ -233,10 +238,9 @@ export function assertOwner(token?: string): "owner" {
 //  - Account sessions use a distinct token shape `a.<id>.<o|s>.<exp>.<sig>`
 //    signed with HMAC-SHA256 over BETTER_AUTH_SECRET, so every existing
 //    `assertStaff()` / `assertOwner()` call site keeps working unchanged.
-//  - Account active/role changes are re-checked against the DB on every
-//    `/api/staff-pin` GET (the gate polls it on focus), so a deactivated
-//    account loses access on its next page focus.
-//  - Login rate limiting reuses the `staff_pin_failures` table (5 fails / 15 min per IP).
+//  - Account active/role changes are re-checked against the DB by every
+//    `assertStaff()` / `assertOwner()`, so a deactivated account stops at once.
+//  - Login rate limiting: 5 fails per address and 15 per account name in 15 min.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const ACCOUNT_TOKEN_PREFIX = "a";
@@ -330,16 +334,16 @@ export type StaffAccountRow = {
   updated_at: string;
 };
 
-async function accountFailureGuard() {
+async function accountFailureGuard(name: string) {
   const sql = await getSql();
-  const ip = clientIp();
-  const [{ n }] = await sql<{ n: number }>`
-    select count(*)::int as n from staff_pin_failures
-    where ip = ${ip} and created_at > now() - make_interval(mins => ${LOCK_MINUTES})`;
-  if (n >= MAX_FAILURES) {
+  const keys: ThrottleKey[] = [
+    { key: clientIp(), max: MAX_FAILURES },
+    { key: `staff:${name.toLowerCase()}`, max: MAX_ACCOUNT_FAILURES },
+  ];
+  if (await isThrottled(sql, keys)) {
     throw new StaffError("ใส่รหัสผิดเกินกำหนด กรุณารอสักครู่แล้วลองใหม่", "locked");
   }
-  return { sql, ip };
+  return { sql, keys };
 }
 
 /** Login with a personal account (name + PIN). Used once any account exists. */
@@ -350,19 +354,18 @@ export async function loginStaffAccount(
   const name = normalizeAccountName(nameInput);
   if (!name) throw new StaffError("กรุณาระบุชื่อผู้ใช้ (อย่างน้อย 2 ตัวอักษร)", "bad_pin");
   if (!isValidAccountPin(pin)) throw new StaffError("รหัส PIN ไม่ถูกต้อง", "bad_pin");
-  const { sql, ip } = await accountFailureGuard();
+  const { sql, keys } = await accountFailureGuard(name);
   const rows = await sql<{ id: number; name: string; pin_hash: string; role: StaffRole; active: boolean }>`
     select id, name, pin_hash, role, active from staff_accounts
     where lower(name) = lower(${name}) limit 1`;
   const account = rows[0] ?? null;
   const match = account ? constantTimeHashMatch(pin, account.pin_hash) : false;
   if (!account || !match || !account.active) {
-    await sql`insert into staff_pin_failures (ip) values (${ip})`;
-    void sql`delete from staff_pin_failures where created_at < now() - interval '1 day'`.catch(() => {});
+    await recordFailure(sql, keys);
     // Generic message: never reveals whether the name or the PIN was wrong.
     throw new StaffError("ชื่อผู้ใช้หรือรหัส PIN ไม่ถูกต้อง", "bad_pin");
   }
-  await sql`delete from staff_pin_failures where ip = ${ip}`;
+  for (const { key } of keys) await clearFailures(sql, key);
   const exp = Date.now() + TOKEN_TTL_MS;
   const token = issueAccountToken(account.id, account.role, exp);
   writeStaffAuthCookie(token, exp);
@@ -381,7 +384,7 @@ export async function claimFirstOwnerAccount(
   const name = normalizeAccountName(nameInput);
   if (!name) throw new StaffError("กรุณาระบุชื่อผู้ใช้ (อย่างน้อย 2 ตัวอักษร)", "bad_pin");
   if (!isValidAccountPin(pin)) throw new StaffError("รหัส PIN ไม่ถูกต้อง", "bad_pin");
-  const { sql, ip } = await accountFailureGuard();
+  const { sql, keys } = await accountFailureGuard(name);
   const hash = accountHashPin(pin);
   const rows = await sql<{ id: number; name: string }>`
     insert into staff_accounts (name, pin_hash, role)
@@ -390,10 +393,10 @@ export async function claimFirstOwnerAccount(
     returning id, name`;
   const row = rows[0] ?? null;
   if (!row) {
-    await sql`insert into staff_pin_failures (ip) values (${ip})`;
+    await recordFailure(sql, keys);
     throw new StaffError("ระบบมีบัญชีเจ้าของแล้ว กรุณาล็อกอินด้วยบัญชีของคุณ", "bad_pin");
   }
-  await sql`delete from staff_pin_failures where ip = ${ip}`;
+  for (const { key } of keys) await clearFailures(sql, key);
   const exp = Date.now() + TOKEN_TTL_MS;
   const token = issueAccountToken(row.id, "owner", exp);
   writeStaffAuthCookie(token, exp);
