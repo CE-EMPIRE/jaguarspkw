@@ -2,8 +2,8 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNod
 import { Link } from "@tanstack/react-router";
 import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import { ArrowUp, Compass } from "lucide-react";
-import { StaffFilledIcon, type StaffFilledIconName } from "@/components/staff/staff-filled-icons";
-import { STAFF_VIBRANT_ICONS } from "@/lib/staff-vibrant-icons";
+import { StaffFilledIcon } from "@/components/staff/staff-filled-icons";
+import { StaffNavIcon } from "@/components/staff/staff-nav-icon";
 import { unlockStaffTxSound } from "@/lib/staff-tx-sound";
 import { JaguarStaffProfileSwitcher } from "@/components/staff/JaguarStaffProfileSwitcher";
 import { BRAND_ASSETS } from "@/lib/brand-assets";
@@ -71,19 +71,11 @@ export const PRIMARY_5_NAV: readonly StaffBottomTabMeta[] = [
   },
   {
     id: "menu",
-    label: "ทุกเมนู",
-    short: "ทุกเมนู",
+    label: "เมนู",
+    short: "เมนู",
     icon: BRAND_ASSETS.extra_ops.settings,
   },
 ];
-
-const NAV_TAB_ICONS: Record<BottomBarTabId, StaffFilledIconName> = {
-  dash: "dash",
-  orders: "orders",
-  pos: "pos",
-  shift: "shift",
-  menu: "menu",
-};
 
 export interface StaffLayoutProps {
   isOwner: boolean;
@@ -426,7 +418,6 @@ export function StaffLayout({
             {PRIMARY_5_NAV.map((tab) => {
               const active = activeBottomTab === tab.id;
               const badge = badgeForTab(tab.id);
-              const TabIcon = NAV_TAB_ICONS[tab.id];
               return (
                 <button
                   key={tab.id}
@@ -443,17 +434,7 @@ export function StaffLayout({
                   data-slot={tab.id}
                   className="sf-tab"
                 >
-                  {tab.id === "pos" || tab.id === "orders" ? (
-                    <img
-                      src={tab.id === "pos" ? STAFF_VIBRANT_ICONS.pos : STAFF_VIBRANT_ICONS.orders}
-                      alt=""
-                      width={26}
-                      height={26}
-                      decoding="async"
-                    />
-                  ) : (
-                    <StaffFilledIcon name={TabIcon} size={22} />
-                  )}
+                  <StaffNavIcon name={tab.id} size={20} />
                   <span className="sf-tab-label">{tab.label}</span>
                   {badge > 0 && <span className="sf-tab-badge">{badge}</span>}
                 </button>

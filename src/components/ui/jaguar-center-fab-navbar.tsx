@@ -7,8 +7,7 @@ import {
   type JaguarNavSlot,
 } from "../../lib/asset-map";
 import { JaguarIcon3D } from "./jaguar-icon-3d";
-import { StaffFilledIcon, type StaffFilledIconName } from "@/components/staff/staff-filled-icons";
-import { STAFF_VIBRANT_ICONS } from "@/lib/staff-vibrant-icons";
+import { StaffNavIcon, type StaffNavIconName } from "@/components/staff/staff-nav-icon";
 
 export interface JaguarCenterFabNavbarProps {
   mode: "staff" | "member";
@@ -29,17 +28,12 @@ const STAFF_DOCK_DOMAIN: Record<string, string> = {
   menu: "people",
 };
 
-const STAFF_DOCK_FILLED: Record<string, StaffFilledIconName> = {
+const STAFF_DOCK_ICON: Record<string, StaffNavIconName> = {
   overview: "dash",
   orders: "orders",
   pos: "pos",
   shift: "shift",
   menu: "menu",
-};
-
-const STAFF_DOCK_VIBRANT: Partial<Record<string, string>> = {
-  orders: STAFF_VIBRANT_ICONS.orders,
-  pos: STAFF_VIBRANT_ICONS.pos,
 };
 
 function staffTabId(key: string): string {
@@ -92,13 +86,7 @@ function StaffGlassFabDock({
                       aria-current={isActive ? "page" : undefined}
                       className="sf-dock-fab-btn"
                     >
-                      <img
-                        src={STAFF_VIBRANT_ICONS.pos}
-                        alt=""
-                        width={36}
-                        height={36}
-                        decoding="async"
-                      />
+                      <StaffNavIcon name="pos" size={30} />
                     </motion.button>
                     {orderBadgeCount > 0 && (
                       <span
@@ -141,17 +129,7 @@ function StaffGlassFabDock({
                 className={`sf-dock-tab ${isActive ? "is-active" : ""}`}
               >
                 <span className="sf-dock-ico">
-                  {STAFF_DOCK_VIBRANT[slot.key] ? (
-                    <img
-                      src={STAFF_DOCK_VIBRANT[slot.key]}
-                      alt=""
-                      width={30}
-                      height={30}
-                      decoding="async"
-                    />
-                  ) : (
-                    <StaffFilledIcon name={STAFF_DOCK_FILLED[slot.key] ?? "menu"} size={28} />
-                  )}
+                  <StaffNavIcon name={STAFF_DOCK_ICON[slot.key] ?? "menu"} />
                   {badge > 0 && <b className="sf-dock-badge">{badge}</b>}
                 </span>
                 <span className="sf-dock-lbl">{slot.labelTh}</span>
