@@ -189,7 +189,11 @@ export const SESSION_TOKEN_COOKIE = "__Host-grok-auth.session_token";
 
 // Built separately so the `betterAuth({...})` call stays easy to edit without
 // breaking brackets (models often trip on the conditional plugin spread).
-const grokOAuthPlugin = authConfigured
+// Broker sign-in is OFF unless GROK_BROKER_SIGNIN=true. Its OAuth proxy path has a
+// known critical advisory (better-auth < 1.7.x), and the shop signs members in with
+// PIN, so the federation routes stay closed by default.
+const brokerSignInOn = env("GROK_BROKER_SIGNIN") === "true";
+const grokOAuthPlugin = authConfigured && brokerSignInOn
   ? genericOAuth({
       config: GROK_PROVIDERS.map(({ providerId, idp }) => ({
         providerId,
