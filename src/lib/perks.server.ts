@@ -1,5 +1,7 @@
 import type { Sql } from "./db.ts";
-import { BUNDLE_COMPONENTS_MAP, listStock, moveStock } from "./stock.server.ts";
+import { schemaReady, withTransaction } from "./sql-tx.ts";
+import { runOnce } from "./run-once.server.ts";
+import { BUNDLE_COMPONENTS_MAP, ensureFullCatalogStockLinked, listStock, moveStock, resolvePoolSpec } from "./stock.server.ts";
 
 export type PerkKind = "giveaway" | "freebie" | "quota" | "staff_buy";
 
@@ -36,7 +38,7 @@ export type RecordPosQuotaCartInput = {
 const ensuredSqlInstances = new WeakSet<object>();
 
 export async function ensurePerksSchema(sql: Sql): Promise<void> {
-  if (ensuredSqlInstances.has(sql as unknown as object)) return;
+  if (schemaReady(ensuredSqlInstances, sql)) return;
   await sql`
     create table if not exists staff_perks (
       id            bigserial primary key,
@@ -65,10 +67,16 @@ export async function ensurePerksSchema(sql: Sql): Promise<void> {
   await sql`
     alter table stock_moves add constraint stock_moves_kind_check
     check (kind in ('receive','sale','adjust','waste','restore','giveaway','freebie','quota','staff_buy'))`;
-  ensuredSqlInstances.add(sql as unknown as object);
+  ensuredSqlInstances.add(sql);
 }
 
-export async function recordStaffPerkInDb(
+export async function recordStaffPerkInDb(sql: Sql, input: RecordPerkDbInput) {
+  await ensurePerksSchema(sql);
+  await ensureFullCatalogStockLinked(sql);
+  return withTransaction(sql, (tx) => recordStaffPerkInDbTx(tx, input));
+}
+
+async function recordStaffPerkInDbTx(
   sql: Sql,
   data: RecordPerkDbInput,
 ): Promise<{ id: number; unitCost: number; totalCost: number; paidAmount: number; ledgerId: number | null }> {
@@ -173,7 +181,7 @@ export async function recordStaffPerkInDb(
  * Deducts inventory for every line, allocates `paidAmount` proportionally across lines
  * without rounding drift, and logs cash/QR payments into `ledger_entries`.
  */
-export async function recordPosQuotaCartInDb(
+async function recordPosQuotaCartTx(
   sql: Sql,
   input: RecordPosQuotaCartInput,
 ): Promise<{
@@ -252,7 +260,7 @@ export async function recordPosQuotaCartInDb(
           : Math.max(0, Math.round(((targetPaid * weights[idx]!) / totalWeight) * 100) / 100);
     allocatedPaid = Math.round((allocatedPaid + linePaid) * 100) / 100;
 
-    const res = await recordStaffPerkInDb(sql, {
+    const res = await recordStaffPerkInDbTx(sql, {
       kind: "quota",
       itemId: line.id,
       qty: line.qty,
@@ -274,4 +282,39 @@ export async function recordPosQuotaCartInDb(
     payMethod: effectiveMethod,
     itemCount: sumQty,
   };
+}
+
+/** Staff quota bill from the counter: every line, its stock and its payment are saved once, together. */
+export async function recordPosQuotaCartInDb(
+  sql: Sql,
+  input: RecordPosQuotaCartInput & { requestKey?: string | null },
+) {
+  await ensurePerksSchema(sql);
+  await ensureFullCatalogStockLinked(sql);
+  const { value } = await withTransaction(sql, (tx) =>
+    runOnce(tx, input.requestKey ?? null, "staff-quota", () => recordPosQuotaCartTx(tx, input)),
+  );
+  return value;
+}
+
+/** Remove a staff perk, return its stock and remove its payment. Deleting it again does nothing. */
+export async function deletePerkInDb(sql: Sql, id: number): Promise<void> {
+  await ensurePerksSchema(sql);
+  await withTransaction(sql, async (tx) => {
+    const [row] = await tx<{ item_id: string; qty: number; ledger_id: number | null }>`
+      delete from staff_perks where id = ${id}
+      returning item_id, qty::int as qty, ledger_id::int as ledger_id`;
+    if (!row) return;
+    const pool = resolvePoolSpec(row.item_id);
+    const parts = BUNDLE_COMPONENTS_MAP[row.item_id] ?? [{ itemId: row.item_id, qty: pool.factor }];
+    for (const part of parts) {
+      await moveStock(tx, {
+        itemId: part.itemId,
+        kind: "restore",
+        amount: row.qty * part.qty,
+        note: `ลบรายการสิทธิพิเศษ #${id}`,
+      });
+    }
+    if (row.ledger_id) await tx`delete from ledger_entries where id = ${row.ledger_id}`;
+  });
 }

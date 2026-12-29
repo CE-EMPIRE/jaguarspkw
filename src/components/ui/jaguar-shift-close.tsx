@@ -6,6 +6,7 @@ import {
   type ShiftCloseRecord,
   type ShiftSummary,
 } from "@/lib/ops-api";
+import { createRequestKey } from "@/lib/request-key";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import { announceVoice } from "@/lib/voice";
 import {
@@ -66,6 +67,7 @@ export function JaguarShiftClose({
   const [countMode, setCountMode] = useState<"keypad" | "notes">("notes");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [requestKey] = useState(createRequestKey);
   const [tgSent, setTgSent] = useState(false);
   const [lastClosed, setLastClosed] = useState<ShiftCloseRecord | null>(null);
   const [financeTab, setFinanceTab] = useState<FinanceControlTab | null>(null);
@@ -100,9 +102,16 @@ export function JaguarShiftClose({
     .map((d) => `฿${d.value}×${denomCounts[d.value]}`)
     .join(" ");
 
+  // The cash field is prefilled with the expected amount, so an untouched field is not a count.
+  const closeBlocker = !cashTouched
+    ? "นับเงินสดในเก๊ะก่อน แล้วกรอกยอดที่นับได้จริง"
+    : diff !== 0 && !note.trim()
+      ? "ยอดไม่ตรง ใส่เหตุผลในช่องหมายเหตุก่อนปิดกะ"
+      : null;
+
   const submitClose = async (e: FormEvent) => {
     e.preventDefault();
-    if (busy) return;
+    if (busy || closeBlocker) return;
     unlockSfx();
     setBusy(true);
     try {
@@ -110,15 +119,16 @@ export function JaguarShiftClose({
         .filter(Boolean)
         .join(" ")
         .slice(0, 200);
+      const close = {
+        cashCounted: countedNum,
+        safeTransferAmount: safeNum,
+        staffLabel: staffName,
+        note: fullNote || undefined,
+      };
       const rec = await staffCloseShift({
-        data: {
-          token,
-          cashCounted: countedNum,
-          safeTransferAmount: safeNum,
-          staffLabel: staffName,
-          note: fullNote || undefined,
-        },
+        data: { ...close, token, requestKey: requestKey.for(close), seenSinceAt: summary?.sinceAt },
       });
+      requestKey.done();
       setLastClosed(rec);
       setNote("");
       setDenomCounts({});
@@ -136,6 +146,8 @@ export function JaguarShiftClose({
       const fresh = await fetchStaffShift(token, true);
       setSummary(fresh);
       setCashCounted(String(fresh.cashExpected));
+      setCashTouched(false);
+      setSafeTouched(false);
     } catch (err) {
       onError(err);
     } finally {
@@ -825,9 +837,9 @@ export function JaguarShiftClose({
               min={0}
               max={1000000}
               value={cashCounted}
-              onFocus={() => setCashTouched(true)}
+              onFocus={(e) => e.currentTarget.select()}
               onChange={(e) => {
-                setCashTouched(true);
+                setCashTouched(e.target.value !== "");
                 setCashCounted(e.target.value);
                 setDenomCounts({});
               }}
@@ -895,7 +907,7 @@ export function JaguarShiftClose({
             <FintechAmountKeypad
               value={cashCounted}
               onChange={(next) => {
-                setCashTouched(true);
+                setCashTouched(next !== "");
                 setDenomCounts({});
                 setCashCounted(next);
               }}
@@ -954,7 +966,6 @@ export function JaguarShiftClose({
                   aria-pressed={active}
                   title={preset.disabled ? `เงินในเก๊ะ ฿${countedNum.toLocaleString("th-TH")} ไม่ถึงยอดนี้` : undefined}
                   onClick={() => {
-                    setCashTouched(true);
                     setSafeTouched(true);
                     if (preset.id === "shift-safe-keep-200") applyKeepFloat(200);
                     else if (preset.id === "shift-safe-keep-500") applyKeepFloat(500);
@@ -1034,10 +1045,16 @@ export function JaguarShiftClose({
           </label>
 
           <div className="flex flex-wrap items-center gap-2 lg:col-span-6 lg:justify-end">
+            {closeBlocker && (
+              <p id="shift-close-blocker" role="status" className="w-full text-sm font-semibold text-[var(--jg-gold)] lg:text-right">
+                {closeBlocker}
+              </p>
+            )}
             <button
               id="shift-close-submit"
               type="submit"
-              disabled={busy}
+              disabled={busy || closeBlocker !== null}
+              aria-describedby={closeBlocker ? "shift-close-blocker" : undefined}
               data-tone="silver"
               className="jg-ui-action-button inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl px-5 text-xs disabled:opacity-45 sm:text-sm"
             >

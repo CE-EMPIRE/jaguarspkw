@@ -6,6 +6,7 @@
  * PGLite probes execute the exact same production SQL logic.
  */
 import type { Sql } from "./db.ts";
+import { schemaReady } from "./sql-tx.ts";
 import {
   cleanDigitsPhone,
   cleanMemberNickname,
@@ -67,8 +68,7 @@ const ensuredCrmSql = new WeakSet<object>();
  * never caches transient failures.
  */
 export async function ensureMemberCrmCols(sql: Sql): Promise<void> {
-  const key = sql as unknown as object;
-  if (ensuredCrmSql.has(key)) return;
+  if (schemaReady(ensuredCrmSql, sql)) return;
   await sql`alter table members add column if not exists note text`;
   await sql`alter table members add column if not exists vip_tag text`;
   await sql`alter table members add column if not exists updated_at timestamptz not null default now()`;
@@ -83,7 +83,7 @@ export async function ensureMemberCrmCols(sql: Sql): Promise<void> {
       created_at timestamptz not null default now()
     )`;
   await sql`create index if not exists idx_member_quick_keys_pin_hash on member_quick_keys (pin_hash)`;
-  ensuredCrmSql.add(key);
+  ensuredCrmSql.add(sql);
 }
 
 /** Matches `src/routes/api/member.ts` `secretKey()` byte-for-byte. */

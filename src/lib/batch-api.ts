@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getSql } from "./db.ts";
+import { getSql, withTransaction } from "./db.ts";
 import { parseRangeInput, resolveRange } from "./date-range.ts";
 import type {
   AdjustablePocket,
@@ -483,10 +483,10 @@ export const staffDeleteWithdrawal = createServerFn({ method: "POST" })
     const { ensureBatchAndWithdrawalTables } = await import("./batch.server.ts");
     const sql = await getSql();
     await ensureBatchAndWithdrawalTables(sql);
-    const [row] = await sql<{ ledger_id: number | null }>`delete from staff_withdrawals where id = ${data.id} returning ledger_id::int as ledger_id`;
-    if (row?.ledger_id) {
-      await sql`delete from ledger_entries where id = ${row.ledger_id}`;
-    }
+    await withTransaction(sql, async (tx) => {
+      const [row] = await tx<{ ledger_id: number | null }>`delete from staff_withdrawals where id = ${data.id} returning ledger_id::int as ledger_id`;
+      if (row?.ledger_id) await tx`delete from ledger_entries where id = ${row.ledger_id}`;
+    });
     const { runInBackground } = await import("./bg-task.server.ts");
     runInBackground("delete-withdrawal-live-board", async () => {
       const { refreshLiveBoards } = await import("./telegram.server.ts");

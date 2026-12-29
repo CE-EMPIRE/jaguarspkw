@@ -565,7 +565,8 @@ function JaguarOwnerDashboardInner({
   onViewChange,
   canManageAccounts = false,
 }: JaguarOwnerDashboardProps) {
-  const isOwner = token.startsWith("owner.");
+  // From the signed-in role: a personal owner account has no "owner." token prefix.
+  const isOwner = canManageAccounts;
   const isDesktop = useStaffDesktop();
   const resolved = resolveStaffView(activeView);
   const canonicalView: OwnerView = resolved.view;

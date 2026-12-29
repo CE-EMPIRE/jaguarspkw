@@ -38,6 +38,8 @@ import {
   waitVisible,
 } from "../lib/helpers.mjs";
 
+const DESKTOP_NAV = 'nav[aria-label="เมนูตรงทุกงาน"]';
+
 export const tier1Tests = [
   {
     id: "T1-01",
@@ -47,7 +49,7 @@ export const tier1Tests = [
     mutates: false,
     auth: "staff",
     async run(runCtx) {
-      const PRIMARY_TABS = [/ภาพรวม/, /ออเดอร์/, /POS/, /ปิดกะ/, /เมนู/];
+      const PRIMARY_VIEWS = ["dash", "orders", "pos", "shift", "menu"];
       const DIRECT_VIEWS = [
         ["stock", "#staff-stock-panel"],
         ["ledger", "#staff-ledger-panel"],
@@ -64,28 +66,15 @@ export const tier1Tests = [
         async (page) => {
           await unlockBackoffice(page, runCtx, { role: "staff", view: "dash" });
 
-          const nav = page.locator('nav[aria-label="แถบเมนูหลัก 5 หมวด"]').first();
+          const nav = page.locator(DESKTOP_NAV).first();
           assert(
             await waitVisible(nav, 8000),
-            "[T1-01] Desktop primary navigation (nav[aria-label='แถบเมนูหลัก 5 หมวด']) is not visible.",
+            `[T1-01] Desktop primary navigation (${DESKTOP_NAV}) is not visible.`,
           );
-
-          const navButtons = nav.locator("button, a");
-          const navCount = await navButtons.count();
-          assertEqual(
-            navCount,
-            5,
-            "[T1-01] Primary backoffice nav must expose strictly 5 tabs",
-          );
-
-          const navTexts = [];
-          for (let i = 0; i < navCount; i += 1) {
-            navTexts.push((await navButtons.nth(i).innerText()).replace(/\s+/g, " ").trim());
-          }
-          for (const spec of PRIMARY_TABS) {
+          for (const view of PRIMARY_VIEWS) {
             assert(
-              navTexts.some((t) => spec.test(t)),
-              `[T1-01] Missing primary tab ${spec} in nav: ${JSON.stringify(navTexts)}`,
+              await nav.locator(`[data-staff-view="${view}"]`).first().isVisible(),
+              `[T1-01] Desktop navigation is missing a direct link to ?view=${view}.`,
             );
           }
 
@@ -132,8 +121,8 @@ export const tier1Tests = [
           const drawer = page.locator("#staff-menu-drawer").first();
           await drawer.waitFor({ state: "visible", timeout: 5000 });
           assert(
-            (await page.locator('[id^="menu-tile-"]').count()) >= 9,
-            "[T1-01] เมนู drawer must expose the action tiles (menu-tile-*).",
+            (await drawer.locator("[data-staff-view]").count()) >= 9,
+            "[T1-01] เมนู drawer must expose the work links (data-staff-view).",
           );
 
           await page.keyboard.press("Escape");
@@ -643,8 +632,7 @@ export const tier1Tests = [
           // 2. Navigation tap triggers SFX
           const beforeNav = (await readAudioLog(page)).oscStarts.length;
           const stampNavBtn = page
-            .locator('nav[aria-label="แถบเมนูหลัก 5 หมวด"] button')
-            .filter({ hasText: /ออเดอร์/ })
+            .locator(`${DESKTOP_NAV} [data-staff-view="orders"]`)
             .first();
           await stampNavBtn.click();
           await page.waitForTimeout(300);
@@ -852,6 +840,8 @@ export const tier1Tests = [
             await waitVisible(shiftSubmit, 8000),
             "[T1-04] Expected #shift-close-submit button on /staff?view=shift.",
           );
+          // Closing requires a typed cash count; the note covers any difference.
+          await page.locator("#shift-cash-input").first().fill("0");
           const shiftNote = page.locator("#shift-note-input").first();
           if (await waitVisible(shiftNote, 2000)) {
             await shiftNote.fill("E2E ทดสอบเสียงปิดกะ");
@@ -1286,7 +1276,7 @@ export const tier1Tests = [
 
           await assertNoFlatNavOrCategorySvgs(
             page,
-            'nav[aria-label="แถบเมนูหลัก 5 หมวด"]',
+            DESKTOP_NAV,
             "T1-08-staff-desktop-nav",
           );
 

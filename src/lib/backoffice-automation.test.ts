@@ -4,6 +4,7 @@ import { PGlite } from "@electric-sql/pglite";
 import fs from "node:fs";
 import path from "node:path";
 import type { Sql } from "./db.ts";
+import { setTxExecutor } from "./sql-tx.ts";
 import { computePosEarnedStamps, isTestMemberAccount } from "./member-helpers.ts";
 import { BADGE_ICON_NAMES, PRODUCT_BADGE_ICON, badgeIconSrc, expenseCategoryIcon } from "./badge-icons.ts";
 import { MENU } from "./catalog.ts";
@@ -30,7 +31,7 @@ import {
 } from "./batch.server.ts";
 import { recordStaffPerkInDb } from "./perks.server.ts";
 
-function wrapPgliteSql(pg: PGlite): Sql {
+function wrapPgliteSql(pg: Pick<PGlite, "query"> & Partial<Pick<PGlite, "transaction">>): Sql {
   const run = async <T>(text: string, params: unknown[]): Promise<T[]> => {
     const res = await pg.query<T>(text, params);
     return res.rows;
@@ -47,6 +48,7 @@ function wrapPgliteSql(pg: PGlite): Sql {
   }) as unknown as Sql;
   sql.query = <T = Record<string, unknown>>(text: string, params: unknown[] = []) =>
     run<T>(text, params);
+  if (pg.transaction) setTxExecutor(sql, (fn) => pg.transaction!((tx) => fn(wrapPgliteSql(tx))) as never);
   return sql;
 }
 

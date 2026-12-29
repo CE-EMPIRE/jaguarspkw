@@ -740,33 +740,12 @@ export const tier2Tests = [
             await gotoPage(page, `${runCtx.config.backofficeUrl}/staff?view=stamp`);
             const dir = await waitForMemberPagination(page);
             if (dir.rowCount > 0) {
-              const firstRow = page
-                .locator("[data-member-row], [data-member-id], tbody tr, [role='listitem']")
-                .first();
-              const editBtn = firstRow
-                .getByRole("button", { name: /แก้ไข/ })
-                .filter({ hasNotText: /[-−]1|ปั๊มผิด/ })
-                .first();
-              let opened = false;
-              if (await waitVisible(editBtn, 2000)) {
-                await editBtn.click();
-                opened = true;
-              } else if (await waitVisible(firstRow, 2000)) {
-                await firstRow.click();
-                await page.waitForTimeout(250);
-                const detailEdit = page
-                  .getByRole("button", { name: /แก้ไข/ })
-                  .filter({ hasNotText: /[-−]1|ปั๊มผิด/ })
-                  .first();
-                if (await waitVisible(detailEdit, 2500)) {
-                  await detailEdit.click();
-                  opened = true;
-                }
-              }
+              const editBtn = page.locator('button[aria-label^="แก้ไข "]:visible').first();
               assert(
-                opened,
+                await waitVisible(editBtn, 3000),
                 "[T2-07] Expected inline member Edit button on populated /staff?view=stamp under Staff PIN.",
               );
+              await editBtn.click();
               const editModal = page.locator('[role="dialog"]').last();
               await editModal.waitFor({ state: "visible", timeout: 4000 });
               const phoneField = editModal
