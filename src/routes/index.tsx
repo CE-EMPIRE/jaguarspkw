@@ -163,7 +163,7 @@ const FILTERS: { id: Filter; label: string; sub: string; icon: string; gy?: bool
 const STAGE_CUTOUTS: Record<string, string> = {
   red: "/brand/menu-v2/kratom-red-cut.webp",
   silver: "/brand/menu-v2/kratom-silver-cut.webp",
-  kai: "/brand/menu-v2/kratom-kai-cut.webp",
+  kai: "/brand/menu-v2/kratom-kai-black-cut.webp",
 };
 const isBundledImage = (src: string) => src.startsWith("/assets/") || src.startsWith("/brand/");
 
