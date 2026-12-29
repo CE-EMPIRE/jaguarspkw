@@ -1,11 +1,5 @@
 import React, { useRef } from "react";
-import {
-  motion,
-  useInView,
-  useMotionTemplate,
-  useMotionValue,
-  useReducedMotion,
-} from "motion/react";
+import { motion, useInView, useReducedMotion } from "motion/react";
 import { JAGUAR_SPRING, JAGUAR_SPRING_SOFT } from "./jaguar-motion";
 
 /**
@@ -30,7 +24,11 @@ interface MagicSpotlightCardProps extends React.HTMLAttributes<HTMLDivElement> {
   gradientTo?: string;
 }
 
-/** Spotlight-follow card (magicui magic-card, gradient mode, Executive Dark v3). */
+/**
+ * Spotlight-follow card (magicui magic-card, gradient mode, Executive Dark v3).
+ * The pointer position lives in CSS variables, so product grids do not need the
+ * motion runtime. Touch screens have no hover, so nothing runs there.
+ */
 export function MagicSpotlightCard({
   children,
   className,
@@ -41,50 +39,34 @@ export function MagicSpotlightCard({
   style,
   ...rest
 }: MagicSpotlightCardProps) {
-  const reduce = useReducedMotion();
-  const mouseX = useMotionValue(0);
-  const mouseY = useMotionValue(0);
-
-  const glowBackground = useMotionTemplate`radial-gradient(${gradientSize}px circle at ${mouseX}px ${mouseY}px, ${gradientColor}, transparent 70%)`;
-  const borderBackground = useMotionTemplate`radial-gradient(${gradientSize * 1.4}px circle at ${mouseX}px ${mouseY}px, ${gradientFrom}, ${gradientTo}, transparent 72%)`;
-
+  const at = "circle at var(--mx, 0px) var(--my, 0px)";
   return (
     <div
       className={`jg-magic-card ${className ?? ""}`}
       style={style}
-      onPointerMove={
-        reduce
-          ? undefined
-          : (e) => {
-              const r = e.currentTarget.getBoundingClientRect();
-              mouseX.set(e.clientX - r.left);
-              mouseY.set(e.clientY - r.top);
-            }
-      }
-      onPointerLeave={
-        reduce
-          ? undefined
-          : () => {
-              mouseX.set(0);
-              mouseY.set(0);
-            }
-      }
+      onPointerMove={(e) => {
+        if (e.pointerType !== "mouse") return;
+        const el = e.currentTarget;
+        const r = el.getBoundingClientRect();
+        el.style.setProperty("--mx", `${e.clientX - r.left}px`);
+        el.style.setProperty("--my", `${e.clientY - r.top}px`);
+      }}
       {...rest}
     >
-      {!reduce && (
-        <>
-          <motion.div
-            aria-hidden
-            className="jg-magic-card-glow"
-            style={{ background: glowBackground }}
-          />
-          <motion.div
-            aria-hidden
-            className="jg-magic-card-border"
-            style={{ background: borderBackground }}
-          />
-        </>
-      )}
+      <div
+        aria-hidden
+        className="jg-magic-card-glow"
+        style={{
+          background: `radial-gradient(${gradientSize}px ${at}, ${gradientColor}, transparent 70%)`,
+        }}
+      />
+      <div
+        aria-hidden
+        className="jg-magic-card-border"
+        style={{
+          background: `radial-gradient(${gradientSize * 1.4}px ${at}, ${gradientFrom}, ${gradientTo}, transparent 72%)`,
+        }}
+      />
       <div className="relative z-[4]">{children}</div>
     </div>
   );
@@ -192,33 +174,10 @@ export function ScrollReveal({
   );
 }
 
-/** Lime→gold border beam (magicui border-beam). Renders nothing under reduced motion. */
-export function BorderBeamGold({
-  size = 60,
-  duration = 7,
-  reverse = false,
-}: {
-  size?: number;
-  duration?: number;
-  reverse?: boolean;
-}) {
-  const reduce = useReducedMotion();
-  if (reduce) return null;
-  return (
-    <div className="jg-border-beam-host" aria-hidden>
-      <motion.div
-        style={{
-          position: "absolute",
-          aspectRatio: "1",
-          width: size,
-          borderRadius: `${size}px`,
-          background: "linear-gradient(to left, #A6FF00, #FFC400, transparent)",
-          offsetPath: "rect(0 auto auto 0 round " + size + "px)",
-        }}
-        initial={{ offsetDistance: "0%" }}
-        animate={{ offsetDistance: reverse ? ["100%", "0%"] : ["0%", "100%"] }}
-        transition={{ repeat: Infinity, ease: "linear", duration }}
-      />
-    </div>
-  );
+/**
+ * Lime→gold edge light for top cards. Glows twice when the card scrolls into
+ * view, then rests. Pure CSS; reduced motion hides it.
+ */
+export function BorderBeamGold() {
+  return <span className="jg-beam-ring" aria-hidden />;
 }

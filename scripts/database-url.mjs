@@ -23,6 +23,9 @@ function asPostgresUrl(value) {
 /**
  * Resolve the Postgres connection string for this app.
  *
+ * `SHOP_DATABASE_URL` wins over everything: it is the database the shop moved to
+ * (see `scripts/move-db.mjs`), while `DATABASE_URL` still names the old one.
+ *
  * Prefers the canonical unprefixed names (`DATABASE_URL`, `POSTGRES_URL`,
  * `POSTGRES_PRISMA_URL`). Vercel's Neon integration can prefix its env vars
  * (e.g. `JSPK_DATABASE_URL`, `JAGUAR_SPK_POSTGRES_URL`), so fall back to any
@@ -36,7 +39,7 @@ function asPostgresUrl(value) {
 export function resolveDatabaseUrl(env = process.env) {
   if (!env) return undefined;
 
-  for (const key of ["DATABASE_URL", "POSTGRES_URL", "POSTGRES_PRISMA_URL"]) {
+  for (const key of ["SHOP_DATABASE_URL", "DATABASE_URL", "POSTGRES_URL", "POSTGRES_PRISMA_URL"]) {
     const url = asPostgresUrl(env[key]);
     if (url) return url;
   }

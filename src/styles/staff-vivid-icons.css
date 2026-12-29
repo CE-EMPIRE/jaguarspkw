@@ -7,6 +7,20 @@
   stroke-width: 2.35;
 }
 
+/* Main tabs: the outline icon is the button's artwork, so it does not scale with the label. */
+.fy-root[data-backoffice] .sf-dock-ico svg.lucide {
+  width: 24px;
+  height: 24px;
+}
+.fy-root[data-backoffice] .sf-dock-fab-btn svg.lucide {
+  width: 32px;
+  height: 32px;
+}
+.fy-root[data-backoffice] .sf-tab svg.lucide {
+  width: 32px;
+  height: 32px;
+}
+
 .fy-root[data-backoffice] .sf-filled-ico {
   display: block;
   flex-shrink: 0;

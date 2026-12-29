@@ -69,21 +69,21 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  left: -60%;
+  left: 0;
   width: 40%;
-  transform: skewX(-18deg);
+  transform: translateX(-150%) skewX(-18deg);
   background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.22), transparent);
 }
 .jg-shimmer-badge--gold::after {
   background: linear-gradient(100deg, transparent, rgba(255, 196, 0, 0.3), transparent);
 }
 @keyframes jg-badge-sweep {
-  0% { left: -60%; }
-  100% { left: 130%; }
+  from { transform: translateX(-150%) skewX(-18deg); }
+  to { transform: translateX(325%) skewX(-18deg); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .jg-shimmer-badge::after {
-    animation: jg-badge-sweep 3.2s var(--ease-out-quint, ease-out) infinite;
+    animation: jg-badge-sweep 1.6s var(--ease-out-quint, ease-out) 2;
   }
 }
 @media (hover: hover) {
@@ -93,13 +93,26 @@
 }
 
 /* — Border beam host (magicui border-beam) — */
-.jg-border-beam-host {
+/* A rounded edge that lights up twice, animated with opacity only */
+.jg-beam-ring {
   position: absolute;
   inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  overflow: hidden;
   z-index: 7;
+  border: 2px solid #a6ff00;
+  border-bottom-color: #ffc400;
+  border-left-color: #ffc400;
+  border-radius: 22px;
+  opacity: 0;
+  pointer-events: none;
+}
+@keyframes jg-ring-glow {
+  0%, 100% { opacity: 0; }
+  45% { opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .jg-magic-card:has([data-revealed="true"]) > .jg-beam-ring {
+    animation: jg-ring-glow 1.8s ease-in-out 500ms 2;
+  }
 }
 
 /* — Blur reveal text (magicui blur-fade, word-by-word) — */

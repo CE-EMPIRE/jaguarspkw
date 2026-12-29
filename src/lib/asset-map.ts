@@ -686,7 +686,7 @@ export const STAFF_CENTER_FAB_NAV_ITEMS: readonly JaguarNavSlot[] = [
   { key: "orders", labelTh: "ออเดอร์", href: "/staff?view=orders", icon: "history-9cats" },
   { key: "pos", labelTh: "POS ขาย", href: "/staff?view=pos", icon: "fab-staff-pos-orb", isCenterFab: true },
   { key: "shift", labelTh: "ปิดกะ", href: "/staff?view=shift", icon: "shift-lock" },
-  { key: "menu", labelTh: "ทุกเมนู", href: "#staff-action-sheet", icon: "shift-lock", isActionSheetTrigger: true },
+  { key: "menu", labelTh: "เมนู", href: "#staff-action-sheet", icon: "shift-lock", isActionSheetTrigger: true },
 ] as const;
 
 export const MEMBER_CENTER_FAB_NAV_ITEMS: readonly JaguarNavSlot[] = [
