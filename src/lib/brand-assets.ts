@@ -469,7 +469,7 @@ export const JAGUAR_3D_V2 = {
   scooter: "/assets/icons/jaguar_3d_v2/ic-scooter-sky.png",
   bottle_red_cap: "/assets/icons/jaguar_3d_v2/ic-bottle-red-cap-amber.png",
   bottle_silver_cap: "/assets/icons/jaguar_3d_v2/ic-bottle-silver-cap-amber.png",
-  bottle_green_cap: "/assets/icons/jaguar_3d_v2/ic-bottle-green-cap-amber.png",
+  bottle_black_cap: "/assets/icons/jaguar_3d_v2/ic-bottle-black-cap-amber.png",
   palm_juice: "/assets/icons/jaguar_3d_v2/ic-palm-juice-amber.png",
   bottle_set: "/assets/icons/jaguar_3d_v2/ic-bottle-set-amber.png",
   vip_card: "/assets/icons/jaguar_3d_v2/ic-vip-card-gold.png",
