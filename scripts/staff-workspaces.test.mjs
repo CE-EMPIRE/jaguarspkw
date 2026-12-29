@@ -20,13 +20,20 @@ const controls = compile("../src/components/ui/staff-svg-controls.tsx");
 const atmosphere = compile("../src/lib/staff-atmosphere.ts");
 const registry = compile("../src/lib/staff-workspaces.ts");
 const domains = compile("../src/lib/domain-colors.ts");
-const { STAFF_WORKSPACES } = await import(registry);
+const motionKit = compile("../src/components/motion/jaguar-motion.tsx");
+const ambient = compile("../src/components/living/ambient-scene.tsx");
+const chipPlate = compile("../src/components/living/chip-plate.tsx", {
+  "@/components/motion/jaguar-motion": motionKit,
+});
+const { STAFF_WORKSPACES, STAFF_WORKSPACE_SECTIONS } = await import(registry);
 const { StaffWorkspaceNavigation } = await import(
   compile("../src/components/staff/staff-workspace-navigation.tsx", {
     "../../lib/staff-workspaces": registry,
     "../../lib/staff-atmosphere": atmosphere,
     "../../lib/domain-colors": domains,
     "../ui/staff-svg-controls": controls,
+    "../living/ambient-scene": ambient,
+    "../living/chip-plate": chipPlate,
   })
 );
 
@@ -134,5 +141,18 @@ test("the staff accounts card shows for owners only and stays findable by search
     const html = render({ canManageAccounts: true, variant });
     assert.equal((html.match(/href="\/staff-accounts"/g) ?? []).length, 1);
     for (const item of STAFF_WORKSPACES) assert.ok(html.includes(`data-staff-view="${item.view}"`), item.view);
+  }
+});
+
+test("section tabs start on all tasks, appear only in the menu sheet and use existing artwork", () => {
+  const cards = renderToStaticMarkup(React.createElement(StaffWorkspaceNavigation, props));
+  const rail = renderToStaticMarkup(
+    React.createElement(StaffWorkspaceNavigation, { ...props, variant: "rail" }),
+  );
+  assert.equal((cards.match(/role="tab"/g) ?? []).length, STAFF_WORKSPACE_SECTIONS.length + 1);
+  assert.equal((cards.match(/aria-selected="true"/g) ?? []).length, 1);
+  assert.doesNotMatch(rail, /role="tab"/);
+  for (const item of [...STAFF_WORKSPACES, ...STAFF_WORKSPACE_SECTIONS]) {
+    assert.ok(readFileSync(new URL(`../public${item.icon}`, import.meta.url)).length > 1000, item.icon);
   }
 });

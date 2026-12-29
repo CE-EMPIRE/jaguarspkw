@@ -3,6 +3,8 @@ import { Link } from "@tanstack/react-router";
 import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import { ArrowUp, Compass } from "lucide-react";
 import { StaffFilledIcon } from "@/components/staff/staff-filled-icons";
+import { AmbientScene } from "@/components/living/ambient-scene";
+import { findStaffWorkspace } from "@/lib/staff-workspaces";
 import { StaffNavIcon } from "@/components/staff/staff-nav-icon";
 import { unlockStaffTxSound } from "@/lib/staff-tx-sound";
 import { JaguarStaffProfileSwitcher } from "@/components/staff/JaguarStaffProfileSwitcher";
@@ -346,6 +348,7 @@ export function StaffLayout({
       data-backoffice="true"
       data-v43-backdrop="true"
     >
+      <AmbientScene scene={findStaffWorkspace(activeView).scene} />
       <a className="sw-skip-link" href="#staff-main-content">ข้ามไปภาพรวมร้าน</a>
       {/* ── Top Command Bar (Instrument Frame): brand · status · 5-tab rail · utilities ── */}
       <header
