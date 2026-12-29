@@ -79,7 +79,7 @@ export const JaguarStaffProfileSwitcher: React.FC<JaguarStaffProfileSwitcherProp
             decoding="async"
             className="size-6 shrink-0 object-contain"
           />
-          <span className="hidden font-mono text-[11px] font-bold sm:inline" style={{ color: accent }}>
+          <span className="max-w-20 truncate font-mono text-[11px] font-bold sm:max-w-40" style={{ color: accent }}>
             {staffName || active.nickname}
           </span>
           <img
@@ -88,7 +88,7 @@ export const JaguarStaffProfileSwitcher: React.FC<JaguarStaffProfileSwitcherProp
             aria-hidden="true"
             width={14}
             height={14}
-            className="size-3.5 shrink-0 object-contain opacity-85"
+            className="hidden size-3.5 shrink-0 object-contain opacity-85 sm:block"
           />
         </button>
 
