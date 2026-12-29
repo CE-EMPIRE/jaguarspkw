@@ -56,7 +56,7 @@ import { BRAND_ASSETS, getPosMiniIcon } from "@/lib/brand-assets";
 import { cleanDigitsPhone, cleanMemberNickname, computePosEarnedStamps } from "@/lib/member-helpers";
 import { staffRecordPosQuotaCart } from "@/lib/perks-api";
 import type { StockRow } from "@/lib/stock.server";
-import { createPortal } from "react-dom";
+import { PosBodyPortal } from "@/components/staff/pos-active-context";
 import { staffProductDisplayName, staffProductNameMatchesQuery } from "@/lib/asset-map";
 import { STAFF_SUBCAT_PARENT_LABEL } from "@/lib/menu-subcats";
 import { JaguarIcon3D } from "@/components/ui/jaguar-icon-3d";
@@ -898,10 +898,8 @@ export function JaguarPosCounter({
       </div>
 
       {/* ── Sticky checkout bar (mobile): floats above the center FAB once the ticket has items ── */}
-      {typeof document !== "undefined" &&
-        ticketEntries.length > 0 &&
-        !quotaMode &&
-        createPortal(
+      {ticketEntries.length > 0 && !quotaMode && (
+        <PosBodyPortal>
           <div
             id="pos-sticky-checkout"
             className="jg-layer-float pointer-events-none fixed inset-x-0 bottom-[calc(6.75rem+env(safe-area-inset-bottom,0px))] mx-auto max-w-[430px] px-3 md:hidden"
@@ -952,9 +950,9 @@ export function JaguarPosCounter({
                 className="jg-ui-pos-checkout__hold"
               />
             </div>
-          </div>,
-          document.body,
-        )}
+          </div>
+        </PosBodyPortal>
+      )}
 
 
       {/* ── 3-Step Guided Live Progress Strip + Master Category Collapse & Mobile Checkout Jump ── */}
