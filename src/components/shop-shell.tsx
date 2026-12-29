@@ -144,7 +144,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
           <div className="wrap flex h-16 items-center justify-between gap-3">
             <Link
               to={memberPortal ? "/card" : "/"}
-              className="flex min-w-0 items-center gap-2.5 text-ink no-underline"
+              className="flex min-h-11 min-w-0 items-center gap-2.5 text-ink no-underline"
               id="nav-logo"
             >
               <CleanWordmark compact showAvatar showCrown />
@@ -545,7 +545,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                           <BadgeIcon name="ui-stamp" size="sm" />
                           <span>บัตรแต้มน้ำสมุนไพร</span>
                         </span>
-                        <span className="rounded-full border border-amber-500/35 bg-amber-100/80 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-900">
+                        <span className="rounded-full border border-amber-500/35 bg-amber-100/80 px-2 py-0.5 font-mono text-[11px] font-bold text-amber-900">
                           {kratomPts}/{STAMP_GOAL}
                         </span>
                       </Link>
@@ -563,7 +563,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                           <BadgeIcon name="cnb-cat" size="sm" />
                           <span>บัตรแต้มดอกกัญชา</span>
                         </span>
-                        <span className="rounded-full border border-[#00A651]/35 bg-[#E8F8EE] px-2 py-0.5 font-mono text-[10px] font-bold text-[#007A3D]">
+                        <span className="rounded-full border border-[#00A651]/35 bg-[#E8F8EE] px-2 py-0.5 font-mono text-[11px] font-bold text-[#007A3D]">
                           {cannabisPts}/{STAMP_GOAL}
                         </span>
                       </Link>
@@ -610,7 +610,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                         <span>เสียงเอฟเฟกต์</span>
                       </span>
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                        className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
                           sfxMuted
                             ? "bg-slate-200 text-slate-600"
                             : "bg-[#E8F8EE] text-[#007A3D]"

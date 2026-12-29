@@ -137,6 +137,7 @@ import {
   StaffAlertStrip,
 } from "@/components/staff/staff-finance-widgets";
 import { StaffOverviewBento } from "@/components/staff/StaffOverviewBento";
+import { PosActiveContext } from "@/components/staff/pos-active-context";
 import { StaffZoneBoard } from "@/components/staff/StaffZoneBoard";
 import { StaffMemberPulse } from "@/components/staff/staff-member-pulse";
 import { StaffMediaOrganizer } from "@/components/staff/staff-media-organizer";
@@ -565,11 +566,14 @@ function JaguarOwnerDashboardInner({
   onViewChange,
   canManageAccounts = false,
 }: JaguarOwnerDashboardProps) {
-  const isOwner = token.startsWith("owner.");
+  // From the signed-in role: a personal owner account has no "owner." token prefix.
+  const isOwner = canManageAccounts;
   const isDesktop = useStaffDesktop();
   const resolved = resolveStaffView(activeView);
   const canonicalView: OwnerView = resolved.view;
   const route = useMemo(() => consolidateStaffView(activeView), [activeView]);
+  const posSaleActive =
+    !route.drawerView && route.primaryTab === "pos" && route.posSub === "sale" && route.posMode === "normal";
 
   const [mountedTabs, setMountedTabs] = useState<Set<PrimaryStaffTab>>(() => new Set([route.primaryTab]));
   const [mountedBotDrawer, setMountedBotDrawer] = useState<boolean>(() => route.drawerView === "bot");
@@ -1069,7 +1073,7 @@ function JaguarOwnerDashboardInner({
                       playSfx("tap");
                       onViewChange("orders");
                     }}
-                    className="fy-ghost-btn !min-h-[36px] !px-3.5 !text-xs"
+                    className="fy-ghost-btn !min-h-[44px] !px-3.5 !text-xs"
                   >
                     ดูบิล
                   </button>
@@ -1178,26 +1182,28 @@ function JaguarOwnerDashboardInner({
 
                 {mountedPosSub.has("sale:normal") && (
                   <div className={route.posSub === "sale" && route.posMode === "normal" ? "block min-w-0" : "hidden"}>
-                    <KeepAliveFreeze
-                      active={!route.drawerView && route.primaryTab === "pos" && route.posSub === "sale" && route.posMode === "normal"}
-                      deps={[token, staffName, deferredSearch, orders, quickPockets?.workingCapital.available]}
-                    >
-                      <JaguarPosCounter
-                        token={token}
-                        staffName={staffName}
-                        search={deferredSearch}
-                        recentOrders={orders}
-                        workingCapitalBalance={quickPockets?.workingCapital.available}
-                        onOpenShift={() => onViewChange("shift")}
-                        onOpenQuickWorkingCapital={() => setQuickWcOpen(true)}
-                        onOpenLedger={() => onViewChange("ledger")}
-                        onManageMenu={() => onViewChange("menu")}
-                        onSaleRecorded={() => void loadData(true, true)}
-                        onError={onError}
-                        setToast={setToast}
-                        onGoStamp={onPickMember}
-                      />
-                    </KeepAliveFreeze>
+                    <PosActiveContext.Provider value={posSaleActive}>
+                      <KeepAliveFreeze
+                        active={posSaleActive}
+                        deps={[token, staffName, deferredSearch, orders, quickPockets?.workingCapital.available]}
+                      >
+                        <JaguarPosCounter
+                          token={token}
+                          staffName={staffName}
+                          search={deferredSearch}
+                          recentOrders={orders}
+                          workingCapitalBalance={quickPockets?.workingCapital.available}
+                          onOpenShift={() => onViewChange("shift")}
+                          onOpenQuickWorkingCapital={() => setQuickWcOpen(true)}
+                          onOpenLedger={() => onViewChange("ledger")}
+                          onManageMenu={() => onViewChange("menu")}
+                          onSaleRecorded={() => void loadData(true, true)}
+                          onError={onError}
+                          setToast={setToast}
+                          onGoStamp={onPickMember}
+                        />
+                      </KeepAliveFreeze>
+                    </PosActiveContext.Provider>
                   </div>
                 )}
 
@@ -1278,7 +1284,7 @@ function JaguarOwnerDashboardInner({
                               playSfx("tap");
                               onViewChange("shift");
                             }}
-                            className="fy-ghost-btn !min-h-[36px] !px-3.5 !text-xs"
+                            className="fy-ghost-btn !min-h-[44px] !px-3.5 !text-xs"
                           >
                             <img
                               src={BRAND_ASSETS.ops_modern.shift_safe}
@@ -1355,12 +1361,12 @@ function JaguarOwnerDashboardInner({
                     </div>
 
                     {/* Row 1 — fulfilment status filter */}
-                    <div className="flex min-w-0 items-center justify-between gap-2">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
                       <div
                         id="orders-status-filter"
                         role="tablist"
                         aria-label="กรองตามสถานะ"
-                        className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-1 sm:w-fit sm:flex-initial [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                        className="flex w-full min-w-0 items-center justify-between gap-0.5 overflow-x-auto rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-1 sm:w-fit sm:gap-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                       >
                         {(
                           [
@@ -1385,17 +1391,19 @@ function JaguarOwnerDashboardInner({
                                 playSfx("filter");
                                 setOrderFilter(f.id);
                               }}
-                              className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold transition active:scale-95 ${
+                              className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl px-2 text-xs sm:px-3.5 font-extrabold transition active:scale-95 ${
                                 on ? fc.activeCls : fc.idleCls
                               }`}
                             >
-                              <BadgeIcon name={f.icon} size="xs" />
+                              <span className="hidden sm:inline-flex">
+                                <BadgeIcon name={f.icon} size="xs" />
+                              </span>
                               {f.label}
                             </button>
                           );
                         })}
                       </div>
-                      <div className="flex shrink-0 items-center gap-1.5">
+                      <div className="order-2 ml-auto flex shrink-0 items-center gap-1.5 sm:order-none">
                         <button
                           type="button"
                           aria-label={sfxMuted ? "เปิดเสียงแจ้งเตือนออเดอร์" : "ปิดเสียงแจ้งเตือนออเดอร์"}
@@ -1421,14 +1429,14 @@ function JaguarOwnerDashboardInner({
                           <BadgeIcon name="ui-refresh" size="lg" className={loading ? "animate-spin" : ""} />
                         </button>
                       </div>
-                    </div>
+                    <span className="hidden basis-full sm:block" aria-hidden="true" />
 
                     {/* Row 2 — payment channel filter (AND with status) */}
                     <div
                       id="orders-pay-filter"
                       role="tablist"
                       aria-label="กรองตามช่องทางชำระ"
-                      className="-mt-1 flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                      className="flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                     >
                       {(
                         [
@@ -1451,15 +1459,18 @@ function JaguarOwnerDashboardInner({
                               playSfx("filter");
                               setPayFilter(f.id);
                             }}
-                            className={`inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition active:scale-95 ${
+                            className={`inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-xl px-2 text-xs font-extrabold transition active:scale-95 sm:px-3 ${
                               on ? fc.activeCls : fc.idleCls
                             }`}
                           >
-                            <BadgeIcon name={f.icon} size="xs" />
+                            <span className="hidden sm:inline-flex">
+                                <BadgeIcon name={f.icon} size="xs" />
+                              </span>
                             {f.label}
                           </button>
                         );
                       })}
+                    </div>
                     </div>
 
                     {/* Order Cards Grid */}
@@ -2145,24 +2156,6 @@ function JaguarOwnerDashboardInner({
                 aria-hidden={route.drawerView !== "bot"}
                 data-drawer-workspace="bot"
               >
-                <div className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 py-2">
-                  <button
-                    type="button"
-                    id="drawer-back-to-tabs-bot"
-                    onClick={() => {
-                      unlockSfx();
-                      playSfx("tap");
-                      onViewChange("dash");
-                    }}
-                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-[var(--fy-border-strong)] bg-[var(--fy-surface-2)] px-3 text-xs font-bold text-[var(--fy-fg)] transition hover:border-[#00D4FF]/50"
-                  >
-                    <BadgeIcon name="ui-back" size="2xs" />
-                    <span>กลับหน้าภาพรวม</span>
-                  </button>
-                  <span className="text-[11px] font-bold text-[var(--fy-fg-m)]">
-                    <img src="/assets/icons/brands/telegram.svg" alt="" width={20} height={20} className="inline-block align-middle" />{" "}Telegram · ศูนย์แจ้งเตือน
-                  </span>
-                </div>
                 <KeepAliveFreeze
                   active={route.drawerView === "bot"}
                   deps={[token, isOwner, staffName]}
@@ -2185,24 +2178,6 @@ function JaguarOwnerDashboardInner({
                 aria-hidden={route.drawerView !== "logs"}
                 data-drawer-workspace="logs"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 py-2">
-                  <button
-                    type="button"
-                    id="drawer-back-to-tabs-logs"
-                    onClick={() => {
-                      unlockSfx();
-                      playSfx("tap");
-                      onViewChange("dash");
-                    }}
-                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-[var(--fy-border-strong)] bg-[var(--fy-surface-2)] px-3 text-xs font-bold text-[var(--fy-fg)] transition hover:border-[#00D4FF]/50"
-                  >
-                    <BadgeIcon name="ui-back" size="2xs" />
-                    <span>กลับหน้าภาพรวม</span>
-                  </button>
-                  <span className="text-[11px] font-bold text-[var(--fy-fg-m)]">
-                    ศูนย์รวมประวัติทั้งหมด · ดูแยก 9 ประเภทใน 1 เมนู
-                  </span>
-                </div>
                 <KeepAliveFreeze active={route.drawerView === "logs"} deps={[token]}>
                   <UnifiedHistoryWorkspace token={token} onNavigateView={onViewChange} />
                 </KeepAliveFreeze>
@@ -2212,30 +2187,6 @@ function JaguarOwnerDashboardInner({
             {/* DRAWER OVERFLOW WORKSPACES: สมาชิก VIP / ตั้งค่า */}
             {route.drawerView && route.drawerView !== "bot" && route.drawerView !== "logs" && (
               <div className="grid min-w-0 grid-cols-1 gap-3.5" data-drawer-workspace={route.drawerView}>
-                <div className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--fy-border)] bg-[var(--fy-card)] px-3 py-2">
-                  <button
-                    type="button"
-                    id="drawer-back-to-tabs"
-                    onClick={() => {
-                      unlockSfx();
-                      playSfx("tap");
-                      onViewChange("dash");
-                    }}
-                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-[var(--fy-border-strong)] bg-[var(--fy-surface-2)] px-3 text-xs font-bold text-[var(--fy-fg)] transition hover:border-[#10B981]/50"
-                  >
-                    <BadgeIcon name="ui-back" size="2xs" />
-                    <span>กลับหน้าภาพรวม</span>
-                  </button>
-                  <span className="text-[11px] font-bold text-[var(--fy-fg-m)]">
-                    พื้นที่ทำงาน ·{" "}
-                    {route.drawerView === "stamp"
-                      ? "สมาชิก VIP & ปั๊มแต้ม"
-                      : route.drawerView === "media"
-                        ? "อัลบั้มและจัดระเบียบไฟล์"
-                        : "ตั้งค่าระบบ"}
-                  </span>
-                </div>
-
                 {route.drawerView === "stamp" && stampConsole}
                 {route.drawerView === "media" && <StaffMediaOrganizer />}
 

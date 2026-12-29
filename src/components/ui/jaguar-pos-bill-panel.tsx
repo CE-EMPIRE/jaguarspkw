@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { PosBodyPortal } from "@/components/staff/pos-active-context";
 import { ChevronDown, Minus, Plus, Printer, X } from "lucide-react";
 import { JaguarHoldConfirmButton } from "@/components/ui/jaguar-button";
 import { JaguarIcon3D } from "@/components/ui/jaguar-icon-3d";
@@ -76,11 +76,12 @@ function usePanelVisible(rootId: string, registerId: string) {
 export function JaguarPosBillPanel(props: JaguarPosBillPanelProps) {
   const visible = usePanelVisible(props.rootId, props.registerId);
   if (!visible || (props.lines.length === 0 && !props.receipt)) return null;
-  return createPortal(
-    <section className="jg-pos-panel jg-layer-float md:hidden" id="pos-bill-panel" aria-label="บิลปัจจุบัน">
-      {props.lines.length > 0 ? <OpenBill {...props} /> : <SavedBill {...props} />}
-    </section>,
-    document.body,
+  return (
+    <PosBodyPortal>
+      <section className="jg-pos-panel jg-layer-float md:hidden" id="pos-bill-panel" aria-label="บิลปัจจุบัน">
+        {props.lines.length > 0 ? <OpenBill {...props} /> : <SavedBill {...props} />}
+      </section>
+    </PosBodyPortal>
   );
 }
 

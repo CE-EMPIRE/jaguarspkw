@@ -72,9 +72,9 @@ html .fy-root[data-backoffice][data-staff-theme].fy-dark .dash-kpi,
 .fy-root[data-backoffice].fy-dark .dash-kpi[data-zone="sales"] { --sb-zone: var(--dom-sales, #10b981); }
 .fy-root[data-backoffice].fy-dark .dash-kpi[data-zone="ops"] { --sb-zone: var(--dom-ops, #38bdf8); }
 .fy-root[data-backoffice].fy-dark .dash-kpi[data-zone="finance"] { --sb-zone: var(--dom-finance, #ffc400); }
-.fy-root[data-backoffice].fy-dark .dash-kpi[data-zone="production"] { --sb-zone: var(--dom-prod, #fb923c); }
-.fy-root[data-backoffice].fy-dark .dash-kpi[data-zone="people"] { --sb-zone: var(--dom-people, #c084fc); }
-.fy-root[data-backoffice].fy-dark .dash-kpi[data-zone="system"] { --sb-zone: var(--dom-system, #818cf8); }
+.fy-root[data-backoffice].fy-dark .dash-kpi[data-zone="production"] { --sb-zone: var(--dom-prod, #a855f7); }
+.fy-root[data-backoffice].fy-dark .dash-kpi[data-zone="people"] { --sb-zone: var(--dom-people, #ffc400); }
+.fy-root[data-backoffice].fy-dark .dash-kpi[data-zone="system"] { --sb-zone: var(--dom-system, #94a3b8); }
 .fy-root[data-backoffice].fy-dark .dash-kpi[data-zone="expense"] { --sb-zone: #fb7185; }
 
 .fy-root[data-backoffice].fy-dark .dash-kpi::before,

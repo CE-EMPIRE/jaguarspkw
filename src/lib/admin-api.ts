@@ -60,7 +60,7 @@ export const staffListCustomers = createServerFn({ method: "POST" })
   .validator((input: { token: string }) => ({ token: String(input?.token ?? "") }))
   .handler(async ({ data }): Promise<CustomerRow[]> => {
     const { assertStaff } = await import("./staff.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     const sql = await getSql();
     const rows = await sql<{
       user_id: string;
@@ -130,7 +130,7 @@ export const staffCustomerDetail = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }): Promise<CustomerDetail> => {
     const { assertStaff } = await import("./staff.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     if (!data.userId) throw new Error("ไม่พบลูกค้า");
     const sql = await getSql();
     const { queryCustomerDetailInDb } = await import("./member-ops.server.ts");
@@ -164,7 +164,7 @@ export type BotStatus = {
   };
   messenger: {
     configured: boolean;
-    verifyToken: string;
+    verifyToken: string | null;
     appSecretSet: boolean;
     groupThreadId: string | null;
     groupWebhookUrl: string | null;
@@ -185,7 +185,7 @@ export const staffBotStatus = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }): Promise<BotStatus> => {
     const { assertStaff } = await import("./staff.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     const sql = await getSql();
 
     const [{ getMessengerConfig }, { getBotAiConfig }, { resolveTelegramRuntimeConfig }] = await Promise.all([
@@ -418,7 +418,7 @@ export const staffBotSaveAiConfig = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }): Promise<{ ok: true }> => {
     const { assertOwner } = await import("./staff.server.ts");
-    assertOwner(data.token);
+    await assertOwner(data.token);
     const sql = await getSql();
     const { saveBotAiConfig } = await import("./bot-brain.server.ts");
     await saveBotAiConfig(sql, { apiKey: data.apiKey, model: data.model, clearKey: data.clear });
@@ -432,7 +432,7 @@ export const staffBotSimulate = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }): Promise<{ intent: string; text: string }> => {
     const { assertStaff } = await import("./staff.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     if (!data.message) throw new Error("กรุณาพิมพ์ข้อความทดสอบ");
     const sql = await getSql();
     const { simulateBotBrain } = await import("./bot-brain.server.ts");
@@ -469,7 +469,7 @@ export const staffMessengerSaveConfig = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }): Promise<{ ok: true }> => {
     const { assertOwner } = await import("./staff.server.ts");
-    assertOwner(data.token);
+    await assertOwner(data.token);
     const sql = await getSql();
     const { ensureChatPosTables } = await import("./chat-pos.server.ts");
     await ensureChatPosTables(sql);
@@ -500,7 +500,7 @@ export const staffMessengerTestGroup = createServerFn({ method: "POST" })
   .validator((input: { token: string }) => ({ token: String(input?.token ?? "") }))
   .handler(async ({ data }): Promise<{ sent: number; channels: string[] }> => {
     const { assertStaff } = await import("./staff.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     const sql = await getSql();
     const { ledgerSnapshot } = await import("./ledger.server.ts");
     const { summaryCard } = await import("./bot-cards.server.ts");
@@ -543,7 +543,7 @@ export const staffTelegramConnectConfig = createServerFn({ method: "POST" })
       description: string;
     }> => {
       const { assertOwner } = await import("./staff.server.ts");
-      assertOwner(data.token);
+      await assertOwner(data.token);
       const sql = await getSql();
       const { saveTelegramCredentialsInDb, syncTelegramBotCommands } = await import("./telegram.server.ts");
 
@@ -620,7 +620,7 @@ export const staffTelegramSaveNotifyMatrix = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }): Promise<{ ok: true; matrix: TelegramNotifyMatrix }> => {
     const { assertStaff } = await import("./staff.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     const sql = await getSql();
     const { saveTelegramNotifyMatrixInDb } = await import("./telegram.server.ts");
     const saved = await saveTelegramNotifyMatrixInDb(sql, data.matrix);
@@ -643,7 +643,7 @@ export const staffTelegramQuickBroadcast = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }): Promise<{ ok: true; sent: number; label: string }> => {
     const { assertStaff } = await import("./staff.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     const sql = await getSql();
     const {
       MAIN_KB,
@@ -765,7 +765,7 @@ export const staffTelegramSetWebhook = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }): Promise<{ ok: true; description: string }> => {
     const { assertOwner } = await import("./staff.server.ts");
-    assertOwner(data.token);
+    await assertOwner(data.token);
     const sql = await getSql();
     const { resolveTelegramRuntimeConfig, saveTelegramCredentialsInDb, syncTelegramBotCommands } = await import(
       "./telegram.server.ts"
@@ -798,7 +798,7 @@ export const staffTelegramDeleteWebhook = createServerFn({ method: "POST" })
   .validator((input: { token: string }) => ({ token: String(input?.token ?? "") }))
   .handler(async ({ data }): Promise<{ ok: true }> => {
     const { assertOwner } = await import("./staff.server.ts");
-    assertOwner(data.token);
+    await assertOwner(data.token);
     const { resolveTelegramBotToken } = await import("./telegram.server.ts");
     const botToken = await resolveTelegramBotToken();
     if (!botToken) throw new Error("ยังไม่ได้ตั้งค่า Bot Token");
@@ -819,7 +819,7 @@ export const staffTelegramTest = createServerFn({ method: "POST" })
   .validator((input: { token: string }) => ({ token: String(input?.token ?? "") }))
   .handler(async ({ data }): Promise<{ sent: number; total: number }> => {
     const { assertStaff } = await import("./staff.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     const sql = await getSql();
     const { MAIN_KB, resolveTelegramBotToken, sendTelegram } = await import("./telegram.server.ts");
     const botToken = await resolveTelegramBotToken(sql);
@@ -850,7 +850,7 @@ export const staffTelegramToggleChat = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }): Promise<{ ok: true }> => {
     const { assertOwner } = await import("./staff.server.ts");
-    assertOwner(data.token);
+    await assertOwner(data.token);
     if (!data.chatId) throw new Error("ไม่พบแชท");
     const sql = await getSql();
     await sql`update telegram_chats set notify = ${data.notify} where chat_id = ${data.chatId}`;
@@ -871,7 +871,7 @@ export const staffSalesReport = createServerFn({ method: "POST" })
   .validator((input: { token: string }) => ({ token: String(input?.token ?? "") }))
   .handler(async ({ data }): Promise<SalesReport> => {
     const { assertStaff } = await import("./staff.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     const sql = await getSql();
 
     const dayRows = await sql<{ d: string; rev: number; cnt: number }>`
@@ -992,7 +992,7 @@ export const staffSystemLogs = createServerFn({ method: "POST" })
   .validator((input: { token: string }) => ({ token: String(input?.token ?? "") }))
   .handler(async ({ data }): Promise<LogEntry[]> => {
     const { assertStaff } = await import("./staff.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     const sql = await getSql();
 
     const [orderRows, stockRows, stampRows, ledgerRows, shiftRows, liveRows, draftRows] = await Promise.all([
@@ -1137,7 +1137,7 @@ export const staffSetProductAvailability = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }): Promise<{ id: string; inStock: boolean }> => {
     const { assertOwner } = await import("./staff.server.ts");
-    assertOwner(data.token);
+    await assertOwner(data.token);
     if (!data.id) throw new Error("ไม่พบสินค้า");
     const sql = await getSql();
     const existing = await sql<{ id: string }>`select id from menu_items_custom where id = ${data.id} limit 1`;

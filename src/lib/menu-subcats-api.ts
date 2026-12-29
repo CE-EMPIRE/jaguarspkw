@@ -74,7 +74,7 @@ async function invalidate() {
 
 async function requireOwner(token: string) {
   const { assertStaff } = await import("./staff.server.ts");
-  assertStaff(token);
+  await assertStaff(token);
 }
 
 /** Public: all subcats + item→subcat assignments (storefront, POS, back-office). */

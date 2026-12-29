@@ -1,3 +1,4 @@
+import { createRequestKey } from "@/lib/request-key";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Banknote,
@@ -274,6 +275,7 @@ export function JaguarPosCounter({
   const [activeMemberIdx, setActiveMemberIdx] = useState(-1);
   const [busy, setBusy] = useState(false);
   const checkoutLockRef = useRef(false);
+  const [requestKey] = useState(createRequestKey);
   const [receipt, setReceipt] = useState<ReceiptState>(null);
   const [sessionReceipts, setSessionReceipts] = useState<(PosSaleResult & { memberCode?: string })[]>([]);
   const [fallbackRecentOrders, setFallbackRecentOrders] = useState<OrderView[]>([]);
@@ -642,17 +644,16 @@ export function JaguarPosCounter({
       checkoutLockRef.current = true;
       setBusy(true);
       try {
-        const res = await staffRecordPosQuotaCart({
-          data: {
-            token,
-            items: expandedTicketItems,
-            employeeName: empClean,
-            paidAmount: quotaPaidNum,
-            payMethod: quotaPaidNum > 0 ? quotaPayMethod : null,
-            note: quotaNote.trim() || null,
-            staffLabel: staffName,
-          },
-        });
+        const quota = {
+          items: expandedTicketItems,
+          employeeName: empClean,
+          paidAmount: quotaPaidNum,
+          payMethod: quotaPaidNum > 0 ? quotaPayMethod : null,
+          note: quotaNote.trim() || null,
+          staffLabel: staffName,
+        };
+        const res = await staffRecordPosQuotaCart({ data: { ...quota, token, requestKey: requestKey.for(quota) } });
+        requestKey.done();
         playSfx(quotaPaidNum > 0 ? "cashier" : "stockOut");
         announceVoice("pos_quota");
         setReceipt(null);
@@ -699,17 +700,16 @@ export function JaguarPosCounter({
     setBusy(true);
     try {
       const submittedMember = (resolvedMember?.lookupKey || normalizedMemberQuery).trim() || undefined;
-      const sale = await staffCreatePosSale({
-        data: {
-          token,
-          items: expandedTicketItems,
-          paymentMethod: pm,
-          actualTotal: actualInput.trim() === "" ? undefined : total,
-          cashReceived: pm === "cash" ? cashN : total,
-          memberCode: submittedMember,
-          staffLabel: staffName,
-        },
-      });
+      const bill = {
+        items: expandedTicketItems,
+        paymentMethod: pm,
+        actualTotal: actualInput.trim() === "" ? undefined : total,
+        cashReceived: pm === "cash" ? cashN : total,
+        memberCode: submittedMember,
+        staffLabel: staffName,
+      };
+      const sale = await staffCreatePosSale({ data: { ...bill, token, requestKey: requestKey.for(bill) } });
+      requestKey.done();
       const safeMemberCode =
         sale.memberSnapshot?.phone ??
         sale.memberSnapshot?.nickname ??
@@ -1143,7 +1143,7 @@ export function JaguarPosCounter({
                     setCat(t.id);
                   }}
                   id={`pos-cat-${t.id}`}
-                  className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-extrabold whitespace-nowrap transition active:scale-95 ${
+                  className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-extrabold whitespace-nowrap transition active:scale-95 ${
                     on ? "sf-filter-on" : "sf-filter-idle"
                   }`}
                 >
@@ -1414,7 +1414,7 @@ export function JaguarPosCounter({
                 <button
                   type="button"
                   onClick={() => printThermalReceipt(receipt)}
-                  className="jg-clean-btn flex-1 !min-h-[36px] !px-2.5 !text-xs"
+                  className="jg-clean-btn flex-1 !min-h-[44px] !px-2.5 !text-xs"
                   id="pos-print-receipt"
                 >
                   <Printer size={13} /> พิมพ์ใบเสร็จ
@@ -1426,7 +1426,7 @@ export function JaguarPosCounter({
                       playSfx("tap");
                       onGoStamp(stampTargetForReceipt);
                     }}
-                    className="jg-clean-btn flex-1 !min-h-[36px] !px-2.5 !text-xs"
+                    className="jg-clean-btn flex-1 !min-h-[44px] !px-2.5 !text-xs"
                   >
                     <BadgeIcon name="ui-stamp" size="xs" /> บัตรแต้ม
                   </button>

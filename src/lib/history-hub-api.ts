@@ -13,7 +13,7 @@ export const staffUnifiedHistory = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }): Promise<UnifiedHistorySummary> => {
     const { assertStaff } = await import("./staff.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     const sql = await getSql();
     const { queryUnifiedHistoryInDb } = await import("./history-hub.server.ts");
     return queryUnifiedHistoryInDb(sql, data.preset);

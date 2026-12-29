@@ -340,7 +340,7 @@ function MobileNavLink({ item }: { item: AdminNavItem }) {
         unlockSfx();
         playSfx("tap");
       }}
-      className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold whitespace-nowrap no-underline transition ${
+      className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold whitespace-nowrap no-underline transition ${
         on
           ? "border-emerald-500 bg-emerald-500 text-zinc-950"
           : "border-white/10 bg-[#101714] text-zinc-400 hover:text-zinc-100"

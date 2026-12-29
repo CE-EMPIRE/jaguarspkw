@@ -18,7 +18,7 @@ export function CyberLiveRadarGif({
   const displayCls = /\bhidden\b/.test(className) ? "" : "inline-flex";
   return (
     <span
-      className={`${displayCls} shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-black tracking-wider uppercase ${className}`}
+      className={`${displayCls} shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-black tracking-wider uppercase ${className}`}
       style={
         {
           borderColor: `${accent}55`,

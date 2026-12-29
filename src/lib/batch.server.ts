@@ -1,5 +1,6 @@
 /** Server-only helpers for boil batches (หม้อต้ม/มิกเซอร์) & staff withdrawals (เมนูพนักงานเบิก / ชื่อ x). */
 import type { Sql } from "./db.ts";
+import { schemaReady, withTransaction } from "./sql-tx.ts";
 import { moveStock } from "./stock.server.ts";
 import { classifyPaymentChannel, expectedShiftCash } from "./sales-totals.ts";
 import {
@@ -66,8 +67,7 @@ export async function openShiftSinceIso(sql: Sql): Promise<string> {
 }
 
 export async function ensureBatchAndWithdrawalTables(sql: Sql) {
-  const key = sql as unknown as object;
-  if (ensuredBatchSql.has(key)) return;
+  if (schemaReady(ensuredBatchSql, sql)) return;
   await sql`
     create table if not exists boil_batches (
       id               bigserial primary key,
@@ -154,7 +154,7 @@ export async function ensureBatchAndWithdrawalTables(sql: Sql) {
   await sql`alter table shift_closes add column if not exists next_opening_float numeric(12,2) not null default 0`.catch(() => {});
   await sql`alter table shift_closes add column if not exists float_configured boolean not null default false`.catch(() => {});
   await sql`alter table shift_closes add column if not exists profit_sweep_id bigint`.catch(() => {});
-  ensuredBatchSql.add(key);
+  ensuredBatchSql.add(sql);
 }
 
 /** Timestamp from which customer transfer/QR payments automatically feed Working Capital ("ตั้งแต่นี้เป็นต้นไป"). */
@@ -995,7 +995,15 @@ export async function setExactPocketBalance(
 }
 
 /** Move funds atomically between Cashier Drawer, Working Capital Reserve, and Owner Safe. */
-export async function transferBetweenPockets(
+export async function transferBetweenPockets(sql: Sql, input: Parameters<typeof transferBetweenPocketsTx>[1]) {
+  await ensureBatchAndWithdrawalTables(sql);
+  return withTransaction(sql, async (tx) => {
+    await tx`lock table pocket_adjustments in share row exclusive mode`;
+    return transferBetweenPocketsTx(tx, input);
+  });
+}
+
+async function transferBetweenPocketsTx(
   sql: Sql,
   input: {
     fromPocket: ManagedPocket;
@@ -1093,7 +1101,15 @@ export async function setupInitialFinanceBalances(
   return getPocketBalances(sql);
 }
 
-export async function clearAdvanceReimbursements(
+export async function clearAdvanceReimbursements(sql: Sql, input: Parameters<typeof clearAdvanceReimbursementsTx>[1]) {
+  await ensureBatchAndWithdrawalTables(sql);
+  return withTransaction(sql, async (tx) => {
+    await tx`lock table pocket_adjustments in share row exclusive mode`;
+    return clearAdvanceReimbursementsTx(tx, input);
+  });
+}
+
+async function clearAdvanceReimbursementsTx(
   sql: Sql,
   input: { payFromPocket: "counter_cash" | "working_capital"; payer?: string | null; staff?: string | null },
 ) {
@@ -1166,7 +1182,12 @@ export type RecordBoilBatchInput = {
   advancedBy?: string | null;
 };
 
-export async function recordBoilBatch(sql: Sql, input: RecordBoilBatchInput): Promise<BoilBatchItem> {
+export async function recordBoilBatch(sql: Sql, input: RecordBoilBatchInput) {
+  await ensureBatchAndWithdrawalTables(sql);
+  return withTransaction(sql, (tx) => recordBoilBatchTx(tx, input));
+}
+
+async function recordBoilBatchTx(sql: Sql, input: RecordBoilBatchInput): Promise<BoilBatchItem> {
   await ensureBatchAndWithdrawalTables(sql);
   const flavor: FlavorKey = input.flavor === "silver" || input.flavor === "kai" ? input.flavor : "red";
   const syrupFlavor: FlavorKey =
@@ -1324,7 +1345,12 @@ export async function recordBoilBatch(sql: Sql, input: RecordBoilBatchInput): Pr
   };
 }
 
-export async function recordStaffWithdrawal(
+export async function recordStaffWithdrawal(sql: Sql, input: Parameters<typeof recordStaffWithdrawalTx>[1]) {
+  await ensureBatchAndWithdrawalTables(sql);
+  return withTransaction(sql, (tx) => recordStaffWithdrawalTx(tx, input));
+}
+
+async function recordStaffWithdrawalTx(
   sql: Sql,
   input: {
     employeeName: string;

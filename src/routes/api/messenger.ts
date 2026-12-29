@@ -40,7 +40,7 @@ export const Route = createFileRoute("/api/messenger")({
               request.headers.get("x-jaguar-verify-token") ||
               new URL(request.url).searchParams.get("verify_token") ||
               String(payload.verify_token ?? "");
-            if (suppliedToken !== cfg.verifyToken) {
+            if (!cfg.verifyToken || suppliedToken !== cfg.verifyToken) {
               return new Response(JSON.stringify({ ok: false, error: "invalid verify_token" }), {
                 status: 403,
                 headers: { "content-type": "application/json" },

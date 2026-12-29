@@ -18,6 +18,7 @@ import { useShop, type CartLine } from "@/lib/loyalty";
 import { cleanReferralCode } from "@/lib/marketing-api";
 import { createGuestOrder, createMemberOrder, type OrderView } from "@/lib/ops-api";
 import { LAST_ORDER_KEY } from "@/routes/track";
+import { createRequestKey } from "@/lib/request-key";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import { announceVoice } from "@/lib/voice";
 import {
@@ -33,6 +34,7 @@ export function CartSheet() {
   const shop = useShop();
   const { user } = useCurrentUserState();
   const [creating, setCreating] = useState(false);
+  const [requestKey] = useState(createRequestKey);
   const [created, setCreated] = useState<OrderView | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [lastCart, setLastCart] = useState<CartLine[]>([]);
@@ -86,14 +88,16 @@ export function CartSheet() {
     setErr(null);
     try {
       const areaLabel = payChoice === "qr" ? "หน้าร้าน · โอน/QR" : "หน้าร้าน · เงินสด";
-      const payload = {
+      const cart = {
         items: lines.map((l) => ({ id: l.id, name: l.name, qty: l.qty, price: l.price })),
         area: areaLabel,
         referralCode: referralCode ?? undefined,
       };
+      const payload = { ...cart, requestKey: requestKey.for(cart) };
       const o = user
         ? await createMemberOrder({ data: payload })
         : await createGuestOrder({ data: payload });
+      requestKey.done();
       setCreated(o);
       playSfx("cashier");
       announceVoice("front_order_ok", { delayMs: 120 });

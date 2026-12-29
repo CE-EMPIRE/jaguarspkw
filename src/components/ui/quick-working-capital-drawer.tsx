@@ -144,7 +144,7 @@ export function QuickWorkingCapitalDrawer({
               <button
                 type="button"
                 onClick={() => setFinanceTab("safe")}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-amber-400/70 bg-amber-50 px-3 text-xs font-black text-amber-900 active:scale-95"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-amber-400/70 bg-amber-50 px-3 text-xs font-black text-amber-900 active:scale-95"
               >
                 <BadgeIcon name="fin-safe-edit" size="2xs" />
                 <span>แก้ไขยอดในเซฟ</span>
@@ -152,7 +152,7 @@ export function QuickWorkingCapitalDrawer({
               <button
                 type="button"
                 onClick={() => setFinanceTab("reserve")}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-emerald-500/50 bg-[#E8F8EE] px-3 text-xs font-black text-emerald-900 active:scale-95"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-emerald-500/50 bg-[#E8F8EE] px-3 text-xs font-black text-emerald-900 active:scale-95"
               >
                 <BadgeIcon name="fin-reserve" size="2xs" />
                 <span>สำรองทุน</span>
@@ -160,7 +160,7 @@ export function QuickWorkingCapitalDrawer({
               <button
                 type="button"
                 onClick={() => setFinanceTab("cashier")}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-sky-400/60 bg-sky-50 px-3 text-xs font-black text-sky-900 active:scale-95"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-sky-400/60 bg-sky-50 px-3 text-xs font-black text-sky-900 active:scale-95"
               >
                 <BadgeIcon name="fin-cashier" size="2xs" />
                 <span>แคชเชียร์</span>
@@ -168,7 +168,7 @@ export function QuickWorkingCapitalDrawer({
               <button
                 type="button"
                 onClick={() => setFinanceTab("transfer")}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-slate-300 bg-[#F6FAF7] px-3 text-xs font-black text-slate-800 active:scale-95"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-slate-300 bg-[#F6FAF7] px-3 text-xs font-black text-slate-800 active:scale-95"
               >
                 <BadgeIcon name="fin-transfer" size="2xs" />
                 <span>โยกเงิน</span>
@@ -176,7 +176,7 @@ export function QuickWorkingCapitalDrawer({
               <button
                 type="button"
                 onClick={() => setFinanceTab("setup")}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#00A651] bg-[#A6FF00] px-3 text-xs font-black text-[#0A1F14] active:scale-95"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#00A651] bg-[#A6FF00] px-3 text-xs font-black text-[#0A1F14] active:scale-95"
               >
                 <BadgeIcon name="fin-setup" size="2xs" />
                 <span>ตั้งต้นระบบ</span>

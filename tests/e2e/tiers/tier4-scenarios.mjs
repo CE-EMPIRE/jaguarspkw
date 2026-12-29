@@ -7,7 +7,6 @@ import {
   assertMatch,
   assertAllVisibleImagesLoaded,
   assertMobileInputFontSizes,
-  assertNoFlatNavOrCategorySvgs,
   assertNoHorizontalOverflow,
   assertNoUntranslatedEnglish,
   assertPngImageSpec,
@@ -559,16 +558,12 @@ export const tier4Tests = [
               await waitVisible(page.locator(staffNavSel).first(), 5000),
               `[T4-06] Expected visible staff navigation on ${route} at 390x844.`,
             );
-            await assertNoFlatNavOrCategorySvgs(
-              page,
-              staffNavSel,
-              `T4-06-admin-nav${route}`,
-            );
+            // Main tabs use outline icons by the owner's choice; menu cards keep 3D art (T1-08).
 
             // Unified SFX mute toggle lives in the staff menu drawer footer
             const menuTab = page
               .locator(
-                '#staff-bottom-tabbar button:visible, nav[aria-label="แถบนำทางพนักงาน"] button:visible, nav[aria-label="แถบเมนูหลัก 5 หมวด"] button:visible',
+                '#staff-bottom-tabbar button:visible, nav[aria-label="แถบนำทางพนักงาน"] button:visible, nav[aria-label="ทางลัดงานที่ใช้บ่อย"] button:visible',
               )
               .filter({ hasText: /เมนู/ })
               .first();

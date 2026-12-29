@@ -182,7 +182,7 @@ export function StampCard({ kind }: { kind: StampKind }) {
         />
         <p className="kicker relative z-10 mt-2">คลับสมาชิก VIP · JAGUAR SPK</p>
         <h1 className="jg-type-display is-emerald-gold relative z-10 mt-1 text-3xl">{copy.title}</h1>
-        <p className="lede relative z-10 mt-2 text-sm">เข้าสู่ระบบเลือกกรอกแค่ 1 อย่าง (PIN 6 หลัก · ชื่อเล่น · หรือเบอร์โทร) แต้มไม่หายแม้เปลี่ยนเครื่อง</p>
+        <p className="lede relative z-10 mt-2 text-sm">ใส่ชื่อเล่นหรือเบอร์โทร คู่กับ PIN 6 หลัก แต้มไม่หายแม้เปลี่ยนเครื่อง</p>
         <div className="relative z-10 mt-5">
           <MemberAuthForm onDone={() => window.location.reload()} />
         </div>

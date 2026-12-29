@@ -6,6 +6,7 @@
  * PGLite probes execute the exact same production SQL logic.
  */
 import type { Sql } from "./db.ts";
+import { schemaReady } from "./sql-tx.ts";
 import {
   cleanDigitsPhone,
   cleanMemberNickname,
@@ -67,8 +68,7 @@ const ensuredCrmSql = new WeakSet<object>();
  * never caches transient failures.
  */
 export async function ensureMemberCrmCols(sql: Sql): Promise<void> {
-  const key = sql as unknown as object;
-  if (ensuredCrmSql.has(key)) return;
+  if (schemaReady(ensuredCrmSql, sql)) return;
   await sql`alter table members add column if not exists note text`;
   await sql`alter table members add column if not exists vip_tag text`;
   await sql`alter table members add column if not exists updated_at timestamptz not null default now()`;
@@ -83,7 +83,7 @@ export async function ensureMemberCrmCols(sql: Sql): Promise<void> {
       created_at timestamptz not null default now()
     )`;
   await sql`create index if not exists idx_member_quick_keys_pin_hash on member_quick_keys (pin_hash)`;
-  ensuredCrmSql.add(key);
+  ensuredCrmSql.add(sql);
 }
 
 /** Matches `src/routes/api/member.ts` `secretKey()` byte-for-byte. */
@@ -996,6 +996,33 @@ export async function createMemberInDb(
   return generatedPin ? { member, generatedPin } : { member };
 }
 
+// ── Counter PIN Reset ────────────────────────────────────────────────────
+
+/**
+ * Gives a member a new random PIN and signs out their other devices. Members created at the
+ * counter by name only never saw their first PIN, so this is also how they first get one.
+ */
+export async function resetMemberPinInDb(sql: Sql, userId: string): Promise<{ pin: string }> {
+  const { randomInt } = await import("node:crypto");
+  const { hashPassword } = await import("better-auth/crypto");
+  const pin = String(randomInt(100000, 1000000));
+  const passwordHash = await hashPassword(`jgpin-${pin}`);
+  const rows = await sql<{ email: string }>`
+    update "account" a set "password" = ${passwordHash}, "updatedAt" = now()
+    from "user" u
+    where a."userId" = u.id and u.id = ${userId} and a."providerId" = 'credential'
+      and lower(u.email) like ${"%" + MEMBER_DOMAIN}
+    returning u.email`;
+  if (!rows[0]) throw new Error("บัญชีนี้ตั้ง PIN จากหน้าร้านไม่ได้");
+  await sql`
+    update member_quick_keys
+    set pin_hash = ${await hashMemberPin(pin)}, pin_cipher = ${await encryptMemberPin(pin)}
+    where user_id = ${userId}`;
+  await sql`delete from "session" where "userId" = ${userId}`;
+  await sql`delete from staff_pin_failures where ip = ${`member:${rows[0].email}`}`;
+  return { pin };
+}
+
 // ── Atomic Synchronized Member Update (Staff vs Owner Policy) ────────────
 
 export type UpdateMemberInput = {
@@ -1014,7 +1041,7 @@ export type UpdateMemberInput = {
 export async function updateMemberInDb(
   sql: Sql,
   input: UpdateMemberInput,
-  requireOwner: () => void,
+  requireOwner: () => void | Promise<void>,
 ): Promise<StaffMemberView> {
   // Defense-in-depth normalization & validation BEFORE any DB read/write or role check.
   const userId = typeof input?.userId === "string" ? input.userId.trim().slice(0, 80) : "";
@@ -1085,7 +1112,7 @@ export async function updateMemberInDb(
       cannabisPoints,
     })
   ) {
-    requireOwner();
+    await requireOwner();
   }
 
   const phoneChanged = phone !== undefined && phone !== currentPhone;

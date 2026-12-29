@@ -8,11 +8,13 @@ import type { OwnerView } from "./staff-views.ts";
  * calm, eye-friendly functional domains:
  *
  *  1. sales      (Emerald / Neon Green)  — ภาพรวม & ขายหน้าร้าน POS & เงินสด
- *  2. ops        (Sky / Cyan)            — ออเดอร์รับหน้าร้าน, คลังสต๊อก, เมนู, โอน/QR
- *  3. finance    (Royal Gold / Amber)    — ปิดกะ, บัญชี & เงินพักทุน, ตู้เซฟเก็บกำไร
- *  4. production (Warm Orange)           — คำนวณหม้อต้ม & ต้นทุนผลิต, มิกเซอร์, บุหรี่
- *  5. people     (Violet / Fuchsia)      — สมาชิกตอกบัตร, แจก/แถม/โควต้า, พนงซื้อราคาทุน, สำรองจ่าย
- *  6. system     (Indigo / Slate)        — บอทแชท AI, ตั้งค่า & บันทึกระบบ
+ *  2. ops        (Sky / Cyan)            — ออเดอร์รับหน้าร้าน, โอน/QR, สลิป, บอทแชท Telegram
+ *  3. finance    (Royal Gold)            — ปิดกะ, บัญชี & เงินพักทุน, ตู้เซฟเก็บกำไร
+ *  4. production (Amethyst Purple)       — คลังสต๊อก, เมนู, คำนวณหม้อต้ม & ต้นทุนผลิต
+ *  5. people     (Royal Gold)            — บัตรสมาชิก VIP, แจก/แถม/โควต้า, พนงซื้อราคาทุน
+ *  6. system     (Titanium Silver)       — ตั้งค่า & บันทึกระบบ
+ *
+ * finance and people share gold on purpose: the design spec gives VIP and the safe one colour.
  */
 
 export type DomainId =
@@ -70,8 +72,8 @@ export const DOMAIN_STYLES: Record<DomainId, DomainStyle> = {
   },
   ops: {
     id: "ops",
-    groupLabel: "คลังสต๊อก · เมนู & ออเดอร์",
-    badgeLabel: "คลัง & ออเดอร์",
+    groupLabel: "ออเดอร์ · โอน/QR & แชท",
+    badgeLabel: "ออเดอร์ & แชท",
     accentHex: "#38BDF8",
     cssVar: "var(--dom-ops)",
     dotCls: "bg-sky-400",
@@ -114,69 +116,69 @@ export const DOMAIN_STYLES: Record<DomainId, DomainStyle> = {
   },
   production: {
     id: "production",
-    groupLabel: "ผลิต & ต้นทุนหม้อต้ม",
-    badgeLabel: "ผลิต & ต้นทุน",
-    accentHex: "#FB923C",
+    groupLabel: "คลังสต๊อก · เมนู & หม้อต้ม",
+    badgeLabel: "คลัง & ผลิต",
+    accentHex: "#A855F7",
     cssVar: "var(--dom-prod)",
-    dotCls: "bg-orange-400",
-    barCls: "bg-orange-400",
-    topLineCls: "from-orange-400/95 via-amber-400/80 to-orange-500/40",
-    textCls: "text-orange-400",
-    activePillCls: "bg-orange-400 text-[#050816] border-orange-400",
+    dotCls: "bg-purple-400",
+    barCls: "bg-purple-400",
+    topLineCls: "from-purple-400/95 via-fuchsia-400/80 to-purple-500/40",
+    textCls: "text-purple-400",
+    activePillCls: "bg-purple-400 text-[#050816] border-purple-400",
     idleChipCls:
-      "border-white/10 bg-[#112615] text-orange-100 hover:border-orange-400/55 hover:bg-[#213037]",
-    mobileActiveCls: "border border-orange-400/45 bg-orange-500/12 text-orange-300",
+      "border-white/10 bg-[#112615] text-purple-100 hover:border-purple-400/55 hover:bg-[#213037]",
+    mobileActiveCls: "border border-purple-400/45 bg-purple-500/12 text-purple-300",
     headerSurfaceCls: "border-white/10 bg-[#0D1F10]",
     headerIconWrapCls: "border-white/10 bg-[#112615]",
-    headerBadgeCls: "border-orange-400/35 bg-orange-500/12 text-orange-300",
-    drawerActiveCls: "border-orange-400/55 bg-orange-500/14 text-white",
+    headerBadgeCls: "border-purple-400/35 bg-purple-500/12 text-purple-300",
+    drawerActiveCls: "border-purple-400/55 bg-purple-500/14 text-white",
     drawerIdleCls:
-      "border-white/8 bg-[#0D1F10] text-white hover:border-orange-400/40 hover:bg-[#112615]",
-    drawerGroupTextCls: "text-orange-400",
+      "border-white/8 bg-[#0D1F10] text-white hover:border-purple-400/40 hover:bg-[#112615]",
+    drawerGroupTextCls: "text-purple-400",
   },
   people: {
     id: "people",
     groupLabel: "สมาชิก · แจก/แถม & ทีมงาน",
     badgeLabel: "สมาชิก & ทีมงาน",
-    accentHex: "#C084FC",
+    accentHex: "#FFC400",
     cssVar: "var(--dom-people)",
-    dotCls: "bg-violet-400",
-    barCls: "bg-violet-400",
-    topLineCls: "from-violet-400/95 via-fuchsia-400/80 to-purple-500/40",
-    textCls: "text-violet-300",
-    activePillCls: "bg-violet-400 text-[#050816] border-violet-400",
+    dotCls: "bg-[#FFC400]",
+    barCls: "bg-[#FFC400]",
+    topLineCls: "from-[#FFC400]/95 via-amber-300/80 to-amber-500/40",
+    textCls: "text-[#FFC400]",
+    activePillCls: "bg-[#FFC400] text-[#050816] border-[#FFC400]",
     idleChipCls:
-      "border-white/10 bg-[#112615] text-violet-100 hover:border-violet-400/55 hover:bg-[#213037]",
-    mobileActiveCls: "border border-violet-400/45 bg-violet-500/12 text-violet-300",
+      "border-white/10 bg-[#112615] text-amber-100 hover:border-[#FFC400]/55 hover:bg-[#213037]",
+    mobileActiveCls: "border border-[#FFC400]/45 bg-[#FFC400]/12 text-[#FFC400]",
     headerSurfaceCls: "border-white/10 bg-[#0D1F10]",
     headerIconWrapCls: "border-white/10 bg-[#112615]",
-    headerBadgeCls: "border-violet-400/35 bg-violet-500/12 text-violet-300",
-    drawerActiveCls: "border-violet-400/55 bg-violet-500/14 text-white",
+    headerBadgeCls: "border-[#FFC400]/35 bg-[#FFC400]/12 text-[#FFC400]",
+    drawerActiveCls: "border-[#FFC400]/55 bg-[#FFC400]/14 text-white",
     drawerIdleCls:
-      "border-white/8 bg-[#0D1F10] text-white hover:border-violet-400/40 hover:bg-[#112615]",
-    drawerGroupTextCls: "text-violet-300",
+      "border-white/8 bg-[#0D1F10] text-white hover:border-[#FFC400]/40 hover:bg-[#112615]",
+    drawerGroupTextCls: "text-[#FFC400]",
   },
   system: {
     id: "system",
-    groupLabel: "บอทอัตโนมัติ & ตั้งค่าระบบ",
-    badgeLabel: "ระบบ & บอท",
-    accentHex: "#818CF8",
+    groupLabel: "ตั้งค่า & บันทึกระบบ",
+    badgeLabel: "ระบบ",
+    accentHex: "#94A3B8",
     cssVar: "var(--dom-system)",
-    dotCls: "bg-indigo-400",
-    barCls: "bg-indigo-400",
-    topLineCls: "from-indigo-400/90 via-sky-400/70 to-indigo-500/40",
-    textCls: "text-indigo-300",
-    activePillCls: "bg-indigo-400 text-[#050816] border-indigo-400",
+    dotCls: "bg-slate-400",
+    barCls: "bg-slate-400",
+    topLineCls: "from-slate-400/90 via-[#FFC400]/60 to-slate-500/40",
+    textCls: "text-slate-300",
+    activePillCls: "bg-slate-400 text-[#050816] border-slate-400",
     idleChipCls:
-      "border-white/10 bg-[#112615] text-indigo-100 hover:border-indigo-400/55 hover:bg-[#213037]",
-    mobileActiveCls: "border border-indigo-400/45 bg-indigo-500/12 text-indigo-300",
+      "border-white/10 bg-[#112615] text-slate-100 hover:border-slate-400/55 hover:bg-[#213037]",
+    mobileActiveCls: "border border-slate-400/45 bg-slate-500/12 text-slate-300",
     headerSurfaceCls: "border-white/10 bg-[#0D1F10]",
     headerIconWrapCls: "border-white/10 bg-[#112615]",
-    headerBadgeCls: "border-indigo-400/35 bg-indigo-500/12 text-indigo-300",
-    drawerActiveCls: "border-indigo-400/55 bg-indigo-500/14 text-white",
+    headerBadgeCls: "border-slate-400/35 bg-slate-500/12 text-slate-300",
+    drawerActiveCls: "border-slate-400/55 bg-slate-500/14 text-white",
     drawerIdleCls:
-      "border-white/8 bg-[#0D1F10] text-white hover:border-indigo-400/40 hover:bg-[#112615]",
-    drawerGroupTextCls: "text-indigo-300",
+      "border-white/8 bg-[#0D1F10] text-white hover:border-slate-400/40 hover:bg-[#112615]",
+    drawerGroupTextCls: "text-slate-300",
   },
 };
 
@@ -184,8 +186,8 @@ export const VIEW_DOMAIN: Record<OwnerView, DomainId> = {
   dash: "sales",
   pos: "sales",
   orders: "ops",
-  stock: "ops",
-  menu: "ops",
+  stock: "production",
+  menu: "production",
   shift: "finance",
   ledger: "finance",
   vault: "finance",
@@ -195,7 +197,7 @@ export const VIEW_DOMAIN: Record<OwnerView, DomainId> = {
   freebie: "people",
   quota: "people",
   staffbuy: "people",
-  bot: "system",
+  bot: "ops",
   settings: "system",
   media: "ops",
 };

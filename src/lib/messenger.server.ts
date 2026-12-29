@@ -41,7 +41,8 @@ const baht = (n: number) => `฿${Math.round(n).toLocaleString("en-US")}`;
 
 export type MessengerConfig = {
   pageAccessToken: string | null;
-  verifyToken: string;
+  /** Null until the owner sets one; the webhook then rejects everything. */
+  verifyToken: string | null;
   appSecret: string | null;
   groupThreadId: string | null;
   groupWebhookUrl: string | null;
@@ -57,7 +58,7 @@ export async function getMessengerConfig(sql?: Sql): Promise<MessengerConfig> {
   const map = new Map(rows.map((r) => [r.key, r.value.trim()]));
 
   const pageAccessToken = map.get("fb_page_token") || process.env.FB_PAGE_ACCESS_TOKEN?.trim() || null;
-  const verifyToken = map.get("fb_verify_token") || process.env.FB_VERIFY_TOKEN?.trim() || "jaguarspk-fb-verify";
+  const verifyToken = map.get("fb_verify_token") || process.env.FB_VERIFY_TOKEN?.trim() || null;
   const appSecret = map.get("fb_app_secret") || process.env.FB_APP_SECRET?.trim() || null;
   const groupThreadId = map.get("fb_group_thread_id") || process.env.FB_GROUP_THREAD_ID?.trim() || null;
   const groupWebhookUrl = map.get("fb_group_webhook_url") || process.env.FB_GROUP_WEBHOOK_URL?.trim() || null;
@@ -67,7 +68,7 @@ export async function getMessengerConfig(sql?: Sql): Promise<MessengerConfig> {
 }
 
 export function verifyFbSignature(rawBody: string, signatureHeader: string | null, appSecret: string | null): boolean {
-  if (!appSecret) return true; // Optional unless configured
+  if (!appSecret) return false; // Without the app secret a webhook cannot be trusted
   if (!signatureHeader || !signatureHeader.startsWith("sha256=")) return false;
   const expected = "sha256=" + crypto.createHmac("sha256", appSecret).update(rawBody, "utf8").digest("hex");
   const a = Buffer.from(expected);
@@ -191,7 +192,7 @@ export async function sendMessengerGroup(
         signal: ctrl.signal,
         headers: {
           "content-type": "application/json",
-          "x-jaguar-verify-token": cfg.verifyToken,
+          "x-jaguar-verify-token": cfg.verifyToken ?? "",
         },
         body: JSON.stringify({
           source: "jaguar-spk",
@@ -335,7 +336,7 @@ export async function handleMessengerWebhook(body: FbWebhookPayload) {
         }
         try {
           const { token } = await loginStaff(loginMatch[1]);
-          assertStaff(token);
+          await assertStaff(token);
         } catch (e) {
           await sendMessenger(psid, `❌ ${e instanceof Error ? e.message : "PIN ไม่ถูกต้อง"}`);
           continue;

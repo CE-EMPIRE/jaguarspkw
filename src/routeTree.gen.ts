@@ -15,6 +15,7 @@ import { Route as CannabisCardRouteImport } from './routes/cannabis-card'
 import { Route as CardRouteImport } from './routes/card'
 import { Route as CustomersRouteImport } from './routes/customers'
 import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as IntegrationsRouteImport } from './routes/integrations'
 import { Route as InventoryRouteImport } from './routes/inventory'
 import { Route as LinksRouteImport } from './routes/links'
 import { Route as LoginRouteImport } from './routes/login'
@@ -24,11 +25,15 @@ import { Route as ProductsRouteImport } from './routes/products'
 import { Route as PromoRouteImport } from './routes/promo'
 import { Route as QrRouteImport } from './routes/qr'
 import { Route as ReportsRouteImport } from './routes/reports'
+import { Route as RestyleRouteImport } from './routes/restyle'
 import { Route as StaffRouteImport } from './routes/staff'
+import { Route as StaffAccountsRouteImport } from './routes/staff-accounts'
 import { Route as StaffZonesRouteImport } from './routes/staff-zones'
 import { Route as TrackRouteImport } from './routes/track'
 import { Route as ApiMemberRouteImport } from './routes/api/member'
 import { Route as ApiMessengerRouteImport } from './routes/api/messenger'
+import { Route as ApiPipedreamRouteImport } from './routes/api/pipedream'
+import { Route as ApiStaffAccountsRouteImport } from './routes/api/staff-accounts'
 import { Route as ApiStaffPinRouteImport } from './routes/api/staff-pin'
 import { Route as ApiTelegramRouteImport } from './routes/api/telegram'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -63,6 +68,11 @@ const CustomersRoute = CustomersRouteImport.update({
 const DashboardRoute = DashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IntegrationsRoute = IntegrationsRouteImport.update({
+  id: '/integrations',
+  path: '/integrations',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InventoryRoute = InventoryRouteImport.update({
@@ -110,9 +120,19 @@ const ReportsRoute = ReportsRouteImport.update({
   path: '/reports',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RestyleRoute = RestyleRouteImport.update({
+  id: '/restyle',
+  path: '/restyle',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StaffRoute = StaffRouteImport.update({
   id: '/staff',
   path: '/staff',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StaffAccountsRoute = StaffAccountsRouteImport.update({
+  id: '/staff-accounts',
+  path: '/staff-accounts',
   getParentRoute: () => rootRouteImport,
 } as any)
 const StaffZonesRoute = StaffZonesRouteImport.update({
@@ -133,6 +153,16 @@ const ApiMemberRoute = ApiMemberRouteImport.update({
 const ApiMessengerRoute = ApiMessengerRouteImport.update({
   id: '/api/messenger',
   path: '/api/messenger',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPipedreamRoute = ApiPipedreamRouteImport.update({
+  id: '/api/pipedream',
+  path: '/api/pipedream',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiStaffAccountsRoute = ApiStaffAccountsRouteImport.update({
+  id: '/api/staff-accounts',
+  path: '/api/staff-accounts',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiStaffPinRoute = ApiStaffPinRouteImport.update({
@@ -168,6 +198,7 @@ export interface FileRoutesByFullPath {
   '/card': typeof CardRoute
   '/customers': typeof CustomersRoute
   '/dashboard': typeof DashboardRoute
+  '/integrations': typeof IntegrationsRoute
   '/inventory': typeof InventoryRoute
   '/links': typeof LinksRoute
   '/login': typeof LoginRoute
@@ -177,11 +208,15 @@ export interface FileRoutesByFullPath {
   '/promo': typeof PromoRoute
   '/qr': typeof QrRoute
   '/reports': typeof ReportsRoute
+  '/restyle': typeof RestyleRoute
   '/staff': typeof StaffRoute
+  '/staff-accounts': typeof StaffAccountsRoute
   '/staff-zones': typeof StaffZonesRoute
   '/track': typeof TrackRoute
   '/api/member': typeof ApiMemberRoute
   '/api/messenger': typeof ApiMessengerRoute
+  '/api/pipedream': typeof ApiPipedreamRoute
+  '/api/staff-accounts': typeof ApiStaffAccountsRoute
   '/api/staff-pin': typeof ApiStaffPinRoute
   '/api/telegram': typeof ApiTelegramRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -195,6 +230,7 @@ export interface FileRoutesByTo {
   '/card': typeof CardRoute
   '/customers': typeof CustomersRoute
   '/dashboard': typeof DashboardRoute
+  '/integrations': typeof IntegrationsRoute
   '/inventory': typeof InventoryRoute
   '/links': typeof LinksRoute
   '/login': typeof LoginRoute
@@ -204,11 +240,15 @@ export interface FileRoutesByTo {
   '/promo': typeof PromoRoute
   '/qr': typeof QrRoute
   '/reports': typeof ReportsRoute
+  '/restyle': typeof RestyleRoute
   '/staff': typeof StaffRoute
+  '/staff-accounts': typeof StaffAccountsRoute
   '/staff-zones': typeof StaffZonesRoute
   '/track': typeof TrackRoute
   '/api/member': typeof ApiMemberRoute
   '/api/messenger': typeof ApiMessengerRoute
+  '/api/pipedream': typeof ApiPipedreamRoute
+  '/api/staff-accounts': typeof ApiStaffAccountsRoute
   '/api/staff-pin': typeof ApiStaffPinRoute
   '/api/telegram': typeof ApiTelegramRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -223,6 +263,7 @@ export interface FileRoutesById {
   '/card': typeof CardRoute
   '/customers': typeof CustomersRoute
   '/dashboard': typeof DashboardRoute
+  '/integrations': typeof IntegrationsRoute
   '/inventory': typeof InventoryRoute
   '/links': typeof LinksRoute
   '/login': typeof LoginRoute
@@ -232,11 +273,15 @@ export interface FileRoutesById {
   '/promo': typeof PromoRoute
   '/qr': typeof QrRoute
   '/reports': typeof ReportsRoute
+  '/restyle': typeof RestyleRoute
   '/staff': typeof StaffRoute
+  '/staff-accounts': typeof StaffAccountsRoute
   '/staff-zones': typeof StaffZonesRoute
   '/track': typeof TrackRoute
   '/api/member': typeof ApiMemberRoute
   '/api/messenger': typeof ApiMessengerRoute
+  '/api/pipedream': typeof ApiPipedreamRoute
+  '/api/staff-accounts': typeof ApiStaffAccountsRoute
   '/api/staff-pin': typeof ApiStaffPinRoute
   '/api/telegram': typeof ApiTelegramRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -252,6 +297,7 @@ export interface FileRouteTypes {
     | '/card'
     | '/customers'
     | '/dashboard'
+    | '/integrations'
     | '/inventory'
     | '/links'
     | '/login'
@@ -261,11 +307,15 @@ export interface FileRouteTypes {
     | '/promo'
     | '/qr'
     | '/reports'
+    | '/restyle'
     | '/staff'
+    | '/staff-accounts'
     | '/staff-zones'
     | '/track'
     | '/api/member'
     | '/api/messenger'
+    | '/api/pipedream'
+    | '/api/staff-accounts'
     | '/api/staff-pin'
     | '/api/telegram'
     | '/api/auth/$'
@@ -279,6 +329,7 @@ export interface FileRouteTypes {
     | '/card'
     | '/customers'
     | '/dashboard'
+    | '/integrations'
     | '/inventory'
     | '/links'
     | '/login'
@@ -288,11 +339,15 @@ export interface FileRouteTypes {
     | '/promo'
     | '/qr'
     | '/reports'
+    | '/restyle'
     | '/staff'
+    | '/staff-accounts'
     | '/staff-zones'
     | '/track'
     | '/api/member'
     | '/api/messenger'
+    | '/api/pipedream'
+    | '/api/staff-accounts'
     | '/api/staff-pin'
     | '/api/telegram'
     | '/api/auth/$'
@@ -306,6 +361,7 @@ export interface FileRouteTypes {
     | '/card'
     | '/customers'
     | '/dashboard'
+    | '/integrations'
     | '/inventory'
     | '/links'
     | '/login'
@@ -315,11 +371,15 @@ export interface FileRouteTypes {
     | '/promo'
     | '/qr'
     | '/reports'
+    | '/restyle'
     | '/staff'
+    | '/staff-accounts'
     | '/staff-zones'
     | '/track'
     | '/api/member'
     | '/api/messenger'
+    | '/api/pipedream'
+    | '/api/staff-accounts'
     | '/api/staff-pin'
     | '/api/telegram'
     | '/api/auth/$'
@@ -334,6 +394,7 @@ export interface RootRouteChildren {
   CardRoute: typeof CardRoute
   CustomersRoute: typeof CustomersRoute
   DashboardRoute: typeof DashboardRoute
+  IntegrationsRoute: typeof IntegrationsRoute
   InventoryRoute: typeof InventoryRoute
   LinksRoute: typeof LinksRoute
   LoginRoute: typeof LoginRoute
@@ -343,11 +404,15 @@ export interface RootRouteChildren {
   PromoRoute: typeof PromoRoute
   QrRoute: typeof QrRoute
   ReportsRoute: typeof ReportsRoute
+  RestyleRoute: typeof RestyleRoute
   StaffRoute: typeof StaffRoute
+  StaffAccountsRoute: typeof StaffAccountsRoute
   StaffZonesRoute: typeof StaffZonesRoute
   TrackRoute: typeof TrackRoute
   ApiMemberRoute: typeof ApiMemberRoute
   ApiMessengerRoute: typeof ApiMessengerRoute
+  ApiPipedreamRoute: typeof ApiPipedreamRoute
+  ApiStaffAccountsRoute: typeof ApiStaffAccountsRoute
   ApiStaffPinRoute: typeof ApiStaffPinRoute
   ApiTelegramRoute: typeof ApiTelegramRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
@@ -397,6 +462,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof DashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/integrations': {
+      id: '/integrations'
+      path: '/integrations'
+      fullPath: '/integrations'
+      preLoaderRoute: typeof IntegrationsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/inventory': {
@@ -462,11 +534,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReportsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/restyle': {
+      id: '/restyle'
+      path: '/restyle'
+      fullPath: '/restyle'
+      preLoaderRoute: typeof RestyleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/staff': {
       id: '/staff'
       path: '/staff'
       fullPath: '/staff'
       preLoaderRoute: typeof StaffRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/staff-accounts': {
+      id: '/staff-accounts'
+      path: '/staff-accounts'
+      fullPath: '/staff-accounts'
+      preLoaderRoute: typeof StaffAccountsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/staff-zones': {
@@ -495,6 +581,20 @@ declare module '@tanstack/react-router' {
       path: '/api/messenger'
       fullPath: '/api/messenger'
       preLoaderRoute: typeof ApiMessengerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/pipedream': {
+      id: '/api/pipedream'
+      path: '/api/pipedream'
+      fullPath: '/api/pipedream'
+      preLoaderRoute: typeof ApiPipedreamRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/staff-accounts': {
+      id: '/api/staff-accounts'
+      path: '/api/staff-accounts'
+      fullPath: '/api/staff-accounts'
+      preLoaderRoute: typeof ApiStaffAccountsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/staff-pin': {
@@ -542,6 +642,7 @@ const rootRouteChildren: RootRouteChildren = {
   CardRoute: CardRoute,
   CustomersRoute: CustomersRoute,
   DashboardRoute: DashboardRoute,
+  IntegrationsRoute: IntegrationsRoute,
   InventoryRoute: InventoryRoute,
   LinksRoute: LinksRoute,
   LoginRoute: LoginRoute,
@@ -551,11 +652,15 @@ const rootRouteChildren: RootRouteChildren = {
   PromoRoute: PromoRoute,
   QrRoute: QrRoute,
   ReportsRoute: ReportsRoute,
+  RestyleRoute: RestyleRoute,
   StaffRoute: StaffRoute,
+  StaffAccountsRoute: StaffAccountsRoute,
   StaffZonesRoute: StaffZonesRoute,
   TrackRoute: TrackRoute,
   ApiMemberRoute: ApiMemberRoute,
   ApiMessengerRoute: ApiMessengerRoute,
+  ApiPipedreamRoute: ApiPipedreamRoute,
+  ApiStaffAccountsRoute: ApiStaffAccountsRoute,
   ApiStaffPinRoute: ApiStaffPinRoute,
   ApiTelegramRoute: ApiTelegramRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,

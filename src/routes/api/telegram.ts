@@ -20,7 +20,7 @@ export const Route = createFileRoute("/api/telegram")({
       POST: async ({ request }) => {
         const { resolveTelegramRuntimeConfig } = await import("@/lib/telegram.server");
         const cfg = await resolveTelegramRuntimeConfig();
-        if (cfg.webhookSecret && request.headers.get("x-telegram-bot-api-secret-token") !== cfg.webhookSecret) {
+        if (!cfg.webhookSecret || request.headers.get("x-telegram-bot-api-secret-token") !== cfg.webhookSecret) {
           return new Response("forbidden", { status: 403 });
         }
         const [{ handleUpdate }, { invalidatePublicCaches }] = await Promise.all([

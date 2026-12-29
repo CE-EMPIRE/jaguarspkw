@@ -11,17 +11,17 @@
   --dom-sales: #10b981;
   --dom-ops: #38bdf8;
   --dom-finance: #ffc400;
-  --dom-prod: #fb923c;
-  --dom-people: #c084fc;
-  --dom-system: #818cf8;
+  --dom-prod: #a855f7;
+  --dom-people: #ffc400;
+  --dom-system: #94a3b8;
 }
 
 .fy-root[data-backoffice] [data-domain="sales"] { --sw-accent: var(--dom-sales); --dock-pig: #cdf25a; --dock-ink: #14210c; }
 .fy-root[data-backoffice] [data-domain="ops"] { --sw-accent: var(--dom-ops); --dock-pig: #6fd2f7; --dock-ink: #05222f; }
 .fy-root[data-backoffice] [data-domain="finance"] { --sw-accent: var(--dom-finance); --dock-pig: #f0ba4c; --dock-ink: #1a1204; }
-.fy-root[data-backoffice] [data-domain="production"] { --sw-accent: var(--dom-prod); --dock-pig: #fb923c; --dock-ink: #221000; }
-.fy-root[data-backoffice] [data-domain="people"] { --sw-accent: var(--dom-people); --dock-pig: #c9a8ff; --dock-ink: #1a0d33; }
-.fy-root[data-backoffice] [data-domain="system"] { --sw-accent: var(--dom-system); --dock-pig: #818cf8; --dock-ink: #0d1024; }
+.fy-root[data-backoffice] [data-domain="production"] { --sw-accent: var(--dom-prod); --dock-pig: #c084fc; --dock-ink: #1a0d33; }
+.fy-root[data-backoffice] [data-domain="people"] { --sw-accent: var(--dom-people); --dock-pig: #f0ba4c; --dock-ink: #1a1204; }
+.fy-root[data-backoffice] [data-domain="system"] { --sw-accent: var(--dom-system); --dock-pig: #94a3b8; --dock-ink: #0b1220; }
 
 .fy-root[data-backoffice].fy-dark .sf-header,
 #staff-gate {
@@ -77,7 +77,7 @@
 .fy-root[data-backoffice] .sf-tab[data-slot="pos"] { --sw-accent: var(--dom-sales); }
 .fy-root[data-backoffice] .sf-tab[data-slot="orders"] { --sw-accent: var(--dom-ops); }
 .fy-root[data-backoffice] .sf-tab[data-slot="shift"] { --sw-accent: var(--dom-finance); }
-.fy-root[data-backoffice] .sf-tab[data-slot="menu"] { --sw-accent: var(--dom-people); }
+.fy-root[data-backoffice] .sf-tab[data-slot="menu"] { --sw-accent: var(--dom-system); }
 
 html .fy-root[data-backoffice] .sf-tab {
   border: 1px solid transparent;
@@ -250,8 +250,8 @@ html .fy-root[data-backoffice] .sf-chip.is-error { --chip-accent: #fb7185; }
 }
 
 .sf-dock--glass .sf-dock-tab[data-domain="people"] {
-  --dock-pig: var(--dom-people, #c084fc);
-  --dock-ink: #1a0d33;
+  --dock-pig: var(--dom-people, #ffc400);
+  --dock-ink: #1a1204;
 }
 
 .sf-dock--glass .sf-dock-tab.is-active {
@@ -368,7 +368,7 @@ html .fy-root[data-backoffice][data-staff-theme] .dash-quick-action[data-tone="e
 html .fy-root[data-backoffice][data-staff-theme] .dash-quick-action[data-tone="amber"] { --qa-accent: var(--dom-finance); }
 html .fy-root[data-backoffice][data-staff-theme] .dash-quick-action[data-tone="sky"] { --qa-accent: var(--dom-ops); }
 html .fy-root[data-backoffice][data-staff-theme] .dash-quick-action[data-tone="lime"] { --qa-accent: var(--dom-sales); }
-html .fy-root[data-backoffice][data-staff-theme] .dash-quick-action[data-tone="violet"] { --qa-accent: var(--dom-people); }
+html .fy-root[data-backoffice][data-staff-theme] .dash-quick-action[data-tone="violet"] { --qa-accent: var(--dom-prod); }
 
 html .fy-root[data-backoffice][data-staff-theme] .dash-quick-action.is-primary {
   background:
@@ -407,7 +407,7 @@ html .fy-root[data-backoffice][data-staff-theme] .dash-quick-action.is-primary {
 }
 
 .fy-root[data-backoffice] .dash-chip.is-tone-violet {
-  border-color: color-mix(in srgb, var(--dom-people) 45%, transparent);
+  border-color: color-mix(in srgb, var(--dom-prod) 45%, transparent);
   color: #efe4ff;
 }
 
@@ -430,7 +430,7 @@ html .fy-root[data-backoffice][data-staff-theme] .dash-btn.is-tone-violet {
 html .fy-root[data-backoffice][data-staff-theme] .dash-btn.is-tone-amber,
 html .fy-root[data-backoffice][data-staff-theme] .dash-btn.is-tone-lime { --btn-accent: var(--dom-finance); }
 html .fy-root[data-backoffice][data-staff-theme] .dash-btn.is-tone-sky { --btn-accent: var(--dom-ops); }
-html .fy-root[data-backoffice][data-staff-theme] .dash-btn.is-tone-violet { --btn-accent: var(--dom-people); }
+html .fy-root[data-backoffice][data-staff-theme] .dash-btn.is-tone-violet { --btn-accent: var(--dom-prod); }
 
 html .fy-root[data-backoffice] :is(#pos-shortcut-wc, #pos-shortcut-ledger, #pos-shortcut-menu, #ledger-shortcut-boil, #ledger-shortcut-shift, #pos-pay-cash, #pos-pay-qr, #pos-checkout, #pos-jump-to-checkout),
 #pos-sticky-cash,
@@ -456,10 +456,10 @@ html .fy-root[data-backoffice] #pos-shortcut-wc,
 html .fy-root[data-backoffice] #pos-shortcut-ledger,
 html .fy-root[data-backoffice] #ledger-shortcut-shift { --pos-act: var(--dom-finance); }
 
-html .fy-root[data-backoffice] #pos-shortcut-menu,
 html .fy-root[data-backoffice] #pos-pay-qr,
 #pos-sticky-qr { --pos-act: #38bdf8; }
 
+html .fy-root[data-backoffice] #pos-shortcut-menu,
 html .fy-root[data-backoffice] #ledger-shortcut-boil { --pos-act: var(--dom-prod); }
 
 html .fy-root[data-backoffice] #pos-pay-cash,

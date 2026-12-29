@@ -395,9 +395,15 @@ body:has(.fy-root[data-backoffice]) {
   display: inline;
 }
 
-/* The live indicator is ambient — collapse it on phones unless it needs attention. */
+/* On phones the header keeps room for logo, staff name and cash:
+   only read-only mode and a failed sync show a chip. */
 @media (max-width: 639px) {
-  .sf-chip--sync.is-live {
+  .sf-chip--sync.is-live,
+  .sf-chip--sync.is-syncing,
+  .sf-chip--write.is-on {
+    display: none;
+  }
+  .sf-brand:has(.sf-chip.is-error, .sf-chip.is-off) ~ .sf-actions #staff-3d-profile-switcher-btn span {
     display: none;
   }
 }

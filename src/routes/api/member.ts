@@ -1,15 +1,25 @@
-import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from "node:crypto";
+import { createCipheriv, createHash, createHmac, randomBytes } from "node:crypto";
 import { createFileRoute } from "@tanstack/react-router";
 import { auth } from "@/lib/auth/server";
 import { getSql } from "@/lib/db";
+import {
+  LOCK_MINUTES,
+  clearFailures,
+  clientIp,
+  isThrottled,
+  recordFailure,
+  type ThrottleKey,
+} from "@/lib/login-throttle.server";
 
 /**
- * Ultra-fast 1-of-3 Member Auth for JAGUAR SPK:
+ * Member auth for JAGUAR SPK:
  *  - Sign up: phone + nickname + 6-digit PIN (no OTP)
- *  - Sign in: enter ONLY 1 of 3 — 6-digit PIN OR Nickname OR Phone!
- *    (If two members happen to share the same 6-digit PIN, the API returns
- *    `need_id: true` so the form asks for nickname/phone to disambiguate.)
+ *  - Sign in: nickname OR phone, plus the PIN. A name or a phone number is not a secret,
+ *    so neither opens a card on its own.
  */
+/** Customers in the shop share one Wi-Fi address, so the per-address limit is the looser one. */
+const MAX_FAILURES_PER_ADDRESS = 20;
+const MAX_FAILURES_PER_MEMBER = 5;
 const MEMBER_DOMAIN = "member.jaguarspk.app";
 const phoneEmail = (phone: string) => `${phone}@${MEMBER_DOMAIN}`;
 const pinPassword = (pin: string) => `jgpin-${pin}`;
@@ -32,18 +42,6 @@ function encryptPin(pin: string): string {
   const enc = Buffer.concat([cipher.update(pin, "utf8"), cipher.final()]);
   const tag = cipher.getAuthTag();
   return `${iv.toString("base64url")}.${tag.toString("base64url")}.${enc.toString("base64url")}`;
-}
-
-function decryptPin(packed: string): string | null {
-  try {
-    const [ivB64, tagB64, encB64] = packed.split(".");
-    if (!ivB64 || !tagB64 || !encB64) return null;
-    const decipher = createDecipheriv("aes-256-gcm", secretKey(), Buffer.from(ivB64, "base64url"));
-    decipher.setAuthTag(Buffer.from(tagB64, "base64url"));
-    return Buffer.concat([decipher.update(Buffer.from(encB64, "base64url")), decipher.final()]).toString("utf8");
-  } catch {
-    return null;
-  }
 }
 
 let ensured = false;
@@ -136,122 +134,76 @@ async function handle(request: Request): Promise<Response> {
     }
   }
 
-  // ── 1-OF-3 QUICK SIGN IN (Enter ONLY Phone OR Nickname OR 6-digit PIN) ──
+  // ── SIGN IN (Phone OR Nickname, always together with the 6-digit PIN) ──
   if (body.action === "signin") {
+    const keyRaw = String(body.key ?? body.id ?? "").trim();
+    const asPhone = cleanPhone(keyRaw);
+    const asNick = asPhone || /^\d+$/.test(keyRaw) ? null : cleanNick(keyRaw);
+    const pin = cleanPin(body.pin);
+    if (!asPhone && !asNick) return json({ error: "กรอกชื่อเล่น หรือเบอร์โทร 10 หลัก" }, 400);
+    if (!pin) return json({ error: "กรอกรหัส PIN 6 หลัก", need_pin: true }, 400);
+
     await ensureQuickTable();
     const sql = await getSql();
-    const keyRaw = String(body.key ?? body.id ?? "").trim();
-    const extraPin = cleanPin(body.pin);
-
-    // Determine what single value the customer typed
-    const asPhone = cleanPhone(keyRaw);
-    const asPinOnly = !asPhone && cleanPin(keyRaw);
-    const asNick = !asPhone && !asPinOnly ? cleanNick(keyRaw) : null;
-
-    // Path A: Customer typed ONLY their 6-digit PIN
-    if (asPinOnly && !body.id) {
-      const pHash = hashPin(asPinOnly);
-      const matches = await sql<{ phone: string; email: string | null }>`
-        select qk.phone, u.email
-        from member_quick_keys qk
-        left join "user" u on u.id = qk.user_id
-        where qk.pin_hash = ${pHash}
-        limit 2`;
-      if (matches.length === 0) {
-        return json({ error: "ไม่พบรหัส PIN 6 หลักนี้ ลองใส่เบอร์โทรหรือชื่อเล่นแทนครับ" }, 404);
-      }
-      if (matches.length > 1) {
-        return json(
-          { error: "มีสมาชิกใช้ PIN นี้มากกว่า 1 คน กรุณาพิมพ์ชื่อเล่นหรือเบอร์โทรแทนครับ", need_id: true },
-          409,
-        );
-      }
-      try {
-        const loginEmail = matches[0].email || phoneEmail(matches[0].phone);
-        return await auth.api.signInEmail({
-          body: { email: loginEmail, password: pinPassword(asPinOnly) },
-          headers: request.headers,
-          asResponse: true,
-        });
-      } catch {
-        return json({ error: "เข้าสู่ระบบไม่สำเร็จ ลองใส่เบอร์โทรหรือชื่อเล่น" }, 401);
-      }
-    }
-
-    // Path B: Customer typed ONLY their Phone (10 digits) OR ONLY their Nickname
-    if (asPhone || asNick) {
-      const normalizedNick = (asNick ?? "").replace(/\s+/g, " ").toLowerCase();
-      const quick = asPhone
-        ? await sql<{ phone: string; pin_cipher: string; email: string | null }>`
-            select qk.phone, qk.pin_cipher, u.email
-            from member_quick_keys qk
-            left join "user" u on u.id = qk.user_id
-            where qk.phone = ${asPhone}
-            limit 1`
-        : await sql<{ phone: string; pin_cipher: string; email: string | null }>`
-            select qk.phone, qk.pin_cipher, u.email
-            from member_quick_keys qk
-            left join "user" u on u.id = qk.user_id
-            where qk.nickname_lower = ${normalizedNick}
-            limit 1`;
-
-      if (quick[0]) {
-        const storedPin = extraPin ?? decryptPin(quick[0].pin_cipher);
-        if (storedPin) {
-          try {
-            const loginEmail = quick[0].email || phoneEmail(quick[0].phone);
-            return await auth.api.signInEmail({
-              body: { email: loginEmail, password: pinPassword(storedPin) },
-              headers: request.headers,
-              asResponse: true,
-            });
-          } catch {
-            return json({ error: "เข้าสู่ระบบไม่สำเร็จ ลองใหม่อีกครั้ง" }, 401);
-          }
-        }
-      }
-
-      // Legacy account created before member_quick_keys existed:
-      // Check if the user exists in "user"; if they also supplied PIN, sign in and backfill quick key!
-      const legacy = asPhone
+    const nickLower = (asNick ?? "").toLowerCase();
+    const quick = asPhone
+      ? await sql<{ phone: string; email: string | null }>`
+          select qk.phone, u.email
+          from member_quick_keys qk
+          left join "user" u on u.id = qk.user_id
+          where qk.phone = ${asPhone}
+          limit 1`
+      : await sql<{ phone: string; email: string | null }>`
+          select qk.phone, u.email
+          from member_quick_keys qk
+          left join "user" u on u.id = qk.user_id
+          where qk.nickname_lower = ${nickLower}
+          limit 1`;
+    // Accounts older than member_quick_keys are found through "user" and backfilled below.
+    const legacy = quick[0]
+      ? []
+      : asPhone
         ? await sql<{ email: string; name: string }>`
             select email, name from "user" where email = ${phoneEmail(asPhone)} limit 1`
         : await sql<{ email: string; name: string }>`
-            select email, name from "user" where lower(name) = lower(${asNick ?? ""}) and email like ${"%@" + MEMBER_DOMAIN} limit 1`;
+            select email, name from "user" where lower(name) = ${nickLower} and email like ${"%@" + MEMBER_DOMAIN} limit 1`;
+    const loginEmail = quick[0] ? quick[0].email || phoneEmail(quick[0].phone) : (legacy[0]?.email ?? null);
 
-      if (!legacy[0]) {
-        return json({ error: "ไม่พบข้อมูลสมาชิกนี้ — กดแท็บ “สมัครใหม่” ได้เลยครับ" }, 404);
-      }
+    // Count by the account itself, so its phone and its nickname share one limit.
+    const keys: ThrottleKey[] = [
+      { key: `member-ip:${clientIp()}`, max: MAX_FAILURES_PER_ADDRESS },
+      { key: `member:${loginEmail ?? asPhone ?? nickLower}`, max: MAX_FAILURES_PER_MEMBER },
+    ];
+    if (await isThrottled(sql, keys)) {
+      return json({ error: `ใส่รหัสผิดหลายครั้ง กรุณารอ ${LOCK_MINUTES} นาทีแล้วลองใหม่` }, 429);
+    }
 
-      if (!extraPin) {
-        return json(
-          {
-            error: "บัญชีเดิม กรุณาใส่รหัส PIN 6 หลักอีกครั้งเดียว (รอบหน้าเข้าด้วยช่องเดียวได้เลย)",
-            need_pin: true,
-          },
-          401,
-        );
-      }
-
+    let res: Response | null = null;
+    if (loginEmail) {
       try {
-        const res = await auth.api.signInEmail({
-          body: { email: legacy[0].email, password: pinPassword(extraPin) },
+        res = await auth.api.signInEmail({
+          body: { email: loginEmail, password: pinPassword(pin) },
           headers: request.headers,
           asResponse: true,
         });
-        if (res.ok) {
-          const legacyPhone = legacy[0].email.split("@")[0] ?? "";
-          if (/^0\d{9}$/.test(legacyPhone)) {
-            await saveQuickKey(legacyPhone, legacy[0].name, extraPin).catch(() => {});
-          }
-        }
-        return res;
       } catch {
-        return json({ error: "รหัส PIN ไม่ถูกต้อง" }, 401);
+        res = null;
       }
     }
+    if (!res?.ok) {
+      await recordFailure(sql, keys);
+      // Same answer for an unknown member and a wrong PIN, so names cannot be probed.
+      return json({ error: "ชื่อเล่น/เบอร์โทร หรือ PIN ไม่ถูกต้อง ถ้าลืม PIN ให้พนักงานตั้งใหม่ให้ที่หน้าร้าน" }, 401);
+    }
 
-    return json({ error: "กรุณากรอก PIN 6 หลัก หรือ ชื่อเล่น หรือ เบอร์โทร อย่างใดอย่างหนึ่ง" }, 400);
+    await clearFailures(sql, keys[1].key);
+    if (legacy[0]) {
+      const legacyPhone = legacy[0].email.split("@")[0] ?? "";
+      if (/^0\d{9}$/.test(legacyPhone)) {
+        await saveQuickKey(legacyPhone, legacy[0].name, pin).catch(() => {});
+      }
+    }
+    return res;
   }
 
   return json({ error: "ไม่รู้จักคำสั่ง" }, 400);

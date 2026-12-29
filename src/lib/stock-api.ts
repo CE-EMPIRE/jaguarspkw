@@ -30,7 +30,7 @@ export const staffStockOverview = createServerFn({ method: "POST" })
   .validator((i: { token: string }) => ({ token: String(i?.token ?? "") }))
   .handler(async ({ data }): Promise<StockOverview> => {
     const { assertStaff } = await import("./staff.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     const { computeTotalStockCostValue, listStock, recentMoves } = await import("./stock.server.ts");
     const { telegramConfigured } = await import("./telegram.server.ts");
     const sql = await getSql();
@@ -80,7 +80,7 @@ export const staffMoveStock = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const { assertStaff } = await import("./staff.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     const { moveStock, findStockName } = await import("./stock.server.ts");
     const sql = await getSql();
     if (!(await findStockName(sql, data.itemId))) throw new Error("ไม่พบสินค้า");
@@ -131,7 +131,7 @@ export const staffBatchAuditStock = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const { assertStaff } = await import("./staff.server.ts");
-    assertStaff(data.token);
+    await assertStaff(data.token);
     const { listStock, moveStock } = await import("./stock.server.ts");
     const sql = await getSql();
     const current = new Map((await listStock(sql)).map((r) => [r.id, r]));

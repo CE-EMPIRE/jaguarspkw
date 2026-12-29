@@ -359,7 +359,7 @@ export function StaffBuyPanel({
                 playSfx("tap");
                 setEmp(name);
               }}
-              className={`min-h-[36px] rounded-full border px-3.5 text-xs font-extrabold transition active:scale-95 ${
+              className={`min-h-[44px] rounded-full border px-3.5 text-xs font-extrabold transition active:scale-95 ${
                 emp === name
                   ? name === "นอต"
                     ? "border-sky-600 bg-sky-600 text-white"
