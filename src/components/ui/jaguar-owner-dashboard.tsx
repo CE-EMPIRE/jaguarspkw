@@ -137,6 +137,7 @@ import {
   StaffAlertStrip,
 } from "@/components/staff/staff-finance-widgets";
 import { StaffOverviewBento } from "@/components/staff/StaffOverviewBento";
+import { PosActiveContext } from "@/components/staff/pos-active-context";
 import { StaffZoneBoard } from "@/components/staff/StaffZoneBoard";
 import { StaffMemberPulse } from "@/components/staff/staff-member-pulse";
 import { StaffMediaOrganizer } from "@/components/staff/staff-media-organizer";
@@ -571,6 +572,8 @@ function JaguarOwnerDashboardInner({
   const resolved = resolveStaffView(activeView);
   const canonicalView: OwnerView = resolved.view;
   const route = useMemo(() => consolidateStaffView(activeView), [activeView]);
+  const posSaleActive =
+    !route.drawerView && route.primaryTab === "pos" && route.posSub === "sale" && route.posMode === "normal";
 
   const [mountedTabs, setMountedTabs] = useState<Set<PrimaryStaffTab>>(() => new Set([route.primaryTab]));
   const [mountedBotDrawer, setMountedBotDrawer] = useState<boolean>(() => route.drawerView === "bot");
@@ -1179,26 +1182,28 @@ function JaguarOwnerDashboardInner({
 
                 {mountedPosSub.has("sale:normal") && (
                   <div className={route.posSub === "sale" && route.posMode === "normal" ? "block min-w-0" : "hidden"}>
-                    <KeepAliveFreeze
-                      active={!route.drawerView && route.primaryTab === "pos" && route.posSub === "sale" && route.posMode === "normal"}
-                      deps={[token, staffName, deferredSearch, orders, quickPockets?.workingCapital.available]}
-                    >
-                      <JaguarPosCounter
-                        token={token}
-                        staffName={staffName}
-                        search={deferredSearch}
-                        recentOrders={orders}
-                        workingCapitalBalance={quickPockets?.workingCapital.available}
-                        onOpenShift={() => onViewChange("shift")}
-                        onOpenQuickWorkingCapital={() => setQuickWcOpen(true)}
-                        onOpenLedger={() => onViewChange("ledger")}
-                        onManageMenu={() => onViewChange("menu")}
-                        onSaleRecorded={() => void loadData(true, true)}
-                        onError={onError}
-                        setToast={setToast}
-                        onGoStamp={onPickMember}
-                      />
-                    </KeepAliveFreeze>
+                    <PosActiveContext.Provider value={posSaleActive}>
+                      <KeepAliveFreeze
+                        active={posSaleActive}
+                        deps={[token, staffName, deferredSearch, orders, quickPockets?.workingCapital.available]}
+                      >
+                        <JaguarPosCounter
+                          token={token}
+                          staffName={staffName}
+                          search={deferredSearch}
+                          recentOrders={orders}
+                          workingCapitalBalance={quickPockets?.workingCapital.available}
+                          onOpenShift={() => onViewChange("shift")}
+                          onOpenQuickWorkingCapital={() => setQuickWcOpen(true)}
+                          onOpenLedger={() => onViewChange("ledger")}
+                          onManageMenu={() => onViewChange("menu")}
+                          onSaleRecorded={() => void loadData(true, true)}
+                          onError={onError}
+                          setToast={setToast}
+                          onGoStamp={onPickMember}
+                        />
+                      </KeepAliveFreeze>
+                    </PosActiveContext.Provider>
                   </div>
                 )}
 
