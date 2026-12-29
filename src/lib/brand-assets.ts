@@ -298,7 +298,7 @@ export const BRAND_ASSETS = {
   pos_mini: {
     kratom_red_1l: "/assets/icons/pos_mini/kratom-red-1l.webp",
     kratom_silver_1l: "/assets/icons/pos_mini/kratom-silver-1l.webp",
-    kratom_kai_1l: "/assets/icons/pos_mini/kratom-kai-1l.webp",
+    kratom_kai_1l: "/assets/icons/pos_mini/kratom-kai-black-1l.webp",
     palm_fresh: "/assets/icons/pos_mini/palm-fresh.webp",
     pro_cap_gy: "/assets/icons/pos_mini/pro-cap-gy.webp",
     pro_fatech: "/assets/icons/pos_mini/pro-fatech.webp",
