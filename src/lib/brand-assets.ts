@@ -454,3 +454,34 @@ export function getPosMiniIcon(id: string, cat?: string): string {
 export function getModernProductIcon(id: string, cat?: string): string {
   return getPosMiniIcon(id, cat);
 }
+
+/**
+ * Frameless 3D icon set (24 transparent PNGs, 512px), in `public/assets/icons/jaguar_3d_v2/`.
+ * Not wired into any screen yet: swapping them in replaces the current icons, so it waits for a yes.
+ */
+export const JAGUAR_3D_V2 = {
+  pos: "/assets/icons/jaguar_3d_v2/ic-pos-emerald.png",
+  cash: "/assets/icons/jaguar_3d_v2/ic-cash-emerald.png",
+  basket: "/assets/icons/jaguar_3d_v2/ic-basket-emerald.png",
+  qr_scan: "/assets/icons/jaguar_3d_v2/ic-qr-scan-sky.png",
+  history: "/assets/icons/jaguar_3d_v2/ic-history-sky.png",
+  telegram: "/assets/icons/jaguar_3d_v2/ic-telegram-sky.png",
+  scooter: "/assets/icons/jaguar_3d_v2/ic-scooter-sky.png",
+  bottle_red_cap: "/assets/icons/jaguar_3d_v2/ic-bottle-red-cap-amber.png",
+  bottle_silver_cap: "/assets/icons/jaguar_3d_v2/ic-bottle-silver-cap-amber.png",
+  bottle_green_cap: "/assets/icons/jaguar_3d_v2/ic-bottle-green-cap-amber.png",
+  palm_juice: "/assets/icons/jaguar_3d_v2/ic-palm-juice-amber.png",
+  bottle_set: "/assets/icons/jaguar_3d_v2/ic-bottle-set-amber.png",
+  vip_card: "/assets/icons/jaguar_3d_v2/ic-vip-card-gold.png",
+  safe: "/assets/icons/jaguar_3d_v2/ic-safe-gold.png",
+  cash_drawer: "/assets/icons/jaguar_3d_v2/ic-cash-drawer-gold.png",
+  crown: "/assets/icons/jaguar_3d_v2/ic-crown-gold.png",
+  expense_bill: "/assets/icons/jaguar_3d_v2/ic-expense-bill-red.png",
+  stock_alert: "/assets/icons/jaguar_3d_v2/ic-stock-alert-red.png",
+  age_20: "/assets/icons/jaguar_3d_v2/ic-age-20-red.png",
+  stock: "/assets/icons/jaguar_3d_v2/ic-stock-purple.png",
+  brew_pot: "/assets/icons/jaguar_3d_v2/ic-brew-pot-purple.png",
+  grading: "/assets/icons/jaguar_3d_v2/ic-grading-purple.png",
+  shift_lock: "/assets/icons/jaguar_3d_v2/ic-shift-lock-titanium.png",
+  settings: "/assets/icons/jaguar_3d_v2/ic-settings-titanium.png",
+} as const;
