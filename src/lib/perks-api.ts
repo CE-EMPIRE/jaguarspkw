@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getSql } from "./db.ts";
+import { getSql, withTransaction } from "./db.ts";
+import { parseRequestKey } from "./run-once.server.ts";
 import { parseRangeInput, resolveRange, bucketize, bangkokDate, normalizeGranularity, type Granularity } from "./date-range.ts";
 import { parsePositiveIntId } from "./ops-validators.ts";
 
@@ -246,6 +247,7 @@ export const staffRecordPosQuotaCart = createServerFn({ method: "POST" })
       payMethod?: "cash" | "qr" | "deduct" | null;
       note?: string | null;
       staffLabel?: string | null;
+      requestKey?: string;
     }) => {
       const rawItems = Array.isArray(i?.items) ? i.items : [];
       const items = rawItems
@@ -278,6 +280,7 @@ export const staffRecordPosQuotaCart = createServerFn({ method: "POST" })
         payMethod,
         note: i?.note ? String(i.note).trim().slice(0, 120) || null : null,
         staffLabel: i?.staffLabel ? String(i.staffLabel).trim().slice(0, 40) || null : null,
+        requestKey: parseRequestKey(i?.requestKey),
       };
     },
   )
@@ -339,9 +342,9 @@ export const staffUpdatePerk = createServerFn({ method: "POST" })
     const { ensurePerksSchema } = await import("./perks.server.ts");
     assertStaff(data.token);
     const { BUNDLE_COMPONENTS_MAP, moveStock, resolvePoolSpec } = await import("./stock.server.ts");
-    const sql = await getSql();
-    await ensurePerksSchema(sql);
-
+    const db = await getSql();
+    await ensurePerksSchema(db);
+    const paidAmount = await withTransaction(db, async (sql) => {
     const [existing] = await sql<{
       id: number;
       kind: PerkKind;
@@ -352,7 +355,7 @@ export const staffUpdatePerk = createServerFn({ method: "POST" })
       ledger_id: number | null;
     }>`
       select id::int as id, kind, item_id, item_name, qty::int as qty, paid_amount::float8 as paid_amount, ledger_id::int as ledger_id
-      from staff_perks where id = ${data.id}`;
+      from staff_perks where id = ${data.id} for update`;
     if (!existing) throw new Error("ไม่พบรายการนี้");
 
     const qtyDiff = data.qty - existing.qty;
@@ -436,10 +439,12 @@ export const staffUpdatePerk = createServerFn({ method: "POST" })
           note = ${data.note},
           ledger_id = ${ledgerId}
       where id = ${data.id}`;
+    return finalPaidAmount;
+    });
 
     const { invalidatePublicCaches } = await import("./bg-task.server.ts");
     invalidatePublicCaches();
-    return { ok: true, id: data.id, totalCost: data.totalCost, paidAmount: finalPaidAmount };
+    return { ok: true, id: data.id, totalCost: data.totalCost, paidAmount };
   });
 
 export const staffDeletePerk = createServerFn({ method: "POST" })
@@ -449,39 +454,9 @@ export const staffDeletePerk = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }) => {
     const { assertStaff } = await import("./staff.server.ts");
-    const { ensurePerksSchema } = await import("./perks.server.ts");
+    const { deletePerkInDb } = await import("./perks.server.ts");
     assertStaff(data.token);
-    const { BUNDLE_COMPONENTS_MAP, moveStock, resolvePoolSpec } = await import("./stock.server.ts");
-    const sql = await getSql();
-    await ensurePerksSchema(sql);
-
-    const [row] = await sql<{ item_id: string; qty: number; ledger_id: number | null }>`
-      select item_id, qty::int as qty, ledger_id::int as ledger_id from staff_perks where id = ${data.id}`;
-    if (!row) return { ok: true };
-
-    const bundle = BUNDLE_COMPONENTS_MAP[row.item_id];
-    if (bundle) {
-      for (const comp of bundle) {
-        await moveStock(sql, {
-          itemId: comp.itemId,
-          kind: "restore",
-          amount: row.qty * comp.qty,
-          note: `ลบรายการสิทธิพิเศษ #${data.id}`,
-        });
-      }
-    } else {
-      const pool = resolvePoolSpec(row.item_id);
-      await moveStock(sql, {
-        itemId: row.item_id,
-        kind: "restore",
-        amount: row.qty * pool.factor,
-        note: `ลบรายการสิทธิพิเศษ #${data.id}`,
-      });
-    }
-    if (row.ledger_id) {
-      await sql`delete from ledger_entries where id = ${row.ledger_id}`;
-    }
-    await sql`delete from staff_perks where id = ${data.id}`;
+    await deletePerkInDb(await getSql(), data.id);
     const { invalidatePublicCaches } = await import("./bg-task.server.ts");
     invalidatePublicCaches();
     return { ok: true };

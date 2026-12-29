@@ -1,3 +1,4 @@
+import { createRequestKey } from "@/lib/request-key";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Banknote,
@@ -275,6 +276,7 @@ export function JaguarPosCounter({
   const [activeMemberIdx, setActiveMemberIdx] = useState(-1);
   const [busy, setBusy] = useState(false);
   const checkoutLockRef = useRef(false);
+  const [requestKey] = useState(createRequestKey);
   const [receipt, setReceipt] = useState<ReceiptState>(null);
   const [sessionReceipts, setSessionReceipts] = useState<(PosSaleResult & { memberCode?: string })[]>([]);
   const [fallbackRecentOrders, setFallbackRecentOrders] = useState<OrderView[]>([]);
@@ -636,17 +638,16 @@ export function JaguarPosCounter({
       checkoutLockRef.current = true;
       setBusy(true);
       try {
-        const res = await staffRecordPosQuotaCart({
-          data: {
-            token,
-            items: expandedTicketItems,
-            employeeName: empClean,
-            paidAmount: quotaPaidNum,
-            payMethod: quotaPaidNum > 0 ? quotaPayMethod : null,
-            note: quotaNote.trim() || null,
-            staffLabel: staffName,
-          },
-        });
+        const quota = {
+          items: expandedTicketItems,
+          employeeName: empClean,
+          paidAmount: quotaPaidNum,
+          payMethod: quotaPaidNum > 0 ? quotaPayMethod : null,
+          note: quotaNote.trim() || null,
+          staffLabel: staffName,
+        };
+        const res = await staffRecordPosQuotaCart({ data: { ...quota, token, requestKey: requestKey.for(quota) } });
+        requestKey.done();
         playSfx(quotaPaidNum > 0 ? "cashier" : "stockOut");
         announceVoice("pos_quota");
         setReceipt(null);
@@ -693,17 +694,16 @@ export function JaguarPosCounter({
     setBusy(true);
     try {
       const submittedMember = (resolvedMember?.lookupKey || normalizedMemberQuery).trim() || undefined;
-      const sale = await staffCreatePosSale({
-        data: {
-          token,
-          items: expandedTicketItems,
-          paymentMethod: pm,
-          actualTotal: actualInput.trim() === "" ? undefined : total,
-          cashReceived: pm === "cash" ? cashN : total,
-          memberCode: submittedMember,
-          staffLabel: staffName,
-        },
-      });
+      const bill = {
+        items: expandedTicketItems,
+        paymentMethod: pm,
+        actualTotal: actualInput.trim() === "" ? undefined : total,
+        cashReceived: pm === "cash" ? cashN : total,
+        memberCode: submittedMember,
+        staffLabel: staffName,
+      };
+      const sale = await staffCreatePosSale({ data: { ...bill, token, requestKey: requestKey.for(bill) } });
+      requestKey.done();
       const safeMemberCode =
         sale.memberSnapshot?.phone ??
         sale.memberSnapshot?.nickname ??

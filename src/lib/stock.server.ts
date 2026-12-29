@@ -4,6 +4,7 @@
  * - Flower SKUs track inventory in Grams (`G`); `superboof` (3G pack) shares the master gram pool `superboof1` (`1 pack = 3G`).
  */
 import type { Sql } from "./db.ts";
+import { schemaReady } from "./sql-tx.ts";
 import { MENU } from "./catalog.ts";
 import { normalizeJaguarProductName } from "./asset-map.ts";
 
@@ -112,8 +113,7 @@ export function resolvePoolSpec(itemId: string): { poolId: string; factor: numbe
 const ensuredStockSeedSql = new WeakSet<object>();
 
 export async function ensureFullCatalogStockLinked(sql: Sql): Promise<void> {
-  const key = sql as unknown as object;
-  if (ensuredStockSeedSql.has(key)) return;
+  if (schemaReady(ensuredStockSeedSql, sql)) return;
   await sql`alter table menu_items_custom add column if not exists is_deleted boolean not null default false`.catch(() => {});
   await sql`delete from menu_items_custom where id in ('ice-cup', 'roll-kit')`.catch(() => {});
   await sql`delete from stock_levels where item_id in ('ice-cup', 'roll-kit')`.catch(() => {});
@@ -124,7 +124,7 @@ export async function ensureFullCatalogStockLinked(sql: Sql): Promise<void> {
       values (${m.id}, ${def.qty}, ${def.low}, ${def.cost})
       on conflict (item_id) do nothing`;
   }
-  ensuredStockSeedSql.add(key);
+  ensuredStockSeedSql.add(sql);
 }
 
 /** Compute total inventory cost value without double-counting shared gram-pool or multi-item bundle aliases. */
@@ -368,6 +368,11 @@ export async function deductForOrder(
   restore = false,
 ) {
   const low: { id: string; qty: number }[] = [];
+  // Two bills with the same items in a different order must not wait on each other forever.
+  const touched = lines.flatMap((l) =>
+    (BUNDLE_COMPONENTS_MAP[l?.id] ?? [{ itemId: l?.id ?? "" }]).flatMap((c) => [c.itemId, resolvePoolSpec(c.itemId).poolId]),
+  );
+  await sql`select 1 from stock_levels where item_id = any(${touched}::text[]) order by item_id for update`;
   for (const l of lines) {
     const qty = Math.floor(Number(l?.qty));
     if (!l?.id || !Number.isFinite(qty) || qty <= 0) continue;

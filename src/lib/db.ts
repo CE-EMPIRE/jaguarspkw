@@ -1,4 +1,5 @@
 import { pendingMigrations } from "../../scripts/migration-plan.mjs";
+import { setTxExecutor } from "./sql-tx.ts";
 import { pgPoolConfig, resolveDatabaseUrl } from "../../scripts/database-url.mjs";
 
 /** Which database backend is active. */
@@ -85,19 +86,7 @@ function toSql(run: Run): Sql {
   return sql;
 }
 
-type TxExecutor = <T>(fn: (tx: Sql) => Promise<T>) => Promise<T>;
-const txExecutors = new WeakMap<Sql, TxExecutor>();
-
-/**
- * Run `fn` inside a single database transaction bound to one connection.
- * All queries must use the provided `tx` Sql handle — using the outer `sql`
- * inside `fn` would escape the transaction on pooled backends.
- */
-export async function withTransaction<T>(sql: Sql, fn: (tx: Sql) => Promise<T>): Promise<T> {
-  const executor = txExecutors.get(sql);
-  if (!executor) throw new Error("withTransaction: Sql handle does not support transactions");
-  return executor(fn);
-}
+export { withTransaction } from "./sql-tx.ts";
 
 function createNeonSql(): Promise<Sql> {
   globalRef.__pgSqlPromise__ ??= (async () => {
@@ -116,13 +105,16 @@ function createNeonSql(): Promise<Sql> {
       const res = await pool.query(text, params);
       return res.rows as T[];
     });
-    txExecutors.set(sql, async (fn) => {
+    setTxExecutor(sql, async (fn) => {
       const client = await pool.connect();
       try {
         await client.query("BEGIN");
+        // One connection runs one query at a time, so queries started together take turns.
+        let turn: Promise<unknown> = Promise.resolve();
         const tx = toSql(async <T>(text: string, params: unknown[]) => {
-          const res = await client.query(text, params);
-          return res.rows as T[];
+          const res = turn.then(() => client.query(text, params));
+          turn = res.catch(() => {});
+          return (await res).rows as T[];
         });
         const result = await fn(tx);
         await client.query("COMMIT");
@@ -213,7 +205,7 @@ async function createPgliteSql(): Promise<Sql> {
     const result = await pg.query<T>(text, params);
     return result.rows;
   });
-  txExecutors.set(sql, async (fn) =>
+  setTxExecutor(sql, async (fn) =>
     pg.transaction(async (tx) => {
       const txSql = toSql(async <T>(text: string, params: unknown[]) => {
         const result = await tx.query<T>(text, params);

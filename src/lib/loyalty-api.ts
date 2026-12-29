@@ -1,6 +1,6 @@
 import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
 import { authMiddleware } from "./auth/middleware.ts";
-import { getSql, type Sql } from "./db.ts";
+import { getSql, withTransaction, type Sql } from "./db.ts";
 import {
   clampMemberPagination,
   cleanDigitsPhone,
@@ -154,33 +154,37 @@ export const staffApply = createServerFn({ method: "POST" })
     }
     if (!profile) throw new Error(`ไม่พบสมาชิก “${data.code}”`);
 
+    const userId = profile.userId;
+    const points = await withTransaction(sql, async (tx) => {
     let rows: { points: number }[] = [];
     let delta = 0;
     if (data.action === "stamp") {
       delta = data.count;
-      rows = await sql<{ points: number }>`
+      rows = await tx<{ points: number }>`
         update stamp_balances set points = points + ${delta}, updated_at = now()
-        where user_id = ${profile.userId} and kind = ${data.kind} and points + ${delta} <= ${STAMP_GOAL}
+        where user_id = ${userId} and kind = ${data.kind} and points + ${delta} <= ${STAMP_GOAL}
         returning points`;
       if (!rows[0]) throw new Error("แต้มจะเกิน 10 — ให้ลูกค้าแลกของฟรีก่อน หรือปั๊มน้อยลง");
     } else if (data.action === "redeem") {
-      rows = await sql<{ points: number }>`
+      rows = await tx<{ points: number }>`
         update stamp_balances set points = 0, updated_at = now()
-        where user_id = ${profile.userId} and kind = ${data.kind} and points >= ${STAMP_GOAL}
+        where user_id = ${userId} and kind = ${data.kind} and points >= ${STAMP_GOAL}
         returning points`;
       if (!rows[0]) throw new Error("แต้มยังไม่ครบ 10 แลกไม่ได้");
       delta = -STAMP_GOAL;
     } else {
-      rows = await sql<{ points: number }>`
+      rows = await tx<{ points: number }>`
         update stamp_balances set points = points - 1, updated_at = now()
-        where user_id = ${profile.userId} and kind = ${data.kind} and points >= 1
+        where user_id = ${userId} and kind = ${data.kind} and points >= 1
         returning points`;
       if (!rows[0]) throw new Error("แต้มเป็น 0 แล้ว");
       delta = -1;
     }
-    await sql`
+    await tx`
       insert into stamp_events (user_id, kind, action, delta, points_after, staff_label)
-      values (${profile.userId}, ${data.kind}, ${data.action}, ${delta}, ${rows[0].points}, ${data.staffLabel})`;
+      values (${userId}, ${data.kind}, ${data.action}, ${delta}, ${rows[0].points}, ${data.staffLabel})`;
+    return Number(rows[0].points);
+    });
     if (data.action === "redeem") {
       const { runInBackground } = await import("./bg-task.server.ts");
       runInBackground("vip-redeem-telegram-sync", async () => {
@@ -189,7 +193,7 @@ export const staffApply = createServerFn({ method: "POST" })
           notifyVipRedeemToTelegram({
             memberName: profile.displayLabel,
             kind: data.kind,
-            remainingPoints: Number(rows[0].points ?? 0),
+            remainingPoints: points,
             staffLabel: data.staffLabel || "พนักงาน",
           }),
           refreshLiveBoards(),
