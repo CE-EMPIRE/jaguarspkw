@@ -1419,15 +1419,15 @@ export const tier1Tests = [
             label: "T1-09-links-copy-btn",
           });
 
-          // Verify /login quick-channel chips >= 44px
+          // Verify /login tabs and submit button >= 44px
           await gotoPage(page, `${runCtx.config.storefrontUrl}/login`);
           await assertTapTargets(
             page,
-            '#signin-chip-pin, #signin-chip-nick, #signin-chip-phone, [role="group"][aria-label*="เลือกวิธีกรอก"] button',
+            "#member-tab-signin, #member-tab-signup, #member-submit",
             {
               minWidth: 44,
               minHeight: 44,
-              label: "T1-09-login-quick-chips",
+              label: "T1-09-login-buttons",
             },
           );
         },
