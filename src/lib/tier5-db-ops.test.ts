@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
 import type { Sql } from "./db.ts";
+import { setTxExecutor } from "./sql-tx.ts";
 import { deductForOrder, moveStock } from "./stock.server.ts";
 import {
   applyPosAutoStampsInDb,
@@ -25,7 +26,7 @@ const OID_DATE = 1082;
 const OID_INTERVAL = 1186;
 const identity = (v: string) => v;
 
-function wrapPgliteSql(pg: PGlite): Sql {
+function wrapPgliteSql(pg: Pick<PGlite, "query"> & Partial<Pick<PGlite, "transaction">>): Sql {
   const run = async <T>(text: string, params: unknown[]): Promise<T[]> => {
     const res = await pg.query<T>(text, params);
     return res.rows;
@@ -42,6 +43,7 @@ function wrapPgliteSql(pg: PGlite): Sql {
   }) as unknown as Sql;
   sql.query = <T = Record<string, unknown>>(text: string, params: unknown[] = []) =>
     run<T>(text, params);
+  if (pg.transaction) setTxExecutor(sql, (fn) => pg.transaction!((tx) => fn(wrapPgliteSql(tx))) as never);
   return sql;
 }
 

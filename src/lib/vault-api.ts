@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getSql, type Sql } from "./db.ts";
+import { schemaReady } from "./sql-tx.ts";
 import { parsePositiveIntId } from "./ops-validators.ts";
 
 export type VaultRange = "today" | "7d" | "30d" | "all";
@@ -71,8 +72,7 @@ function vaultWindowStartIso(days: number): string {
 }
 
 async function ensureSweepTable(sql: Sql) {
-  const key = sql as unknown as object;
-  if (ensuredSweepSql.has(key)) return;
+  if (schemaReady(ensuredSweepSql, sql)) return;
   await sql`
     create table if not exists profit_sweeps (
       id                     bigserial primary key,
@@ -86,7 +86,7 @@ async function ensureSweepTable(sql: Sql) {
     )`;
   await sql`alter table profit_sweeps add column if not exists deduct_working_capital boolean not null default false`.catch(() => {});
   await sql`create index if not exists profit_sweeps_created_idx on profit_sweeps (created_at desc)`;
-  ensuredSweepSql.add(key);
+  ensuredSweepSql.add(sql);
 }
 
 const num = (v: unknown): number => {
@@ -107,7 +107,7 @@ export const staffVaultSummary = createServerFn({ method: "POST" })
     assertStaff(data.token);
     const { resolveRange } = await import("./date-range.ts");
     const { ensureBatchAndWithdrawalTables } = await import("./batch.server.ts");
-    const { aggregateOrderRevenueCogs, splitExpenseCategories } = await import("./ledger.server.ts");
+    const { aggregateOrderRevenueCogs, expenseTotals, expenseTotalsLast7Days, splitExpenseCategories } = await import("./ledger.server.ts");
     const { isCategoryGroup } = await import("./category-normalization.ts");
     const sql = await getSql();
     await Promise.all([ensureSweepTable(sql), ensureBatchAndWithdrawalTables(sql)]);
@@ -132,17 +132,6 @@ export const staffVaultSummary = createServerFn({ method: "POST" })
         : sql<{ inc: number }>`
             select coalesce(sum(amount) filter (where kind = 'income' and counts), 0)::float8 as inc
             from ledger_entries`;
-    const expenseCatsSql = (from: string | null, to: string | null) =>
-      from
-        ? sql<{ cat: string; amount: number }>`
-            select category as cat, sum(amount)::float8 as amount from ledger_entries
-            where kind = 'expense'
-              and created_at >= ${from}::timestamptz
-              and (${to}::timestamptz is null or created_at < ${to}::timestamptz)
-            group by 1`
-        : sql<{ cat: string; amount: number }>`
-            select category as cat, sum(amount)::float8 as amount from ledger_entries
-            where kind = 'expense' group by 1`;
 
     const [
       allOrdersAgg,
@@ -164,9 +153,9 @@ export const staffVaultSummary = createServerFn({ method: "POST" })
         ? aggregateOrderRevenueCogs(sql, { fromIso: startIso, toIso: endIso })
         : Promise.resolve(null),
       incSql(null, null),
-      expenseCatsSql(null, null),
+      expenseTotals(sql, null, null),
       startIso ? incSql(startIso, endIso) : Promise.resolve(null),
-      startIso ? expenseCatsSql(startIso, endIso) : Promise.resolve(null),
+      startIso ? expenseTotals(sql, startIso, endIso) : Promise.resolve(null),
       sql<{ total: number; bank: number; cash_safe: number; promptpay: number }>`
         select
           coalesce(sum(amount), 0)::float8 as total,
@@ -234,12 +223,7 @@ export const staffVaultSummary = createServerFn({ method: "POST" })
           coalesce((select sum(amount) from ledger_entries l where l.kind = 'income' and l.counts and (l.created_at at time zone 'Asia/Bangkok')::date = d.d), 0)::float8 as l_inc,
           coalesce((select sum(amount) from profit_sweeps p where (p.created_at at time zone 'Asia/Bangkok')::date = d.d), 0)::float8 as swept
         from d order by d.d`,
-      sql<{ d: string; cat: string; amount: number }>`
-        select (created_at at time zone 'Asia/Bangkok')::date::text as d, category as cat, sum(amount)::float8 as amount
-        from ledger_entries
-        where kind = 'expense'
-          and (created_at at time zone 'Asia/Bangkok')::date >= (now() at time zone 'Asia/Bangkok')::date - 6
-        group by 1, 2`,
+      expenseTotalsLast7Days(sql),
     ]);
 
     // Period = all-time when no explicit window (range "all").

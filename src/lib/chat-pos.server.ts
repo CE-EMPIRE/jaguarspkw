@@ -9,8 +9,9 @@
  *   • 1-tap checkout buttons:    💵 เงินสด  |  📲 โอน/QR  |  ➕ เพิ่มของ  |  🗑 ล้างบิล
  *   • Undo last sale:            "ยกเลิกบิล" / "/undo" within 30 minutes restores stock & cancels order.
  */
-import crypto from "node:crypto";
 import type { Sql } from "./db.ts";
+import { saveOrder } from "./pos-sale.server.ts";
+import { withTransaction } from "./sql-tx.ts";
 import { COMBO } from "./catalog.ts";
 import { deductForOrder, listStock, type StockRow } from "./stock.server.ts";
 import type { SaleReceiptData } from "./batch-constants.ts";
@@ -76,14 +77,6 @@ export async function ensureChatPosTables(sql: Sql) {
       value       text not null,
       updated_at  timestamptz not null default now()
     )`;
-}
-
-function newOrderCode() {
-  const alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
-  const bytes = crypto.randomBytes(4);
-  let out = "SPK-";
-  for (let i = 0; i < 4; i++) out += alphabet[bytes[i] % alphabet.length];
-  return out;
 }
 
 export async function loadCart(sql: Sql, platform: ChatPlatform, chatId: string, userId: string): Promise<ChatCart> {
@@ -412,48 +405,35 @@ export async function commitCartSale(
   const total = cartTotal(cart.items);
   const area = method === "cash" ? "แชท POS · เงินสด" : "แชท POS · โอน/QR";
   const staffLabel = `${platform}:${staffName}`.slice(0, 40);
-  const itemsJson = JSON.stringify(cart.items);
 
-  let orderCode = newOrderCode();
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const code = newOrderCode();
-    const r = await sql<{ order_code: string }>`
-      insert into orders (order_code, user_id, items_json, total, status, area, note, staff_label)
-      values (${code}, null, ${itemsJson}, ${total}, 'delivered', ${area}, 'บันทึกขายด่วนผ่านแชทบอท', ${staffLabel})
-      on conflict (order_code) do nothing
-      returning order_code`;
-    if (r[0]) {
-      orderCode = r[0].order_code;
-      break;
-    }
-  }
-
-  const lowStock = await deductForOrder(sql, cart.items, orderCode, staffLabel, false);
-  return { orderCode, total, method, items: cart.items, lowStock };
+  const { order, low } = await withTransaction(sql, (tx) =>
+    saveOrder(
+      tx,
+      { userId: null, items: cart.items, total, status: "delivered", area, note: "บันทึกขายด่วนผ่านแชทบอท", staffLabel },
+      staffLabel,
+    ),
+  );
+  return { orderCode: order.order_code, total, method, items: cart.items, lowStock: low };
 }
 
 /** Cancel the most recent chat POS order within 30 minutes and restore stock. */
 export async function undoLastChatSale(sql: Sql, staffName: string, platform: ChatPlatform): Promise<{ ok: boolean; text: string }> {
-  const rows = await sql<{ order_code: string; total: number; items_json: string }>`
-    select order_code, total::float8 as total, items_json
-    from orders
-    where status = 'delivered'
-      and area like 'แชท POS%'
-      and created_at > now() - interval '30 minutes'
-    order by created_at desc
-    limit 1`;
-  if (!rows[0]) {
-    return { ok: false, text: "ไม่พบบิลขายจากแชทในช่วง 30 นาทีล่าสุดให้ยกเลิก" };
-  }
-  const o = rows[0];
-  await sql`update orders set status = 'cancelled', updated_at = now() where order_code = ${o.order_code}`;
-  try {
+  return withTransaction(sql, async (tx) => {
+    const [o] = await tx<{ order_code: string; total: number; items_json: string }>`
+      select order_code, total::float8 as total, items_json
+      from orders
+      where status = 'delivered'
+        and area like 'แชท POS%'
+        and created_at > now() - interval '30 minutes'
+      order by created_at desc
+      limit 1
+      for update`;
+    if (!o) return { ok: false, text: "ไม่พบบิลขายจากแชทในช่วง 30 นาทีล่าสุดให้ยกเลิก" };
+    await tx`update orders set status = 'cancelled', updated_at = now() where order_code = ${o.order_code}`;
     const items = JSON.parse(o.items_json) as CartItem[];
-    await deductForOrder(sql, items, o.order_code, `${platform}:${staffName}`.slice(0, 40), true);
-  } catch {
-    /* ignore */
-  }
-  return { ok: true, text: `↩️ <b>ยกเลิกบิล ${o.order_code}</b> (${baht(o.total)}) และคืนสต๊อกเรียบร้อยแล้ว` };
+    await deductForOrder(tx, items, o.order_code, `${platform}:${staffName}`.slice(0, 40), true);
+    return { ok: true, text: `↩️ <b>ยกเลิกบิล ${o.order_code}</b> (${baht(o.total)}) และคืนสต๊อกเรียบร้อยแล้ว` };
+  });
 }
 
 /** Quick POS menu launcher ("ขาย" / "/pos"). */
@@ -862,20 +842,27 @@ export async function parseSlipProductCode(sql: Sql, code: string): Promise<Cart
  * Confirm a transfer slip against EITHER an existing pending order OR suggested product items.
  * Never double-counts revenue (`counts = false` in ledger_entries because `orders` counts it!).
  */
-export async function commitSlipSale(
+type SlipSaleInput = {
+  amount: number;
+  items?: CartItem[];
+  orderCode?: string | null;
+  staffName: string;
+  platform?: ChatPlatform | "web";
+  method?: "cash" | "transfer";
+  slipRef?: string | null;
+  slipBank?: string | null;
+  slipAt?: string | null;
+  note?: string | null;
+};
+
+/** Record a sale confirmed from a slip or cash photo. The bill, its stock and the slip entry are saved together. */
+export async function commitSlipSale(sql: Sql, opts: SlipSaleInput) {
+  return withTransaction(sql, (tx) => commitSlipSaleTx(tx, opts));
+}
+
+async function commitSlipSaleTx(
   sql: Sql,
-  opts: {
-    amount: number;
-    items?: CartItem[];
-    orderCode?: string | null;
-    staffName: string;
-    platform?: ChatPlatform | "web";
-    method?: "cash" | "transfer";
-    slipRef?: string | null;
-    slipBank?: string | null;
-    slipAt?: string | null;
-    note?: string | null;
-  },
+  opts: SlipSaleInput,
 ): Promise<{
   duplicate?: boolean;
   orderCode: string;
@@ -930,21 +917,21 @@ export async function commitSlipSale(
       : plat === "web"
         ? "สลิปโอน · จับคู่สินค้า"
         : "แชท POS · สลิปโอน";
-    const itemsJson = JSON.stringify(items);
-    orderCode = newOrderCode();
-    for (let attempt = 0; attempt < 5; attempt++) {
-      const code = newOrderCode();
-      const r = await sql<{ order_code: string }>`
-        insert into orders (order_code, user_id, items_json, total, status, area, note, staff_label)
-        values (${code}, null, ${itemsJson}, ${total}, 'delivered', ${area}, ${opts.note || (isCash ? "ยืนยันจากภาพเงินสด" : "ยืนยันจากสลิปโอน")}, ${staffLabel})
-        on conflict (order_code) do nothing
-        returning order_code`;
-      if (r[0]) {
-        orderCode = r[0].order_code;
-        break;
-      }
-    }
-    lowStock = await deductForOrder(sql, items, orderCode, staffLabel, false);
+    const saved = await saveOrder(
+      sql,
+      {
+        userId: null,
+        items,
+        total,
+        status: "delivered",
+        area,
+        note: opts.note || (isCash ? "ยืนยันจากภาพเงินสด" : "ยืนยันจากสลิปโอน"),
+        staffLabel,
+      },
+      staffLabel,
+    );
+    orderCode = saved.order.order_code;
+    lowStock = saved.low;
   }
 
   const itemSummary = items.map((i) => `${i.name} ×${i.qty}`).join(", ").slice(0, 80);

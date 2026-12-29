@@ -1,5 +1,6 @@
 /** Ledger snapshot + Profit Vault snapshot + entry helpers shared by the Telegram bot (server-only). */
 import type { Sql } from "./db.ts";
+import { schemaReady } from "./sql-tx.ts";
 import type { SummaryData, VaultCardData } from "./bot-cards.server.ts";
 import { cashDiscrepancy, classifyPaymentChannel } from "./sales-totals.ts";
 import { isCategoryGroup, normalizeCategory } from "./category-normalization.ts";
@@ -118,8 +119,7 @@ export async function ledgerSnapshot(sql: Sql): Promise<SummaryData> {
 const ensuredProfitSweepsSql = new WeakSet<object>();
 
 export async function ensureProfitSweepsTable(sql: Sql) {
-  const key = sql as unknown as object;
-  if (ensuredProfitSweepsSql.has(key)) return;
+  if (schemaReady(ensuredProfitSweepsSql, sql)) return;
   await sql`
     create table if not exists profit_sweeps (
       id          bigserial primary key,
@@ -130,7 +130,7 @@ export async function ensureProfitSweepsTable(sql: Sql) {
       staff_label text,
       created_at  timestamptz not null default now()
     )`;
-  ensuredProfitSweepsSql.add(key);
+  ensuredProfitSweepsSql.add(sql);
 }
 
 export interface OrderRevenueCogsWindow {
@@ -241,6 +241,33 @@ export function splitExpenseCategories(rows: { cat: string; amount: number }[]):
   return { stock, ops };
 }
 
+/**
+ * Expense totals by category for the profit formulas. A boiled pot's cost already reaches profit
+ * through the cost of each bottle sold, so its ledger entry counts as a stock purchase here.
+ */
+const PROFIT_CATEGORY_SQL = `case when category = 'มิกเซอร์/ไซรัป' and note like 'ต้นทุนหม้อ POT-%' then 'stock' else category end`;
+
+export function expenseTotals(sql: Sql, from: string | null = null, to: string | null = null) {
+  return sql.query<{ cat: string; amount: number }>(
+    `select ${PROFIT_CATEGORY_SQL} as cat, sum(amount)::float8 as amount from ledger_entries
+     where kind = 'expense'
+       and ($1::timestamptz is null or created_at >= $1::timestamptz)
+       and ($2::timestamptz is null or created_at < $2::timestamptz)
+     group by 1`,
+    [from, to],
+  );
+}
+
+export function expenseTotalsLast7Days(sql: Sql) {
+  return sql.query<{ d: string; cat: string; amount: number }>(
+    `select (created_at at time zone 'Asia/Bangkok')::date::text as d, ${PROFIT_CATEGORY_SQL} as cat, sum(amount)::float8 as amount
+     from ledger_entries
+     where kind = 'expense'
+       and (created_at at time zone 'Asia/Bangkok')::date >= (now() at time zone 'Asia/Bangkok')::date - 6
+     group by 1, 2`,
+  );
+}
+
 /** Snapshot of cumulative Profit Vault (net profit, total swept into safe/bank, unswept available, 7-day sweep vs profit). */
 export async function vaultSnapshot(sql: Sql): Promise<VaultCardData> {
   await ensureProfitSweepsTable(sql);
@@ -255,9 +282,7 @@ export async function vaultSnapshot(sql: Sql): Promise<VaultCardData> {
     sql<{ inc: number }>`
       select coalesce(sum(amount) filter (where kind = 'income' and counts), 0)::float8 as inc
       from ledger_entries`,
-    sql<{ cat: string; amount: number }>`
-      select category as cat, sum(amount)::float8 as amount from ledger_entries
-      where kind = 'expense' group by 1`,
+    expenseTotals(sql),
   ]);
   const allLedger = splitExpenseCategories(allExpenseCats);
   const otherIncome = num(allLedgerInc[0]?.inc);
@@ -290,12 +315,7 @@ export async function vaultSnapshot(sql: Sql): Promise<VaultCardData> {
         coalesce((select sum(amount) from ledger_entries l where l.kind = 'income' and l.counts and (l.created_at at time zone 'Asia/Bangkok')::date = d.d), 0)::float8 as l_inc,
         coalesce((select sum(amount) from profit_sweeps p where (p.created_at at time zone 'Asia/Bangkok')::date = d.d), 0)::float8 as swept
       from d order by d.d`,
-    sql<{ d: string; cat: string; amount: number }>`
-      select (created_at at time zone 'Asia/Bangkok')::date::text as d, category as cat, sum(amount)::float8 as amount
-      from ledger_entries
-      where kind = 'expense'
-        and (created_at at time zone 'Asia/Bangkok')::date >= (now() at time zone 'Asia/Bangkok')::date - 6
-      group by 1, 2`,
+    expenseTotalsLast7Days(sql),
   ]);
   const opsByDay = new Map<string, number>();
   for (const r of sevenDayExpenseCats) {

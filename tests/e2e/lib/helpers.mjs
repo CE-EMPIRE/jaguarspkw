@@ -273,6 +273,10 @@ export async function unlockBackoffice(
     const pinForm = page.locator("#staff-pin").first();
     await pinForm.waitFor({ state: "visible", timeout: 5000 });
 
+    // The gate also asks for a name once the shop uses personal accounts.
+    const nameInput = page.locator("#staff-account-name").first();
+    if (await waitVisible(nameInput, 1000)) await nameInput.fill(`E2E ${role}`);
+
     // Enter PIN through visible keypad buttons (#pin-0..#pin-9) if present, else keyboard
     const hasKeypad = await waitVisible(page.locator("#pin-0"), 3000);
 
@@ -379,7 +383,7 @@ export async function logoutBackoffice(page) {
     // (bottom tabbar on mobile, primary nav on desktop).
     const menuTab = page
       .locator(
-        '#staff-bottom-tabbar button:visible, nav[aria-label="แถบเมนูหลัก 5 หมวด"] button:visible',
+        '#staff-bottom-tabbar button:visible, nav[aria-label="ทางลัดงานที่ใช้บ่อย"] button:visible',
       )
       .filter({ hasText: /เมนู/ })
       .first();
@@ -444,6 +448,8 @@ export async function attemptSingleInvalidPin(page, runCtx) {
 
   const pinForm = page.locator("#staff-pin").first();
   await pinForm.waitFor({ state: "visible", timeout: 5000 });
+  const nameInput = page.locator("#staff-account-name").first();
+  if (await waitVisible(nameInput, 1000)) await nameInput.fill("E2E wrong");
   const hasKeypad = await waitVisible(page.locator("#pin-0"), 3000);
 
   if (hasKeypad) {
@@ -562,7 +568,7 @@ export async function toggleBackofficeMute(page) {
   // SFX toggle also lives in the staff menu drawer footer — open it if needed.
   const menuTab = page
     .locator(
-      '#staff-bottom-tabbar button:visible, nav[aria-label="แถบเมนูหลัก 5 หมวด"] button:visible',
+      '#staff-bottom-tabbar button:visible, nav[aria-label="ทางลัดงานที่ใช้บ่อย"] button:visible',
     )
     .filter({ hasText: /เมนู/ })
     .first();

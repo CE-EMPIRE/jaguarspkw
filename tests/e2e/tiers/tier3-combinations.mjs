@@ -331,15 +331,10 @@ export const tier3Tests = [
             "1",
             "[T3-04] Mute state must persist across navigation to Settings workspace",
           );
-          const settingsAudioToggle = page
-            .locator('#staff-settings-panel, main')
-            .first()
-            .locator('button:not([role="tab"]), [role="switch"]')
-            .filter({ hasText: /เสียง/ })
-            .first();
+          const settingsAudioToggle = page.locator("#settings-sfx-toggle");
           assert(
             await waitVisible(settingsAudioToggle, 5000),
-            "[T3-04] Settings workspace must render a visible audio/SFX toggle matching /เสียง/.",
+            "[T3-04] Settings workspace must render a visible SFX toggle (#settings-sfx-toggle).",
           );
           const toggleState = await settingsAudioToggle.evaluate((el) => ({
             ariaChecked: el.getAttribute("aria-checked"),
