@@ -13,7 +13,7 @@ import { filterItemsBySubcat, subcatChipsForCat, validSubcatSelection } from "@/
 import { useMenuSubcats } from "@/lib/menu-subcats-store";
 import { BRAND_ASSETS } from "@/lib/brand-assets";
 import { CyberLiveRadarGif } from "@/components/ui/cyber-motion-badges";
-import { isItemVisibleOnStorefront } from "@/lib/storefront-visibility";
+import { isItemVisibleOnStorefront, isStorefrontFilterShown } from "@/lib/storefront-visibility";
 import { useScrollReveal } from "@/components/ui/holo-tilt";
 import { flyToCart } from "@/lib/fly-to-cart";
 import { ShimmerBadge } from "@/components/motion/jaguar-magicui";
@@ -237,28 +237,11 @@ function Home() {
     rail.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
   }, [selectedFilter]);
 
-  // Reset active filter if staff hid that category from storefront
-  useEffect(() => {
-    if (filter !== "all" && filter !== "hot" && visibility.hiddenCategories.includes(filter)) {
-      setFilter("all");
-    }
-  }, [filter, visibility.hiddenCategories]);
-
-  if (hostRedirectLabel) {
-    return (
-      <div className="grid min-h-[70vh] place-items-center text-sm text-muted">
-        {hostRedirectLabel}
-      </div>
-    );
-  }
   const storefrontMenu = menu.filter((m) => isItemVisibleOnStorefront(m, visibility));
   const superboof1Item = storefrontMenu.find((m) => m.id === "superboof1");
   const hasSuperboof3 = storefrontMenu.some((m) => m.id === "superboof");
   // Deduplicate superboof1 into the unified superboof card (1G / 3G selector)
   const dedupedMenu = hasSuperboof3 ? storefrontMenu.filter((m) => m.id !== "superboof1") : storefrontMenu;
-  const visibleFilters = FILTERS.filter(
-    (f) => f.id === "all" || f.id === "hot" || !visibility.hiddenCategories.includes(f.id),
-  );
   const hotItems = dedupedMenu
     .filter((m) => Boolean(m.hotRank && m.hotRank <= 4 && m.inStock))
     .sort((a, b) => (a.hotRank ?? 99) - (b.hotRank ?? 99));
@@ -284,6 +267,22 @@ function Home() {
     smoke: dedupedMenu.filter((m) => m.cat === "smoke").length,
     addon: dedupedMenu.filter((m) => m.cat === "addon").length,
   };
+  // A category with nothing to sell has no tab; it comes back with its first product
+  const visibleFilters = FILTERS.filter((f) => isStorefrontFilterShown(f.id, counts[f.id], visibility));
+  const selectedFilterShown = visibleFilters.some((f) => f.id === selectedFilter);
+
+  // Return to "all" when the open category is hidden by staff or runs empty
+  useEffect(() => {
+    if (!selectedFilterShown) setFilter("all");
+  }, [selectedFilterShown]);
+
+  if (hostRedirectLabel) {
+    return (
+      <div className="grid min-h-[70vh] place-items-center text-sm text-muted">
+        {hostRedirectLabel}
+      </div>
+    );
+  }
   const comboQty = cart.qty(COMBO.id);
 
   return (
@@ -700,7 +699,7 @@ function Home() {
           {/* Clean Minimalist Filter Pills */}
           <div className="seg-wrap mt-3.5 mb-3">
             <div ref={segRef} className="seg jl-rail" role="tablist" aria-label="กรองเมนู">
-              <ChipPlate railRef={segRef} activeId={selectedFilter} />
+              <ChipPlate railRef={segRef} activeId={selectedFilter} tabCount={visibleFilters.length} />
               {visibleFilters.map((f) => (
                 <button
                   key={f.id}

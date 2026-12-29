@@ -4,6 +4,7 @@ import {
   DEFAULT_STOREFRONT_VISIBILITY,
   STOREFRONT_SECTION_TOGGLES,
   isItemVisibleOnStorefront,
+  isStorefrontFilterShown,
   normalizeStorefrontVisibility,
   parseStorefrontVisibilityJson,
 } from "./storefront-visibility.ts";
@@ -74,5 +75,15 @@ describe("storefront-visibility", () => {
       isItemVisibleOnStorefront({ id: "sms-green", cat: "smoke" }, cfg),
       false,
     );
+  });
+
+  it("shows a menu tab only while it has something to sell", () => {
+    const cfg = normalizeStorefrontVisibility({ hiddenCategories: ["smoke"] });
+
+    assert.equal(isStorefrontFilterShown("all", 0, cfg), true);
+    assert.equal(isStorefrontFilterShown("addon", 0, cfg), false);
+    assert.equal(isStorefrontFilterShown("addon", 1, cfg), true);
+    assert.equal(isStorefrontFilterShown("hot", 0, cfg), false);
+    assert.equal(isStorefrontFilterShown("smoke", 4, cfg), false);
   });
 });

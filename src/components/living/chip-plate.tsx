@@ -3,7 +3,16 @@ import { motion, useReducedMotion } from "motion/react";
 import { JAGUAR_SPRING } from "@/components/motion/jaguar-motion";
 
 /** The lit plate that glides under the selected tab of a rail. */
-export function ChipPlate({ railRef, activeId }: { railRef: RefObject<HTMLDivElement | null>; activeId: string }) {
+export function ChipPlate({
+  railRef,
+  activeId,
+  tabCount,
+}: {
+  railRef: RefObject<HTMLDivElement | null>;
+  activeId: string;
+  /** Measures again when a tab appears or goes away */
+  tabCount?: number;
+}) {
   const reduce = useReducedMotion();
   const [box, setBox] = useState<{ x: number; width: number } | null>(null);
 
@@ -16,11 +25,11 @@ export function ChipPlate({ railRef, activeId }: { railRef: RefObject<HTMLDivEle
       if (tab) setBox({ x: tab.offsetLeft, width: tab.offsetWidth });
     };
     measure();
-    // Tabs change width when fonts load or a category is hidden
+    // Tabs change width when fonts load
     const ro = new ResizeObserver(measure);
     rail.querySelectorAll('[role="tab"]').forEach((tab) => ro.observe(tab));
     return () => ro.disconnect();
-  }, [railRef, activeId]);
+  }, [railRef, activeId, tabCount]);
 
   if (!box) return null;
   return (

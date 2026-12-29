@@ -145,3 +145,14 @@ export function isItemVisibleOnStorefront(
   if (cfg.hiddenItemIds.includes(item.id)) return false;
   return true;
 }
+
+/** Whether a menu tab is worth showing: "all" always, the rest only with something to sell. */
+export function isStorefrontFilterShown(
+  id: "all" | "hot" | MenuCat,
+  itemCount: number,
+  cfg: StorefrontVisibilityConfig,
+): boolean {
+  if (id === "all") return true;
+  if (id !== "hot" && cfg.hiddenCategories.includes(id)) return false;
+  return itemCount > 0;
+}
