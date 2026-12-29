@@ -88,6 +88,10 @@ export type ShopApi = ShopMenuApi & ShopCartApi & ShopUiApi;
 const ShopMenuContext = createContext<ShopMenuApi | null>(null);
 const ShopCartContext = createContext<ShopCartApi | null>(null);
 const ShopUiContext = createContext<ShopUiApi | null>(null);
+/** Stable for the provider's lifetime, so product cards can add/remove without
+    re-rendering on every cart change. */
+type ShopCartActions = Pick<ShopCartApi, "add" | "remove">;
+const ShopCartActionsContext = createContext<ShopCartActions | null>(null);
 
 export function ShopProvider({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -368,6 +372,8 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     [state.cart, total, count, qty, add, remove, clear],
   );
 
+  const cartActions = useMemo<ShopCartActions>(() => ({ add, remove }), [add, remove]);
+
   const uiApi = useMemo<ShopUiApi>(
     () => ({ cartOpen, setCartOpen, pulseTick }),
     [cartOpen, pulseTick],
@@ -375,9 +381,11 @@ export function ShopProvider({ children }: { children: ReactNode }) {
 
   return (
     <ShopMenuContext.Provider value={menuApi}>
-      <ShopCartContext.Provider value={cartApi}>
-        <ShopUiContext.Provider value={uiApi}>{children}</ShopUiContext.Provider>
-      </ShopCartContext.Provider>
+      <ShopCartActionsContext.Provider value={cartActions}>
+        <ShopCartContext.Provider value={cartApi}>
+          <ShopUiContext.Provider value={uiApi}>{children}</ShopUiContext.Provider>
+        </ShopCartContext.Provider>
+      </ShopCartActionsContext.Provider>
     </ShopMenuContext.Provider>
   );
 }
@@ -391,6 +399,12 @@ export function useShopMenu(): ShopMenuApi {
 export function useShopCart(): ShopCartApi {
   const ctx = useContext(ShopCartContext);
   if (!ctx) throw new Error("useShopCart must be used inside ShopProvider");
+  return ctx;
+}
+
+export function useShopCartActions(): ShopCartActions {
+  const ctx = useContext(ShopCartActionsContext);
+  if (!ctx) throw new Error("useShopCartActions must be used inside ShopProvider");
   return ctx;
 }
 

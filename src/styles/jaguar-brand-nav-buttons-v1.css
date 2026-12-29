@@ -1,0 +1,328 @@
+/* ============================================================
+   JAGUAR SPK · Brand nav, buttons and menu cards v1
+   Additive layer, loaded last from __root.tsx.
+   Base #050816 / #0D1F10 · lime #A6FF00 · emerald #00A651 · gold #FFC400
+
+   Moving gradients are pseudo-elements animated with transform, and the
+   glow is animated with opacity, so phones do not repaint every frame.
+   Lifts use `translate`, because motion/react owns `transform` on the dock.
+   Loops run on focal points only: the active tab, primary buttons, the
+   checkout button and the current menu card. All of them live in the
+   no-preference block at the bottom.
+   ============================================================ */
+
+:root {
+  --jg-brand-navy: #050816;
+  --jg-brand-forest: #0d1f10;
+  --jg-brand-lime: #a6ff00;
+  --jg-brand-emerald: #00a651;
+  --jg-brand-gold: #ffc400;
+  --jg-brand-gold-hi: #ffe27a;
+  --jg-brand-ink: #f4f9f5;
+  --jg-brand-orb: radial-gradient(circle, #a6ff00 0%, #00a651 78%);
+}
+
+/* ── 1. Bottom navigation ─────────────────────────────────── */
+
+/* 1a. Back office: the bar stays opaque, content scrolls under it */
+html .fy-root[data-backoffice][data-staff-theme] .sf-dock.sf-dock--glass {
+  border-color: rgb(0 166 81 / 0.45);
+  background: linear-gradient(180deg, var(--jg-brand-forest), var(--jg-brand-navy));
+}
+html .fy-root[data-backoffice] .sf-dock--glass .sf-dock-tab {
+  translate: 0 0;
+}
+html .fy-root[data-backoffice] .sf-dock--glass .sf-dock-tab.is-active {
+  color: var(--jg-brand-lime);
+  translate: 0 -4px;
+}
+html .fy-root[data-backoffice] .sf-dock--glass .sf-dock-tab.is-active .sf-dock-ico {
+  isolation: isolate;
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+  color: var(--jg-brand-navy);
+}
+/* One lit disc travels between the tabs (motion layoutId in the dock) */
+.sf-dock-orb {
+  position: absolute;
+  z-index: -1;
+  top: calc(50% - 21px);
+  left: calc(50% - 21px);
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--jg-brand-orb);
+  box-shadow: 0 0 18px rgb(166 255 0 / 0.55);
+}
+
+/* POS, the raised centre button */
+html .fy-root[data-backoffice] .sf-dock--glass .sf-dock-fab-ring {
+  translate: 0 -6px;
+}
+html .fy-root[data-backoffice] .sf-dock--glass .sf-dock-fab.is-active .sf-dock-fab-ring {
+  translate: 0 -10px;
+}
+html .fy-root[data-backoffice] .sf-dock--glass .sf-dock-fab-btn {
+  background: radial-gradient(
+    circle at 32% 28%,
+    #f0ffd0,
+    var(--jg-brand-lime) 42%,
+    var(--jg-brand-emerald) 100%
+  );
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.7),
+    0 0 0 3px var(--jg-brand-navy),
+    0 0 0 6px var(--jg-brand-gold),
+    0 8px 0 #8a6a00,
+    0 12px 16px rgb(0 0 0 / 0.4);
+}
+html .fy-root[data-backoffice] .sf-dock--glass .sf-dock-fab.is-active .sf-dock-fab-btn {
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.7),
+    0 0 0 3px var(--jg-brand-navy),
+    0 0 0 6px var(--jg-brand-lime),
+    0 0 18px 6px rgb(166 255 0 / 0.4);
+}
+html .fy-root[data-backoffice] .sf-dock--glass .sf-dock-fab-lbl {
+  color: var(--jg-brand-gold);
+}
+html .fy-root[data-backoffice] .sf-dock--glass .sf-dock-fab.is-active .sf-dock-fab-lbl {
+  color: var(--jg-brand-lime);
+}
+
+/* 1b. Storefront */
+.dock .nav.nav-crown-dock {
+  border-color: rgb(0 166 81 / 0.45) !important;
+  background: rgb(5 8 22 / 0.94) !important;
+}
+.dock .nav-link {
+  isolation: isolate;
+  translate: 0 0;
+}
+.dock .nav-link.is-on {
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--jg-brand-lime) !important;
+  translate: 0 -4px;
+}
+.dock .nav-link.is-on::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -2px;
+  left: 50%;
+  width: 36px;
+  height: 36px;
+  margin-left: -18px;
+  border-radius: 50%;
+  background: var(--jg-brand-orb);
+  box-shadow: 0 0 16px rgb(166 255 0 / 0.75);
+  opacity: 0.65;
+  pointer-events: none;
+}
+.dock .nav-link.is-on::after {
+  bottom: -5px;
+  background: var(--jg-brand-lime);
+}
+
+/* ── 2. Buttons ───────────────────────────────────────────── */
+
+.btn.btn-primary,
+.btn.btn-gold,
+.btn.btn-ghost {
+  border-radius: 14px;
+  isolation: isolate;
+  filter: none;
+  text-shadow: none;
+}
+
+/* The gradient sheet slides behind the label (z-index -1) */
+.btn.btn-primary::after,
+.btn.btn-gold::after {
+  content: "";
+  display: block;
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto 0 0;
+  width: 200%;
+  transform: none;
+  animation: none;
+  pointer-events: none;
+}
+
+/* Primary: emerald and lime */
+.btn.btn-primary {
+  border-color: rgb(166 255 0 / 0.6) !important;
+  background: var(--jg-brand-lime) !important;
+  color: var(--jg-brand-navy) !important;
+  box-shadow: 0 4px 15px rgb(0 166 81 / 0.35) !important;
+}
+.btn.btn-primary::after {
+  background: linear-gradient(
+    90deg,
+    var(--jg-brand-emerald),
+    var(--jg-brand-lime) 50%,
+    var(--jg-brand-emerald)
+  );
+}
+
+/* Secondary: gold */
+.btn.btn-gold {
+  border-color: rgb(255 196 0 / 0.7) !important;
+  background: var(--jg-brand-gold) !important;
+  color: var(--jg-brand-navy) !important;
+  box-shadow: 0 4px 12px rgb(255 196 0 / 0.3) !important;
+}
+/* Two identical halves, so the loop has no visible jump */
+.btn.btn-gold::after {
+  background: linear-gradient(
+    90deg,
+    var(--jg-brand-gold),
+    var(--jg-brand-gold-hi) 25%,
+    var(--jg-brand-gold) 50%,
+    var(--jg-brand-gold-hi) 75%,
+    var(--jg-brand-gold)
+  );
+}
+
+/* Outline */
+.btn.btn-ghost {
+  border: 1.5px solid var(--jg-brand-gold) !important;
+  background: transparent !important;
+  color: var(--jg-brand-gold) !important;
+  box-shadow: none !important;
+}
+
+.btn.btn-primary:active,
+.btn.btn-gold:active,
+.btn.btn-ghost:active {
+  transform: scale(0.97);
+}
+
+/* Storefront order buttons. The gradient stands still, because this class
+   repeats on every product card; only the hero button moves. */
+html .jg-cyber-cta-primary {
+  min-height: 2.75rem;
+  overflow: hidden;
+  isolation: isolate;
+  border-color: rgb(166 255 0 / 0.6);
+  border-radius: 14px;
+  background: linear-gradient(100deg, var(--jg-brand-emerald), var(--jg-brand-lime) 70%);
+  color: var(--jg-brand-navy);
+  text-shadow: none;
+  box-shadow: 0 4px 15px rgb(0 166 81 / 0.35);
+  animation: none;
+}
+html .jg-cyber-cta-primary svg {
+  color: inherit;
+}
+#hero-cta-menu::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto 0 0;
+  width: 200%;
+  background: linear-gradient(
+    90deg,
+    var(--jg-brand-emerald),
+    var(--jg-brand-lime) 50%,
+    var(--jg-brand-emerald)
+  );
+  pointer-events: none;
+}
+
+/* Speech bubble in the hero: it was black text on a dark surface */
+html .bubble {
+  border-color: var(--jg-brand-navy);
+  background: var(--jg-brand-gold);
+  color: var(--jg-brand-navy);
+}
+html .bubble::after {
+  border-left-color: var(--jg-brand-gold);
+}
+
+/* Light running round the top product cards: masked to the edge, so it draws
+   a thin line instead of a ball crossing the text */
+html .jg-border-beam-host {
+  padding: 2px;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+
+@media (hover: hover) {
+  .btn.btn-ghost:hover {
+    background: rgb(255 196 0 / 0.12) !important;
+  }
+}
+
+/* ── Motion ───────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: no-preference) {
+  html .fy-root[data-backoffice] .sf-dock--glass .sf-dock-tab {
+    transition:
+      color 250ms ease,
+      translate 250ms ease;
+  }
+  html .fy-root[data-backoffice] .sf-dock--glass .sf-dock-fab-ring {
+    transition: translate 250ms ease;
+  }
+  .dock .nav-link {
+    transition:
+      color 250ms ease,
+      translate 250ms ease,
+      transform 140ms ease;
+  }
+  .dock .nav-link.is-on::before {
+    animation: jg-brand-nav-pulse 2.2s ease-in-out infinite;
+  }
+  /* !important: styles.css switches these pseudo-elements off on phones, where
+     the old sweep was costly. This one only moves with transform. */
+  .btn.btn-primary::after {
+    animation: jg-brand-slide 3.5s ease-in-out infinite alternate !important;
+  }
+  #hero-cta-menu::after {
+    animation: jg-brand-slide 3.5s ease-in-out infinite alternate;
+  }
+  .btn.btn-gold.btn-checkout::after {
+    animation: jg-brand-slide 2.8s linear infinite reverse !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dock .nav-link.is-on::before,
+  .dock .nav-link.is-on::after,
+  .btn.btn-primary::after,
+  .btn.btn-gold::after {
+    animation: none !important;
+  }
+  html .fy-root[data-backoffice] .sf-dock--glass .sf-dock-tab,
+  html .fy-root[data-backoffice] .sf-dock--glass .sf-dock-fab-ring,
+  .dock .nav-link,
+  .btn.btn-primary,
+  .btn.btn-gold,
+  .btn.btn-ghost,
+  html .jg-cyber-cta-primary {
+    transition: none !important;
+  }
+}
+
+@keyframes jg-brand-nav-pulse {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes jg-brand-slide {
+  to {
+    transform: translateX(-50%);
+  }
+}
