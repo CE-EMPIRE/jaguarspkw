@@ -1,0 +1,498 @@
+/* ═══════════════════════════════════════════════════════════════
+   Back office: menus that stretch along the work, and the PIN page
+   - data-next marks the one place to go next. It gets the room;
+     the others give theirs up. Sizes come from flex, in one move.
+   - Gold means "go here next"; lime stays "you are here".
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── 1. Phone dock ────────────────────────────────────────── */
+
+html .fy-root[data-backoffice] .sf-dock.sf-dock--glass {
+  display: flex;
+  align-items: flex-end;
+}
+.sf-dock--glass > * {
+  flex: 1 1 0;
+  min-width: 44px;
+}
+.sf-dock--glass > .sf-dock-fab {
+  flex-grow: 1.4;
+}
+.sf-dock--glass > [data-next] {
+  flex-grow: 2.2;
+}
+html .fy-root[data-backoffice] .sf-dock--glass .sf-dock-tab[data-next] {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 1px solid rgb(255 196 0 / 0.6);
+  border-radius: 16px;
+  background: rgb(255 196 0 / 0.14);
+  color: #ffe27a;
+}
+html .fy-root[data-backoffice] .sf-dock--glass .sf-dock-tab[data-next] .sf-dock-ico {
+  width: 28px;
+  border-color: transparent;
+  background: none;
+}
+.sf-dock-tab[data-next] .sf-dock-lbl {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: left;
+}
+.sf-dock-lbl small,
+.sf-tab-label small,
+.sw-quick small {
+  display: block;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.sf-dock-fab[data-next] .sf-dock-fab-lbl {
+  padding: 1px 9px;
+  border: 1px solid rgb(255 196 0 / 0.6);
+  border-radius: 999px;
+  background: rgb(255 196 0 / 0.14);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* ── 2. Desktop tabs ──────────────────────────────────────── */
+
+@media (min-width: 1180px) {
+  html .fy-root[data-backoffice] .sf-tab:not([aria-current="page"], [aria-expanded="true"], [data-next]) {
+    padding: 0 6px;
+  }
+  .sf-tab:not([aria-current="page"], [aria-expanded="true"], [data-next]) .sf-tab-label {
+    max-width: 0;
+    opacity: 0;
+  }
+  .sf-tab .sf-tab-label {
+    display: inline-block;
+    max-width: 120px;
+    overflow: hidden;
+    line-height: 1.35;
+    text-align: left;
+  }
+}
+html .fy-root[data-backoffice] .sf-tab[data-next] {
+  border: 1px solid rgb(255 196 0 / 0.6);
+  background: rgb(255 196 0 / 0.14);
+  color: #ffe27a;
+}
+
+/* ── 3. Sidebar groups ────────────────────────────────────── */
+
+.sw-group-toggle {
+  display: flex;
+  width: 100%;
+  min-height: 28px;
+  align-items: center;
+  justify-content: space-between;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.sw-group-toggle[aria-expanded="true"] svg {
+  rotate: 180deg;
+}
+.sw-directory--rail .sw-task-section[data-open="false"] .sw-menu-grid {
+  grid-template-columns: repeat(auto-fill, 46px);
+  padding-inline: 6px;
+}
+.sw-directory--rail .sw-task-section[data-open="false"] .sw-menu-card {
+  position: relative;
+  justify-content: center;
+  padding: 6px;
+}
+.sw-directory--rail .sw-task-section[data-open="false"] .sw-menu-copy {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+.sw-directory--rail .sw-task-section[data-open="false"] .sw-menu-badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+.sw-next-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 7px;
+  border: 1px solid rgb(255 196 0 / 0.6);
+  border-radius: 999px;
+  background: rgb(255 196 0 / 0.14);
+  color: #ffd84d;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+/* ── 4. Page heading and overview shortcuts ───────────────── */
+
+.sw-heading-go {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+}
+.sw-next-link {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px 6px 18px;
+  border-radius: 999px;
+  background: #ffc400;
+  color: #1a1204;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: left;
+}
+.sw-next-link small {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+}
+.sw-next-link:active {
+  scale: 0.97;
+}
+.sw-next-link:focus-visible,
+.sw-group-toggle:focus-visible {
+  outline: 2px solid var(--sw-focus, #a6ff00);
+  outline-offset: 2px;
+}
+.sw-quick {
+  display: flex;
+}
+.sw-quick button {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.sw-quick button[data-next] {
+  flex-grow: 1.45;
+  border-color: rgb(255 196 0 / 0.75);
+  color: #ffe27a;
+}
+@media (max-width: 767px) {
+  /* The dock already has the overview tab */
+  .sw-heading-go .sw-home-link {
+    display: none;
+  }
+  .sw-next-link {
+    min-height: 44px;
+    padding: 4px 10px 4px 14px;
+    font-size: 13px;
+  }
+  .sw-next-link small {
+    display: none;
+  }
+  /* A long title sends the button to its own line */
+  html .fy-root[data-backoffice] .sw-workspace-heading:not([data-home="dash"]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+  }
+  .sw-workspace-heading:not([data-home="dash"]) .sw-heading-copy {
+    flex: 1 0 auto;
+    max-width: 100%;
+  }
+  .sw-workspace-heading .sw-heading-stage,
+  .sw-workspace-heading .sw-heading-stage img {
+    width: 48px;
+    height: 48px;
+  }
+  .sw-workspace-heading h1 {
+    font-size: 19px !important;
+    text-wrap: nowrap !important;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sf-dock--glass > *,
+  .sw-quick button {
+    transition:
+      flex-grow 380ms cubic-bezier(0.22, 1, 0.36, 1),
+      translate 250ms ease;
+  }
+  .sf-tab .sf-tab-label {
+    transition:
+      max-width 380ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 200ms ease;
+  }
+  .sw-group-toggle svg {
+    transition: rotate 260ms ease;
+  }
+  .sf-dock-tab[data-next] .sf-dock-ico,
+  .sw-next-link svg {
+    animation: sn-nudge 620ms 380ms ease-out 1 both;
+  }
+}
+@keyframes sn-nudge {
+  40% {
+    translate: 5px 0;
+  }
+}
+
+/* ── 5. PIN page: Pak Nam at night, the jaguar on guard ───── */
+
+html body #staff-gate {
+  padding-block: calc(60px + env(safe-area-inset-top)) 28px;
+  border: 0;
+  background:
+    linear-gradient(180deg, rgb(5 8 22 / 0.5), transparent 22%, rgb(5 8 22 / 0.1) 60%, rgb(5 8 22 / 0.55)),
+    #050816 url("/brand/fx/01_storefront_backgrounds/bg-storefront-mobile-paknam-9x16.webp") center top / cover
+      no-repeat;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.jp-brand {
+  display: grid;
+  width: 100%;
+  max-width: 24rem;
+  padding-right: 132px;
+  text-shadow: 0 2px 10px #050816;
+}
+.jp-brand h1 {
+  margin-top: 10px;
+  line-height: 1.4;
+}
+.jp-brand p {
+  color: #d5e4da;
+  font-size: 13px;
+  line-height: 1.6;
+}
+html body #staff-gate .jp-card#staff-pin {
+  margin-top: 18px;
+  border: 1px solid rgb(255 196 0 / 0.5);
+  border-radius: 22px;
+  background: rgb(9 20 20 / 0.94) !important;
+  overflow: visible;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.jp-mascot.jg-mascot-wrap {
+  position: absolute;
+  right: 6px;
+  bottom: calc(100% - 5px);
+  width: 118px;
+  height: 172px;
+}
+@media (min-width: 768px) {
+  html body #staff-gate {
+    justify-content: center;
+    background-image:
+      linear-gradient(180deg, rgb(5 8 22 / 0.35), rgb(5 8 22 / 0.15) 50%, rgb(5 8 22 / 0.5)),
+      url("/brand/fx/01_storefront_backgrounds/bg-storefront-hero-paknam-16x9.webp");
+    background-position: center;
+  }
+}
+
+/* ── 6. Navigation glyphs ─────────────────────────────────── */
+
+.sn-fill {
+  fill: currentColor;
+  fill-opacity: 0.26;
+}
+:is(.sf-dock-tab.is-active, .sf-dock-fab, .sf-tab[aria-current="page"]) .sn-fill {
+  fill-opacity: 1;
+}
+/* The tick sits on the filled bag, so it takes the colour behind the icon */
+.sf-dock-tab.is-active[data-slot="orders"] .sn-icon path:last-child {
+  stroke: #a6ff00;
+}
+.sf-tab[aria-current="page"][data-slot="orders"] .sn-icon path:last-child {
+  stroke: #050816;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sn-fill {
+    transition: fill-opacity 260ms ease;
+  }
+}
+
+/* ── 7. Bills: colour, symbol and word say how it was paid ── */
+
+[data-bill] {
+  --bm: #a9b8c6;
+  --bm-ink: #0a1016;
+}
+[data-bill="cash"],
+[data-bill="beverage"] {
+  --bm: #4be08a;
+}
+[data-bill="qr"] {
+  --bm: #5ab2ff;
+}
+[data-bill="expense"] {
+  --bm: #ff7a7e;
+}
+[data-bill="shift"] {
+  --bm: #ffc400;
+}
+[data-bill="stock_boil"] {
+  --bm: #b98cff;
+}
+[data-bill="void"] {
+  --bm: #66727e;
+  --bm-ink: #fff;
+}
+.bm-mark {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px 3px 7px;
+  border-radius: 8px;
+  background: var(--bm);
+  color: var(--bm-ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.bm-list {
+  display: grid;
+  gap: 8px;
+}
+.bm-row {
+  display: flex;
+  overflow: hidden;
+  width: 100%;
+  min-height: 68px;
+  align-items: stretch;
+  border-radius: 16px;
+  background: #16232e;
+  color: #f4f9f5;
+  text-align: left;
+}
+.bm-row .bm-mark {
+  width: 62px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 0;
+}
+.bm-body {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  align-content: center;
+  gap: 2px;
+  padding: 9px 4px 9px 12px;
+}
+.bm-items {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.bm-facts {
+  overflow: hidden;
+  color: #a9bac6;
+  font-size: 12px;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bm-sum {
+  display: grid;
+  align-content: center;
+  justify-items: end;
+  padding: 9px 14px 9px 6px;
+}
+.bm-sum b {
+  color: var(--bm);
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+}
+.bm-sum small {
+  color: #a9bac6;
+  font-size: 11px;
+}
+.bm-row:active {
+  scale: 0.985;
+}
+.bm-row:focus-visible {
+  outline: 2px solid var(--sw-focus, #a6ff00);
+  outline-offset: 2px;
+}
+/* The full order cards carry the same edge */
+html .fy-root[data-backoffice] article[id^="staff-order-"] {
+  border-left: 6px solid #4be08a !important;
+}
+html .fy-root[data-backoffice] article[data-pay="transfer"] {
+  border-left-color: #5ab2ff !important;
+}
+html .fy-root[data-backoffice] article[data-pay="void"] {
+  border-left-color: #66727e !important;
+}
+
+/* ── 8. Quiet surfaces ────────────────────────────────────── */
+
+/* One flat canvas; colour is left to what can be pressed or needs a look */
+html .fy-root[data-backoffice][data-staff-theme].fy-dark {
+  background: #050816 !important;
+}
+html .fy-root[data-backoffice].fy-dark
+  :is(.dash-btn-ghost, .fy-ghost-btn, .sf-history-open, .dash-chip-static, .sf-iconbtn, .sf-cash) {
+  border: 1px solid rgb(255 255 255 / 0.1);
+  background: #16232e;
+  box-shadow: none;
+}
+html .fy-root[data-backoffice].fy-dark .sw-workspace-heading:not([data-home]) {
+  border-color: rgb(255 255 255 / 0.08);
+  background: #0d1720;
+  box-shadow: none;
+}
+.sw-quick button {
+  border-color: rgb(255 255 255 / 0.08);
+  background: #0d1720;
+}
+.sw-quick .sw-beam,
+.sw-heading-stage .sw-beam {
+  opacity: 0.45;
+}
+.fy-root[data-backoffice] .sw-atmosphere-art,
+.fy-root[data-backoffice] > .jl-ambient {
+  display: none;
+}
+html .fy-root[data-backoffice] .sw-directory--rail .sw-menu-card:not(.is-current) {
+  border-color: transparent !important;
+  background: none !important;
+}
+html .fy-root[data-backoffice] .sw-directory--rail .sw-menu-card {
+  min-height: 48px;
+  padding-block: 6px;
+  border-radius: 14px !important;
+}
+html .fy-root[data-backoffice] .sw-directory--rail .sw-menu-card:not(.is-current):hover {
+  background: #16232e !important;
+}
+
+/* PIN page: the shop name stays readable over the skyline */
+#staff-gate .jp-brand > :not(:first-child) {
+  text-shadow: 0 1px 3px #050816, 0 0 12px #050816, 0 0 20px #050816;
+}
+
+/* The five tabs need this room on a tablet; the words stay when something is wrong */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .fy-root[data-backoffice] .sf-brand :is(.is-on, .is-live) > .sf-chip-label {
+    display: none;
+  }
+}
+@media (max-width: 380px) {
+  .fy-root[data-backoffice] .sw-quick button {
+    font-size: 11px;
+  }
+}

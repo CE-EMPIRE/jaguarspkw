@@ -5,8 +5,8 @@ import { AnimatedMoney } from "@/components/ui/animated-money";
 import { StaffLiveEmpty } from "@/components/staff/staff-live-empty";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import { fmtBillDateTime, parseStructuredBill } from "@/lib/bill-format";
-import { BILL_HISTORY_GROUPS, classifyBillHistoryRow } from "@/lib/bill-history-groups";
-import { resolveStaffBillMiniIcon, resolveStaffBillRowIcon } from "@/lib/staff-bill-icons";
+import { classifyBillHistoryRow } from "@/lib/bill-history-groups";
+import { BillMark } from "@/components/staff/bill-mark";
 import { staffOpsDisplayText } from "@/lib/asset-map";
 import type { FeedItem } from "@/lib/ledger-api";
 
@@ -253,7 +253,7 @@ function ticketFeedItem(bill: BillTicketItem): FeedItem {
   };
 }
 
-/** Recent bills grouped like bill history, with staff-safe mini icons and full line details. */
+/** Newest bills first. The coloured mark on each row says how it was paid. */
 export function BillTicketList({
   bills,
   onViewAll,
@@ -265,39 +265,30 @@ export function BillTicketList({
   id?: string;
   layoutPreview?: boolean;
 }) {
-  const prepared = bills.map((bill) => {
-    const item = ticketFeedItem(bill);
-    const parsed = parseStructuredBill(item);
-    return { bill, item, parsed, groupId: classifyBillHistoryRow(item, parsed) };
-  });
-  const grouped = [
-    ...BILL_HISTORY_GROUPS.map((group) => ({
-      group,
-      rows: prepared
-        .filter((row) => row.groupId === group.id)
-        .sort((a, b) => (b.bill.at ?? "").localeCompare(a.bill.at ?? "") || a.bill.code.localeCompare(b.bill.code)),
-    })),
-    {
-      group: { id: "other" as const, title: "อื่นๆ", color: "var(--dom-system)" },
-      rows: prepared
-        .filter((row) => row.groupId === "other")
-        .sort((a, b) => (b.bill.at ?? "").localeCompare(a.bill.at ?? "") || a.bill.code.localeCompare(b.bill.code)),
-    },
-  ].filter((entry) => entry.rows.length > 0);
+  const rows = bills
+    .map((bill) => {
+      const item = ticketFeedItem(bill);
+      const parsed = parseStructuredBill(item);
+      return { bill, parsed, kind: classifyBillHistoryRow(item, parsed) };
+    })
+    .sort(
+      (a, b) =>
+        (b.bill.at ?? "").localeCompare(a.bill.at ?? "") ||
+        (b.bill.seqNo ?? 0) - (a.bill.seqNo ?? 0) ||
+        a.bill.code.localeCompare(b.bill.code),
+    );
+  const today = (fmtBillDateTime(new Date().toISOString()) ?? "").split(" · ")[0];
+  const open = () => {
+    unlockSfx();
+    playSfx("tap");
+    onViewAll();
+  };
 
   return (
     <section id={id} className="dash-card sf-latest-bills !p-3.5" aria-label="บิลล่าสุด">
       <div className="mb-2.5 flex items-center justify-between gap-2">
         <h3 className="dash-title">บิลล่าสุด</h3>
-        <button
-          type="button"
-          onClick={() => {
-            unlockSfx();
-            playSfx("tap");
-            onViewAll();
-          }}
-          className="dash-btn dash-btn-sm dash-btn-ghost"
-        >
+        <button type="button" onClick={open} className="dash-btn dash-btn-sm dash-btn-ghost">
           ดูทั้งหมด
         </button>
       </div>
@@ -306,106 +297,43 @@ export function BillTicketList({
           ตัวอย่างเลย์เอาต์ · ไม่ใช่บิลร้านจริง
         </p>
       )}
-      {bills.length === 0 ? (
+      {rows.length === 0 ? (
         <StaffLiveEmpty
           variant="ticket"
           title="ยังไม่มีบิลในกะนี้"
           hint="ปิดการขายครั้งแรกแล้วบิลจะไหลเข้าที่นี่ทันที"
         />
       ) : (
-        <div className="grid gap-3">
-          {grouped.map(({ group, rows }) => (
-            <section key={group.id} className="sf-latest-bill-group" data-group={group.id}>
-              <header
-                className="sf-latest-bill-group-head"
-                style={{ "--sf-bill-accent": group.color } as CSSProperties}
-              >
-                <span>{group.title}</span>
-                <span className="dash-num">{rows.length}</span>
-              </header>
-              <ul className="grid gap-2">
-                {rows.map((row, i) => {
-                  const channel = classifyOrderPayment(row.bill.area);
-                  const when = fmtBillDateTime(row.bill.at);
-                  return (
-                    <li key={row.bill.code}>
-                      <button
-                        type="button"
-                        className="sf-latest-bill-row sf-reveal"
-                        style={{ "--i": i, "--sf-bill-accent": group.color } as CSSProperties}
-                        onClick={() => {
-                          unlockSfx();
-                          playSfx(channel === "transfer" ? "qr" : channel === "cash" ? "cash" : "tap");
-                        }}
-                      >
-                        <img
-                          src={resolveStaffBillRowIcon(row.item, row.parsed, group.id)}
-                          alt=""
-                          width={28}
-                          height={28}
-                          loading="lazy"
-                          decoding="async"
-                          className="sf-latest-bill-icon"
-                        />
-                        <span className="min-w-0 flex-1 text-left">
-                          <span className="flex items-start justify-between gap-2">
-                            <span className="dash-num truncate text-[13px] font-bold">
-                              {row.bill.seqNo ? `#${row.bill.seqNo} · ` : ""}
-                              {row.bill.code}
-                            </span>
-                            <span className="dash-num shrink-0 text-sm font-extrabold">{baht(row.bill.total)}</span>
-                          </span>
-                          {when ? (
-                            <span className="sf-bill-when dash-num mt-0.5 block !text-[11px]">
-                              {when}
-                            </span>
-                          ) : null}
-                          <span className="dash-sub mt-0.5 block !text-[11px]">
-                            {row.parsed.paymentLabel}
-                            {row.parsed.actorName ? ` · ${row.parsed.actorName}` : ""}
-                            {row.parsed.memberName ? ` · สมาชิก ${staffOpsDisplayText(row.parsed.memberName)}` : ""}
-                            {row.parsed.vipTag ? ` · VIP ${staffOpsDisplayText(row.parsed.vipTag)}` : ""}
-                          </span>
-                          {row.parsed.lines.length > 0 && (
-                            <span className="mt-1.5 grid gap-1">
-                              {row.parsed.lines.map((line, index) => (
-                                <span key={`${line.rawName}-${index}`} className="flex items-center justify-between gap-2 text-[11px]">
-                                  <span className="flex min-w-0 items-center gap-1.5">
-                                    <img
-                                      src={resolveStaffBillMiniIcon(line.rawName, line.id)}
-                                      alt=""
-                                      width={18}
-                                      height={18}
-                                      loading="lazy"
-                                      decoding="async"
-                                      className="size-[18px] shrink-0 object-contain"
-                                    />
-                                    <span className="truncate">{staffOpsDisplayText(line.shortName)}</span>
-                                  </span>
-                                  <span className="dash-num shrink-0">
-                                    {typeof line.price === "number" && line.price > 0
-                                      ? `${baht(line.price * line.qty)} · `
-                                      : ""}
-                                    ×{line.qty}
-                                  </span>
-                                </span>
-                              ))}
-                            </span>
-                          )}
-                          {row.parsed.cleanRemark && (
-                            <span className="dash-sub mt-1 block !text-[11px]">
-                              {staffOpsDisplayText(row.parsed.cleanRemark)}
-                            </span>
-                          )}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          ))}
-        </div>
+        <ul className="bm-list">
+          {rows.map(({ bill, parsed, kind }) => {
+            const [day, time] = (fmtBillDateTime(bill.at) ?? "").split(" · ");
+            const items = parsed.lines
+              .map((line) => `${staffOpsDisplayText(line.shortName)} ×${line.qty}`)
+              .join(", ");
+            const facts = [
+              day === today ? time : [day, time].filter(Boolean).join(" "),
+              parsed.actorName,
+              parsed.memberName && `สมาชิก ${staffOpsDisplayText(parsed.memberName)}`,
+              parsed.vipTag && `VIP ${staffOpsDisplayText(parsed.vipTag)}`,
+              parsed.cleanRemark && staffOpsDisplayText(parsed.cleanRemark),
+            ].filter(Boolean);
+            return (
+              <li key={bill.code}>
+                <button type="button" className="bm-row" data-bill={kind} onClick={open}>
+                  <BillMark kind={kind} />
+                  <span className="bm-body">
+                    <span className="bm-items">{items || bill.code}</span>
+                    <span className="bm-facts">{facts.join(" · ")}</span>
+                  </span>
+                  <span className="bm-sum">
+                    <b>{baht(bill.total)}</b>
+                    <small>{bill.seqNo ? `#${bill.seqNo}` : bill.code}</small>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       )}
     </section>
   );

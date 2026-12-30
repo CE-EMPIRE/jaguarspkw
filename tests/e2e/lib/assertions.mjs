@@ -382,7 +382,10 @@ export async function assertNoFlatNavOrCategorySvgs(
 
     const items = [
       ...container.querySelectorAll("a, button, [role='tab']"),
-    ].filter(isVisEl);
+    ].filter(
+      // A heading that folds its group is not a destination, so it has no icon
+      (el) => isVisEl(el) && !el.matches("h3 > button[aria-expanded]"),
+    );
 
     const pendingLoads = [];
     for (const item of items) {

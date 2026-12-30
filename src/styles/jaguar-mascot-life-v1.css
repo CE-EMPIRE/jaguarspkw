@@ -1,0 +1,110 @@
+/* The jaguar takes part: speech, a hop when it talks, a cheer at the cart.
+   Everything here answers a tap, a scroll or an added item, and plays once. */
+
+.jm-say {
+  position: absolute;
+  z-index: 20;
+  right: 4%;
+  bottom: calc(100% + 4px);
+  width: max-content;
+  max-width: 190px;
+  padding: 7px 13px;
+  border-radius: 16px 16px 4px;
+  background: #f4ffe8;
+  color: #0d1f10;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: left;
+  text-wrap: balance;
+  pointer-events: none;
+}
+/* The hero stands under the header, so it speaks from below its chin */
+.hero-mascot .jm-say {
+  right: 12px;
+  bottom: 4%;
+  max-width: 86%;
+  font-size: 12px;
+}
+/* Steps in front of the ice only while speaking */
+.hero-mascot:has(.jm-say) {
+  z-index: 11;
+}
+.jm-say--float {
+  right: calc(100% + 8px);
+  bottom: 12px;
+}
+
+/* Cart cheer: stands behind the cart bar, never in the way of a tap */
+.jm-cheer {
+  position: absolute;
+  bottom: 100%;
+  left: 18px;
+  height: 96px;
+  pointer-events: none;
+}
+.jm-cheer-peek {
+  display: block;
+  overflow: hidden;
+  width: 104px;
+  height: 104px;
+}
+.jm-cheer-peek img {
+  width: 104px;
+  max-width: none;
+  height: auto;
+}
+.jm-say--cheer {
+  right: auto;
+  bottom: 40px;
+  left: 100px;
+  border-radius: 16px 16px 16px 4px;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .jm-say {
+    transform-origin: 100% 100%;
+    animation: jm-speak 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+  .jm-say--cheer {
+    transform-origin: 0 100%;
+    animation-delay: 180ms;
+  }
+  .jm-cheer-peek img {
+    animation: jm-peek 2000ms cubic-bezier(0.34, 1.4, 0.64, 1) both;
+  }
+  .jg-float-btn[data-talking] {
+    animation: jm-hop 620ms cubic-bezier(0.34, 1.56, 0.64, 1) 1 both;
+  }
+}
+@keyframes jm-speak {
+  from {
+    opacity: 0;
+    scale: 0.7;
+  }
+}
+@keyframes jm-peek {
+  0%,
+  100% {
+    transform: translateY(105%);
+  }
+  18% {
+    transform: none;
+  }
+  34% {
+    transform: translateY(7px) rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+  84% {
+    transform: none;
+  }
+}
+@keyframes jm-hop {
+  35% {
+    translate: 0 -9px;
+    rotate: -7deg;
+  }
+}

@@ -1,3 +1,4 @@
+import { BillMark } from "@/components/staff/bill-mark";
 import { orderPointsText } from "@/lib/member-helpers";
 import { STAFF_REFERENCE_ICONS as REF_ICONS } from "@/lib/staff-reference-icons";
 /**
@@ -54,7 +55,6 @@ import {
   CheckCircle2,
   ClipboardList,
   Crown,
-  Landmark,
   Loader2,
   Save,
   ScrollText,
@@ -1008,7 +1008,7 @@ function JaguarOwnerDashboardInner({
                 onViewChange(view);
               }}
             />
-            <StaffZoneBoard compact onNavigate={(v) => onViewChange(v)} />
+            <StaffZoneBoard onNavigate={(v) => onViewChange(v)} />
             {shiftSummary && (
               <ShiftCashReconcile
                 openingFloat={shiftSummary.openingFloat}
@@ -1611,6 +1611,7 @@ function JaguarOwnerDashboardInner({
                                     <div className="space-y-1.5">
                                       <div className="flex items-start justify-between gap-2">
                                         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                                          <BillMark kind={o.status === "cancelled" ? "void" : isTransfer ? "qr" : "cash"} size={16} />
                                           <span
                                             className={`inline-flex shrink-0 items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-black tracking-tight ${
                                               isTransfer
@@ -1682,9 +1683,6 @@ function JaguarOwnerDashboardInner({
                                     {/* TIER 2: Payment channel band — calm surface, cash earns the emerald tint */}
                                     <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--sf-line)] bg-[var(--sf-surface-2)] p-2">
                                       <div className="flex min-w-0 items-center gap-2">
-                                        <span className="jg-mini-icon-pod flex size-8 shrink-0 items-center justify-center rounded-lg border border-[var(--sf-line)] text-[var(--sf-ink)]">
-                                          {isTransfer ? <Landmark size={15} /> : <MoneyBagMiniIcon size={16} />}
-                                        </span>
                                         <div className="min-w-0">
                                           <span
                                             className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-black ${

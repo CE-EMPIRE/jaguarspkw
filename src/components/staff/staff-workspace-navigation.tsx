@@ -1,6 +1,6 @@
 import { staffAtmosphere, STAFF_AMBIENT_FX } from "../../lib/staff-atmosphere";
 import { useId, useRef, useState, type CSSProperties } from "react";
-import { Check } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import { AmbientScene } from "../living/ambient-scene";
 import { ChipPlate } from "../living/chip-plate";
 import { ArrowRight, Search, X } from "../ui/staff-svg-controls";
@@ -13,6 +13,7 @@ import {
 } from "../../lib/staff-workspaces";
 import type { LegacyOwnerView } from "../../lib/staff-views";
 import { getViewDomain } from "../../lib/domain-colors";
+import { nextStaffStep, type StaffNextStep } from "../../lib/staff-next-step";
 
 /** Preloaded by the /staff route, so it is available when a card icon fails. */
 const MENU_ICON_FALLBACK = "/assets/icons/extra_ops/ic-overview.png";
@@ -65,6 +66,7 @@ function CardFace({
   badge = 0,
   badgeText = "",
   current = false,
+  next = false,
   isRail,
 }: {
   icon: string;
@@ -74,6 +76,7 @@ function CardFace({
   badge?: number;
   badgeText?: string;
   current?: boolean;
+  next?: boolean;
   isRail: boolean;
 }) {
   return (
@@ -110,7 +113,10 @@ function CardFace({
         )}
       </span>
       <span className="sw-menu-copy">
-        <span className="sw-menu-title">{label}</span>
+        <span className="sw-menu-title">
+          {label}
+          {next && <small className="sw-next-tag">ต่อไป</small>}
+        </span>
         <span className="sw-menu-description" id={textId}>
           {text}
         </span>
@@ -130,6 +136,13 @@ export function StaffWorkspaceNavigation({
 }: StaffWorkspaceNavigationProps) {
   const [query, setQuery] = useState("");
   const [sectionId, setSectionId] = useState<string>("all");
+  const current = canonicalStaffWorkspaceView(activeView);
+  const next = nextStaffStep(activeView, { activeOrders, lowStockCount });
+  // Sidebar groups opened or closed by hand; forgotten when the work moves on
+  const [byHand, setByHand] = useState<{ view: string; open: Record<string, boolean> }>({
+    view: current,
+    open: {},
+  });
   const id = useId();
   // A search always looks through every section
   const shown = query ? "all" : sectionId;
@@ -151,6 +164,13 @@ export function StaffWorkspaceNavigation({
     searchRef.current?.focus();
   };
   const isRail = variant === "rail";
+  const handOpen = byHand.view === current ? byHand.open : {};
+  /** The sidebar gives full rows to the groups in use; the rest shrink to a row of icons. */
+  const isOpen = (group: (typeof groups)[number]) =>
+    !isRail ||
+    Boolean(query) ||
+    (handOpen[group.id] ??
+      group.items.some((item) => item.view === current || item.view === next.view));
 
   return (
     <section
@@ -233,15 +253,33 @@ export function StaffWorkspaceNavigation({
           <section
             key={group.id}
             className="sw-task-section"
+            data-open={isOpen(group)}
             aria-labelledby={`${id}-${group.id}-heading`}
           >
             <div className="sw-task-section-head">
-              <h3 id={`${id}-${group.id}-heading`}>{group.label}</h3>
+              <h3 id={`${id}-${group.id}-heading`}>
+                {isRail ? (
+                  <button
+                    type="button"
+                    className="sw-group-toggle"
+                    aria-expanded={isOpen(group)}
+                    onClick={() =>
+                      setByHand({ view: current, open: { ...handOpen, [group.id]: !isOpen(group) } })
+                    }
+                  >
+                    {group.label}
+                    <ChevronDown size={14} aria-hidden="true" />
+                  </button>
+                ) : (
+                  group.label
+                )}
+              </h3>
               {!isRail && <p>{group.description}</p>}
             </div>
             <div className="sw-menu-grid">
               {group.items.map((item, index) => {
-                const active = item.view === canonicalStaffWorkspaceView(activeView);
+                const active = item.view === current;
+                const isNext = item.view === next.view;
                 const badge =
                   item.view === "orders" ? activeOrders : item.view === "stock" ? lowStockCount : 0;
                 const badgeText = item.view === "stock" ? "สินค้าใกล้หมด" : "ออเดอร์ค้าง";
@@ -252,6 +290,8 @@ export function StaffWorkspaceNavigation({
                     id={`${id}-view-${item.view}`}
                     data-staff-view={item.view}
                     aria-label={item.label}
+                    title={isRail ? item.label : undefined}
+                    data-next={isNext ? "true" : undefined}
                     className={`sw-menu-card ${active ? "is-current" : ""}`}
                     data-tone={item.tone}
                     data-domain={getViewDomain(item.view)}
@@ -282,6 +322,7 @@ export function StaffWorkspaceNavigation({
                       badge={badge}
                       badgeText={badgeText}
                       current={active}
+                      next={isNext}
                       isRail={isRail}
                     />
                   </a>
@@ -331,10 +372,12 @@ const FREQUENT_VIEWS: readonly LegacyOwnerView[] = ["pos", "orders", "stock", "s
 
 export function StaffWorkspaceHeading({
   activeView,
+  nextStep,
   onHome,
   onSelect,
 }: {
   activeView: LegacyOwnerView;
+  nextStep: StaffNextStep;
   onHome: () => void;
   onSelect?: (view: LegacyOwnerView) => void;
 }) {
@@ -377,12 +420,20 @@ export function StaffWorkspaceHeading({
                   key={view}
                   type="button"
                   onClick={() => onSelect?.(view)}
+                  data-next={view === nextStep.view ? "true" : undefined}
                   data-scene={item.scene}
                   style={{ "--i": index } as CSSProperties}
                 >
                   <i className="sw-beam" aria-hidden="true" />
                   <img src={item.icon} alt="" width={48} height={48} decoding="async" />
-                  {item.label}
+                  {view === nextStep.view ? (
+                    <span>
+                      <small>ต่อไป</small>
+                      {item.label}
+                    </span>
+                  ) : (
+                    item.label
+                  )}
                 </button>
               );
             })}
@@ -392,9 +443,25 @@ export function StaffWorkspaceHeading({
         )}
       </div>
       {activeView !== "dash" && (
-        <button type="button" className="sw-home-link" onClick={onHome}>
-          กลับภาพรวม <ArrowRight size={16} aria-hidden="true" />
-        </button>
+        <div className="sw-heading-go">
+          {nextStep.view !== "dash" && (
+            <button
+              type="button"
+              id="staff-next-step"
+              className="sw-next-link"
+              onClick={() => onSelect?.(nextStep.view)}
+            >
+              <span>
+                <small>{nextStep.reason}</small>
+                ต่อไป {nextStep.label}
+              </span>
+              <ArrowRight size={18} aria-hidden="true" />
+            </button>
+          )}
+          <button type="button" className="sw-home-link" onClick={onHome}>
+            กลับภาพรวม
+          </button>
+        </div>
       )}
     </header>
   );

@@ -1,8 +1,16 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { playSfx } from "@/lib/sfx";
 
 export type MascotVariant = "jaguar" | "admin" | "admin-vip";
 export type JaguarPose = "idle" | "celebrate" | "confused" | "pointing" | "chill";
+
+/** One thing the jaguar does: a pose, and what it says with it. */
+export interface MascotAct {
+  pose: JaguarPose;
+  say: string;
+}
+
+const ACT_MS = 3200;
 
 interface JaguarMascotProps {
   variant?: MascotVariant;
@@ -24,6 +32,12 @@ interface JaguarMascotProps {
   confused?: boolean;
   /** Optional speech hint shown briefly when tapped. */
   tapLine?: string;
+  /** Each tap plays the next one. Used instead of `tapLine`. */
+  acts?: readonly MascotAct[];
+  /** Said once, shortly after the page opens. */
+  greeting?: MascotAct;
+  /** Said once if the mascot is on screen and nobody has tapped it for a while. */
+  nudge?: MascotAct;
 }
 
 const JAGUAR_POSE_SRC: Record<JaguarPose, string> = {
@@ -92,12 +106,51 @@ export function JaguarMascot({
   celebrate = false,
   confused = false,
   tapLine,
+  acts,
+  greeting,
+  nudge,
 }: JaguarMascotProps) {
   const [nightChill, setNightChill] = useState(false);
   const [tempPose, setTempPose] = useState<JaguarPose | null>(null);
   const [adminCheers, setAdminCheers] = useState(false);
   const [popText, setPopText] = useState(false);
   const tapTimerRef = useRef<number | undefined>(undefined);
+  const [act, setAct] = useState<MascotAct | null>(null);
+  const tapsRef = useRef(0);
+  const wrapRef = useRef<HTMLSpanElement>(null);
+
+  const play = useCallback((next: MascotAct) => {
+    setAct(next);
+    window.clearTimeout(tapTimerRef.current);
+    tapTimerRef.current = window.setTimeout(() => setAct(null), ACT_MS);
+  }, []);
+
+  const greetPose = greeting?.pose;
+  const greetSay = greeting?.say;
+  const nudgePose = nudge?.pose;
+  const nudgeSay = nudge?.say;
+  useEffect(() => {
+    const lines = [
+      { pose: greetPose, say: greetSay, wait: 1200 },
+      { pose: nudgePose, say: nudgeSay, wait: 12_000 },
+    ];
+    let timer: number | undefined;
+    const speakUnprompted = (i: number) => {
+      const { pose, say } = lines[i] ?? {};
+      if (!pose || !say || tapsRef.current > 0) return;
+      const box = wrapRef.current?.getBoundingClientRect();
+      const seen = box && box.bottom > 80 && box.top < window.innerHeight;
+      // Waits while a dialog, such as the age check, covers the page
+      if (!seen || document.querySelector('[aria-modal="true"]')) {
+        timer = window.setTimeout(() => speakUnprompted(i), 1500);
+        return;
+      }
+      play({ pose, say });
+      timer = window.setTimeout(() => speakUnprompted(i + 1), lines[i + 1]?.wait);
+    };
+    timer = window.setTimeout(() => speakUnprompted(0), lines[0].wait);
+    return () => window.clearTimeout(timer);
+  }, [greetPose, greetSay, nudgePose, nudgeSay, play]);
 
   useEffect(() => {
     return () => {
@@ -172,10 +225,15 @@ export function JaguarMascot({
     ? "celebrate"
     : confused
       ? "confused"
-      : tempPose ?? basePose;
+      : act?.pose ?? tempPose ?? basePose;
 
   const handleJaguarTap = () => {
     playSfx("cheers");
+    if (acts?.length) {
+      play(acts[tapsRef.current % acts.length]);
+      tapsRef.current += 1;
+      return;
+    }
     setTempPose("celebrate");
     if (tapLine) setPopText(true);
     if (tapTimerRef.current !== undefined) window.clearTimeout(tapTimerRef.current);
@@ -190,6 +248,7 @@ export function JaguarMascot({
 
   return (
     <span
+      ref={wrapRef}
       role="button"
       tabIndex={0}
       aria-label={alt ?? "มาสคอตเสือจากัวร์ JAGUAR SPK"}
@@ -228,6 +287,7 @@ export function JaguarMascot({
       )}
 
       {popText && tapLine && <span className="jg-mascot-pop">{tapLine}</span>}
+      {act && <span key={act.say} className="jm-say">{act.say}</span>}
     </span>
   );
 }

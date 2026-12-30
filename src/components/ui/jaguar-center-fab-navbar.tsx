@@ -15,6 +15,8 @@ export interface JaguarCenterFabNavbarProps {
   orderBadgeCount?: number;
   menuBadgeCount?: number;
   cartBadgeCount?: number;
+  /** Staff only: the tab that stretches to show where the work goes next. */
+  nextStep?: { key: string; label: string };
   onSelectTab: (slot: JaguarNavSlot) => void;
   onOpenActionSheet?: () => void;
   className?: string;
@@ -48,11 +50,12 @@ function StaffGlassFabDock({
   activeKey,
   orderBadgeCount = 0,
   menuBadgeCount = 0,
+  nextStep,
   onSelectTab,
   onOpenActionSheet,
 }: Pick<
   JaguarCenterFabNavbarProps,
-  "activeKey" | "orderBadgeCount" | "menuBadgeCount" | "onSelectTab" | "onOpenActionSheet"
+  "activeKey" | "nextStep" | "orderBadgeCount" | "menuBadgeCount" | "onSelectTab" | "onOpenActionSheet"
 >) {
   return (
     <MotionConfig reducedMotion="user">
@@ -66,6 +69,8 @@ function StaffGlassFabDock({
         <div className="sf-dock sf-dock--glass">
           {STAFF_CENTER_FAB_NAV_ITEMS.map((slot) => {
             const isActive = activeKey === slot.key;
+            const isNext = !isActive && nextStep?.key === slot.key;
+            const nextProps = isNext ? { "data-next": "true" } : {};
             const domain = STAFF_DOCK_DOMAIN[slot.key] ?? "sales";
 
             if (slot.isCenterFab) {
@@ -74,6 +79,7 @@ function StaffGlassFabDock({
                   key={slot.key}
                   className={`sf-dock-fab ${isActive ? "is-active" : ""}`}
                   data-domain={domain}
+                  {...nextProps}
                 >
                   <span className="sf-dock-fab-ring">
                     <motion.button
@@ -82,7 +88,7 @@ function StaffGlassFabDock({
                       type="button"
                       id={`staff-bottom-tab-${slot.key}`}
                       onClick={() => onSelectTab(slot)}
-                      aria-label={slot.labelTh}
+                      aria-label={isNext ? `${slot.labelTh} (งานต่อไป)` : slot.labelTh}
                       aria-current={isActive ? "page" : undefined}
                       className="sf-dock-fab-btn"
                     >
@@ -98,7 +104,7 @@ function StaffGlassFabDock({
                     )}
                   </span>
                   <span className="sf-dock-fab-lbl" aria-hidden="true">
-                    {slot.labelTh}
+                    {isNext ? `ต่อไป ${nextStep?.label}` : slot.labelTh}
                   </span>
                 </div>
               );
@@ -122,7 +128,8 @@ function StaffGlassFabDock({
                   }
                 }}
                 aria-current={isActive ? "page" : undefined}
-                aria-label={slot.labelTh}
+                aria-label={isNext ? `${slot.labelTh} (งานต่อไป)` : slot.labelTh}
+                {...nextProps}
                 aria-haspopup={slot.isActionSheetTrigger ? "dialog" : undefined}
                 data-slot={slot.key}
                 data-domain={domain}
@@ -140,7 +147,10 @@ function StaffGlassFabDock({
                   <StaffNavIcon name={STAFF_DOCK_ICON[slot.key] ?? "menu"} />
                   {badge > 0 && <b className="sf-dock-badge">{badge}</b>}
                 </span>
-                <span className="sf-dock-lbl">{slot.labelTh}</span>
+                <span className="sf-dock-lbl">
+                  {isNext && <small>ต่อไป</small>}
+                  {isNext ? nextStep?.label : slot.labelTh}
+                </span>
                 {isActive && (
                   <motion.span
                     layoutId="sf-dock-active-bar"
@@ -169,6 +179,7 @@ export function JaguarCenterFabNavbar({
   orderBadgeCount = 0,
   menuBadgeCount = 0,
   cartBadgeCount = 0,
+  nextStep,
   onSelectTab,
   onOpenActionSheet,
   className = "",
@@ -179,6 +190,7 @@ export function JaguarCenterFabNavbar({
         activeKey={activeKey}
         orderBadgeCount={orderBadgeCount}
         menuBadgeCount={menuBadgeCount}
+        nextStep={nextStep}
         onSelectTab={onSelectTab}
         onOpenActionSheet={onOpenActionSheet}
       />

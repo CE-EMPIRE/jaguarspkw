@@ -5,6 +5,7 @@ import { ArrowUp, Compass } from "lucide-react";
 import { StaffFilledIcon } from "@/components/staff/staff-filled-icons";
 import { AmbientScene } from "@/components/living/ambient-scene";
 import { findStaffWorkspace } from "@/lib/staff-workspaces";
+import { nextStaffStep } from "@/lib/staff-next-step";
 import { StaffNavIcon } from "@/components/staff/staff-nav-icon";
 import { unlockStaffTxSound } from "@/lib/staff-tx-sound";
 import { JaguarStaffProfileSwitcher } from "@/components/staff/JaguarStaffProfileSwitcher";
@@ -131,13 +132,17 @@ function resolveActiveBottomTab(view: LegacyOwnerView): BottomBarTabId | null {
   return null;
 }
 
+/** Dock slot of a workspace; the ones without a slot are in the menu sheet. */
+const DOCK_KEY: Partial<Record<LegacyOwnerView, string>> = {
+  dash: "overview",
+  orders: "orders",
+  pos: "pos",
+  shift: "shift",
+};
+
 function resolveStaffFabKey(view: LegacyOwnerView, drawerOpen: boolean): string {
   if (drawerOpen) return "menu";
-  if (view === "dash") return "overview";
-  if (view === "orders") return "orders";
-  if (view === "pos") return "pos";
-  if (view === "shift") return "shift";
-  return "";
+  return DOCK_KEY[view] ?? "";
 }
 
 interface SmartLandmark {
@@ -331,6 +336,13 @@ export function StaffLayout({
     }
   };
 
+  const nextStep = nextStaffStep(activeView, { activeOrders, lowStockCount });
+  // Tasks without a tab of their own are inside the menu, so that tab points to them
+  const nextDockKey = DOCK_KEY[nextStep.view];
+  const dockNext = drawerOpen
+    ? undefined
+    : { key: nextDockKey ?? "menu", label: nextDockKey ? nextStep.label : `เมนู › ${nextStep.label}` };
+
   const cashDisplay = Math.round(
     counterCashBalance ?? workingCapitalBalance ?? 0,
   );
@@ -421,6 +433,7 @@ export function StaffLayout({
             {PRIMARY_5_NAV.map((tab) => {
               const active = activeBottomTab === tab.id;
               const badge = badgeForTab(tab.id);
+              const isNext = !active && tab.targetView === nextStep.view;
               return (
                 <button
                   key={tab.id}
@@ -432,13 +445,17 @@ export function StaffLayout({
                   aria-current={active && tab.targetView ? "page" : undefined}
                   aria-expanded={tab.id === "menu" ? drawerOpen : undefined}
                   aria-haspopup={tab.id === "menu" ? "dialog" : undefined}
-                  aria-label={tab.label}
-                  title={tab.label}
+                  aria-label={isNext ? `${tab.label} (งานต่อไป)` : tab.label}
+                  title={isNext ? nextStep.reason : tab.label}
+                  data-next={isNext ? "true" : undefined}
                   data-slot={tab.id}
                   className="sf-tab"
                 >
                   <StaffNavIcon name={tab.id} size={20} />
-                  <span className="sf-tab-label">{tab.label}</span>
+                  <span className="sf-tab-label">
+                    {isNext && <small>ต่อไป</small>}
+                    {tab.label}
+                  </span>
                   {badge > 0 && <span className="sf-tab-badge">{badge}</span>}
                 </button>
               );
@@ -561,7 +578,7 @@ export function StaffLayout({
           <p className="sw-sidebar-note">เลือกเมนูเพื่อเริ่มงาน<br />ทุกหน้าบันทึกตามสิทธิ์เดิมของคุณ</p>
         </aside>
         <main id="staff-main-content" tabIndex={-1} className="sf-main sw-main jg-safe-scroll-pad">
-          <StaffWorkspaceHeading activeView={activeView} onHome={() => handleSelect("dash")} onSelect={handleSelect} />
+          <StaffWorkspaceHeading activeView={activeView} nextStep={nextStep} onHome={() => handleSelect("dash")} onSelect={handleSelect} />
           <div className="sw-content">{children}</div>
         </main>
       </div>
@@ -571,6 +588,7 @@ export function StaffLayout({
         activeKey={resolveStaffFabKey(activeView, drawerOpen)}
         orderBadgeCount={activeOrders}
         menuBadgeCount={lowStockCount}
+        nextStep={dockNext}
         onSelectTab={(slot: JaguarNavSlot) => {
           if (slot.key === "overview") handleSelect("dash");
           else if (slot.key === "orders") handleSelect("orders");

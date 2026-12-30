@@ -5,7 +5,7 @@ import { COMBO, FREE_SHIP, LINE_ID, LINE_URL, MAPS_URL, STAMP_GOAL, type MenuCat
 import { useShopCart, useShopCartActions, useShopMenu, type CartLine, type LiveMenuItem } from "@/lib/loyalty";
 import { useMyCard } from "@/lib/use-my-card";
 import { getBackofficeHref, getConfiguredBackofficeHost, isBackofficeHost, isMemberCardHost } from "@/lib/domain-mode";
-import { JaguarMascot } from "@/components/jaguar-mascot";
+import { JaguarMascot, type MascotAct } from "@/components/jaguar-mascot";
 import { BrandLogo, GreenYellowChips } from "@/components/ui/badge-icon";
 import { BrandDisplay, BrandEyebrow, BrandPrice } from "@/components/ui/brand-typography";
 import { MenuSubcatChips } from "@/components/menu-subcat-chips";
@@ -127,6 +127,18 @@ const STORE_JSON_LD = JSON.stringify({
   hasMap: "https://www.google.com/maps/place/?q=place_id:ChIJDxvJJHuh4jARidTbyNYu1S0",
   sameAs: ["https://line.me/R/ti/p/@880beqva"],
 }).replace(/</g, "\\u003c");
+
+const HERO_GREETING: MascotAct = { pose: "pointing", say: "สวัสดีครับ เลือกเมนูด้านล่างได้เลย" };
+const HERO_NUDGE: MascotAct = { pose: "chill", say: "แตะผมได้นะครับ" };
+const HERO_ACTS: readonly MascotAct[] = [
+  { pose: "celebrate", say: "แช่เย็นเจี๊ยบ พร้อมรับที่หน้าร้าน!" },
+  { pose: "pointing", say: "จ่ายเงินสดหรือสแกน QR ก็ได้ครับ" },
+  { pose: "chill", say: "ร้านเปิด 24 ชม. แวะมาตอนไหนก็ได้" },
+];
+const CLUB_ACTS: readonly MascotAct[] = [
+  { pose: "celebrate", say: "ครบ 10 แต้ม รับฟรี 1!" },
+  { pose: "pointing", say: "เปิดบัตรฟรี ใช้แค่เบอร์กับ PIN" },
+];
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -358,10 +370,11 @@ function Home() {
             />
             <JaguarMascot
               className="hero-mascot"
-              pose="celebrate"
               eager
-              autoWink
-              tapLine="แช่เย็นเจี๊ยบ พร้อมรับที่หน้าร้าน!"
+              autoNightChill
+              greeting={HERO_GREETING}
+              nudge={HERO_NUDGE}
+              acts={HERO_ACTS}
             />
             <img
               src={BRAND_ASSETS.decor_front.ice_splash}
@@ -947,10 +960,8 @@ function ClubSection() {
           </p>
         </div>
         <JaguarMascot
-          variant="admin"
           className="h-24 w-20 shrink-0 sm:h-28 sm:w-24"
-          autoWink
-          tapLine="สะสมครบ 10 แถมฟรี 1 ค่ะ!"
+          acts={CLUB_ACTS}
         />
       </div>
       {my.signedOut && (
