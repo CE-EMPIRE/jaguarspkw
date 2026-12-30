@@ -1154,3 +1154,13 @@ export const staffSetProductAvailability = createServerFn({ method: "POST" })
       on conflict (id) do update set in_stock = excluded.in_stock, updated_at = now()`;
     return { id: data.id, inStock: data.inStock };
   });
+
+/** Is the back office's clockwork alive: scheduler heartbeat, last job runs, shift age. Staff only. */
+export const staffSystemHealth = createServerFn({ method: "POST" })
+  .validator((input: { token: string }) => ({ token: String(input?.token ?? "") }))
+  .handler(async ({ data }) => {
+    const { assertStaff } = await import("./staff.server.ts");
+    await assertStaff(data.token);
+    const { systemHealth } = await import("./scheduler.server.ts");
+    return systemHealth(await getSql());
+  });
