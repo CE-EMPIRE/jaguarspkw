@@ -6,7 +6,7 @@ import {
   Download,
   LogIn,
   LogOut,
-  MapPin,
+  
 } from "lucide-react";
 import { LINE_URL, MAPS_URL, STAMP_GOAL } from "@/lib/catalog";
 import { useMyCard } from "@/lib/use-my-card";
@@ -28,6 +28,9 @@ import { CART_LANDED_EVENT } from "@/lib/fly-to-cart";
 const CartSheet = lazy(() =>
   import("@/components/cart-sheet").then((m) => ({ default: m.CartSheet })),
 );
+
+/** The brand guide asks for the 20+ line at the foot of every page; these two carry their own. */
+const PAGES_WITH_OWN_AGE_LINE = new Set(["/", "/promo"]);
 
 export function ShopShell({ children }: { children: ReactNode }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
@@ -283,6 +286,11 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
         ) : (
           <div key={path} className="route-enter">
             {children}
+            {!PAGES_WITH_OWN_AGE_LINE.has(path) && (
+              <footer className="shop-age-line" data-age-line="">
+                จำหน่ายเฉพาะผู้มีอายุ 20 ปีบริบูรณ์ขึ้นไป
+              </footer>
+            )}
           </div>
         )}
       </main>
@@ -301,7 +309,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
           {!memberPortal && shop.count > 0 && !shop.cartOpen && (
             <button
               type="button"
-              className={`cartbar ${bump ? "cartbar-pop" : ""} !items-center !border !rounded-[20px] !border-[#00A651]/40 !bg-[#0D1F10] !text-[#0A1F14] !shadow-[0_14px_34px_rgba(10,31,20,0.16)] backdrop-blur-md`}
+              className={`cartbar ${bump ? "cartbar-pop" : ""} kit-key`}
               onClick={() => shop.setCartOpen(true)}
               id="dock-cartbar"
             >
@@ -315,14 +323,14 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                 className="size-10 shrink-0 object-contain drop-shadow-[0_2px_4px_rgb(10_31_20/0.18)]"
               />
               <span className="min-w-0 flex-1 leading-tight text-left">
-                <span className="block text-sm font-extrabold text-[#0A1F14]">
+                <span className="block text-[17px] font-semibold">
                   {shop.count} ชิ้น · ฿{shop.total}
                 </span>
-                <span className="mt-0.5 block truncate text-[11px] font-medium text-[#475569]">
-                  รับที่หน้าร้าน · เงินสด / โอน QR
+                <span className="block truncate text-[13px] font-medium">
+                  รับที่หน้าร้าน
                 </span>
               </span>
-              <span className="cartbar-go shrink-0 !rounded-full !border !border-[#00A651]/35 !bg-[#A6FF00] !px-3.5 !py-1.5 !text-xs !font-extrabold !text-[#0A1F14]">
+              <span className="cartbar-go">
                 ดูตะกร้า <ArrowRight size={14} />
               </span>
             </button>
@@ -460,11 +468,11 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
               aria-modal="true"
               aria-label="เมนูหน้าร้าน JAGUAR SPK"
               onClick={(e) => e.stopPropagation()}
-              className="flex h-full w-full max-w-[320px] flex-col justify-between overflow-y-auto border-l border-[#00A651]/25 bg-white p-5 text-[#0A1F14] shadow-2xl animate-in slide-in-from-right duration-200"
+              className="kit-drawer flex h-full w-full max-w-[340px] flex-col justify-between overflow-y-auto p-5 animate-in slide-in-from-right duration-200"
             >
                   <div className="grid gap-4">
                     {/* Drawer Header */}
-                    <div className="flex items-center justify-between border-b border-[#00A651]/18 pb-3.5">
+                    <div className="flex items-center justify-between pb-1">
                       <div>
                         <BrandLogo />
                       </div>
@@ -480,14 +488,14 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
 
                     {/* Member Account Card */}
                     {!isPending && (
-                      <div className="rounded-2xl border border-[#00A651]/25 bg-[#F2F8F4] p-3.5">
+                      <div className="kit-card kit-account p-3.5">
                         {user ? (
                           <div className="flex items-center justify-between gap-2">
                             <div className="min-w-0">
-                              <p className="truncate text-xs font-extrabold text-[#0A1F14]">
+                              <p className="truncate text-base font-semibold text-white">
                                 {user.displayName || "สมาชิก JAGUAR"}
                               </p>
-                              <p className="truncate text-[11px] font-medium text-[#475569]">
+                              <p className="text-[13px] text-[#b6c7bb]">
                                 แต้มสมุนไพร {kratomPts}/{STAMP_GOAL} · กัญชา {cannabisPts}/{STAMP_GOAL}
                               </p>
                             </div>
@@ -503,7 +511,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                                     window.location.assign("/");
                                   }
                                 }}
-                                className="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-rose-500/30 bg-rose-50 text-rose-700 transition hover:border-rose-500/55 hover:bg-rose-100 active:scale-95"
+                                className="kit-key kit-key--square" data-tone="coral" data-quiet=""
                                 aria-label="ออกจากระบบ"
                               >
                                 <LogOut size={14} />
@@ -515,7 +523,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                             to="/login"
                             id="header-login"
                             onClick={() => setDrawerOpen(false)}
-                            className="flex items-center justify-between gap-2 rounded-xl px-1 py-0.5 text-xs font-extrabold text-[#007A3D] no-underline transition hover:text-[#00A651]"
+                            className="flex min-h-11 items-center justify-between gap-2 text-base font-semibold text-[#ffc400] no-underline"
                           >
                             <span className="inline-flex items-center gap-2">
                               <BadgeIcon name="ui-crown" size="xs" />
@@ -528,22 +536,19 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                     )}
 
                     {/* Clean Navigation Links with 3D Mini Icons */}
-                    <nav aria-label="เมนูลัดหน้าร้าน" className="grid gap-1.5">
+                    <nav aria-label="เมนูลัดหน้าร้าน" className="kit-rows">
                       <Link
                         to="/cannabis-card"
                         id="dock-cannabis-card"
                         onClick={() => setDrawerOpen(false)}
-                        className={`flex min-h-[44px] items-center justify-between gap-3 rounded-xl border px-3 text-xs font-bold no-underline transition active:scale-[0.985] ${
-                          path === "/cannabis-card"
-                            ? "border-[#00A651]/45 bg-[#E8F8EE] text-[#007A3D]"
-                            : "border-transparent text-[#0A1F14] hover:border-[#00A651]/25 hover:bg-[#F2F8F4]"
-                        }`}
+                        className="kit-row" data-light="gold"
+                        aria-current={path === "/cannabis-card" ? "page" : undefined}
                       >
                         <span className="inline-flex items-center gap-3">
-                          <BadgeIcon name="cnb-cat" size="sm" />
+                          <img src="/brand/ui/ic-stamp-coin.webp" alt="" width={56} height={56} loading="lazy" decoding="async" />
                           <span>บัตรแต้มดอกกัญชา</span>
                         </span>
-                        <span className="rounded-full border border-[#00A651]/35 bg-[#E8F8EE] px-2 py-0.5 font-mono text-[11px] font-bold text-[#007A3D]">
+                        <span className="ml-auto text-sm font-semibold text-[#ffc400]">
                           {cannabisPts}/{STAMP_GOAL}
                         </span>
                       </Link>
@@ -551,13 +556,10 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                         to="/track"
                         id="account-track"
                         onClick={() => setDrawerOpen(false)}
-                        className={`flex min-h-[44px] items-center gap-3 rounded-xl border px-3 text-xs font-bold no-underline transition active:scale-[0.985] ${
-                          path === "/track"
-                            ? "border-sky-500/45 bg-sky-50 text-sky-900"
-                            : "border-transparent text-[#0A1F14] hover:border-sky-500/25 hover:bg-sky-50/70"
-                        }`}
+                        className="kit-row" data-light="blue"
+                        aria-current={path === "/track" ? "page" : undefined}
                       >
-                        <BadgeIcon name="ui-verify" size="sm" />
+                        <img src="/brand/scene/obj-rider.webp" alt="" width={64} height={64} loading="lazy" decoding="async" />
                         <span>ตรวจออเดอร์</span>
                       </Link>
                       <a
@@ -566,32 +568,28 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                         rel="noopener noreferrer"
                         id="account-location"
                         onClick={() => setDrawerOpen(false)}
-                        className="flex min-h-[44px] items-center gap-3 rounded-xl border border-transparent px-3 text-xs font-bold text-[#0A1F14] no-underline transition hover:border-[#00A651]/25 hover:bg-[#F2F8F4] active:scale-[0.985]"
+                        className="kit-row" data-light="green"
                       >
-                        <MapPin size={20} className="mx-0.5 shrink-0 text-[#00A651]" />
+                        <img src="/brand/ui/ic-home.webp" alt="" width={56} height={56} loading="lazy" decoding="async" />
                         <span>แผนที่ร้าน</span>
                       </a>
                     </nav>
                   </div>
 
                   {/* Bottom Utility Controls */}
-                  <div className="mt-6 grid gap-2 border-t border-[#00A651]/18 pt-4">
+                  <div className="mt-6 grid gap-2">
                     <button
                       type="button"
                       id="header-sfx-toggle"
                       onClick={toggleSfx}
-                      className="flex min-h-[44px] w-full items-center justify-between rounded-xl border border-[#00A651]/22 bg-[#F6FAF7] px-3.5 text-xs font-bold text-[#0A1F14] transition hover:border-[#00A651]/45 hover:bg-[#E8F8EE] active:scale-[0.985]"
+                      className="kit-key w-full !justify-between" data-quiet=""
                     >
                       <span className="inline-flex items-center gap-2.5">
                         <BadgeIcon name="ui-sound" size="xs" />
                         <span>เสียงเอฟเฟกต์</span>
                       </span>
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
-                          sfxMuted
-                            ? "bg-slate-200 text-slate-600"
-                            : "bg-[#E8F8EE] text-[#007A3D]"
-                        }`}
+                        className={sfxMuted ? "text-[#b6c7bb]" : "text-[#a6ff00]"}
                       >
                         {sfxMuted ? "ปิดอยู่" : "เปิดอยู่"}
                       </span>
@@ -605,7 +603,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                           setDrawerOpen(false);
                           setForceInstallOpen(true);
                         }}
-                        className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-amber-500/45 bg-amber-50 px-3.5 text-xs font-extrabold text-amber-900 transition hover:border-amber-500 hover:bg-amber-100 active:scale-[0.985]"
+                        className="kit-key w-full" data-tone="gold" data-quiet=""
                       >
                         <Download size={14} />
                         <span>ติดตั้งแอปลงหน้าจอมือถือ</span>

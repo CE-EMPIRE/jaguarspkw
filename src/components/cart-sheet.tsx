@@ -131,7 +131,7 @@ export function CartSheet() {
     >
       <Drawer.Portal>
         <Drawer.Overlay className="sheet-overlay" />
-        <Drawer.Content className="sheet" aria-describedby={undefined}>
+        <Drawer.Content className="sheet kit-sheet" aria-describedby={undefined}>
           <div className="sheet-handle" />
           <div className="flex items-center justify-between px-5 pt-3 pb-2">
             <div>
@@ -151,7 +151,7 @@ export function CartSheet() {
 
           <div className="flex-1 overflow-y-auto pb-2">
             {lines.length > 0 && (
-              <div className="mx-5 mt-1 rounded-2xl border border-[#00A651]/25 bg-[#F2F8F4] px-3 py-2">
+              <div className="kit-well mx-5 mt-1 px-3 py-2">
                 <Steps
                   id="cart-checkout-steps"
                   orientation="horizontal"
@@ -166,14 +166,14 @@ export function CartSheet() {
             )}
 
             {/* Walk-In Storefront Pickup & Payment Method Selector (Cash vs Transfer/QR only) */}
-            <div className="mx-5 mt-2.5 rounded-2xl border border-[#00A651]/25 bg-[#F6FAF7] p-3.5">
+            <div className="kit-card mx-5 mt-3 p-3.5">
               <div className="flex items-center gap-2.5">
                 <BadgeIcon name="staff-pos" size="sm" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-extrabold text-[#0A1F14]">
+                  <p className="text-sm font-semibold text-white">
                     รับสินค้าที่หน้าร้าน ซอยบุญศิริ 6 (เปิด 24 ชม.)
                   </p>
-                  <p className="text-[11px] font-medium text-[#475569]">
+                  <p className="text-[13px] text-[#b6c7bb]">
                     ยังไม่มีบริการจัดส่ง · รับชำระเฉพาะ เงินสด และ เงินโอน / สแกน QR เท่านั้น
                   </p>
                 </div>
@@ -190,17 +190,13 @@ export function CartSheet() {
                       playSfx("tap");
                       setPayChoice("cash");
                     }}
-                    className={`flex min-h-11 items-center gap-2 rounded-xl border px-3 py-2 text-left transition active:scale-95 ${
-                      payChoice === "cash"
-                        ? "border-[#00A651] bg-[#E8F8EE] text-[#0A1F14] shadow-xs"
-                        : "border-[#00A651]/20 bg-white text-[#475569] hover:border-[#00A651]/45"
-                    }`}
+                    className="kit-key" data-tone="green" data-off={payChoice !== "cash" || undefined}
                     id="cart-pay-cash"
                   >
                     <BadgeIcon name="fin-cashier" size="sm" />
                     <span className="min-w-0">
-                      <span className="block text-xs font-extrabold text-[#0A1F14]">เงินสดหน้าร้าน</span>
-                      <span className="block text-[10px] font-semibold text-[#007A3D]">จ่ายที่เคาน์เตอร์</span>
+                      <span className="block text-sm font-semibold">เงินสดหน้าร้าน</span>
+                      <span className="block text-xs font-medium">จ่ายที่เคาน์เตอร์</span>
                     </span>
                   </button>
                   <button
@@ -212,17 +208,13 @@ export function CartSheet() {
                       playSfx("tap");
                       setPayChoice("qr");
                     }}
-                    className={`flex min-h-11 items-center gap-2 rounded-xl border px-3 py-2 text-left transition active:scale-95 ${
-                      payChoice === "qr"
-                        ? "border-[#0284C7] bg-[#E0F2FE] text-[#0A1F14] shadow-xs"
-                        : "border-[#00A651]/20 bg-white text-[#475569] hover:border-[#0284C7]/45"
-                    }`}
+                    className="kit-key" data-tone="blue" data-off={payChoice !== "qr" || undefined}
                     id="cart-pay-qr"
                   >
                     <BadgeIcon name="fin-reserve" size="sm" />
                     <span className="min-w-0">
-                      <span className="block text-xs font-extrabold text-[#0A1F14]">เงินโอน / QR</span>
-                      <span className="block text-[10px] font-semibold text-[#0369A1]">สแกนพร้อมเพย์ร้าน</span>
+                      <span className="block text-sm font-semibold">เงินโอน / QR</span>
+                      <span className="block text-xs font-medium">สแกนพร้อมเพย์ร้าน</span>
                     </span>
                   </button>
                 </div>
@@ -317,19 +309,19 @@ export function CartSheet() {
           </div>
 
           {lines.length > 0 && (
-            <div className="border-t border-line bg-white px-5 pt-3.5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+            <div className="kit-foot px-5 pt-3.5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
               <div className="flex items-baseline justify-between">
-                <span className="text-xs font-semibold text-[#475569]">
+                <span className="text-[13px] text-[#b6c7bb]">
                   รับของที่หน้าร้าน · {payChoice === "qr" ? "ชำระแบบโอน / QR" : "ชำระเงินสดหน้าเคาน์เตอร์"}
                 </span>
-                <span className="rounded-full bg-[#E8F8EE] px-2 py-0.5 text-[11px] font-extrabold text-[#007A3D]">
+                <span className="text-[13px] font-semibold text-[#a6ff00]">
                   ไม่มีค่าบริการเพิ่ม
                 </span>
               </div>
               <div className="mt-1.5 flex items-baseline justify-between">
-                <span className="font-display text-lg font-bold text-[#0A1F14]">ยอดชำระหน้าร้าน</span>
+                <span className="font-display text-lg font-semibold text-white">ยอดชำระหน้าร้าน</span>
                 <div className="flex items-baseline gap-2">
-                  <span key={netTotal} className="price text-3xl text-[#0A1F14] jg-total-pop">
+                  <span key={netTotal} className="price text-3xl text-white jg-total-pop">
                     ฿{netTotal}
                   </span>
                 </div>
@@ -338,12 +330,12 @@ export function CartSheet() {
               {created && (
                 <div
                   key={created.orderCode}
-                  className="jg-order-code-in mt-3 flex items-center justify-between gap-2 rounded-xl border border-[#00A651]/35 bg-[#E8F8EE] px-3.5 py-2.5 text-sm"
+                  className="jg-order-code-in kit-card mt-3 flex items-center justify-between gap-2 px-3.5 py-2.5 text-sm"
                   id="cart-order-created"
                 >
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-[#007A3D]">ออกรหัสรับของหน้าร้านแล้ว</p>
-                    <p className="order-code font-mono text-base font-extrabold text-[#0A1F14]" data-selectable="true">
+                    <p className="text-[13px] font-medium text-[#b6c7bb]">ออกรหัสรับของหน้าร้านแล้ว</p>
+                    <p className="order-code font-mono text-lg font-bold text-white" data-selectable="true">
                       {created.orderCode}
                     </p>
                   </div>
@@ -359,7 +351,7 @@ export function CartSheet() {
                 </div>
               )}
 
-              {err && <p className="mt-2 text-xs font-bold text-rose-600">{err}</p>}
+              {err && <p className="mt-2 text-xs font-semibold text-[#ff9a9d]">{err}</p>}
 
               <a
                 href={orderUrl}
@@ -393,7 +385,7 @@ export function CartSheet() {
                 </button>
                 <button
                   type="button"
-                  className="min-h-11 px-3 text-xs font-semibold text-[#475569] hover:text-[#0A1F14]"
+                  className="min-h-11 px-3 text-xs font-semibold text-[#ff9a9d]"
                   onClick={() => {
                     if (!created && lines.length > 0) {
                       pushDataLayer("remove_from_cart", {
