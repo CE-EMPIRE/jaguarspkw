@@ -1,6 +1,7 @@
 import { lazy, memo, Suspense, useDeferredValue, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, ChevronLeft, ChevronRight, LogIn, MapPin, MessageCircle, Minus, Package, Plus, RotateCcw, ShieldCheck, Sparkles } from "lucide-react";
+import { pointsText } from "@/lib/member-helpers";
 import { COMBO, FREE_SHIP, LINE_ID, LINE_URL, MAPS_URL, STAMP_GOAL, type MenuCat } from "@/lib/catalog";
 import { useShopCart, useShopCartActions, useShopMenu, type CartLine, type LiveMenuItem } from "@/lib/loyalty";
 import { useMyCard } from "@/lib/use-my-card";
@@ -1326,7 +1327,7 @@ function PassCard({
           ))}
         </div>
         <p className="mt-2 flex items-center gap-1 text-sm text-white/90">
-          {points}/{STAMP_GOAL} แต้ม · เปิดบัตร <ArrowRight size={14} />
+          {pointsText(points)}{points > STAMP_GOAL ? "" : " แต้ม"} · เปิดบัตร <ArrowRight size={14} />
         </p>
       </div>
     </Link>

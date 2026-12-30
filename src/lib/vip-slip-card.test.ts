@@ -177,7 +177,7 @@ describe("vip-slip-card pure helpers", () => {
           nickname: "พี่บอส",
           phone: "0812345678",
           qrKey: "0812345678",
-          kratomPoints: 14, // out of bounds high -> clamp 10
+          kratomPoints: 14, // water points go past 10
           cannabisPoints: -2, // out of bounds low -> clamp 0
         },
       },
@@ -185,7 +185,7 @@ describe("vip-slip-card pure helpers", () => {
     assert.equal(withSnap.customerName, "พี่บอส");
     assert.equal(withSnap.customerPhone, "0812345678");
     assert.equal(withSnap.memberQrKey, "0812345678");
-    assert.equal(withSnap.kratomPoints, 10);
+    assert.equal(withSnap.kratomPoints, 14);
     assert.equal(withSnap.cannabisPoints, 0);
   });
 

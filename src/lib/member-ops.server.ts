@@ -24,7 +24,7 @@ import {
   parseOptionalStampPoints,
   requiresOwnerForMemberUpdate,
   resolveMemberIdentity,
-  STAMP_GOAL,
+  STAMP_MAX,
   type MemberCard,
   type MemberSearchFilter,
   type MemberSearchResult,
@@ -728,7 +728,7 @@ export async function syncOrderPointsInDb(
       select points from stamp_balances where user_id = ${g.user_id} and kind = ${g.kind} for update`;
     if (!prev) continue;
     const before = Number(prev.points);
-    const after = Math.min(STAMP_GOAL, Math.max(0, before + want));
+    const after = Math.min(STAMP_MAX[g.kind], Math.max(0, before + want));
     result.missing += Math.abs(want - (after - before));
     if (after === before) continue;
     result.changed += after - before;
@@ -743,8 +743,8 @@ export async function syncOrderPointsInDb(
 }
 
 /**
- * Automatically awards earned Kratom / Cannabis stamps on POS sale (every 100฿ net = 1 stamp per category,
- * capped cleanly at `STAMP_GOAL` = 10) and logs `staffLabel` + orderCode in `stamp_events`.
+ * Automatically awards earned Kratom / Cannabis stamps on POS sale (1 bottle = 1 point, all of them kept;
+ * flower stops at `STAMP_MAX.cannabis`) and logs `staffLabel` + orderCode in `stamp_events`.
  */
 export async function applyPosAutoStampsInDb(
   sql: Sql,
@@ -780,10 +780,10 @@ export async function applyPosAutoStampsInDb(
       ),
        step as (
         update stamp_balances sb
-        set points = least(${STAMP_GOAL}::int, prev.points + ${want}::int),
+        set points = least(${STAMP_MAX[kind]}::int, prev.points + ${want}::int),
             updated_at = now()
         from prev
-        where sb.user_id = ${input.userId} and sb.kind = ${kind} and prev.points < ${STAMP_GOAL}::int
+        where sb.user_id = ${input.userId} and sb.kind = ${kind} and prev.points < ${STAMP_MAX[kind]}::int
         returning (sb.points - prev.points)::int as added, sb.points::int as points
       ),
       ev as (
@@ -1116,7 +1116,7 @@ export async function updateMemberInDb(
     phone = clean;
   }
 
-  const kratomPoints = parseOptionalStampPoints(input.kratomPoints, "แต้มน้ำสมุนไพร");
+  const kratomPoints = parseOptionalStampPoints(input.kratomPoints, "แต้มน้ำสมุนไพร", STAMP_MAX.kratom);
   const cannabisPoints = parseOptionalStampPoints(input.cannabisPoints, "แต้มดอกคัดเกรด");
 
   const hasNote = Boolean(input.hasNote);

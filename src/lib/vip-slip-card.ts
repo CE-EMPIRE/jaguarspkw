@@ -10,7 +10,7 @@
  * - Pure client-side HTML5 Canvas 2D rendering with zero server-only card renderer dependencies.
  */
 import { LINE_ID, LINE_URL } from "./catalog.ts";
-import { cleanDigitsPhone, computePosEarnedStamps, qrPayload, STAMP_GOAL, type PosMemberSnapshot } from "./member-helpers.ts";
+import { cleanDigitsPhone, computePosEarnedStamps, pointsText, qrPayload, STAMP_GOAL, STAMP_MAX, type PosMemberSnapshot } from "./member-helpers.ts";
 import { isSixDigitPin } from "./ops-validators.ts";
 import type { OrderLine, OrderView } from "./ops-api.ts";
 
@@ -93,11 +93,11 @@ function sanitizeNonNegInt(raw: unknown): number {
   return 0;
 }
 
-function clampStampPoints(raw: unknown): number | null {
+function clampStampPoints(raw: unknown, max: number): number | null {
   if (raw === null || raw === undefined) return null;
   const n = typeof raw === "number" ? raw : Number(raw);
   if (!Number.isFinite(n)) return null;
-  return Math.min(STAMP_GOAL, Math.max(0, Math.floor(n)));
+  return Math.min(max, Math.max(0, Math.floor(n)));
 }
 
 /** Formats a Thai 10-digit mobile number (`0812345678` -> `081-234-5678`), preserving non-phone strings trimmed. */
@@ -234,8 +234,8 @@ export function orderViewToVipSlipData(order: OrderView, extras?: OrderToVipSlip
     customerName = safeName ?? null;
     const rawQr = (snap.qrKey ?? "").trim();
     memberQrKey = rawQr && !isSixDigitPin(rawQr) ? rawQr : null;
-    kratomPoints = clampStampPoints(snap.kratomPoints);
-    cannabisPoints = clampStampPoints(snap.cannabisPoints);
+    kratomPoints = clampStampPoints(snap.kratomPoints, STAMP_MAX.kratom);
+    cannabisPoints = clampStampPoints(snap.cannabisPoints, STAMP_MAX.cannabis);
     const safeNick = snap.nickname?.trim();
     const safeUserId = snap.userId?.trim();
     memberQuery =
@@ -424,8 +424,8 @@ export async function renderVipSlipCardPng(data: VipSlipCardData): Promise<Rende
   await ensureCanvasFontsLoaded(2500);
 
   const hasMemberStamps = data.kratomPoints != null || data.cannabisPoints != null;
-  const kratomPts = clampStampPoints(data.kratomPoints) ?? 0;
-  const cannabisPts = clampStampPoints(data.cannabisPoints) ?? 0;
+  const kratomPts = clampStampPoints(data.kratomPoints, STAMP_MAX.kratom) ?? 0;
+  const cannabisPts = clampStampPoints(data.cannabisPoints, STAMP_MAX.cannabis) ?? 0;
   const primaryKind: "kratom" | "cannabis" = kratomPts >= cannabisPts ? "kratom" : "cannabis";
   const primaryPts = primaryKind === "kratom" ? kratomPts : cannabisPts;
   const secondaryPts = primaryKind === "kratom" ? cannabisPts : kratomPts;
@@ -942,10 +942,10 @@ export async function renderVipSlipCardPng(data: VipSlipCardData): Promise<Rende
     ctx.textAlign = "left";
     ctx.fillStyle = "#fef3c7";
     ctx.font = `800 24px ${DISPLAY_FONT}`;
-    ctx.fillText(`${kindTitle}  ${primaryPts}/${STAMP_GOAL}`, padX + 24, y + 32);
+    ctx.fillText(`${kindTitle}  ${pointsText(primaryPts)}`, padX + 24, y + 32);
 
     const statusLabel = isReady
-      ? "ครบ 10 แต้ม! พร้อมแลกฟรี 1 ชิ้น"
+      ? `ครบแล้ว! พร้อมแลกฟรี ${Math.floor(primaryPts / STAMP_GOAL)} ชิ้น`
       : `ขาดอีก ${STAMP_GOAL - primaryPts} แต้ม รับฟรี 1 ชิ้น`;
     ctx.font = `700 19px ${BODY_FONT}`;
     const stPillW = Math.ceil(ctx.measureText(statusLabel).width + 32);
@@ -1030,7 +1030,7 @@ export async function renderVipSlipCardPng(data: VipSlipCardData): Promise<Rende
     ctx.font = `600 18px ${BODY_FONT}`;
     const secondaryNote =
       secondaryPts > 0
-        ? `อีกบัตรคงเหลือ: ${otherTitle} ${secondaryPts}/${STAMP_GOAL} แต้ม`
+        ? `อีกบัตรคงเหลือ: ${otherTitle} ${pointsText(secondaryPts)}`
         : "น้ำ 1 ขวด / ดอกคัดเกรด 1 ถุง = 1 แต้ม · ครบ 10 ฟรี 1";
     ctx.fillText(secondaryNote, padX + 24, y + stripH - 22);
 

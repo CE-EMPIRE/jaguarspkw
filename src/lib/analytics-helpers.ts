@@ -6,7 +6,7 @@
  * Zero `@/` aliases or server/DB imports so this module executes identically under
  * Vite/TanStack Start and Node `--experimental-strip-types` unit tests.
  */
-import { resolveMemberIdentity, STAMP_GOAL } from "./member-helpers.ts";
+import { resolveMemberIdentity, STAMP_GOAL, STAMP_MAX } from "./member-helpers.ts";
 
 // ── VIP Retention Radar ──────────────────────────────────────────────────
 
@@ -115,8 +115,8 @@ function toFiniteInt(raw: unknown): number {
   return Number.NaN;
 }
 
-function sanitizeStampPoints(raw: unknown): number {
-  return Math.min(STAMP_GOAL, sanitizeNonNegInt(raw));
+function sanitizeStampPoints(raw: unknown, max: number): number {
+  return Math.min(max, sanitizeNonNegInt(raw));
 }
 
 /** Integer Asia/Bangkok calendar day difference between `nowMs` and `isoTimestamp`. */
@@ -152,8 +152,8 @@ export function computeVipRetentionRadar(
       memberCode: row.memberCode,
     });
 
-    const kratomPoints = sanitizeStampPoints(row.kratomPoints);
-    const cannabisPoints = sanitizeStampPoints(row.cannabisPoints);
+    const kratomPoints = sanitizeStampPoints(row.kratomPoints, STAMP_MAX.kratom);
+    const cannabisPoints = sanitizeStampPoints(row.cannabisPoints, STAMP_MAX.cannabis);
     const maxPoints = Math.max(kratomPoints, cannabisPoints);
     const nearestKind: "kratom" | "cannabis" = kratomPoints >= cannabisPoints ? "kratom" : "cannabis";
     const stampsToGoal = Math.max(0, STAMP_GOAL - maxPoints);

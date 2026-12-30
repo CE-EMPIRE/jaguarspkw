@@ -10,7 +10,7 @@ import { signOut } from "@/lib/auth/client";
 import { hasGateSessionMarker } from "@/lib/auth/gate-session-marker";
 import { getMemberPortalUrl, getStorefrontHref, isMemberCardHost } from "@/lib/domain-mode";
 import { STAMP_GOAL, type StampEvent, type StampKind } from "@/lib/loyalty-api";
-import { isStampReturn, STAMP_RETURN_LABEL } from "@/lib/member-helpers";
+import { isStampReturn, pointsText, STAMP_RETURN_LABEL } from "@/lib/member-helpers";
 import { useMyCard } from "@/lib/use-my-card";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 
@@ -81,7 +81,7 @@ export function StampCard({ kind, brief = false }: { kind: StampKind; brief?: bo
     if (points >= STAMP_GOAL && before < STAMP_GOAL) playSfx("vipFanfare");
     else if (points > before) playSfx("stamp");
     else playSfx("tap");
-    setFlash(points > before ? `+${points - before} แต้ม!` : points === 0 && before >= STAMP_GOAL ? "แลกของฟรีแล้ว!" : "อัปเดตแต้มแล้ว");
+    setFlash(points > before ? `+${points - before} แต้ม!` : points === before - STAMP_GOAL ? "แลกของฟรีแล้ว!" : "อัปเดตแต้มแล้ว");
     const t = window.setTimeout(() => setFlash(null), 3200);
     return () => window.clearTimeout(t);
   }, [my.card, points]);
@@ -187,12 +187,12 @@ export function StampCard({ kind, brief = false }: { kind: StampKind; brief?: bo
           <Link to="/card" data-tone="green" className={`vip-switch-btn ${kind === "kratom" ? "is-on" : ""}`} id="switch-kratom">
             <BadgeIcon name="krt-red" size="xs" />
             บัตรกระท่อม
-            <span className="vip-switch-count">{my.card.balances.kratom}/{STAMP_GOAL}</span>
+            <span className="vip-switch-count">{pointsText(my.card.balances.kratom)}</span>
           </Link>
           <Link to="/cannabis-card" data-tone="purple" className={`vip-switch-btn ${kind === "cannabis" ? "is-on" : ""}`} id="switch-cannabis">
             <BadgeIcon name="cnb-cat" size="xs" />
             บัตรสายดอก
-            <span className="vip-switch-count">{my.card.balances.cannabis}/{STAMP_GOAL}</span>
+            <span className="vip-switch-count">{pointsText(my.card.balances.cannabis)}</span>
           </Link>
         </div>
 
@@ -217,10 +217,10 @@ export function StampCard({ kind, brief = false }: { kind: StampKind; brief?: bo
           <p className="pc-note">{getTier(points)}</p>
           <p className="pc-count" id="card-points">
             {points}
-            <span>/{STAMP_GOAL}</span>
+            <span>{points > STAMP_GOAL ? " แต้ม" : `/${STAMP_GOAL}`}</span>
           </p>
           <p className="pc-left" id="coupon-status">
-            {ready ? "ครบแล้ว กดปุ่มด้านล่างเพื่อรับฟรี 1" : `อีก ${STAMP_GOAL - points} แต้ม รับฟรี 1`}
+            {ready ? `แลกฟรีได้ ${Math.floor(points / STAMP_GOAL)}${points % STAMP_GOAL ? ` เหลืออีก ${points % STAMP_GOAL} แต้มเก็บไว้ต่อ` : " กดปุ่มด้านล่าง"}` : `อีก ${STAMP_GOAL - points} แต้ม รับฟรี 1`}
           </p>
           <PointsCaps points={points} goal={STAMP_GOAL} />
         </div>
@@ -329,7 +329,7 @@ export function StampCard({ kind, brief = false }: { kind: StampKind; brief?: bo
                             )}
                           </span>
                           <span className="font-sans tabular-nums text-xs font-medium text-ink/75">
-                            สะสม {e.pointsAfter}/{STAMP_GOAL}
+                            สะสม {pointsText(e.pointsAfter)}
                           </span>
                         </div>
                         <p className="mt-1 text-xs text-muted">

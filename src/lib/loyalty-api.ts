@@ -16,6 +16,7 @@ import {
   parseOptionalStampPoints,
   qrPayload,
   STAMP_GOAL,
+  STAMP_MAX,
   type MemberCard,
   type MemberSearchFilter,
   type MemberSearchResult,
@@ -35,6 +36,7 @@ export {
   parseMemberCode,
   qrPayload,
   STAMP_GOAL,
+  STAMP_MAX,
   type MemberCard,
   type MemberSearchFilter,
   type MemberSearchResult,
@@ -163,12 +165,12 @@ export const staffApply = createServerFn({ method: "POST" })
       delta = data.count;
       rows = await tx<{ points: number }>`
         update stamp_balances set points = points + ${delta}, updated_at = now()
-        where user_id = ${userId} and kind = ${data.kind} and points + ${delta} <= ${STAMP_GOAL}
+        where user_id = ${userId} and kind = ${data.kind} and points + ${delta} <= ${STAMP_MAX[data.kind]}
         returning points`;
       if (!rows[0]) throw new Error("แต้มจะเกิน 10 — ให้ลูกค้าแลกของฟรีก่อน หรือปั๊มน้อยลง");
     } else if (data.action === "redeem") {
       rows = await tx<{ points: number }>`
-        update stamp_balances set points = 0, updated_at = now()
+        update stamp_balances set points = points - ${STAMP_GOAL}, updated_at = now()
         where user_id = ${userId} and kind = ${data.kind} and points >= ${STAMP_GOAL}
         returning points`;
       if (!rows[0]) throw new Error("แต้มยังไม่ครบ 10 แลกไม่ได้");
@@ -369,7 +371,7 @@ export const staffUpdateMember = createServerFn({ method: "POST" })
       const hasVipTag = input !== null && typeof input === "object" && "vipTag" in input && input.vipTag !== undefined;
       const vipTag = hasVipTag ? cleanOptionalText(input.vipTag, 32) : null;
 
-      const kratomPoints = parseOptionalStampPoints(input?.kratomPoints, "แต้มน้ำสมุนไพร");
+      const kratomPoints = parseOptionalStampPoints(input?.kratomPoints, "แต้มน้ำสมุนไพร", STAMP_MAX.kratom);
       const cannabisPoints = parseOptionalStampPoints(input?.cannabisPoints, "แต้มดอกคัดเกรด");
 
       return {

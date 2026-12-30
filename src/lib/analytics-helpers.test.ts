@@ -187,7 +187,7 @@ describe("VIP Retention Radar analytics", () => {
           userId: "u-inf-days",
           rawName: "ฝน",
           quickPhone: "0819990002",
-          kratomPoints: 15, // clamped to 10
+          kratomPoints: 15, // water points go past 10
           cannabisPoints: -2, // clamped to 0
           totalStamps: 10,
           redeemCount: 1,
@@ -228,7 +228,7 @@ describe("VIP Retention Radar analytics", () => {
 
     const infRow = byId.get("u-inf-days")!;
     assert.equal(infRow.daysSinceLastVisit, 2); // fell back to computeBangkokDaysSince
-    assert.equal(infRow.kratomPoints, 10);
+    assert.equal(infRow.kratomPoints, 15);
     assert.equal(infRow.cannabisPoints, 0);
 
     const negRow = byId.get("u-neg-days")!;

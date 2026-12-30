@@ -314,7 +314,7 @@ export const tier2Tests = [
   {
     id: "T2-03",
     tier: 2,
-    name: "Stamp 10/10 overflow protection & redeem reset strictly to 0 (never <0 or >10)",
+    name: "Water points go past 10 (1 bottle = 1 point) & redeem uses exactly 10, keeping the rest",
     features: [4, 13],
     mutates: true,
     auth: "staff",
@@ -405,21 +405,16 @@ export const tier2Tests = [
             `[T2-03] Expected member "${nick}" to reach 10/10 stamps`,
           );
 
-          // Overflow guard: attempting another +1 at 10/10 MUST be disabled or rejected without exceeding 10
-          if (
-            (await waitVisible(plus1, 1500)) &&
-            !(await plus1.isDisabled())
-          ) {
-            await plus1.click();
-            await page.waitForTimeout(450);
-          }
-          const overflowText = await kratomScope.innerText();
-          assert(
-            !overflowText.includes("11/10") && !overflowText.includes("11 / 10"),
-            "[T2-03] Stamp balance overflowed past 10/10 (found 11/10)!",
+          // The 11th bottle still earns its point
+          await plus1.click();
+          await page.waitForTimeout(600);
+          assertMatch(
+            await kratomScope.innerText(),
+            /(?<!\d)11 แต้ม/,
+            "[T2-03] The 11th point must be kept on the water card",
           );
 
-          // Redeem free reward -> resets strictly to 0/10
+          // Redeem free reward -> uses 10, keeps 1
           const redeemBtn = kratomScope
             .getByRole("button", { name: /แลก.*ฟรี/ })
             .first();
@@ -431,7 +426,7 @@ export const tier2Tests = [
           await redeemBtn.click();
           await page.waitForTimeout(700);
 
-          // Reload to confirm 0/10 persisted AND 10/10 is gone
+          // Reload to confirm the 1 point left is saved
           await gotoPage(page, `${runCtx.config.backofficeUrl}/staff?view=stamp`);
           await searchInput.fill(nick);
           await page.waitForTimeout(600);
@@ -442,12 +437,12 @@ export const tier2Tests = [
           const postRedeemText = await postRedeemRow.innerText();
           assertMatch(
             postRedeemText,
-            /(?<!\d)0\s*\/\s*10/,
-            "[T2-03] Redeeming at 10/10 must reset card strictly to 0/10",
+            /(?<!\d)1\s*\/\s*10/,
+            "[T2-03] Redeeming at 11 points must leave 1/10",
           );
           assert(
-            !/(?<!\d)10\s*\/\s*10/.test(postRedeemText),
-            `[T2-03] Redeemed member "${nick}" still shows 10/10 after redeem!`,
+            !/(?<!\d)11 แต้ม/.test(postRedeemText),
+            `[T2-03] Redeemed member "${nick}" still shows 11 points after redeem!`,
           );
         },
       );
