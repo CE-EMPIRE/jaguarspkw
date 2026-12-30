@@ -389,6 +389,7 @@ export function StaffWorkspaceHeading({
       data-tone={workspace.tone}
       data-domain={getViewDomain(activeView)}
       data-home={activeView === "dash" ? "dash" : undefined}
+      data-view={activeView}
       data-scene={workspace.scene}
     >
       <div key={atmosphere.key} className="sw-atmosphere-art" aria-hidden="true">

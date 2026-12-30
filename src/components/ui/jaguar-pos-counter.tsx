@@ -56,11 +56,10 @@ import { BRAND_ASSETS, getPosMiniIcon } from "@/lib/brand-assets";
 import { cleanDigitsPhone, cleanMemberNickname, computePosEarnedStamps } from "@/lib/member-helpers";
 import { staffRecordPosQuotaCart } from "@/lib/perks-api";
 import type { StockRow } from "@/lib/stock.server";
-import { PosBodyPortal } from "@/components/staff/pos-active-context";
 import { staffProductDisplayName, staffProductNameMatchesQuery } from "@/lib/asset-map";
 import { STAFF_SUBCAT_PARENT_LABEL } from "@/lib/menu-subcats";
 import { JaguarIcon3D } from "@/components/ui/jaguar-icon-3d";
-import { JaguarHoldConfirmButton } from "@/components/ui/jaguar-button";
+import { JaguarPosBillPanel } from "@/components/ui/jaguar-pos-bill-panel";
 
 type PosCat = "all" | "bottle" | "promo_gy" | "flower" | "smoke" | "addon" | "combo";
 
@@ -514,6 +513,13 @@ export function JaguarPosCounter({
     });
   };
 
+  const clearTicket = () => {
+    playSfx("remove");
+    setTicket(new Map());
+    setCashInput("");
+    setActualInput("");
+  };
+
   const ticketEntries = Array.from(ticket.values());
   const expandedTicketItems = useMemo<OrderLine[]>(() => {
     const merged = new Map<string, OrderLine>();
@@ -683,8 +689,8 @@ export function JaguarPosCounter({
 
     // ── Path 2: Normal Customer POS Checkout (+ Auto-Card by Customer Name) ──
     const pm: "cash" | "qr" = opts?.method ?? payMethod;
-    // One-tap quick pay from the sticky bar = exact cash received.
-    const cashN = opts?.method === "cash" ? total : cashNum;
+    // Empty cash input means exact cash; otherwise record what the customer handed over.
+    const cashN = cashNum;
     if (pm === "cash" && cashN < total) {
       playSfx("error");
       setToast({ msg: `รับเงินมาไม่พอ (ขาดอีก ฿${total - cashN})`, error: true });
@@ -894,63 +900,47 @@ export function JaguarPosCounter({
       />
       </div>
 
-      {/* ── Sticky checkout bar (mobile): floats above the center FAB once the ticket has items ── */}
-      {ticketEntries.length > 0 && !quotaMode && (
-        <PosBodyPortal>
-          <div
-            id="pos-sticky-checkout"
-            className="jg-layer-float pointer-events-none fixed inset-x-0 bottom-[calc(6.75rem+env(safe-area-inset-bottom,0px))] mx-auto max-w-[430px] px-3 md:hidden"
-          >
-            <div className="jg-ui-pos-checkout pointer-events-auto flex flex-wrap items-center gap-2 rounded-[20px] border border-[var(--sf-frame-line)] bg-[var(--sf-frame)] p-2 shadow-[0_18px_40px_-18px_rgba(3,12,8,0.7)]">
-              <button
-                type="button"
-                onClick={() => document.getElementById("pos-register")?.scrollIntoView({ behavior: "smooth", block: "start" })}
-                className="jg-ui-pos-checkout__total min-w-0 flex-1 pl-1.5 text-left"
-                aria-label="ดูตะกร้า"
-              >
-                <span className="block text-[10.5px] font-bold text-[var(--sf-frame-muted)]">{totalCount} ชิ้น · แตะดูบิล</span>
-                <span className="jg-ui-pos-checkout__total-amount block text-lg font-black leading-tight">
-                  ฿{total.toLocaleString("th-TH")}
-                </span>
-              </button>
-              <button
-                type="button"
-                id="pos-sticky-cash"
-                disabled={busy}
-                data-tone="emerald"
-                onClick={() => void checkout({ method: "cash" })}
-                className="jg-ui-action-button jg-ui-pos-checkout__secondary inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--sf-fill-emerald)] px-3.5 text-sm font-black text-[var(--sf-on-fill-emerald)] active:scale-95 disabled:opacity-50"
-              >
-                <JaguarIcon3D name="cash-drawer" size={28} alt="" glow={false} className="jg-ui-icon-frameless" />
-                <span>รับเงินสด</span>
-              </button>
-              <button
-                type="button"
-                id="pos-sticky-qr"
-                disabled={busy}
-                data-tone="cyan"
-                onClick={() => void checkout({ method: "qr" })}
-                className="jg-ui-action-button jg-ui-pos-checkout__secondary inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--sf-frame-line)] bg-white/10 px-3.5 text-sm font-black text-[var(--sf-frame-text)] active:scale-95 disabled:opacity-50"
-              >
-                <JaguarIcon3D name="promptpay-qr-mobile" size={28} alt="" glow={false} className="jg-ui-icon-frameless" />
-                <span>โอน QR</span>
-              </button>
-              <JaguarHoldConfirmButton
-                id="pos-sticky-hold-checkout"
-                ariaLabel="กดค้างเพื่อยืนยันบันทึกขาย"
-                labelTh="กดยืนยันบันทึกขาย"
-                confirmedLabelTh="บันทึกขายแล้ว"
-                sublabelTh="กดค้าง 0.45 วิ เพื่อยืนยัน"
-                icon="pos-terminal"
-                disabled={busy}
-                onConfirm={() => void checkout()}
-                className="jg-ui-pos-checkout__hold"
-              />
-            </div>
-          </div>
-        </PosBodyPortal>
+      {/* ── Bill panel (phones): lines, member, cash and both pay buttons stay on screen while picking products ── */}
+      {!quotaMode && (
+        <JaguarPosBillPanel
+          rootId="staff-pos-panel"
+          registerId="pos-register"
+          lines={ticketEntries.map(({ item, qty }) => ({
+            id: item.id,
+            name: staffProductDisplayName(item.name),
+            image: item.image,
+            qty,
+            amount: item.price * qty,
+            onAdd: () => addItem(item),
+            onRemove: () => decItem(item.id),
+          }))}
+          totalCount={totalCount}
+          listTotal={listTotal}
+          total={total}
+          cashReceived={cashNum}
+          cashInput={cashInput}
+          onCashInput={setCashInput}
+          actualInput={actualInput}
+          onActualInput={setActualInput}
+          busy={busy}
+          onPay={(method) => void checkout({ method })}
+          onClear={clearTicket}
+          memberCode={memberCode}
+          onMemberCode={(value) => {
+            setMemberCode(value);
+            setSelectedMember(null);
+          }}
+          members={memberResults}
+          member={resolvedMember}
+          newMemberName={autoCreateCandidate}
+          onPickMember={selectMemberOption}
+          earnedStamps={earnedStamps}
+          receipt={receipt}
+          onReceiptSlip={() => receipt && openReceiptVipSlip(receipt)}
+          onReceiptPrint={() => receipt && printThermalReceipt(receipt)}
+          onReceiptClose={() => setReceipt(null)}
+        />
       )}
-
 
       {/* ── 3-Step Guided Live Progress Strip + Master Category Collapse & Mobile Checkout Jump ── */}
       <div
@@ -1042,10 +1032,11 @@ export function JaguarPosCounter({
       <div className="grid min-w-0 grid-cols-1 gap-3.5 xl:grid-cols-[minmax(0,1fr)_344px]">
         {/* ── Left: Clean Matte Product Counter ── */}
         <div
-          className={`grid min-w-0 grid-cols-1 gap-3 rounded-2xl transition ${
+          className={`jg-pos-products grid min-w-0 grid-cols-1 content-start gap-3 rounded-2xl transition ${
             ticketEntries.length === 0 ? "jg-step-active-glow p-2 sm:p-2.5" : ""
           }`}
           data-smart-section="เลือกสินค้า POS"
+          data-has-bill={ticketEntries.length > 0 && !quotaMode ? "true" : undefined}
         >
           {/* 1-Tap Quick-Sell Top 3 Strip (Collapsible) */}
           {quickTop3.length > 0 && (
@@ -1227,7 +1218,7 @@ export function JaguarPosCounter({
                   </button>
 
                   {!isGroupCollapsed && (
-                    <div className="grid grid-cols-2 gap-1.5 sm:gap-2 lg:grid-cols-3">
+                    <div className="jg-pos-grid grid grid-cols-3 gap-2 md:grid-cols-2 lg:grid-cols-3">
                       {group.items.map((item) => {
                         const qty = ticket.get(item.id)?.qty ?? 0;
                         const isFlash = flashId === item.id;
@@ -1243,7 +1234,7 @@ export function JaguarPosCounter({
                             disabled={!item.inStock}
                             onClick={() => addItem(item)}
                             id={`pos-item-${item.id}`}
-                            className={`fy-card group relative flex min-h-[64px] items-center gap-2 overflow-hidden p-1.5 pl-2.5 text-left transition duration-150 sm:p-2 ${
+                            className={`jg-pos-tile fy-card group relative flex min-h-[64px] items-center gap-2 overflow-hidden p-1.5 pl-2.5 text-left transition duration-150 sm:p-2 ${
                               !item.inStock
                                 ? "cursor-not-allowed opacity-45"
                                 : isFlash
@@ -1284,7 +1275,7 @@ export function JaguarPosCounter({
                               >
                                 {staffProductDisplayName(item.name)}
                               </p>
-                              <p className="mt-0.5 truncate text-[10px] font-semibold text-[var(--fy-fg-m)]">
+                              <p className="jg-pos-tile__cue mt-0.5 truncate text-[10px] font-semibold text-[var(--fy-fg-m)]">
                                 {cueText}
                               </p>
                               <div className="mt-0.5 flex items-center justify-between gap-1">
@@ -1335,12 +1326,7 @@ export function JaguarPosCounter({
             {ticketEntries.length > 0 && (
               <button
                 type="button"
-                onClick={() => {
-                  playSfx("remove");
-                  setTicket(new Map());
-                  setCashInput("");
-                  setActualInput("");
-                }}
+                onClick={clearTicket}
                 className="jg-clean-btn-danger !min-h-[34px] !px-2.5 !text-xs"
                 aria-label="ล้างบิล"
                 id="pos-clear"
