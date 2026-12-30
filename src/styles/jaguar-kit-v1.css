@@ -548,3 +548,54 @@ html .fy-root[data-backoffice] .sf-dock--glass .sf-dock-fab.is-active .sf-dock-f
 }
 html .fy-root[data-backoffice].fy-dark .sf-latest-bills .dash-btn-ghost { background: #264030; }
 html .fy-root[data-backoffice].fy-dark .sw-content select { background-color: #0b1a10; }
+
+/* ── Water card: the bottle, its leaves, and the brew that rises with the points ── */
+.bw { position: absolute; z-index: -1; inset: -1rem calc(50% - 50vw) -1.5rem; pointer-events: none; }
+.bw-room {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(70% 50% at 74% 36%, rgb(47 122 52 / 0.75), rgb(16 52 26 / 0.55) 55%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent, #000 14% 86%, transparent);
+}
+.bw-brew {
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(22% + 66% * var(--pc-fill, 0));
+  background: linear-gradient(180deg, #a8560c, #6d2f07 45%, #331404);
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 20' preserveAspectRatio='none'%3E%3Cpath d='M0 10Q30 0 60 10T120 10T180 10T240 10V20H0Z'/%3E%3C/svg%3E") 0 0 / 240px 20px repeat-x,
+    linear-gradient(#000 0 0) 0 19px / 100% 100% no-repeat;
+  transition: height 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.bw-bottle {
+  position: absolute;
+  top: 1.25rem;
+  right: max(0.5rem, calc(50vw - 13.5rem));
+  width: auto;
+  height: 15.25rem;
+  rotate: 5deg;
+  filter: drop-shadow(0 14px 12px rgb(0 0 0 / 0.55));
+}
+.bw-leaf { position: absolute; width: 6rem; height: auto; filter: drop-shadow(0 8px 7px rgb(0 0 0 / 0.45)); }
+.bw-leaf[data-n="1"] { top: 5%; left: 34%; width: 4.5rem; rotate: -62deg; opacity: 0.75; filter: blur(1.5px) brightness(0.7); }
+.bw-leaf[data-n="2"] { top: 44%; left: -2.4rem; width: 7rem; rotate: 28deg; opacity: 0.6; filter: blur(2px) brightness(0.6); }
+.bw-leaf[data-n="3"] { right: -2.75rem; bottom: 12%; width: 8.5rem; rotate: -30deg; opacity: 0.7; filter: blur(2px) brightness(0.6); }
+.bw-leaf[data-n="4"] { top: 0.25rem; right: max(-1.4rem, calc(50vw - 15.5rem)); width: 6.5rem; rotate: 14deg; }
+.bw-leaf[data-n="5"] { top: 11.75rem; right: max(7.6rem, calc(50vw - 6.4rem)); width: 4.5rem; rotate: -84deg; }
+@media (min-width: 1024px) {
+  .pc:not(.pc-door) > .bw { inset: 0 -0.75rem -0.25rem; }
+  .pc:not(.pc-door) { padding-block: 1rem; }
+  .pc:not(.pc-door) .bw-room { border-radius: 1.75rem; mask-image: none; }
+  .pc:not(.pc-door) .bw-bottle { right: 1.5rem; }
+  .pc:not(.pc-door) .bw-leaf[data-n="4"] { right: 0; }
+  .pc:not(.pc-door) .bw-leaf[data-n="5"] { right: 8.5rem; }
+}
+.pc-caps[data-leaf] i img { width: 66%; height: auto; filter: drop-shadow(0 2px 1px rgb(70 40 0 / 0.5)); }
+/* The way in: a shorter picture, so the form stays in reach */
+.pc-door > .bw { bottom: auto; height: 17rem; }
+.pc-door > .bw .bw-bottle { top: 0.75rem; height: 10.5rem; }
+.pc-door > .bw .bw-brew { height: 38%; }
+.pc-door > .bw .bw-leaf[data-n="5"] { top: 7.5rem; right: max(5rem, calc(50vw - 9rem)); width: 3.25rem; }
+.pc-door > .bw .bw-leaf[data-n="4"] { width: 5rem; }
+.pc-door:has(> .bw) .pc-note { max-width: 13.5rem; }

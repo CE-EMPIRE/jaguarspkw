@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Check, Copy, Gift, History, Loader2, LogOut, QrCode, RefreshCw, ShoppingBag } from "lucide-react";
 import { QrNight } from "@/components/qr-night";
 import { MemberDoor } from "@/components/living/member-door";
+import { BrewScene } from "@/components/living/brew-scene";
 import { PointsCaps } from "@/components/living/points-caps";
 import { SceneStage } from "@/components/living/scene-stage";
 import { BadgeIcon } from "@/components/ui/badge-icon";
@@ -198,21 +199,11 @@ export function StampCard({ kind, brief = false }: { kind: StampKind; brief?: bo
 
         <div className="pc" data-kind={kind} style={{ "--pc-fill": Math.min(1, points / STAMP_GOAL) } as CSSProperties} data-ready={ready || undefined}>
           {kind === "kratom" ? (
-            <div className="spk-scene" data-at="chedi" aria-hidden="true" />
+            <BrewScene />
           ) : (
             <SceneStage obj="crown" light="120 60 220" lay="float" />
           )}
-          <div className="pc-light" aria-hidden="true" />
-          {kind === "kratom" && (
-            <img
-              src={points >= 7 ? "/brand/mascot/3066.webp" : "/brand/mascot/3062.webp"}
-              alt="มาสคอตบัตรสมาชิก JAGUAR SPK"
-              width={900}
-              height={900}
-              decoding="async"
-              className="pc-cat"
-            />
-          )}
+          {kind === "cannabis" && <div className="pc-light" aria-hidden="true" />}
           <h1>{copy.title}</h1>
           <p className="pc-note">{getTier(points)}</p>
           <p className="pc-count" id="card-points">
@@ -222,7 +213,7 @@ export function StampCard({ kind, brief = false }: { kind: StampKind; brief?: bo
           <p className="pc-left" id="coupon-status">
             {ready ? `แลกฟรีได้ ${Math.floor(points / STAMP_GOAL)}${points % STAMP_GOAL ? ` เหลืออีก ${points % STAMP_GOAL} แต้มเก็บไว้ต่อ` : " กดปุ่มด้านล่าง"}` : `อีก ${STAMP_GOAL - points} แต้ม รับฟรี 1`}
           </p>
-          <PointsCaps points={points} goal={STAMP_GOAL} />
+          <PointsCaps points={points} goal={STAMP_GOAL} leaf={kind === "kratom"} />
         </div>
 
         <div className="grid gap-2.5">

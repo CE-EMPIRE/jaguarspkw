@@ -1,5 +1,6 @@
 import { MemberAuthForm } from "@/components/member-auth-form";
 import { STAMP_GOAL } from "@/lib/loyalty-api";
+import { BrewScene } from "./brew-scene";
 import { PointsCaps } from "./points-caps";
 import { SceneStage } from "./scene-stage";
 
@@ -20,7 +21,7 @@ export function MemberDoor({
 }) {
   return (
     <section className="pc pc-door" id={id}>
-      {night ? <SceneStage obj="crown" light="120 60 220" lay="float" /> : <SceneStage obj="card" place="erawan" light="170 118 10" lay="float" />}
+      {night ? <SceneStage obj="crown" light="120 60 220" lay="float" /> : <BrewScene />}
       <h1>{title}</h1>
       <p className="pc-note">
         {buy} ได้ 1 แต้ม ครบ {STAMP_GOAL} แต้ม รับฟรี 1
