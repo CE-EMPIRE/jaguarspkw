@@ -39,7 +39,7 @@ import {
   type StampAction,
   type StampKind,
 } from "@/lib/loyalty-api";
-import { isStampReturn, STAMP_RETURN_LABEL } from "@/lib/member-helpers";
+import { isStampReturn, pointsText, STAMP_MAX, STAMP_RETURN_LABEL } from "@/lib/member-helpers";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import { announceVoice } from "@/lib/voice";
 import { MedallionSectionHeader } from "@/components/ui/medallion-section-header";
@@ -484,10 +484,10 @@ export function StaffMemberConsole({
         setToastRef.current({
           msg:
             action === "stamp"
-              ? `${next.memberCode} · ปั๊ม +${count} ${KIND_META[kind].shortLabel} → ${nextPoints}/${STAMP_GOAL}${nextPoints >= STAMP_GOAL ? " ครบ 10 พร้อมแลกฟรี!" : ""}`
+              ? `${next.memberCode} · ปั๊ม +${count} ${KIND_META[kind].shortLabel} → ${pointsText(nextPoints)}${nextPoints >= STAMP_GOAL ? " พร้อมแลกฟรี!" : ""}`
               : action === "redeem"
-                ? `${next.memberCode} · แลกของฟรีแล้ว (${KIND_META[kind].shortLabel} เริ่มรอบใหม่)`
-                : `${next.memberCode} · ปรับแต้ม −1 ${KIND_META[kind].shortLabel} → ${nextPoints}/${STAMP_GOAL}`,
+                ? `${next.memberCode} · แลกของฟรีแล้ว (${KIND_META[kind].shortLabel} ${nextPoints > 0 ? `เหลือ ${nextPoints} แต้ม` : "เริ่มรอบใหม่"})`
+                : `${next.memberCode} · ปรับแต้ม −1 ${KIND_META[kind].shortLabel} → ${pointsText(nextPoints)}`,
         });
 
         void fetchMembers({ silent: true, force: true });
@@ -1061,7 +1061,7 @@ export function StaffMemberConsole({
                         <div className="inline-flex items-center gap-1.5 rounded-xl border border-[#00A651]/35 bg-[#060B08] py-0.5 pl-2.5 pr-1">
                           <span className="text-[11px] font-medium text-[#94A3B8]">น้ำ</span>
                           <span className="font-mono text-xs font-bold tabular-nums text-[#A6FF00]">
-                            {row.kratomPoints}/{STAMP_GOAL}
+                            {pointsText(row.kratomPoints)}
                           </span>
                           <button
                             type="button"
@@ -1101,7 +1101,7 @@ export function StaffMemberConsole({
                         <div className="inline-flex items-center gap-1.5 rounded-xl border border-[#FFC400]/25 bg-[#060B08] py-0.5 pl-2.5 pr-1">
                           <span className="text-[11px] font-medium text-[#94A3B8]">ดอก</span>
                           <span className="font-mono text-xs font-bold tabular-nums text-[#FFC400]">
-                            {row.cannabisPoints}/{STAMP_GOAL}
+                            {pointsText(row.cannabisPoints)}
                           </span>
                           <button
                             type="button"
@@ -1438,7 +1438,9 @@ function StampKindCard({
   onApply: (action: StampAction, count?: number) => Promise<void>;
 }) {
   const [count, setCount] = useState(1);
-  const room = Math.max(0, STAMP_GOAL - points);
+  // Water points keep going past 10; one press still adds at most 10.
+  const room = Math.min(STAMP_GOAL, Math.max(0, STAMP_MAX[kind] - points));
+  const toGoal = Math.max(0, STAMP_GOAL - points);
   const full = points >= STAMP_GOAL;
   const meta = KIND_META[kind];
   const plusBadge = kind === "kratom" ? "pt-plus-neon" : "pt-plus-gold";
@@ -1465,7 +1467,7 @@ function StampKindCard({
           }`}
           id={`points-${kind}`}
         >
-          {points}/{STAMP_GOAL}
+          {pointsText(points)}
         </p>
       </div>
 
@@ -1499,7 +1501,7 @@ function StampKindCard({
             ) : (
               <Gift size={15} />
             )}
-            <span>แลกของฟรี 10/10 · รับฟรี 1 ชิ้น</span>
+            <span>แลกของฟรี 1 ชิ้น · ใช้ 10 แต้ม</span>
           </button>
           {kind === "kratom" && (
             <div className="flex justify-center">
@@ -1515,7 +1517,8 @@ function StampKindCard({
             </div>
           )}
         </div>
-      ) : (
+      ) : null}
+      {room > 0 && (
         <div className="grid min-w-0 grid-cols-1 gap-2.5">
           {/* Quick +1 Stamp & 10-Bottle Return Action Bar */}
           <div className="flex flex-wrap items-center gap-2">
@@ -1534,7 +1537,7 @@ function StampKindCard({
               )}
               <span>ปั๊มด่วน +1 ({meta.shortLabel})</span>
             </button>
-            {kind === "kratom" && (
+            {kind === "kratom" && !full && (
               <BrandPngButton
                 id="bottle-return-kratom"
                 asset="bottle-return"
@@ -1542,7 +1545,7 @@ function StampKindCard({
                 disabled={busyAction !== null}
                 loading={busyAction === `card-${kind}-stamp`}
                 ariaLabel="คืนขวดเปล่า 10 ขวด (เติมเต็ม 10/10 แต้มพร้อมแลกขวดฟรี)"
-                onClick={() => void onApply("stamp", Math.max(1, room))}
+                onClick={() => void onApply("stamp", Math.max(1, toGoal))}
               />
             )}
           </div>
@@ -1786,9 +1789,9 @@ function EditMemberModal({
         }
       }
 
-      if (!Number.isInteger(kratomPoints) || kratomPoints < 0 || kratomPoints > STAMP_GOAL) {
+      if (!Number.isInteger(kratomPoints) || kratomPoints < 0 || kratomPoints > STAMP_MAX.kratom) {
         playSfx("error");
-        setLocalError(`แต้มน้ำสมุนไพรต้องเป็นจำนวนเต็ม 0–${STAMP_GOAL}`);
+        setLocalError(`แต้มน้ำสมุนไพรต้องเป็นจำนวนเต็ม 0–${STAMP_MAX.kratom}`);
         return;
       }
       if (!Number.isInteger(cannabisPoints) || cannabisPoints < 0 || cannabisPoints > STAMP_GOAL) {
@@ -2037,6 +2040,7 @@ function EditMemberModal({
                   label="น้ำสมุนไพร 1L"
                   ariaLabel="จำนวนแต้มน้ำสมุนไพร 1L"
                   value={kratomPoints}
+                  max={STAMP_MAX.kratom}
                   onChange={setKratomPoints}
                 />
                 <PointStepper
@@ -2044,16 +2048,17 @@ function EditMemberModal({
                   label="ดอกคัดเกรด"
                   ariaLabel="จำนวนแต้มดอกคัดเกรด"
                   value={cannabisPoints}
+                  max={STAMP_MAX.cannabis}
                   onChange={setCannabisPoints}
                 />
               </div>
             ) : (
               <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-[var(--fy-fg-m)]">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 py-1">
-                  น้ำ 1L: <b className="font-mono text-[var(--fy-fg)]">{target.kratomPoints}/10</b>
+                  น้ำ 1L: <b className="font-mono text-[var(--fy-fg)]">{pointsText(target.kratomPoints)}</b>
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--fy-border)] bg-[var(--fy-card)] px-2.5 py-1">
-                  ดอกคัดเกรด: <b className="font-mono text-[var(--fy-fg)]">{target.cannabisPoints}/10</b>
+                  ดอกคัดเกรด: <b className="font-mono text-[var(--fy-fg)]">{pointsText(target.cannabisPoints)}</b>
                 </span>
               </div>
             )}
@@ -2091,19 +2096,21 @@ function PointStepper({
   label,
   ariaLabel,
   value,
+  max,
   onChange,
 }: {
   name?: string;
   label: string;
   ariaLabel?: string;
   value: number;
+  max: number;
   onChange: (next: number) => void;
 }) {
   return (
     <div className="grid grid-cols-1 min-w-0 gap-1.5 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-card)] p-2.5">
       <div className="flex items-center justify-between gap-1.5 text-xs font-bold text-[var(--fy-fg)]">
         <span>{label}</span>
-        <span className="font-mono text-[11px] text-[var(--fy-fg-m)]">{value}/10</span>
+        <span className="font-mono text-[11px] text-[var(--fy-fg-m)]">{pointsText(value)}</span>
       </div>
       <div className="flex items-center gap-1.5">
         <button
@@ -2124,7 +2131,7 @@ function PointStepper({
           inputMode="numeric"
           aria-label={ariaLabel ?? `จำนวนแต้ม ${label}`}
           min={0}
-          max={STAMP_GOAL}
+          max={max}
           step={1}
           value={value}
           onChange={(e) => {
@@ -2133,17 +2140,17 @@ function PointStepper({
               onChange(0);
               return;
             }
-            onChange(Math.min(STAMP_GOAL, Math.max(0, parsed)));
+            onChange(Math.min(max, Math.max(0, parsed)));
           }}
           className="min-h-[44px] w-full min-w-0 rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2 text-center font-sans tabular-nums text-base font-extrabold text-[var(--fy-fg)] focus:border-[var(--fintech-cobalt)] focus:outline-none sm:text-sm"
         />
         <button
           type="button"
           aria-label={`เพิ่มแต้ม ${label}`}
-          disabled={value >= STAMP_GOAL}
+          disabled={value >= max}
           onClick={() => {
             playSfx("tap");
-            onChange(Math.min(STAMP_GOAL, value + 1));
+            onChange(Math.min(max, value + 1));
           }}
           className="fy-ghost-btn !min-h-[44px] !min-w-[44px] !px-0 disabled:opacity-40"
         >

@@ -9,6 +9,14 @@
 export type StampKind = "kratom" | "cannabis";
 export type StampAction = "stamp" | "redeem" | "adjust";
 export const STAMP_GOAL = 10;
+
+/** Most points one card can hold. Water: every bottle counts and the rest stays after a free one. Flower: one round. */
+export const STAMP_MAX = { kratom: 9999, cannabis: STAMP_GOAL } as const;
+
+/** "7/10" while collecting, "14 แต้ม" once there is more than one round on the card. */
+export function pointsText(points: number): string {
+  return points > STAMP_GOAL ? `${points.toLocaleString("th-TH")} แต้ม` : `${points}/${STAMP_GOAL}`;
+}
 export const KINDS: StampKind[] = ["kratom", "cannabis"];
 
 export type StampEvent = {
@@ -141,7 +149,7 @@ export function computePosEarnedStamps(
   return {
     kratomSpend,
     cannabisSpend,
-    kratomStamps: paid ? Math.min(STAMP_GOAL, kratomUnits) : 0,
+    kratomStamps: paid ? kratomUnits : 0,
     cannabisStamps: paid ? Math.min(STAMP_GOAL, cannabisUnits) : 0,
   };
 }
@@ -257,13 +265,13 @@ export function escapeLike(raw: string): string {
 }
 
 /**
- * Strictly parses an optional stamp-point override (`0..STAMP_GOAL` integer).
+ * Strictly parses an optional stamp-point override (`0..max` integer).
  * - `undefined` -> `undefined` (field omitted / no override)
  * - `null`, booleans, empty/whitespace strings, floats, non-finite numbers, or out-of-range values -> throws Thai error
  */
-export function parseOptionalStampPoints(raw: unknown, label: string): number | undefined {
+export function parseOptionalStampPoints(raw: unknown, label: string, max: number = STAMP_GOAL): number | undefined {
   if (raw === undefined) return undefined;
-  const errMsg = `${label}ต้องเป็นจำนวนเต็ม 0–${STAMP_GOAL}`;
+  const errMsg = `${label}ต้องเป็นจำนวนเต็ม 0–${max}`;
   if (raw === null || typeof raw === "boolean") {
     throw new Error(errMsg);
   }
@@ -277,7 +285,7 @@ export function parseOptionalStampPoints(raw: unknown, label: string): number | 
   } else {
     n = Number.NaN;
   }
-  if (!Number.isInteger(n) || n < 0 || n > STAMP_GOAL) {
+  if (!Number.isInteger(n) || n < 0 || n > max) {
     throw new Error(errMsg);
   }
   return n === 0 ? 0 : n;

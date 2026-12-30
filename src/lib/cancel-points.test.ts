@@ -58,12 +58,18 @@ describe("points of a cancelled bill", () => {
     assert.equal(await points(), 0);
     assert.deepEqual(await sync(code, false), { changed: 1, missing: 0 });
   });
-  it("counts only the points that fitted on a nearly full card", async () => {
+  it("gives one point per bottle past 10, and takes all of them back", async () => {
     await sell(8);
-    const code = await sell(5);
-    assert.equal(await points(), 10);
-    await sync(code, true);
+    const code = await sell(14);
+    assert.equal(await points(), 22);
+    assert.deepEqual(await sync(code, true), { changed: -14, missing: 0 });
     assert.equal(await points(), 8);
+    assert.deepEqual(await sync(code, false), { changed: 14, missing: 0 });
+  });
+  it("keeps the ceiling of 10 on the flower card", async () => {
+    await sell(1);
+    await assert.rejects(sql`update stamp_balances set points = 11 where kind = 'cannabis'`);
+    await assert.rejects(sql`update stamp_balances set points = -1 where kind = 'kratom'`);
   });
   it("still finds the bill when the staff name is very long", async () => {
     const code = await sell(2, { staffLabel: "พนักงานกะดึกประจำเคาน์เตอร์หน้าร้านชื่อยาวมาก" });

@@ -8,6 +8,7 @@
  */
 import { randomBytes } from "node:crypto";
 import { getSql, type Sql } from "./db.ts";
+import { pointsText } from "./member-helpers.ts";
 import { assertStaff, loginStaff, staffPin } from "./staff.server.ts";
 import { listStock, moveStock, recentMoves, resolveStockRow } from "./stock.server.ts";
 import {
@@ -621,7 +622,7 @@ export async function notifyVipRedeemToTelegram(redeem: {
   const msg =
     `🎁 <b>แลกสิทธิ์ฟรี VIP 10+1 สำเร็จ!</b>\n` +
     `ลูกค้า: <b>${esc(redeem.memberName)}</b> · ${cardLabel}\n` +
-    `แต้มคงเหลือ: <b>${redeem.remainingPoints}/10</b> · ผู้ทำรายการ: <b>${esc(redeem.staffLabel)}</b>`;
+    `แต้มคงเหลือ: <b>${pointsText(redeem.remainingPoints)}</b> · ผู้ทำรายการ: <b>${esc(redeem.staffLabel)}</b>`;
   await notifyStaff(msg);
 }
 
@@ -718,7 +719,7 @@ export async function lookupVipSummary(sql: Sql, queryRaw: string): Promise<stri
     const lines = res.items.map((r) => {
       const ready = r.kratomPoints >= 10 || r.cannabisPoints >= 10 ? " 🎁<b>พร้อมแลกฟรี!</b>" : "";
       const tag = r.vipTag ? ` · <i>${esc(r.vipTag)}</i>` : "";
-      return `• <b>${esc(r.displayName)}</b>${tag} — น้ำ <b>${r.kratomPoints}/10</b> · ดอก <b>${r.cannabisPoints}/10</b>${ready}`;
+      return `• <b>${esc(r.displayName)}</b>${tag} — น้ำ <b>${pointsText(r.kratomPoints)}</b> · ดอก <b>${pointsText(r.cannabisPoints)}</b>${ready}`;
     });
     return `👑 <b>สมาชิก VIP แต้มสูงสุด (10 แถม 1)</b>\n${lines.join("\n")}\n\n💡 ค้นหารายคน: พิมพ์ <code>/vip ชื่อหรือเบอร์</code>`;
   }
@@ -729,7 +730,7 @@ export async function lookupVipSummary(sql: Sql, queryRaw: string): Promise<stri
   const lines = res.items.map((r) => {
     const ready = r.kratomPoints >= 10 || r.cannabisPoints >= 10 ? " 🎁<b>แลกฟรีได้ทันที!</b>" : "";
     const tag = r.vipTag ? ` [${esc(r.vipTag)}]` : "";
-    return `• <b>${esc(r.displayName)}</b>${tag}\n  🧃 น้ำสมุนไพร: <b>${r.kratomPoints}/10</b> · 🌿 ดอกคัดเกรด: <b>${r.cannabisPoints}/10</b>${ready}`;
+    return `• <b>${esc(r.displayName)}</b>${tag}\n  🧃 น้ำสมุนไพร: <b>${pointsText(r.kratomPoints)}</b> · 🌿 ดอกคัดเกรด: <b>${pointsText(r.cannabisPoints)}</b>${ready}`;
   });
   return `👑 <b>ผลการค้นหาบัตร VIP (${res.items.length} ท่าน)</b>\n${lines.join("\n")}`;
 }

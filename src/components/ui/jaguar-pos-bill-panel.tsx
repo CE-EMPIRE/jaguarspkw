@@ -4,6 +4,7 @@ import { ChevronDown, Minus, Plus, Printer, X } from "lucide-react";
 import { JaguarHoldConfirmButton } from "@/components/ui/jaguar-button";
 import { JaguarIcon3D } from "@/components/ui/jaguar-icon-3d";
 import type { StaffMemberRow } from "@/lib/loyalty-api";
+import { pointsText } from "@/lib/member-helpers";
 import type { PosSaleResult } from "@/lib/ops-api";
 import "@/styles/jaguar-pos-bill-panel.css";
 
@@ -120,7 +121,7 @@ function OpenBill({
 
   const short = cashReceived < total;
   const memberHint = member
-    ? `น้ำ ${member.kratomPoints}/10 · ดอก ${member.cannabisPoints}/10`
+    ? `น้ำ ${pointsText(member.kratomPoints)} · ดอก ${pointsText(member.cannabisPoints)}`
     : newMemberName
       ? "สร้างบัตรใหม่"
       : earnedStamps > 0
@@ -211,7 +212,7 @@ function OpenBill({
                 >
                   <span>{m.displayName}</span>
                   <small>
-                    น้ำ {m.kratomPoints}/10 · ดอก {m.cannabisPoints}/10
+                    น้ำ {pointsText(m.kratomPoints)} · ดอก {pointsText(m.cannabisPoints)}
                   </small>
                 </button>
               </li>

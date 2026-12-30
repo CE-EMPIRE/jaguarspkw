@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { qrPayload, STAMP_GOAL, type StampKind } from "@/lib/loyalty-api";
+import { pointsText } from "@/lib/member-helpers";
 
 const TITLES: Record<StampKind, string> = {
   kratom: "บัตรกระท่อม",
@@ -78,7 +79,7 @@ export function QrNight({
           {memberLabel}
         </p>
         <p className={`text-center font-display text-xl font-extrabold ${flash ? "qr-flash" : ""}`} id="qr-points">
-          {flash ?? `${points} / ${STAMP_GOAL} แต้ม`}
+          {flash ?? points > STAMP_GOAL ? pointsText(points) : `${points} / ${STAMP_GOAL} แต้ม`}
         </p>
         <button
           type="button"

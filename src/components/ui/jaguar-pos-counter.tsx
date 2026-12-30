@@ -53,7 +53,7 @@ import { fetchStaffStock, getCachedStaffStock, invalidateStaffGroups } from "@/l
 import { BrandStatusBadge } from "@/components/ui/brand-locked-assets";
 import { BadgeIcon, GreenYellowChips, badgeIconSrc, productBadgeIconName } from "@/components/ui/badge-icon";
 import { BRAND_ASSETS, getPosMiniIcon } from "@/lib/brand-assets";
-import { cleanDigitsPhone, cleanMemberNickname, computePosEarnedStamps } from "@/lib/member-helpers";
+import { cleanDigitsPhone, cleanMemberNickname, computePosEarnedStamps, pointsText } from "@/lib/member-helpers";
 import { staffRecordPosQuotaCart } from "@/lib/perks-api";
 import type { StockRow } from "@/lib/stock.server";
 import { staffProductDisplayName, staffProductNameMatchesQuery } from "@/lib/asset-map";
@@ -1369,7 +1369,7 @@ export function JaguarPosCounter({
                         : `จำแต้มต่อเนื่อง · คุณ${receipt.memberSnapshot.nickname || receipt.memberSnapshot.displayName}`}
                     </span>
                     <span className="font-sans tabular-nums text-[var(--sf-amber)]">
-                      น้ำ {receipt.memberSnapshot.kratomPoints}/10 · ดอก {receipt.memberSnapshot.cannabisPoints}/10
+                      น้ำ {pointsText(receipt.memberSnapshot.kratomPoints)} · ดอก {pointsText(receipt.memberSnapshot.cannabisPoints)}
                     </span>
                   </div>
                   {((receipt.kratomEarned ?? 0) > 0 || (receipt.cannabisEarned ?? 0) > 0) && (
@@ -1994,7 +1994,7 @@ export function JaguarPosCounter({
                       </span>
                     </div>
                     <span className="shrink-0 font-sans font-bold tabular-nums text-[var(--sf-amber)]">
-                      น้ำ {resolvedMember.kratomPoints}/10 · ดอก {resolvedMember.cannabisPoints}/10
+                      น้ำ {pointsText(resolvedMember.kratomPoints)} · ดอก {pointsText(resolvedMember.cannabisPoints)}
                     </span>
                   </div>
                   {(resolvedMember.kratomPoints >= 10 || resolvedMember.cannabisPoints >= 10) && (
@@ -2095,7 +2095,7 @@ export function JaguarPosCounter({
                             )}
                           </div>
                           <span className="shrink-0 rounded-full border border-[var(--fy-border)] bg-[var(--fy-card-muted)] px-2 py-0.5 font-sans text-[10px] tabular-nums text-[var(--sf-amber)]">
-                            น้ำ {m.kratomPoints}/10 · ดอก {m.cannabisPoints}/10
+                            น้ำ {pointsText(m.kratomPoints)} · ดอก {pointsText(m.cannabisPoints)}
                           </span>
                         </button>
                       ))}

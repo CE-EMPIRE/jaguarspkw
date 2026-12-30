@@ -110,11 +110,13 @@ describe("Backoffice Automation & 2026 3D Asset Integrity", () => {
     assert.equal(trio.kratomStamps, 6);
     assert.equal(trio.cannabisStamps, 0);
 
-    // Discounted bill still counts units; capped at 10; free (price 0) lines & 0-baht bills earn nothing
+    // Discounted bill still counts units; every bottle counts past 10; free (price 0) lines & 0-baht bills earn nothing
     const discounted = computePosEarnedStamps([{ id: "red", qty: 4, price: 50 }], 150);
     assert.equal(discounted.kratomStamps, 4);
-    const capped = computePosEarnedStamps([{ id: "silver", qty: 14, price: 50 }]);
-    assert.equal(capped.kratomStamps, 10);
+    const many = computePosEarnedStamps([{ id: "silver", qty: 14, price: 50 }]);
+    assert.equal(many.kratomStamps, 14);
+    const flower = computePosEarnedStamps([{ id: "king", qty: 14, price: 60 }]);
+    assert.equal(flower.cannabisStamps, 10);
     const freebie = computePosEarnedStamps([{ id: "red", qty: 1, price: 0 }]);
     assert.equal(freebie.kratomStamps, 0);
     const zeroBill = computePosEarnedStamps([{ id: "kai", qty: 1, price: 50 }], 0);
