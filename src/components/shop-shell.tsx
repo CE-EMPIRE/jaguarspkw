@@ -29,6 +29,9 @@ const CartSheet = lazy(() =>
   import("@/components/cart-sheet").then((m) => ({ default: m.CartSheet })),
 );
 
+/** The brand guide asks for the 20+ line at the foot of every page; these two carry their own. */
+const PAGES_WITH_OWN_AGE_LINE = new Set(["/", "/promo"]);
+
 export function ShopShell({ children }: { children: ReactNode }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   if (isBackofficePath(path)) {
@@ -283,6 +286,11 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
         ) : (
           <div key={path} className="route-enter">
             {children}
+            {!PAGES_WITH_OWN_AGE_LINE.has(path) && (
+              <footer className="shop-age-line" data-age-line="">
+                จำหน่ายเฉพาะผู้มีอายุ 20 ปีบริบูรณ์ขึ้นไป
+              </footer>
+            )}
           </div>
         )}
       </main>

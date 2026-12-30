@@ -269,3 +269,16 @@ body:not(:has(.fy-root, [data-backoffice="true"], #staff-gate, [data-track-stage
 .safe-dock.jspk-dark-portal { background: none !important; }
 /* Gold text on a gold tint: the solid-gold rule made it dark on dark. */
 .jspk-dark-portal [class*="bg-[#FFC400]/"]:not([class*="hover:bg-[#FFC400]/"], [class*="bg-[#FFC400] "]) { color: #ffd84d !important; }
+
+/* 20+ line at the foot of customer pages, clear of the dock */
+.shop-age-line {
+  position: relative;
+  padding: 0 1.125rem calc(6.75rem + env(safe-area-inset-bottom));
+  color: #b6c7bb;
+  font-size: 0.8125rem;
+  text-align: center;
+}
+/* These two pages already keep empty space for the dock: the line sits inside it */
+:is(.hub, .ts) + .shop-age-line {
+  margin-top: -3.5rem;
+}
