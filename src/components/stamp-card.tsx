@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Check, Copy, Crown, Gift, History, Loader2, LogOut, RefreshCw, ShoppingBag, Sparkles } from "lucide-react";
-import { JaguarIcon3D } from "@/components/ui/jaguar-icon-3d";
+import { Check, Copy, Crown, Gift, History, Loader2, LogOut, QrCode, RefreshCw, ShoppingBag } from "lucide-react";
 import { QrNight } from "@/components/qr-night";
 import { MemberAuthForm } from "@/components/member-auth-form";
 import { BadgeIcon } from "@/components/ui/badge-icon";
@@ -17,31 +16,25 @@ import { playSfx, unlockSfx } from "@/lib/sfx";
 
 const COPY: Record<
   StampKind,
-  { title: string; kicker: string; unit: string; skin: string; otherLabel: string; otherTo: "/card" | "/cannabis-card" }
+  { title: string; buy: string; skin: string }
 > = {
   kratom: {
     title: "บัตรกระท่อม 1L",
-    kicker: "บัตร VIP น้ำกระท่อม",
-    unit: "ขวด",
+    buy: "น้ำ 1 ขวด",
     skin: "skin-kratom",
-    otherLabel: "บัตรสายดอก",
-    otherTo: "/cannabis-card",
   },
   cannabis: {
     title: "บัตรสายดอก",
-    kicker: "บัตร VIP กัญชา",
-    unit: "กรัม",
+    buy: "1 ถุง",
     skin: "skin-flower",
-    otherLabel: "บัตรกระท่อม 1L",
-    otherTo: "/card",
   },
 };
 
 function getTier(points: number) {
-  if (points >= STAMP_GOAL) return { name: "VIP แลกฟรี", cls: "tier-vip", hint: "ครบ 10 แล้ว! กดแสดง QR รับฟรีได้เลยค่ะ" };
-  if (points >= 7) return { name: "VIP ทอง", cls: "tier-gold", hint: `ใกล้ครบแล้ว! อีกแค่ ${STAMP_GOAL - points} แต้มรับฟรี 1 ค่ะ` };
-  if (points >= 4) return { name: "ระดับเงิน", cls: "tier-silver", hint: `มาครึ่งทางแล้ว อีก ${STAMP_GOAL - points} แต้มรับฟรี 1 ค่ะ` };
-  return { name: "สมาชิก", cls: "tier-member", hint: `น้ำ 1 ขวด / กัญชา 1 ถุง = 1 แต้ม · อีก ${STAMP_GOAL - points} แต้มรับฟรี 1 ค่ะ` };
+  if (points >= STAMP_GOAL) return { name: "แลกฟรีได้แล้ว", cls: "tier-vip" };
+  if (points >= 7) return { name: "VIP ทอง", cls: "tier-gold" };
+  if (points >= 4) return { name: "ระดับเงิน", cls: "tier-silver" };
+  return { name: "สมาชิก", cls: "tier-member" };
 }
 
 function coinSrc(index: number, points: number) {
@@ -169,25 +162,15 @@ export function StampCard({ kind }: { kind: StampKind }) {
           width={900}
           height={900}
           decoding="async"
-          className="relative z-10 mx-auto h-40 w-36 object-contain drop-shadow-[0_14px_26px_rgba(0,0,0,0.75)]"
+          className="relative z-10 mx-auto h-28 w-24 object-contain drop-shadow-[0_14px_26px_rgba(0,0,0,0.75)]"
         />
-        <img
-          src="/brand/master-2026/02_mascots_and_props/prop-neothai-kranok-divider.webp"
-          alt=""
-          aria-hidden="true"
-          width={720}
-          height={250}
-          loading="lazy"
-          decoding="async"
-          className="pointer-events-none relative z-10 mx-auto mt-2 h-6 w-auto select-none object-contain opacity-90"
-        />
-        <p className="kicker relative z-10 mt-2">คลับสมาชิก VIP · JAGUAR SPK</p>
         <h1 className="jg-type-display is-emerald-gold relative z-10 mt-1 text-3xl">{copy.title}</h1>
-        <p className="lede relative z-10 mt-2 text-sm">ใส่ชื่อเล่นหรือเบอร์โทร คู่กับ PIN 6 หลัก แต้มไม่หายแม้เปลี่ยนเครื่อง</p>
-        <div className="relative z-10 mt-5">
+        <p className="lede relative z-10 mt-1 text-sm">
+          {copy.buy} ได้ 1 แต้ม ครบ {STAMP_GOAL} แต้ม รับฟรี 1
+        </p>
+        <div className="relative z-10 mt-4">
           <MemberAuthForm onDone={() => window.location.reload()} />
         </div>
-        <p className="relative z-10 mt-3 text-xs text-muted">น้ำ 1 ขวด / กัญชา 1 ถุง = 1 แต้ม · ครบ {STAMP_GOAL} ฟรี 1 · พนักงานเป็นผู้ปั๊มแต้ม</p>
       </section>
     );
   }
@@ -205,19 +188,29 @@ export function StampCard({ kind }: { kind: StampKind }) {
   }
 
   const history = my.card.history.filter((e) => e.kind === kind);
+  const isNew = my.card.history.length === 0 && my.card.balances.kratom + my.card.balances.cannabis === 0;
 
   return (
     <section className="grid items-start gap-6 lg:grid-cols-2">
       {/* ── Left Column: VIP Card Switcher + Mascot + Holographic Card ── */}
       <div className="grid gap-4">
-        {/* Instant 1-tap switcher between Kratom & Cannabis cards */}
+        {isNew && (
+          <div className="jc-welcome" role="status" id="card-welcome">
+            <Check size={22} aria-hidden="true" />
+            <p>
+              <strong>บัตรของ {my.card.memberCode} พร้อมใช้แล้ว</strong>
+              <span>ซื้อของครั้งต่อไป เปิด QR ให้พนักงานสแกน</span>
+            </p>
+          </div>
+        )}
+
         <div className="vip-switch" role="tablist" aria-label="เลือกประเภทบัตรสะสมแต้ม">
-          <Link to="/card" className={`vip-switch-btn ${kind === "kratom" ? "is-on" : ""}`} id="switch-kratom">
+          <Link to="/card" data-tone="green" className={`vip-switch-btn ${kind === "kratom" ? "is-on" : ""}`} id="switch-kratom">
             <BadgeIcon name="krt-red" size="xs" />
-            บัตรกระท่อม 1L
+            บัตรกระท่อม
             <span className="vip-switch-count">{my.card.balances.kratom}/{STAMP_GOAL}</span>
           </Link>
-          <Link to="/cannabis-card" className={`vip-switch-btn ${kind === "cannabis" ? "is-on" : ""}`} id="switch-cannabis">
+          <Link to="/cannabis-card" data-tone="purple" className={`vip-switch-btn ${kind === "cannabis" ? "is-on" : ""}`} id="switch-cannabis">
             <BadgeIcon name="cnb-cat" size="xs" />
             บัตรสายดอก
             <span className="vip-switch-count">{my.card.balances.cannabis}/{STAMP_GOAL}</span>
@@ -251,51 +244,28 @@ export function StampCard({ kind }: { kind: StampKind }) {
                 />
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <img
-                      src={BRAND_ASSETS.decor_front.badge_vip}
-                      alt=""
-                      aria-hidden="true"
-                      width={22}
-                      height={22}
-                      className="size-5.5 shrink-0 object-contain drop-shadow-[0_2px_6px_rgba(255,215,0,0.45)]"
-                    />
                     <span className={`vip-tier-pill ${tier.cls}`}>
                       <Crown size={11} /> {tier.name}
                     </span>
-                    <span className="text-[11px] font-bold text-em-hi">{copy.kicker}</span>
                   </div>
                   <h1 className="mt-0.5 font-display text-2xl leading-tight font-extrabold">{copy.title}</h1>
                 </div>
               </div>
               <div className="text-right">
-                <p className="font-display text-2xl leading-none font-extrabold text-gold" id="card-points">
+                <p className="font-display text-4xl leading-none font-extrabold text-gold" id="card-points">
                   {points}
                   <span className="text-sm font-semibold text-white/60">/{STAMP_GOAL}</span>
                 </p>
-                <p className="mt-0.5 text-[10px] font-bold text-em-hi">{pct}%</p>
+                <p className="mt-1 text-xs font-semibold text-white/80">แต้ม</p>
               </div>
             </div>
 
-            {/* Cyber Neon Progress Bar Frame (ui-progress-neon-bar.png) */}
             <div>
-              <div className="relative h-8 w-full overflow-hidden rounded-full">
-                <img
-                  src={BRAND_ASSETS.ui_chrome.progress_neon_bar}
-                  alt=""
-                  aria-hidden="true"
-                  width={692}
-                  height={191}
-                  loading="lazy"
-                  decoding="async"
-                  className="pointer-events-none h-full w-full select-none object-fill opacity-55"
-                />
-                <div
-                  className="pointer-events-none absolute inset-y-[22%] left-[7%] rounded-full bg-gradient-to-r from-[#00A651] via-[#A6FF00] to-[#FFC400] shadow-[0_0_14px_rgba(166,255,0,0.65)] transition-all duration-300"
-                  style={{ width: `${Math.round(pct * 0.86)}%` }}
-                />
+              <div className="jc-meter" aria-hidden="true">
+                <span style={{ width: `${pct}%` }} />
               </div>
-              <p className="mt-1.5 text-xs font-medium text-white/90" id="coupon-status">
-                {tier.hint}
+              <p className="mt-2 text-sm font-semibold text-white" id="coupon-status">
+                {ready ? "ครบแล้ว กดปุ่มด้านล่างเพื่อรับฟรี 1" : `อีก ${STAMP_GOAL - points} แต้ม รับฟรี 1`}
               </p>
             </div>
 
@@ -319,155 +289,84 @@ export function StampCard({ kind }: { kind: StampKind }) {
                     {!stamped && (
                       <span
                         aria-hidden="true"
-                        className={`pointer-events-none absolute inset-0 flex items-center justify-center font-mono text-[11px] font-black ${
+                        className={`pointer-events-none absolute inset-0 flex items-center justify-center font-display text-xs font-extrabold ${
                           n === STAMP_GOAL ? "text-[#FFC400]" : "text-white/45"
                         }`}
                       >
-                        {n === STAMP_GOAL ? "FREE" : n}
+                        {n === STAMP_GOAL ? "ฟรี" : n}
                       </span>
                     )}
                   </div>
                 );
               })}
             </div>
-
-            {/* Card Footer: Nickname / Phone Identity + Refresh + Direct Sign Out */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
-              <div
-                className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-emerald-400/35 bg-black/45 px-3 py-1.5 font-bold text-ink/95"
-                id="member-code"
-                data-selectable="true"
-              >
-                <span className="truncate">{my.card.memberCode}</span>
-                {my.card.phone && my.card.nickname && (
-                  <span className="font-mono text-[11px] font-semibold text-white/55">
-                    · {my.card.phone.slice(0, 3)}-{my.card.phone.slice(3, 6)}-{my.card.phone.slice(6)}
-                  </span>
-                )}
-              </div>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => void handleRefresh()}
-                  className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-black/35 px-3 py-2 text-xs font-semibold text-ink/85 transition active:scale-95"
-                  id="card-refresh"
-                >
-                  <JaguarIcon3D name="data-refresh-sync" size="xs" alt="อัปเดต" className={syncing ? "animate-spin" : ""} /> อัปเดต
-                </button>
-                {canSignOut && (
-                  <button
-                    type="button"
-                    onClick={() => void handleSignOut()}
-                    disabled={signingOut}
-                    className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-rose-400/35 bg-[#1F0D0D]/90 px-3 py-2 text-xs font-bold text-rose-200 transition hover:border-rose-400/65 active:scale-95 disabled:opacity-50"
-                    id="card-signout"
-                  >
-                    <LogOut size={13} />
-                    <span>{signingOut ? "กำลังออก..." : "สลับบัญชี / ออก"}</span>
-                  </button>
-                )}
-              </div>
-            </div>
           </div>
         </div>
-      </div>
 
-      {/* ── Right Column: Primary QR Action + Quick Order + Dedicated Card Link + Free Ticket + History ── */}
-      <div className="grid gap-4">
-        {/* Main Action Buttons */}
-        <div className="panel grid gap-3 p-4">
+        <div className="grid gap-2.5">
           <button
             type="button"
-            data-tone="gold"
-            className="jg-ui-action-button inline-flex h-14 w-full items-center justify-center gap-2 rounded-full text-base"
+            data-tone={ready ? "gold" : "blue"}
+            className="jc-btn jc-btn-lg w-full"
             onClick={() => setNight(true)}
             id="open-qr"
           >
-            <JaguarIcon3D name={ready ? "vip-crown" : "vip-crown-card"} size={28} alt="" glow={ready} className="jg-ui-icon-frameless" />
-            <span>{ready ? "แสดง QR รับของฟรีทันที!" : "แสดง QR ให้พนักงานสแกนปั๊มแต้ม"}</span>
+            {ready ? <Gift size={24} aria-hidden="true" /> : <QrCode size={24} aria-hidden="true" />}
+            {ready ? "เปิด QR รับของฟรี" : "เปิด QR สะสมแต้ม"}
           </button>
-
-          <div className="grid grid-cols-2 gap-2.5">
-            {onMemberDomain ? (
-              <a href={getStorefrontHref("/#menu")} className="btn btn-gold !min-h-11 !text-sm" id="card-order-more">
-                <ShoppingBag size={16} /> สั่งของหน้าร้าน
-              </a>
-            ) : (
-              <Link to="/" hash="menu" className="btn btn-gold !min-h-11 !text-sm" id="card-order-more">
-                <ShoppingBag size={16} /> สั่งเพิ่มสะสมแต้ม
-              </Link>
-            )}
-            <Link to={copy.otherTo} className="btn btn-ghost !min-h-11 !text-sm" id="card-other">
-              <Sparkles size={15} className="text-gold" /> {copy.otherLabel}
+          {onMemberDomain ? (
+            <a href={getStorefrontHref("/#menu")} data-tone="green" className="jc-btn w-full" id="card-order-more">
+              <ShoppingBag size={18} aria-hidden="true" /> สั่งของเพิ่ม
+            </a>
+          ) : (
+            <Link to="/" hash="menu" data-tone="green" className="jc-btn w-full" id="card-order-more">
+              <ShoppingBag size={18} aria-hidden="true" /> สั่งของเพิ่ม
             </Link>
-          </div>
+          )}
+        </div>
+      </div>
 
-          {/* Dedicated Stamp Card Direct Link + Easy Account Exit Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#00A651]/30 bg-[#050816]/85 px-3 py-2 text-xs">
-            <span className="text-[#94A3B8]">ลิงก์ตรงหน้าบัตรสะสมแต้ม (บันทึกไว้เข้า-ออกง่าย)</span>
-            <button
-              type="button"
-              onClick={() => void handleCopyCardLink()}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#FFC400]/40 bg-[#111D16] px-3 py-1 text-[11px] font-bold text-[#FFC400] transition hover:border-[#FFC400]/70 active:scale-95"
-              id="card-copy-portal-url"
-            >
-              {cardLinkCopied ? <Check size={13} className="text-[#A6FF00]" /> : <Copy size={13} />}
-              <span>{cardLinkCopied ? "คัดลอกลิงก์บัตรแล้ว" : "คัดลอกลิงก์หน้าบัตร"}</span>
-            </button>
-          </div>
-
-          {/* Reward Ticket (Octane 3D Die-Cut Gold/Emerald Voucher) */}
-          <div className={`relative overflow-hidden rounded-2xl border p-3 transition ${ready ? "border-amber-400/70 bg-amber-500/10" : "border-white/10 bg-black/25"}`}>
-            <img
-              src="/brand/fx/03_brand_fx_webp/fx-07-vip-stamp-starburst.webp"
-              alt=""
-              aria-hidden="true"
-              width={720}
-              height={605}
-              loading="lazy"
-              decoding="async"
-              className={`pointer-events-none absolute -right-8 -top-8 size-36 select-none object-contain mix-blend-screen transition ${ready ? "opacity-70" : "opacity-35"}`}
-            />
-            <div className="relative z-10 flex items-center gap-3">
-              <div className={`grid size-11 shrink-0 place-items-center rounded-xl ${ready ? "bg-amber-400 text-black" : "bg-white/5 text-gold"}`}>
-                <Gift size={20} />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="font-display text-sm font-bold text-ink">
-                  {ready ? "คูปองแถมฟรี 1 พร้อมใช้แล้ว!" : `คูปองแถมฟรี 1 ${copy.unit}`}
-                </p>
-                <p className="text-xs text-muted">
-                  {ready ? "กดปุ่มด้านบนเพื่อแสดง QR ให้พนักงานแลกฟรี" : `สะสมอีก ${STAMP_GOAL - points} แต้มเพื่อปลดล็อก`}
-                </p>
-              </div>
-              <span className={`rounded-full px-2.5 py-1 text-[11px] font-extrabold ${ready ? "bg-amber-400 text-black" : "bg-white/10 text-muted"}`}>
-                {ready ? "พร้อมแลก" : `${points}/${STAMP_GOAL}`}
-              </span>
-            </div>
-            <img
-              src="/brand/ui/ticket-free-1-street.webp"
-              alt="คูปองแถมฟรี 1"
-              width={540}
-              height={190}
-              className={`mt-3 w-full rounded-xl object-contain transition ${ready ? "opacity-100 drop-shadow-[0_6px_16px_rgb(250_204_21/0.35)]" : "opacity-55"}`}
-              loading="lazy"
-              decoding="async"
-            />
-          </div>
+      {/* ── Right column: how the card works, history, account ── */}
+      <div className="grid gap-4">
+        <div className="panel p-4" id="card-guide">
+          <h2 className="font-display text-lg font-bold">ใช้บัตรยังไง</h2>
+          <ol className="jc-guide">
+            <li data-tone="green">
+              <ShoppingBag size={20} aria-hidden="true" />
+              <p>
+                <strong>ซื้อของที่ร้าน</strong>
+                <span>{copy.buy} ได้ 1 แต้ม</span>
+              </p>
+            </li>
+            <li data-tone="blue">
+              <QrCode size={20} aria-hidden="true" />
+              <p>
+                <strong>เปิด QR ให้พนักงานสแกน</strong>
+                <span>แต้มขึ้นในบัตรเอง ไม่ต้องกดอะไรเพิ่ม</span>
+              </p>
+            </li>
+            <li data-tone="gold">
+              <Gift size={20} aria-hidden="true" />
+              <p>
+                <strong>ครบ {STAMP_GOAL} แต้ม รับฟรี 1</strong>
+                <span>เปิด QR อีกครั้งเพื่อแลกของฟรี</span>
+              </p>
+            </li>
+          </ol>
         </div>
 
         {/* Stamp History (Detailed Timeline) */}
         <div className="panel p-4">
           <div className="flex items-center justify-between gap-2">
             <p className="flex items-center gap-2 font-display font-semibold">
-              <History size={16} className="text-gold" /> ประวัติแต้ม &amp; การแลกฟรีล่าสุด
+              <History size={16} className="text-gold" /> ประวัติแต้ม
             </p>
             <span className="rounded-full bg-white/5 px-2.5 py-0.5 font-sans tabular-nums text-[10px] font-bold text-em-hi">
               {history.length} รายการ
             </span>
           </div>
           {history.length === 0 ? (
-            <p className="mt-2.5 text-sm text-muted">ยังไม่มีรายการ — ซื้อน้ำ 1 ขวดหรือกัญชา 1 ถุง แล้วให้พนักงานสแกน QR ได้เลยค่ะ</p>
+            <p className="mt-2.5 text-sm text-muted">ยังไม่มีรายการ แต้มแรกจะขึ้นตรงนี้หลังพนักงานสแกน QR</p>
           ) : (
             <ul className="mt-3 grid gap-2 text-sm" id="card-history">
               {history.map((e) => {
@@ -535,6 +434,38 @@ export function StampCard({ kind }: { kind: StampKind }) {
               })}
             </ul>
           )}
+        </div>
+
+        <div className="panel grid gap-3 p-4" id="card-account">
+          <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 font-display font-semibold" id="member-code" data-selectable="true">
+            <span className="truncate">{my.card.memberCode}</span>
+            {my.card.phone && my.card.nickname && (
+              <span className="text-sm font-normal text-muted">
+                {my.card.phone.slice(0, 3)}-{my.card.phone.slice(3, 6)}-{my.card.phone.slice(6)}
+              </span>
+            )}
+          </p>
+          <div className="jc-account-actions">
+            <button type="button" data-tone="cyan" className="jc-btn jc-btn-soft" onClick={() => void handleRefresh()} id="card-refresh">
+              <RefreshCw size={16} aria-hidden="true" className={syncing ? "animate-spin" : ""} /> อัปเดตแต้ม
+            </button>
+            <button type="button" data-tone="purple" className="jc-btn jc-btn-soft" onClick={() => void handleCopyCardLink()} id="card-copy-portal-url">
+              {cardLinkCopied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+              {cardLinkCopied ? "คัดลอกแล้ว" : "คัดลอกลิงก์บัตร"}
+            </button>
+            {canSignOut && (
+              <button
+                type="button"
+                data-tone="coral"
+                className="jc-btn jc-btn-soft"
+                onClick={() => void handleSignOut()}
+                disabled={signingOut}
+                id="card-signout"
+              >
+                <LogOut size={16} aria-hidden="true" /> {signingOut ? "กำลังออก…" : "ออกจากระบบ"}
+              </button>
+            )}
+          </div>
         </div>
       </div>
 

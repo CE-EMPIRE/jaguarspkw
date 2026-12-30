@@ -1374,12 +1374,15 @@ export const tier1Tests = [
           });
 
           // FloatingMascot Escape + outside-click dismissal
+          // The mascot steps aside while the menu is on screen, and the compact
+          // home shows the menu from the first screen: go below it first.
+          await page.locator("#club-title").scrollIntoViewIfNeeded();
           const mascotBtn = page
             .locator('#floating-mascot-btn, button[aria-label*="ทางลัดมาสคอต"]')
             .first();
           assert(
             await waitVisible(mascotBtn, 4000),
-            "[T1-09] FloatingMascot trigger button (#floating-mascot-btn) must be visible on '/'.",
+            "[T1-09] FloatingMascot trigger button (#floating-mascot-btn) must be visible on '/' below the menu.",
           );
           await mascotBtn.click();
           const mascotDialog = page

@@ -13,6 +13,7 @@ import appCss from "../styles.css?url";
 import gradientsCss from "../styles/jaguar-gradient-lift-v1.css?url";
 import brandNavButtonsCss from "../styles/jaguar-brand-nav-buttons-v1.css?url";
 import livingSurfaceCss from "../styles/jaguar-living-surface-v1.css?url";
+import compactHomeCss from "@/styles/jaguar-compact-home-v1.css?url";
 import staffLivingSurfaceCss from "../styles/staff-living-surface-v1.css?url";
 
 const APP_NAME = "JAGUAR SPK";
@@ -89,6 +90,7 @@ export const Route = createRootRoute({
       { rel: "stylesheet", href: gradientsCss },
       { rel: "stylesheet", href: brandNavButtonsCss },
       { rel: "stylesheet", href: livingSurfaceCss },
+      { rel: "stylesheet", href: compactHomeCss },
       { rel: "stylesheet", href: staffLivingSurfaceCss },
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "apple-touch-icon", sizes: "180x180", href: "/icons/apple-touch-icon.png" },

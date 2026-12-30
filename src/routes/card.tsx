@@ -18,7 +18,7 @@ export const Route = createFileRoute("/card")({
 
 function KratomCardPage() {
   return (
-    <div className="py-6">
+    <div className="wrap py-5">
       <StampCard kind="kratom" />
     </div>
   );

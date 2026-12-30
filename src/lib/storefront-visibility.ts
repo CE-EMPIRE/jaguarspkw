@@ -59,7 +59,7 @@ export const STOREFRONT_SECTION_TOGGLES: readonly {
   {
     key: "showPromoBanner",
     label: "แบนเนอร์โปรโมชันด้านบน",
-    sub: "ป้ายแบนเนอร์ใหญ่ VIP 10 แถม 1 ใต้ Hero",
+    sub: "แสดงเมื่อเปิดโปรคอมโบ หรือเมื่อซ่อนโซนบัตรสะสมแต้ม (ไม่ให้ซ้ำกัน)",
   },
   {
     key: "showAiConciergeBar",

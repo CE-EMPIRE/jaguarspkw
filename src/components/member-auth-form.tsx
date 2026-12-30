@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { KeyRound, Loader2, Phone, User } from "lucide-react";
+import { Eye, EyeOff, KeyRound, Loader2, LogIn, Phone, User, UserPlus } from "lucide-react";
 import { authClient } from "@/lib/auth/client";
 import { playSfx } from "@/lib/sfx";
 
@@ -8,17 +8,18 @@ const LAST_ID_KEY = "jg-member-id";
 
 const CODE_MSG: Record<string, string> = {
   INVALID_EMAIL_OR_PASSWORD: "ข้อมูลเข้าสู่ระบบไม่ถูกต้อง",
-  USER_ALREADY_EXISTS: "เบอร์นี้สมัครแล้ว — กดแท็บ “เป็นสมาชิกแล้ว” ได้เลยครับ",
-  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "เบอร์นี้สมัครแล้ว — กดแท็บ “เป็นสมาชิกแล้ว” ได้เลยครับ",
+  USER_ALREADY_EXISTS: "เบอร์นี้สมัครแล้ว — กดปุ่ม “เคยสมัครแล้ว” ด้านบน",
+  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "เบอร์นี้สมัครแล้ว — กดปุ่ม “เคยสมัครแล้ว” ด้านบน",
 };
 
 /**
  * Member auth form:
  *  - Sign in: nickname or phone, plus the 6-digit PIN.
  *  - Sign up: phone + nickname + 6-digit PIN (no OTP).
+ * A device that has never signed in starts on sign-up; one that has starts on sign-in.
  */
 export function MemberAuthForm({ onDone }: { onDone: () => void }) {
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [mode, setMode] = useState<"signin" | "signup">("signup");
   const [quickKey, setQuickKey] = useState("");
   const [signinPin, setSigninPin] = useState("");
 
@@ -27,6 +28,7 @@ export function MemberAuthForm({ onDone }: { onDone: () => void }) {
   const [nick, setNick] = useState("");
   const [pin, setPin] = useState("");
 
+  const [showPin, setShowPin] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -93,25 +95,25 @@ export function MemberAuthForm({ onDone }: { onDone: () => void }) {
     }
   };
 
+  const pinToggle = (
+    <button
+      type="button"
+      className="jc-pin-toggle"
+      aria-label={showPin ? "ซ่อน PIN" : "ดู PIN"}
+      aria-pressed={showPin}
+      onClick={() => setShowPin((v) => !v)}
+    >
+      {showPin ? <EyeOff size={18} /> : <Eye size={18} />}
+    </button>
+  );
+
   return (
     <div className="text-left">
-      {/* Main Mode Tabs: Sign-In vs Sign-Up */}
-      <div className="seg grid grid-cols-2" role="tablist" aria-label="เข้าสู่ระบบหรือสมัครสมาชิกใหม่">
+      <div className="jc-auth-tabs" role="tablist" aria-label="สมัครใหม่หรือเข้าสู่ระบบ">
         <button
           type="button"
           role="tab"
-          aria-selected={mode === "signin"}
-          onClick={() => {
-            setMode("signin");
-            setError(null);
-          }}
-          id="member-tab-signin"
-        >
-          เข้าสู่ระบบ
-        </button>
-        <button
-          type="button"
-          role="tab"
+          data-tone="gold"
           aria-selected={mode === "signup"}
           onClick={() => {
             setMode("signup");
@@ -119,16 +121,36 @@ export function MemberAuthForm({ onDone }: { onDone: () => void }) {
           }}
           id="member-tab-signup"
         >
-          สมัครสมาชิกใหม่
+          <UserPlus size={18} aria-hidden="true" /> สมัครใหม่
+        </button>
+        <button
+          type="button"
+          role="tab"
+          data-tone="blue"
+          aria-selected={mode === "signin"}
+          onClick={() => {
+            setMode("signin");
+            setError(null);
+          }}
+          id="member-tab-signin"
+        >
+          <LogIn size={18} aria-hidden="true" /> เคยสมัครแล้ว
         </button>
       </div>
 
-      <form className="mt-4 grid gap-2.5" onSubmit={(e) => void submit(e)}>
+      <p className="mt-3 text-center text-sm text-muted" id="member-mode-hint">
+        {mode === "signup"
+          ? "กรอก 3 ช่องนี้ แล้วได้บัตรทันที"
+          : "ใส่ชื่อเล่นหรือเบอร์โทรที่เคยสมัคร กับ PIN 6 หลัก"}
+      </p>
+
+      <form className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3" onSubmit={(e) => void submit(e)}>
         {mode === "signin" ? (
           <>
-            <label className="field">
-              <span className="sr-only">ชื่อเล่น หรือ เบอร์โทร</span>
-              <span className="text-gold">
+            <div className="jc-field">
+              <label htmlFor="member-quick-key">ชื่อเล่น หรือ เบอร์โทร</label>
+              <div className="field">
+              <span className="text-muted">
                 <User size={17} />
               </span>
               <input
@@ -137,36 +159,41 @@ export function MemberAuthForm({ onDone }: { onDone: () => void }) {
                 maxLength={30}
                 required
                 autoComplete="username"
-                placeholder="ชื่อเล่น หรือ เบอร์โทร"
+                placeholder="เช่น ต้นบางพลี"
                 value={quickKey}
                 onChange={(e) => setQuickKey(e.target.value)}
                 className="font-medium"
               />
-            </label>
-            <label className="field">
-              <span className="sr-only">รหัส PIN 6 หลัก</span>
-              <span className="text-gold">
+              </div>
+            </div>
+            <div className="jc-field">
+              <label htmlFor="member-signin-pin">PIN 6 หลัก</label>
+              <div className="field">
+              <span className="text-muted">
                 <KeyRound size={17} />
               </span>
               <input
                 id="member-signin-pin"
-                type="password"
+                type={showPin ? "text" : "password"}
                 inputMode="numeric"
                 pattern="\d{6}"
                 maxLength={6}
                 required
                 autoComplete="current-password"
-                placeholder="รหัส PIN 6 หลัก"
+                placeholder="ตัวเลข 6 ตัว"
                 value={signinPin}
                 onChange={(e) => setSigninPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
                 className="font-mono tracking-[0.35em] placeholder:font-sans placeholder:tracking-normal"
               />
-            </label>
+              {pinToggle}
+              </div>
+            </div>
           </>
         ) : (
           <>
-            <label className="field">
-              <span className="sr-only">เบอร์โทร</span>
+            <div className="jc-field">
+              <label htmlFor="member-phone">เบอร์โทร</label>
+              <div className="field">
               <span className="text-muted">
                 <Phone size={16} />
               </span>
@@ -176,14 +203,16 @@ export function MemberAuthForm({ onDone }: { onDone: () => void }) {
                 inputMode="numeric"
                 required
                 autoComplete="tel"
-                placeholder="เบอร์โทร 10 หลัก เช่น 0812345678"
+                placeholder="เช่น 0812345678"
                 maxLength={12}
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
               />
-            </label>
-            <label className="field">
-              <span className="sr-only">ชื่อเล่น</span>
+              </div>
+            </div>
+            <div className="jc-field">
+              <label htmlFor="member-nick">ชื่อเล่น <small>ห้ามซ้ำกับคนอื่น</small></label>
+              <div className="field">
               <span className="text-muted">
                 <User size={16} />
               </span>
@@ -191,31 +220,35 @@ export function MemberAuthForm({ onDone }: { onDone: () => void }) {
                 id="member-nick"
                 required
                 autoComplete="nickname"
-                placeholder="ชื่อเล่น (ห้ามซ้ำ) เช่น ต้นบางพลี"
+                placeholder="เช่น ต้นบางพลี"
                 maxLength={30}
                 value={nick}
                 onChange={(e) => setNick(e.target.value)}
               />
-            </label>
-            <label className="field">
-              <span className="sr-only">ตั้งรหัส PIN 6 หลัก</span>
+              </div>
+            </div>
+            <div className="jc-field">
+              <label htmlFor="member-pin">ตั้ง PIN 6 หลัก <small>จำไว้ใช้ครั้งหน้า</small></label>
+              <div className="field">
               <span className="text-muted">
                 <KeyRound size={16} />
               </span>
               <input
                 id="member-pin"
-                type="password"
+                type={showPin ? "text" : "password"}
                 inputMode="numeric"
                 pattern="\d{6}"
                 maxLength={6}
                 required
                 autoComplete="new-password"
-                placeholder="ตั้งรหัส PIN 6 หลัก (จำง่ายๆ)"
+                placeholder="ตัวเลข 6 ตัว"
                 value={pin}
                 onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
                 className="font-mono tracking-[0.35em] placeholder:font-sans placeholder:tracking-normal"
               />
-            </label>
+              {pinToggle}
+              </div>
+            </div>
           </>
         )}
 
@@ -227,12 +260,13 @@ export function MemberAuthForm({ onDone }: { onDone: () => void }) {
 
         <button
           type="submit"
-          className="btn btn-primary mt-1 w-full"
-          disabled={busy || (mode === "signup" ? pin.length !== 6 : signinPin.length !== 6 || quickKey.trim().length < 1)}
+          data-tone={mode === "signup" ? "gold" : "blue"}
+          className="jc-btn mt-1 w-full"
+          disabled={busy}
           id="member-submit"
         >
           {busy && <Loader2 size={18} className="animate-spin" />}
-          {mode === "signup" ? "สมัครและเปิดบัตรเลย" : "เปิดบัตรสะสมแต้มทันที"}
+          {mode === "signup" ? "สมัครและเปิดบัตร" : "เข้าสู่ระบบ"}
         </button>
 
         <p className="text-center text-xs text-muted">
