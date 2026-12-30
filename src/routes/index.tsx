@@ -1002,6 +1002,9 @@ const ProductCard = memo(function ProductCard({
       }
     >
       <span className="p-spotlight" aria-hidden="true" />
+      <span className="jl-price kit-tag" aria-label={`ราคา ${activeItem.price} บาท`}>
+        ฿{activeItem.price.toLocaleString("th-TH")}
+      </span>
       <div className="p-media relative">
         <div className="p-media-badges">
           <span className={`p-tag ${isTopHot ? "is-hot" : ""} ${!activeItem.inStock ? "is-out" : ""}`}>{tagLabel}</span>
@@ -1087,9 +1090,6 @@ const ProductCard = memo(function ProductCard({
           activeItem.note !== kindLabel && <p className="p-note">{activeItem.note}</p>
         )}
         <div className="p-foot relative flex items-center justify-between gap-2">
-          <span className="jl-price" aria-label={`ราคา ${activeItem.price} บาท`}>
-            ฿{activeItem.price.toLocaleString("th-TH")}
-          </span>
           <div className="relative">
             {burstKey > 0 && (
               <span key={burstKey} className="spray-burst" aria-hidden>
