@@ -353,7 +353,7 @@ function Home() {
               className="hero-logo"
               width={720}
               height={360}
-              fetchPriority="high"
+              loading="lazy"
               decoding="async"
             />
             <JaguarMascot
