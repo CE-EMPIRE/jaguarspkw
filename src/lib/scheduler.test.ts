@@ -103,7 +103,9 @@ describe("in-app scheduler (PGLite)", () => {
     const h = await systemHealth(sql);
     assert.equal(h.scheduler.alive, true);
     assert.ok(h.scheduler.ageMin != null && h.scheduler.ageMin < 1);
-    await sql`update job_runs set last_ok_at = now() - interval '45 minutes' where name = 'heartbeat'`;
-    assert.equal((await systemHealth(sql)).scheduler.alive, false, "silent for 45 minutes");
+    await sql`update job_runs set last_ok_at = now() - interval '5 hours' where name = 'heartbeat'`;
+    assert.equal((await systemHealth(sql)).scheduler.alive, true, "ticks come up to 6 hours apart");
+    await sql`update job_runs set last_ok_at = now() - interval '8 hours' where name = 'heartbeat'`;
+    assert.equal((await systemHealth(sql)).scheduler.alive, false, "silent for 8 hours");
   });
 });

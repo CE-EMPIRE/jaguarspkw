@@ -47,7 +47,7 @@ export function SystemHealthCard({ token }: { token: string }) {
     {
       key: "scheduler",
       tone: sched.alive ? "ok" : "bad",
-      title: sched.alive ? "ตัวตั้งเวลาทำงานอยู่" : "ตัวตั้งเวลาหยุดทำงาน",
+      title: sched.alive ? "ตัวตั้งเวลาทำงานอยู่" : "ตัวตั้งเวลาเงียบไปนานผิดปกติ",
       detail: sched.lastTickAt
         ? `เช็กล่าสุด ${agoThai(sched.lastTickAt, now)}${sched.alive ? "" : " · สรุปยอดและแจ้งเตือนอัตโนมัติจะไม่ส่งจนกว่าจะกลับมา"}`
         : "ยังไม่เคยมีการเรียกตัวตั้งเวลา · สรุปยอดและแจ้งเตือนอัตโนมัติยังไม่ทำงาน",

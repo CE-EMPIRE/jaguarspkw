@@ -10,6 +10,8 @@ export type JobName = "daily_summary" | "unclosed_shift";
 
 export const SUMMARY_HOUR_BKK = 21;
 export const UNCLOSED_SHIFT_HOURS = 24;
+/** The workflow ticks at most 6 hours apart (plus GitHub delay), so older than this means it stopped. */
+export const SCHEDULER_ALIVE_MIN = 450;
 const RETRY_AFTER_ERROR_MIN = 10;
 const STUCK_AFTER_MIN = 15;
 
@@ -168,7 +170,7 @@ export async function systemHealth(sql: Sql): Promise<SystemHealth> {
   const iso = (v: string | null | undefined) => (v ? new Date(v).toISOString() : null);
   return {
     nowIso: new Date().toISOString(),
-    scheduler: { lastTickAt, ageMin, alive: ageMin != null && ageMin <= 30 },
+    scheduler: { lastTickAt, ageMin, alive: ageMin != null && ageMin <= SCHEDULER_ALIVE_MIN },
     jobs: rows
       .filter((r) => r.name !== "heartbeat")
       .map((r) => ({
