@@ -43,7 +43,7 @@ const STEPS: (StepItem & { id: OrderStatus })[] = [
   },
   {
     id: "delivering",
-    label: "แพ็กน้ำแข็งเย็นจัด · พร้อมรับ",
+    label: "แพ็กเย็น พร้อมรับ",
     sub: "แช่เย็นจัดรอที่เคาน์เตอร์ ซอยบุญศิริ 6 (เงินสด / โอน QR)",
     icon: CheckCircle2,
     imageSrc: BRAND_ASSETS.screens_front.status_packing_ice,
@@ -174,77 +174,29 @@ function TrackPage() {
   const activeIdx = order ? STEP_INDEX[order.status] : -1;
 
   return (
-    <div data-track-stage="true" className="wrap max-w-lg py-6 pb-20">
+    <div className="nx ts wrap max-w-lg py-3 pb-20" data-status={order?.status}>
+      <div className="spk-scene" data-at="bridge" aria-hidden="true">
+        <img src="/brand/scene/jaguar-ride.webp" alt="" height={320} width={308} decoding="async" />
+      </div>
+      <div className="ts-light" aria-hidden="true" />
       <Link to="/" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted hover:text-ink" id="track-back">
         <ArrowLeft size={16} /> กลับหน้าร้าน
       </Link>
 
-      <div
-        className="relative mt-4 overflow-hidden rounded-3xl border border-[#A6FF00]/30 bg-[#07150C]/90 p-4 sm:p-5"
-        style={{
-          boxShadow:
-            "inset 0 1.5px 0 rgba(255,196,0,0.24), inset 0 -1px 0 rgba(0,0,0,0.45), 0 20px 44px -18px rgba(0,230,118,0.35)",
-        }}
-      >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 w-[58%] select-none overflow-hidden"
-        >
-          <img
-            src={BRAND_ASSETS.layouts_3d.front}
-            alt=""
-            width={640}
-            height={360}
-            decoding="async"
-            className="h-full w-full object-cover object-right opacity-50 saturate-125"
-          />
-          <div
-            className="absolute inset-0"
-            style={{
-              background:
-                "linear-gradient(90deg, #07150C 0%, rgba(7,21,12,0.86) 40%, rgba(7,21,12,0.25) 82%, transparent 100%)",
-            }}
-          />
-        </div>
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#00E676] via-[#FFC400] to-[#B266FF]"
-        />
+      <h1 className="ts-title">ตรวจออเดอร์</h1>
+      <p className="ts-note">ใส่รหัสที่ได้ตอนสั่ง ดูได้เลยว่าของพร้อมรับหรือยัง</p>
 
-        <div className="relative z-10 flex items-center gap-3.5">
-          <div className="relative grid size-20 shrink-0 place-items-center rounded-2xl border border-[#FFC400]/35 bg-[#0D1F10]/85 shadow-md">
-            <img
-              src="/brand/mascot/3062.webp"
-              alt="มาสคอตเสือ JAGUAR SPK ยืนต้อนรับหน้าร้าน"
-              width={900}
-              height={900}
-              decoding="async"
-              className="pointer-events-none relative z-10 size-16 select-none object-contain drop-shadow-[0_6px_16px_rgba(0,0,0,0.65)]"
-            />
-          </div>
-          <div>
-            <p className="eyebrow">เช็กคิวรับสินค้าหน้าร้าน</p>
-            <h1 className="street-title mt-1 text-4xl">
-              <span className="hl">ตรวจรหัส</span> <span className="gold">ออเดอร์</span>
-            </h1>
-          </div>
-        </div>
-        <p className="relative z-10 mt-2.5 text-sm text-muted">
-          ใส่รหัสออเดอร์ (SPK-XXXX) เพื่อตรวจสถานะรายการจองรับที่หน้าร้านซอยบุญศิริ 6
-        </p>
-      </div>
-
-      <form onSubmit={onSubmit} className="mt-5 flex gap-2" id="track-form">
+      <form onSubmit={onSubmit} className="ts-form" id="track-form">
         <input
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value.toUpperCase())}
           placeholder="SPK-XXXX"
           aria-label="รหัสออเดอร์"
-          className="field min-w-0 flex-1 font-sans tabular-nums text-base tracking-wider uppercase"
+          className="ts-code"
           id="track-input"
         />
-        <button type="submit" className="jg-cyber-cta-primary !min-h-12 shrink-0 !px-5 !text-sm" disabled={busy} id="track-submit">
+        <button type="submit" data-tone="blue" className="jc-btn" disabled={busy} id="track-submit">
           {busy ? <Loader2 size={18} className="animate-spin" /> : <Search size={18} />}
           <span>ค้นหา</span>
         </button>
@@ -252,9 +204,7 @@ function TrackPage() {
 
       {!order && !error && (
         <section className="panel mt-5 p-4 sm:p-5" id="track-steps-preview" aria-label="ขั้นตอนรับสินค้าหน้าร้าน">
-          <p className="text-xs font-extrabold tracking-wider text-[#A6FF00] uppercase">
-            3 ขั้นตอนสถานะรับหน้าร้าน
-          </p>
+          <h2 className="font-display text-base font-semibold">ของจะผ่าน 3 ขั้นนี้</h2>
           <div className="mt-4">
             <Steps orientation="horizontal" activeStep={0} items={STEPS} />
           </div>
@@ -275,24 +225,23 @@ function TrackPage() {
         <section className="panel mt-6 p-5" id="track-card" aria-label="สถานะออเดอร์">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <p className="text-xs text-muted">รหัสออเดอร์</p>
-              <p
-                className="order-code font-mono text-2xl font-extrabold tracking-wider text-gold"
-                id="track-code"
-                data-selectable="true"
-              >
+              <h2 className="ts-now" role="status">
+                {order.status === "cancelled" ? "ออเดอร์นี้ถูกยกเลิก" : STEPS[activeIdx]?.label}
+              </h2>
+              <p className="order-code ts-id" id="track-code" data-selectable="true">
                 {order.orderCode}
               </p>
-              <p className="mt-0.5 text-xs text-muted">สั่งเมื่อ {fmtTime(order.createdAt)}</p>
+              <p className="text-sm text-muted">สั่งเมื่อ {fmtTime(order.createdAt)}</p>
             </div>
             <button
               type="button"
-              className="btn btn-ghost min-h-11 px-3.5 text-xs"
+              data-tone="cyan"
+              className="jc-btn jc-btn-soft shrink-0"
               onClick={() => void lookup(order.orderCode)}
               disabled={busy}
               id="track-refresh"
             >
-              <RefreshCw size={14} className={busy ? "animate-spin" : ""} /> อัปเดต
+              <RefreshCw size={16} aria-hidden="true" className={busy ? "animate-spin" : ""} /> อัปเดต
             </button>
           </div>
 
@@ -300,8 +249,7 @@ function TrackPage() {
             <div className="mt-5 flex items-center gap-3 rounded-xl bg-bg/70 p-4 text-sm text-gold ring-1 ring-line">
               <XCircle size={22} className="shrink-0" />
               <div>
-                <p className="font-bold">ออเดอร์นี้ถูกยกเลิก</p>
-                <p className="text-xs text-muted">ติดต่อแอดมินผ่าน LINE {LINE_ID} หากมีข้อสงสัย</p>
+                <p className="text-sm">ติดต่อแอดมินผ่าน LINE {LINE_ID} หากมีข้อสงสัย</p>
               </div>
             </div>
           ) : (
@@ -357,13 +305,13 @@ function TrackPage() {
 
       {mounted && myOrders.length > 0 && (
         <section className="mt-7" aria-label="ออเดอร์ล่าสุดของคุณ">
-          <p className="eyebrow">ออเดอร์ล่าสุดในบัญชี</p>
+          <h2 className="font-display text-lg font-semibold">ออเดอร์ล่าสุดของคุณ</h2>
           <div className="mt-3 space-y-2">
             {myOrders.map((o) => (
               <button
                 key={o.orderCode}
                 type="button"
-                className="flex min-h-14 w-full items-center justify-between rounded-xl bg-surface/90 px-4 py-3 text-left ring-1 ring-line hover:ring-gold/50"
+                className="nx-row flex min-h-14 w-full items-center justify-between text-left"
                 onClick={() => void lookup(o.orderCode)}
               >
                 <div>

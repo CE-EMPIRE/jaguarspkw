@@ -69,6 +69,7 @@ export function BottleStage({
 
   return (
     <section className="bs" aria-labelledby="hero-title">
+      <div className="spk-scene" data-at="bridge" aria-hidden="true" />
       <div className="bs-lights" aria-hidden="true">
         {(items.length > 0 ? items : [{ id: "" }]).map((item, i) => (
           <i

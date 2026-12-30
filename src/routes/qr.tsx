@@ -48,7 +48,7 @@ function QrPoster() {
   }, []);
 
   return (
-    <div className="wrap grid max-w-md place-items-center py-8 text-center">
+    <div className="nx wrap grid max-w-md place-items-center py-8 text-center">
       <div className="gate-card relative w-full overflow-hidden" style={{ animation: "none" }}>
         <div className="relative z-10 flex justify-center">
           <BrandLogo height={64} />

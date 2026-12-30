@@ -3,8 +3,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { authEnabled } from "@/lib/auth/client";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
-import { MemberAuthForm } from "@/components/member-auth-form";
-import { JaguarMascot } from "@/components/jaguar-mascot";
+import { MemberDoor } from "@/components/living/member-door";
 
 type Search = { next?: string };
 
@@ -37,26 +36,15 @@ function Login() {
   }, [isPending, user, dest, navigate]);
 
   return (
-    <div className="wrap max-w-md py-8">
+    <div className="wrap max-w-md py-3">
       <Link to="/" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted hover:text-ink" id="login-back">
         <ArrowLeft size={16} /> กลับหน้าแรก
       </Link>
-      <div className="gate-card relative mx-auto mt-14 w-full" style={{ animation: "none" }}>
-        <JaguarMascot
-          variant="admin"
-          className="mx-auto -mt-20 h-32 w-28"
-          autoWink
-          tapLine="ยินดีต้อนรับค่ะ"
-        />
-        <h1 className="jg-type-display is-emerald-gold mt-1 text-3xl">บัตรสะสมแต้ม</h1>
-        <div className="mt-5">
-          {authEnabled ? (
-            <MemberAuthForm onDone={() => window.location.assign(dest)} />
-          ) : (
-            <p className="text-sm text-gold">ระบบสมาชิกปิดอยู่</p>
-          )}
-        </div>
-      </div>
+      {authEnabled ? (
+        <MemberDoor id="login-door" title="บัตรสะสมแต้ม" buy="น้ำ 1 ขวด" onDone={() => window.location.assign(dest)} />
+      ) : (
+        <p className="mt-6 text-gold">ระบบสมาชิกปิดอยู่</p>
+      )}
     </div>
   );
 }

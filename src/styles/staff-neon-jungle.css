@@ -300,15 +300,6 @@ html .fy-root[data-backoffice][data-staff-theme].fy-dark .dash-quick-action[data
   transform: translateY(4px) scale(0.98);
 }
 
-.fy-root[data-backoffice] .sw-atmosphere-art img {
-  opacity: 0.38;
-}
-
-.fy-root[data-backoffice] .sw-atmosphere-silk,
-.fy-root[data-backoffice] .sw-atmosphere-shimmer {
-  display: none;
-}
-
 .fy-root[data-backoffice] .sf-cash,
 .fy-root[data-backoffice] .sf-iconbtn,
 .fy-root[data-backoffice] .sf-search-field {
@@ -322,10 +313,6 @@ html .fy-root[data-backoffice][data-staff-theme].fy-dark .dash-quick-action[data
       linear-gradient(180deg, rgba(7, 20, 12, 0.78), rgba(7, 20, 12, 0.92)),
       url("/assets/staff-atmosphere/bg-lounge-mobile.webp");
     background-position: center top;
-  }
-
-  .fy-root[data-backoffice] .sw-atmosphere-art {
-    display: none;
   }
 }
 
