@@ -68,7 +68,7 @@ export function QrNight({
     <div className="fixed inset-0 z-50 overflow-y-auto bg-scan text-scan-ink" role="dialog" aria-modal="true" aria-label="คิวอาร์สแกนกลางคืน">
       <div className="flex min-h-full flex-col items-center justify-center gap-4 px-5 py-8">
         <p className="font-display text-2xl font-extrabold">{TITLES[kind]}</p>
-        <p className="text-center text-sm font-semibold">ให้พนักงานสแกนเพื่อปั๊มแต้ม · หรือบอกชื่อเล่น / เบอร์โทร / รหัส 6 หลัก</p>
+        <p className="text-center text-sm font-semibold">ยื่นจอนี้ให้พนักงานสแกน หรือบอกชื่อเล่นกับเบอร์โทรก็ได้</p>
         {src ? (
           <img src={src} alt={`คิวอาร์สมาชิก ${memberLabel}`} className="w-full max-w-xs bg-scan" />
         ) : (
@@ -83,9 +83,10 @@ export function QrNight({
         <button
           type="button"
           onClick={onClose}
-          className="mt-2 h-12 min-w-40 rounded-full bg-bg px-6 font-display text-base font-extrabold text-ink"
+          data-tone="blue"
+          className="jc-btn mt-2 min-w-48"
         >
-          ปิดหน้าสแกน
+          สแกนแล้ว ปิดหน้านี้
         </button>
       </div>
     </div>

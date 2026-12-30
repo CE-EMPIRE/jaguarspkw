@@ -414,8 +414,8 @@ function Home() {
                   <span>ชุดคอมโบหน้าร้าน ฿{COMBO.price}</span>
                 </button>
               )}
-              <Link to="/track" className="jc-track-link" id="hero-track-link">
-                <Package size={16} className="shrink-0 text-[#A6FF00]" />
+              <Link to="/track" data-tone="blue" className="jc-btn" id="hero-track-link">
+                <Package size={18} className="shrink-0" />
                 <span>ตรวจออเดอร์</span>
               </Link>
             </div>
@@ -954,8 +954,8 @@ function ClubSection() {
         />
       </div>
       {my.signedOut && (
-        <Link to="/login" search={{ next: "/card" }} className="btn btn-primary mt-4 w-full sm:w-auto" id="club-login">
-          <LogIn size={18} /> เข้าสู่ระบบเพื่อสะสมแต้ม
+        <Link to="/login" search={{ next: "/card" }} data-tone="gold" className="jc-btn mt-4 w-full sm:w-auto" id="club-login">
+          <LogIn size={18} /> สมัครหรือเปิดบัตรสะสมแต้ม
         </Link>
       )}
       <div className="jc-passes mt-4 grid gap-3 sm:grid-cols-2">

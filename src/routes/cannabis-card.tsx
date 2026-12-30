@@ -18,7 +18,7 @@ export const Route = createFileRoute("/cannabis-card")({
 
 function CannabisCardPage() {
   return (
-    <div className="py-6">
+    <div className="wrap py-5">
       <StampCard kind="cannabis" />
     </div>
   );

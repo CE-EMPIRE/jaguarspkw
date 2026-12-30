@@ -16,7 +16,9 @@ export function FloatingMascot() {
   const [menuInView, setMenuInView] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
 
-  const hidden = isBackofficePath(path) || path.startsWith("/qr") || shop.count > 0 || menuInView;
+  // On the card pages it would sit on top of the sign-up and QR buttons
+  const onCardPage = path === "/login" || path === "/card" || path === "/cannabis-card";
+  const hidden = onCardPage || isBackofficePath(path) || path.startsWith("/qr") || shop.count > 0 || menuInView;
 
   useEffect(() => {
     if (typeof window === "undefined" || isBackofficePath(path) || path.startsWith("/qr")) {

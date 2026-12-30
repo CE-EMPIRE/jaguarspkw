@@ -19,7 +19,6 @@ html .jc-hero {
   align-items: center;
   gap: 0.625rem;
 }
-.jc-track-link,
 .jc-foot-link {
   display: inline-flex;
   min-height: 44px;
@@ -29,14 +28,6 @@ html .jc-hero {
   font-size: 0.875rem;
   font-weight: 600;
 }
-.jc-track-link {
-  min-height: 48px;
-  padding: 0 1rem;
-  border: 1px solid rgb(166 255 0 / 0.35);
-  border-radius: 16px;
-  background: rgb(13 31 16 / 0.92);
-}
-
 @media (max-width: 899px) {
   /* The top bar already carries the name */
   .jc-hero .hero-logo {
@@ -127,3 +118,141 @@ html .jc-passes .pass {
   min-height: 7.5rem;
   gap: 0.5rem;
 }
+
+/* ── Buttons: the colour says what the button does ──
+   green = order, blue = QR and order status, gold = card and reward,
+   cyan = refresh, purple = copy, coral = leave */
+[data-tone="green"] { --jc-a: #a6ff00; --jc-b: #22c55e; --jc-ink: #050816; --jc-text: #a6ff00; }
+[data-tone="blue"] { --jc-a: #2563eb; --jc-b: #0b63b8; --jc-ink: #ffffff; --jc-text: #7cc4ff; }
+[data-tone="gold"] { --jc-a: #ffd84d; --jc-b: #ffa400; --jc-ink: #050816; --jc-text: #ffc400; }
+[data-tone="cyan"] { --jc-a: #22d3ee; --jc-b: #14b8a6; --jc-ink: #050816; --jc-text: #5eead4; }
+[data-tone="purple"] { --jc-a: #7c3aed; --jc-b: #a21caf; --jc-ink: #ffffff; --jc-text: #d8b4fe; }
+[data-tone="coral"] { --jc-a: #ff5a5f; --jc-b: #ff7a45; --jc-ink: #050816; --jc-text: #ff9a9d; }
+
+.jc-btn {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0 1.125rem;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--jc-a), var(--jc-b));
+  color: var(--jc-ink);
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 6px 18px -8px var(--jc-a);
+  transition: transform 140ms ease, filter 140ms ease;
+}
+.jc-btn:active { transform: scale(0.97); }
+.jc-btn:disabled { filter: saturate(0.6) brightness(0.8); cursor: progress; }
+.jc-btn:focus-visible,
+.jc-auth-tabs button:focus-visible,
+.jc-pin-toggle:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.jc-btn-lg { min-height: 60px; border-radius: 18px; font-size: 1.1875rem; }
+.jc-btn-soft {
+  min-height: 44px;
+  padding: 0 0.875rem;
+  background: color-mix(in srgb, var(--jc-a) 16%, #050816);
+  color: var(--jc-text);
+  font-size: 0.875rem;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--jc-text) 50%, transparent);
+}
+@media (hover: hover) {
+  .jc-btn:not(:disabled):hover { filter: brightness(1.08); }
+}
+
+/* ── Sign up / sign in ── */
+.jc-auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+.jc-auth-tabs button {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: 14px;
+  background: rgb(5 8 22 / 0.7);
+  color: var(--jc-text);
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--jc-text) 40%, transparent);
+}
+.jc-auth-tabs button[aria-selected="true"] {
+  background: linear-gradient(135deg, var(--jc-a), var(--jc-b));
+  color: var(--jc-ink);
+  box-shadow: none;
+}
+.jc-field { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 0.3rem; }
+.jc-field input { min-width: 0; flex: 1; }
+.jc-field label { font-size: 0.875rem; font-weight: 600; color: #f4f9f5; }
+.jc-field small { margin-left: 0.35rem; font-size: 0.8125rem; font-weight: 400; color: #a9b8ae; }
+.jc-pin-toggle {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  place-items: center;
+  margin-right: -0.6rem;
+  color: #a9b8ae;
+}
+
+/* ── Member card ── */
+.jc-welcome {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 16px;
+  background: #a6ff00;
+  color: #050816;
+}
+.jc-welcome svg { flex: none; }
+.jc-welcome strong,
+.jc-welcome span,
+.jc-guide strong,
+.jc-guide span { display: block; }
+.jc-welcome strong { font-family: var(--font-display); font-size: 1.0625rem; line-height: 1.35; overflow-wrap: anywhere; }
+.jc-welcome span { font-size: 0.875rem; }
+html .vip-switch-btn.is-on {
+  background: linear-gradient(135deg, var(--jc-a), var(--jc-b));
+  color: var(--jc-ink);
+  box-shadow: none;
+}
+.vip-switch-btn.is-on .vip-switch-count { background: rgb(5 8 22 / 0.8); }
+html .vip-card-v2.vip-stage { min-height: 0; }
+.jc-meter {
+  height: 14px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.14);
+}
+.jc-meter span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #00a651, #a6ff00 55%, #ffc400);
+  transition: width 400ms ease;
+}
+.jc-guide { display: grid; gap: 0.75rem; margin-top: 0.75rem; }
+.jc-guide li { display: flex; align-items: center; gap: 0.75rem; }
+.jc-guide svg {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  padding: 11px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--jc-a), var(--jc-b));
+  color: var(--jc-ink);
+}
+.jc-guide strong { font-size: 0.9375rem; font-weight: 700; }
+.jc-guide span { font-size: 0.875rem; color: #a9b8ae; }
+.jc-account-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.jc-account-actions .jc-btn { flex: 1 1 auto; }

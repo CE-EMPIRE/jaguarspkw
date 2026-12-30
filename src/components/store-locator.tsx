@@ -113,17 +113,19 @@ export function StoreLocator() {
               type="button"
               onClick={checkMyEta}
               disabled={checkingEta}
-              className="btn btn-ghost !min-h-11 !px-3.5 !text-sm"
+              data-tone="cyan"
+              className="jc-btn jc-btn-soft"
               id="locator-check-eta"
             >
-              {checkingEta ? <Loader2 size={15} className="animate-spin" /> : <LocateFixed size={15} className="text-[#A6FF00]" />}
+              {checkingEta ? <Loader2 size={15} className="animate-spin" /> : <LocateFixed size={15} />}
               เช็กระยะทาง
             </button>
             <a
               href={SHOP_MAPS_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn btn-primary !min-h-11 !px-4 !text-sm"
+              data-tone="green"
+              className="jc-btn"
               id="locator-place"
             >
               <MapPin size={16} /> Google Maps
@@ -132,7 +134,8 @@ export function StoreLocator() {
               href={SHOP_DIRECTIONS_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn btn-gold !min-h-11 !px-4 !text-sm"
+              data-tone="blue"
+              className="jc-btn"
               id="locator-directions"
             >
               <Navigation size={16} /> นำทาง
@@ -140,10 +143,11 @@ export function StoreLocator() {
             <button
               type="button"
               onClick={() => void copyAddress()}
-              className="btn btn-ghost !min-h-11 !px-3.5 !text-sm"
+              data-tone="purple"
+              className="jc-btn jc-btn-soft"
               id="locator-copy"
             >
-              {copied ? <Check size={15} className="text-em-hi" /> : <Copy size={15} className="text-amber-700" />}
+              {copied ? <Check size={15} className="text-em-hi" /> : <Copy size={15} />}
               {copied ? "คัดลอกแล้ว!" : "คัดลอกที่อยู่"}
             </button>
           </div>
