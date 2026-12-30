@@ -409,7 +409,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                 className={`nav-link ${onHome && !menuOn ? "is-on" : ""}`}
                 id="dock-home"
               >
-                <img src="/brand/ui/ic-home.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
+                <img src="/brand/ui/ic-store.webp" alt="" width={32} height={32} loading="lazy" decoding="async" className="nav-ic" />
                 <span>หน้าแรก</span>
               </Link>
               <Link
@@ -570,7 +570,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                         onClick={() => setDrawerOpen(false)}
                         className="kit-row" data-light="green"
                       >
-                        <img src="/brand/ui/ic-home.webp" alt="" width={56} height={56} loading="lazy" decoding="async" />
+                        <img src="/brand/ui/ic-store.webp" alt="" width={56} height={56} loading="lazy" decoding="async" />
                         <span>แผนที่ร้าน</span>
                       </a>
                     </nav>

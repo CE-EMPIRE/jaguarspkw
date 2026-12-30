@@ -1053,11 +1053,25 @@ html .fy-root[data-backoffice].fy-dark .sw-workspace-heading:not([data-home="das
 .sw-workspace-heading [data-obj="cash"] .st-obj { rotate: -8deg; }
 .sw-workspace-heading [data-obj="gear"] .st-obj { height: 13rem; top: -1.6rem; right: -3.6rem; }
 .sw-workspace-heading [data-place="crystal"] .st-place,
+.sw-workspace-heading [data-place="glass"] .st-place,
+.sw-workspace-heading [data-place="membercard"] .st-place,
 .sw-workspace-heading [data-place="stage"] .st-place { left: auto; right: 0; width: 13rem; mask-image: linear-gradient(90deg, transparent, #000 45%); }
 .sw-workspace-heading [data-place="crystal"] .st-light,
+.sw-workspace-heading [data-place="glass"] .st-light,
+.sw-workspace-heading [data-place="membercard"] .st-light,
 .sw-workspace-heading [data-place="stage"] .st-light { mix-blend-mode: screen; background: linear-gradient(90deg, rgb(var(--st) / 0.5), transparent 75%); }
 .sw-workspace-heading .st-front { right: 6.9rem; bottom: -0.9rem; height: 3.4rem; }
 .sw-workspace-heading [data-place="stage"] .st-place { object-position: 50% 82%; }
+.sw-workspace-heading [data-place="membercard"] .st-place { object-position: 50% 30%; }
+/* The swirl banner is wide: the ice and the light stay on the right, the title keeps the dark left. */
+.sw-workspace-heading [data-place="swirl"] .st-place { object-position: 78% 50%; }
+/* Member card page: the diamond lattice behind the card, darkened so the card stays the brightest thing. */
+.card-wall {
+  background: linear-gradient(rgba(5, 8, 22, 0.42), rgba(5, 8, 22, 0.7)), url("/brand/scene/wall-diamond.webp") center top / cover no-repeat;
+  border-radius: 1.25rem;
+}
+/* The vault picture is a whole banner: the vault stands on its right, so the title keeps the left. */
+.sw-workspace-heading [data-place="vault"] .st-place { object-position: 72% 50%; }
 @media (max-width: 767.98px) {
   .sw-workspace-heading:not([data-home="dash"]) .sw-heading-go { flex-basis: 100%; }
   .sw-workspace-heading:not([data-home="dash"]) h1 { font-size: 24px !important; }
