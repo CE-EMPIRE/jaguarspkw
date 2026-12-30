@@ -88,6 +88,22 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // The jaguar looks over the cart bar each time something lands in it
+  const [cheer, setCheer] = useState(0);
+  useEffect(() => {
+    let timer: number | undefined;
+    const onLanded = () => {
+      setCheer((n) => n + 1);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setCheer(0), 2000);
+    };
+    window.addEventListener(CART_LANDED_EVENT, onLanded);
+    return () => {
+      window.removeEventListener(CART_LANDED_EVENT, onLanded);
+      window.clearTimeout(timer);
+    };
+  }, []);
+
   const bumpTimer = useRef<number | undefined>(undefined);
   const bumpCart = useCallback(() => {
     setBump(true);
@@ -271,6 +287,14 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
       {/* Bottom Navigation Bar (member portal or storefront; the drawer holds only what is not here) */}
       {!isStaffPath && (
         <div className="dock">
+          {cheer > 0 && !memberPortal && shop.count > 0 && !shop.cartOpen && (
+            <div className="jm-cheer" aria-hidden="true">
+              <span className="jm-cheer-peek">
+                <img src="/brand/mascot/3063.webp" alt="" width={520} height={760} decoding="async" />
+              </span>
+              <span className="jm-say jm-say--cheer">ลงตะกร้าแล้วครับ</span>
+            </div>
+          )}
           {!memberPortal && shop.count > 0 && !shop.cartOpen && (
             <button
               type="button"

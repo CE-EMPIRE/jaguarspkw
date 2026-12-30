@@ -20,6 +20,7 @@ const controls = compile("../src/components/ui/staff-svg-controls.tsx");
 const atmosphere = compile("../src/lib/staff-atmosphere.ts");
 const registry = compile("../src/lib/staff-workspaces.ts");
 const domains = compile("../src/lib/domain-colors.ts");
+const nextStep = compile("../src/lib/staff-next-step.ts", { "./staff-workspaces.ts": registry });
 const motionKit = compile("../src/components/motion/jaguar-motion.tsx");
 const ambient = compile("../src/components/living/ambient-scene.tsx");
 const chipPlate = compile("../src/components/living/chip-plate.tsx", {
@@ -31,6 +32,7 @@ const { StaffWorkspaceNavigation } = await import(
     "../../lib/staff-workspaces": registry,
     "../../lib/staff-atmosphere": atmosphere,
     "../../lib/domain-colors": domains,
+    "../../lib/staff-next-step": nextStep,
     "../ui/staff-svg-controls": controls,
     "../living/ambient-scene": ambient,
     "../living/chip-plate": chipPlate,
@@ -52,6 +54,17 @@ test("all tasks have a visible label, description and unique destination in each
   assert.equal((html.match(/aria-current="page"/g) ?? []).length, 1);
   assert.match(html, /ออเดอร์ค้าง 3 รายการ/);
   assert.match(html, /สินค้าใกล้หมด 2 รายการ/);
+});
+
+test("the sidebar opens the groups in use, shrinks the rest and marks one next task", () => {
+  const rail = renderToStaticMarkup(
+    React.createElement(StaffWorkspaceNavigation, { ...props, activeView: "pos", variant: "rail" }),
+  );
+  assert.equal((rail.match(/data-next="true"/g) ?? []).length, 1);
+  assert.match(rail, /data-staff-view="orders"[^>]*data-next="true"|data-next="true"[^>]*data-staff-view="orders"/);
+  assert.equal((rail.match(/data-open="true"/g) ?? []).length, 1);
+  assert.equal((rail.match(/data-open="false"/g) ?? []).length, STAFF_WORKSPACE_SECTIONS.length - 1);
+  for (const item of STAFF_WORKSPACES) assert.ok(rail.includes(`data-staff-view="${item.view}"`), item.view);
 });
 
 test("staff home layout opens on the dashboard instead of the workspace card directory", () => {

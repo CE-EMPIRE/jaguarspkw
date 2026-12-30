@@ -1093,10 +1093,6 @@ export function JaguarPosCounter({
                               : "hover:border-[var(--sf-emerald)]/45 active:scale-95"
                         }`}
                       >
-                        <span
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-y-1.5 left-0 w-[3px] rounded-r-full bg-[var(--sf-emerald)]"
-                        />
                         <span className="jg-mini-icon-pod grid size-9 shrink-0 place-items-center rounded-xl border p-1 sm:size-10">
                           <img
                             src={item.image}
@@ -1260,11 +1256,6 @@ export function JaguarPosCounter({
                                     : "hover:border-[var(--sf-emerald)]/45 active:scale-[0.98]"
                             }`}
                           >
-                            <span
-                              aria-hidden="true"
-                              className="pointer-events-none absolute inset-y-1.5 left-0 w-[3px] rounded-r-full bg-[var(--sf-emerald)]"
-                            />
-
                             {qty > 0 && (
                               <span className="pos-count-badge absolute right-1.5 top-1.5 z-10 grid min-w-5 place-items-center rounded-full px-1.5 py-0.5 font-mono text-[10px] font-extrabold tabular-nums">
                                 ×{qty}

@@ -5,6 +5,14 @@ import { LINE_URL } from "@/lib/catalog";
 import { useShopCart } from "@/lib/loyalty";
 import { isBackofficePath } from "@/components/staff-gate";
 
+/** What the buddy says when a part of the page reaches the middle of the screen. */
+const PAGE_LINES: readonly { id: string; say: string }[] = [
+  { id: "club-title", say: "เปิดบัตรฟรี แตะผมได้เลยครับ" },
+  { id: "how-title", say: "แวะรับหน้าร้านได้ 24 ชม." },
+  { id: "track-form", say: "หาออเดอร์ไม่เจอ แตะผมทัก LINE ได้" },
+];
+const SAY_MS = 4500;
+
 /**
  * Floating Mascot (เวอร์ชันเล็ก) — circular Jaguar buddy hovering above the bottom dock.
  * Tapping opens a quick radial mini-menu (Order Menu, VIP Stamp Card, Chat LINE).
@@ -39,6 +47,35 @@ export function FloatingMascot() {
     io.observe(target);
     return () => io.disconnect();
   }, [path]);
+
+  // Speaks up once per part of the page, only while the buddy is on screen
+  const [say, setSay] = useState<string | null>(null);
+  const saidRef = useRef(new Set<string>());
+  useEffect(() => {
+    if (hidden || typeof IntersectionObserver === "undefined") return;
+    let timer: number | undefined;
+    const io = new IntersectionObserver(
+      (entries) => {
+        const seen = entries.find((entry) => entry.isIntersecting && !saidRef.current.has(entry.target.id));
+        const line = PAGE_LINES.find((item) => item.id === seen?.target.id);
+        if (!line) return;
+        saidRef.current.add(line.id);
+        setSay(line.say);
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => setSay(null), SAY_MS);
+      },
+      { rootMargin: "-15% 0px -35% 0px" },
+    );
+    for (const { id } of PAGE_LINES) {
+      const el = document.getElementById(id);
+      if (el) io.observe(el);
+    }
+    return () => {
+      io.disconnect();
+      window.clearTimeout(timer);
+      setSay(null);
+    };
+  }, [hidden, path]);
 
   // Dismiss popover on outside pointer tap or Escape key
   useEffect(() => {
@@ -120,8 +157,11 @@ export function FloatingMascot() {
         </div>
       )}
 
+      {say && !open && <span key={say} className="jm-say jm-say--float">{say}</span>}
+
       <button
         type="button"
+        data-talking={say && !open ? "true" : undefined}
         onClick={() => setOpen((o) => !o)}
         aria-label={open ? "ปิดทางลัดมาสคอต" : "เปิดทางลัดมาสคอตเสือ JAGUAR SPK"}
         aria-expanded={open}

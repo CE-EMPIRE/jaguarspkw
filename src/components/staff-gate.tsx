@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { Delete, Loader2 } from "lucide-react";
-import { BadgeIcon, CleanWordmark } from "@/components/ui/badge-icon";
+import { BadgeIcon, BrandLogo } from "@/components/ui/badge-icon";
 import { getStorefrontHref } from "@/lib/domain-mode";
 import { safeSessionStorageSet } from "@/lib/ops-validators";
 import { playSfx, unlockSfx } from "@/lib/sfx";
-import { StatusPill } from "@/components/ui/status-pill";
+import { JaguarMascot } from "@/components/jaguar-mascot";
 import "@/styles/staff-glass-refresh.css";
 import "@/styles/staff-neon-jungle.css";
 import "@/styles/staff-mobile-perf.css";
@@ -270,19 +270,16 @@ export function PinScreen({
 
   return (
     <div
-      className="mx-auto mt-5 w-full max-w-sm rounded-[24px] border bg-[#0D1F10]/95 p-6 text-center text-[#F1F6F4] shadow-[0_18px_50px_-24px_rgba(0,0,0,0.7)] backdrop-blur-xl"
-      style={{ borderColor: "rgba(0, 166, 81, 0.35)" }}
+      className="jp-card relative mx-auto w-full max-w-sm p-5 text-center text-[#F1F6F4]"
       id="staff-pin"
     >
-      <img
-        src="/assets/screens/back_pin_ocr_status/staff-pin-shield.png"
-        alt="ตรายืนยันสิทธิ์พนักงาน JAGUAR SPK"
-        width={88}
-        height={88}
-        decoding="async"
-        className="mx-auto mb-2.5 size-20 select-none object-contain drop-shadow-[0_10px_22px_rgba(166,255,0,0.25)]"
+      {/* Stands on the card: shades up while typing, puzzled by a wrong PIN */}
+      <JaguarMascot
+        className="jp-mascot"
+        alt="เสือ JAGUAR SPK เฝ้าหลังบ้าน"
+        pose={error ? "confused" : pin.length > 0 ? "chill" : "idle"}
+        eager
       />
-      <StatusPill status="pin" id="staff-pin-locked-pill" className="mb-2" />
       <p className="font-display text-lg font-bold tracking-tight text-white">
         {showName ? "ล็อกอินด้วยชื่อผู้ใช้ + PIN" : "ใส่รหัส PIN ร้าน / เจ้าของ"}
       </p>
@@ -425,11 +422,7 @@ export function StaffGate({
   if (state === "open" || !isStaffPath) return <>{children}</>;
   return (
     <div
-      className="relative flex min-h-screen w-full flex-col items-center justify-center bg-[#050816] px-4 pt-16 pb-10 text-[#F4FFE8]"
-      style={{
-        backgroundImage:
-          "radial-gradient(ellipse 90% 55% at 50% -12%, rgba(0, 166, 81, 0.18), transparent 70%), radial-gradient(ellipse 45% 32% at 92% -4%, rgba(255, 196, 0, 0.07), transparent 70%)",
-      }}
+      className="relative flex min-h-dvh w-full flex-col items-center px-4 text-[#F4FFE8]"
       id="staff-gate"
     >
       <a
@@ -440,14 +433,11 @@ export function StaffGate({
         <BadgeIcon name="ui-back" size="sm" />
         <span>กลับหน้าหลัก</span>
       </a>
-      <div className="hidden md:block">
-        <CleanWordmark showAvatar showCrown />
+      <div className="jp-brand">
+        <BrandLogo height={72} />
+        <h1 className="font-display text-xl font-bold text-white">หลังบ้านร้าน</h1>
+        <p>เฉพาะพนักงานและเจ้าของร้าน</p>
       </div>
-      <p className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[#00A651]/40 bg-[#0D1F10]/90 px-3 py-1 text-[11px] font-extrabold text-[#A6FF00] md:mt-4">
-        <BadgeIcon name="ui-unlock" size="2xs" />
-        <span>เฉพาะพนักงานหน้าร้าน &amp; เจ้าของร้าน</span>
-      </p>
-      <h1 className="mt-2 font-display text-2xl font-bold tracking-tight text-white">JAGUAR SPK · หลังบ้านร้าน</h1>
       {state === "loading" || !mode ? (
         <div className="mt-8 text-[#00E676]">
           <Loader2 className="animate-spin" />

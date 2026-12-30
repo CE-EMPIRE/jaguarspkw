@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import type { FeedItem } from "@/lib/ledger-api";
+import { BillMark } from "@/components/staff/bill-mark";
 import { fmtBillDateTime, type StructuredBillView } from "@/lib/bill-format";
 import {
   BILL_HISTORY_GROUPS,
@@ -8,7 +9,6 @@ import {
 } from "@/lib/bill-history-groups";
 import {
   resolveStaffBillMiniIcon,
-  resolveStaffBillRowIcon,
   staffBillDisplayText,
 } from "@/lib/staff-bill-icons";
 import { BadgeIcon } from "@/components/ui/badge-icon";
@@ -99,7 +99,6 @@ export function BillHistoryGroupedList({
                 const editable = Boolean(
                   canEdit && onEditRow && (row.item.id != null || row.item.orderCode),
                 );
-                const rowIcon = resolveStaffBillRowIcon(row.item, row.bill, group.id);
                 const title = staffBillDisplayText(row.bill.billCode ?? row.item.label);
                 const when = fmtBillDateTime(row.item.at);
                 return (
@@ -111,15 +110,7 @@ export function BillHistoryGroupedList({
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="flex min-w-0 items-start gap-2">
-                        <img
-                          src={rowIcon}
-                          alt=""
-                          width={28}
-                          height={28}
-                          loading="lazy"
-                          decoding="async"
-                          className="mt-0.5 size-7 shrink-0 object-contain"
-                        />
+                        <BillMark kind={group.id} size={16} />
                         <div className="min-w-0">
                           <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                             <span className="jg-num text-[11px] font-bold text-[var(--jg-text-secondary)]">
