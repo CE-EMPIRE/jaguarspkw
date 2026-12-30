@@ -23,6 +23,7 @@ const domains = compile("../src/lib/domain-colors.ts");
 const nextStep = compile("../src/lib/staff-next-step.ts", { "./staff-workspaces.ts": registry });
 const motionKit = compile("../src/components/motion/jaguar-motion.tsx");
 const ambient = compile("../src/components/living/ambient-scene.tsx");
+const stage = compile("../src/components/living/scene-stage.tsx");
 const chipPlate = compile("../src/components/living/chip-plate.tsx", {
   "@/components/motion/jaguar-motion": motionKit,
 });
@@ -35,6 +36,7 @@ const { StaffWorkspaceNavigation } = await import(
     "../../lib/staff-next-step": nextStep,
     "../ui/staff-svg-controls": controls,
     "../living/ambient-scene": ambient,
+    "../living/scene-stage": stage,
     "../living/chip-plate": chipPlate,
   })
 );
@@ -129,13 +131,20 @@ test("button embellishment preserves labels and provides a reduced-motion overri
 });
 
 
-test("every workspace has its own scene art on disk", async () => {
+test("every workspace has its own scene, with its art on disk", async () => {
   const { staffScene } = await import(scene);
-  assert.ok(readFileSync(new URL("../public/brand/scene/paknam-river.webp", import.meta.url)).length > 1000);
+  const seen = new Set();
   for (const item of STAFF_WORKSPACES) {
-    const { at, jaguar } = staffScene(item.view);
-    assert.match(at, /^(chedi|bridge|tower)$/);
-    assert.ok(readFileSync(new URL(`../public/brand/scene/jaguar-${jaguar}.webp`, import.meta.url)).length > 1000, item.view);
+    const { obj, place, light, front } = staffScene(item.view);
+    assert.match(light, /^\d+ \d+ \d+$/);
+    if (item.view === "dash") continue;
+    assert.ok(obj || place, item.view);
+    assert.ok(!seen.has(light) && !seen.has(obj ?? place), `${item.view} repeats another page`);
+    seen.add(light).add(obj ?? place);
+    const files = [obj && `obj-${obj}`, front && `obj-${front}`, place && (place === "river" ? "paknam-river" : `place-${place}`)];
+    for (const file of files.filter(Boolean)) {
+      assert.ok(readFileSync(new URL(`../public/brand/scene/${file}.webp`, import.meta.url)).length > 1000, file);
+    }
   }
 });
 

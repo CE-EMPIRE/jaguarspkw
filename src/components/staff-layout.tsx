@@ -1,5 +1,6 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
+import { staffScene } from "@/lib/staff-scene";
 import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import { ArrowUp, Compass } from "lucide-react";
 import { StaffFilledIcon } from "@/components/staff/staff-filled-icons";
@@ -359,6 +360,7 @@ export function StaffLayout({
       data-staff-theme="dark"
       data-backoffice="true"
       data-v43-backdrop="true"
+      style={{ "--pl": staffScene(activeView).light } as CSSProperties}
     >
       <AmbientScene scene={findStaffWorkspace(activeView).scene} />
       <a className="sw-skip-link" href="#staff-main-content">ข้ามไปภาพรวมร้าน</a>

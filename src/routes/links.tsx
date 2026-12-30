@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowUpRight, Check, Copy } from "lucide-react";
 import { LINE_URL, MAPS_URL } from "@/lib/catalog";
+import { SceneStage } from "@/components/living/scene-stage";
 
 export const Route = createFileRoute("/links")({
   head: () => ({
@@ -48,9 +49,8 @@ function CustomerLinksPage() {
 
   return (
     <div className="nx hub wrap mx-auto max-w-md py-6 pb-24">
-      <div className="spk-scene" data-at="bridge" aria-hidden="true">
-        <img src="/brand/scene/jaguar-ride.webp" alt="" height={320} width={308} decoding="async" />
-      </div>
+      <SceneStage place="stage" light="16 150 90" lay="room" />
+      <img className="hub-cat" src="/brand/scene/jaguar-point.webp" alt="" decoding="async" />
       <header className="hub-head">
         <div>
           <h1>

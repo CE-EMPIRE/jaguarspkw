@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, CheckCircle2, ClipboardList, Loader2, RefreshCw, Search, XCircle } from "lucide-react";
+import { SceneStage } from "@/components/living/scene-stage";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import {
   getMyOrders,
@@ -175,9 +176,7 @@ function TrackPage() {
 
   return (
     <div className="nx ts wrap max-w-lg py-3 pb-20" data-status={order?.status}>
-      <div className="spk-scene" data-at="bridge" aria-hidden="true">
-        <img src="/brand/scene/jaguar-ride.webp" alt="" height={320} width={308} decoding="async" />
-      </div>
+      <SceneStage obj="rider" place="bridge" light="37 99 235" lay="break" />
       <div className="ts-light" aria-hidden="true" />
       <Link to="/" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted hover:text-ink" id="track-back">
         <ArrowLeft size={16} /> กลับหน้าร้าน
@@ -339,7 +338,7 @@ function TrackPage() {
       )}
 
       <section className="mt-7" id="track-vip-stamp-section" aria-label="บัตรสะสมแต้ม VIP 10 แถม 1">
-        <StampCard kind="kratom" />
+        <StampCard kind="kratom" brief />
       </section>
     </div>
   );
