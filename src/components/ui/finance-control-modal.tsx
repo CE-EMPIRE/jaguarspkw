@@ -13,6 +13,7 @@ import type { ManagedPocket, PocketBalances } from "@/lib/batch-constants";
 import type { BadgeIconName } from "@/lib/badge-icons";
 import { BadgeIcon } from "@/components/ui/badge-icon";
 import { playSfx, unlockSfx } from "@/lib/sfx";
+import { createRequestKey } from "@/lib/request-key";
 import { announceVoice } from "@/lib/voice";
 
 export type FinanceControlTab = "safe" | "reserve" | "cashier" | "transfer" | "setup";
@@ -98,6 +99,8 @@ export function FinanceControlModal({
   const [setupFloatStr, setSetupFloatStr] = useState("200");
   const [setupTargetStr, setSetupTargetStr] = useState("3000");
   const [resetTransferNow, setResetTransferNow] = useState(false);
+  const [adjustKey] = useState(createRequestKey);
+  const [transferKey] = useState(createRequestKey);
 
   const syncFromPockets = useCallback((p: PocketBalances, activeTab: FinanceControlTab) => {
     setPockets(p);
@@ -215,8 +218,10 @@ export function FinanceControlModal({
                 ? `นำเงินเข้า${POCKET_NAMES[activeManagedPocket].label}`
                 : `เบิกถอนจาก${POCKET_NAMES[activeManagedPocket].label}`),
             staffLabel: staffName,
+            requestKey: adjustKey.for([activeManagedPocket, mode, val, noteStr]),
           },
         });
+        adjustKey.done();
       }
       playSfx("save");
       announceVoice(
@@ -266,8 +271,10 @@ export function FinanceControlModal({
           amount: amt,
           note: transferNote.trim() || null,
           staffLabel: staffName,
+          requestKey: transferKey.for([fromPocket, toPocket, amt, transferNote]),
         },
       });
+      transferKey.done();
       playSfx("cash");
       announceVoice(
         toPocket === "safe"

@@ -1,6 +1,7 @@
 /** Server-only helpers for boil batches (หม้อต้ม/มิกเซอร์) & staff withdrawals (เมนูพนักงานเบิก / ชื่อ x). */
 import type { Sql } from "./db.ts";
 import { schemaReady, withTransaction } from "./sql-tx.ts";
+import { withActor } from "./audit.server.ts";
 import { moveStock } from "./stock.server.ts";
 import { classifyPaymentChannel, expectedShiftCash } from "./sales-totals.ts";
 import {
@@ -1343,6 +1344,58 @@ async function recordBoilBatchTx(sql: Sql, input: RecordBoilBatchInput): Promise
     staffLabel: row.staff_label,
     at: row.created_at,
   };
+}
+
+/**
+ * Delete a boil batch and undo what saving it did: its bottles leave stock and its ledger expense goes.
+ * If the item was counted by hand after the batch, that count already is the truth, so stock stays.
+ * Returns false when the batch was already gone.
+ */
+export async function deleteBoilBatchInDb(sql: Sql, id: number, actor: string): Promise<boolean> {
+  await ensureBatchAndWithdrawalTables(sql);
+  return withActor(sql, actor, async (tx) => {
+    const [b] = await tx<{
+      batch_code: string;
+      flavor: FlavorKey;
+      bottles_yield: number;
+      added_to_stock: boolean;
+      logged_expense: boolean;
+      created_at: string;
+    }>`
+      delete from boil_batches where id = ${id}
+      returning batch_code, flavor, bottles_yield::int as bottles_yield, added_to_stock, logged_expense, created_at::text as created_at`;
+    if (!b) return false;
+    if (b.added_to_stock) {
+      // Lock first, so a count or sale saved at this moment is seen.
+      await tx`select 1 from stock_levels where item_id = ${b.flavor} for update`;
+      const [counted] = await tx<{ id: number }>`
+        select id::int as id from stock_moves
+        where item_id = ${b.flavor} and kind = 'adjust' and coalesce(ref, '') not like 'POT-%'
+          and created_at > ${b.created_at}::timestamptz
+        limit 1`;
+      if (!counted) {
+        await moveStock(tx, {
+          itemId: b.flavor,
+          kind: "adjust",
+          amount: -b.bottles_yield,
+          ref: b.batch_code,
+          staff: actor.slice(0, 40),
+          note: `ลบหม้อ ${b.batch_code}`,
+        });
+      }
+    }
+    if (b.logged_expense) {
+      // No id links the two rows and batch codes can repeat, so match the code and the moment of saving.
+      await tx`
+        delete from ledger_entries where id = (
+          select id from ledger_entries
+          where kind = 'expense' and note like ${`ต้นทุนหม้อ ${b.batch_code} (%`}
+            and created_at between ${b.created_at}::timestamptz - interval '1 minute' and ${b.created_at}::timestamptz + interval '1 minute'
+          order by id desc limit 1
+        )`;
+    }
+    return true;
+  });
 }
 
 export async function recordStaffWithdrawal(sql: Sql, input: Parameters<typeof recordStaffWithdrawalTx>[1]) {

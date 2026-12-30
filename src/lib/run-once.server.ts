@@ -1,4 +1,5 @@
 import type { Sql } from "./db.ts";
+import { withTransaction } from "./sql-tx.ts";
 
 /** Keys come from the browser, so accept only the shape `createRequestKey` makes. */
 export function parseRequestKey(raw: unknown): string | null {
@@ -30,4 +31,9 @@ export async function runOnce<T>(
   await tx`update request_results set result = ${JSON.stringify(value)} where key = ${key}`;
   await tx`delete from request_results where created_at < now() - interval '7 days'`;
   return { value, replayed: false };
+}
+
+/** `runOnce` in its own transaction: everything `fn` writes is saved once, or not at all. */
+export function saveOnce<T>(sql: Sql, key: string | null, kind: string, fn: (tx: Sql) => Promise<T>) {
+  return withTransaction(sql, (tx) => runOnce(tx, key, kind, () => fn(tx)));
 }

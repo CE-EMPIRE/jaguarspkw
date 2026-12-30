@@ -2,6 +2,7 @@ import { FLAVOR_META, pocketMeta, type ExpensePocket, type FlavorKey } from "./b
 import { ensureBatchAndWithdrawalTables } from "./batch.server.ts";
 import { CATEGORY_ALIASES } from "./category-normalization.ts";
 import { resolveMiniIconForName, shortenBillItemName } from "./bill-format.ts";
+import { auditHistoryItem, type AuditRow } from "./audit-history.ts";
 import { BRAND_ASSETS } from "./brand-assets.ts";
 import { MENU } from "./catalog.ts";
 import type { Sql } from "./db.ts";
@@ -83,6 +84,7 @@ export async function queryUnifiedHistoryInDb(
     sweepRows,
     tgDraftRows,
     tgLiveRows,
+    auditRows,
   ] = await Promise.all([
     // 1. Orders & POS Sales
     sql
@@ -360,6 +362,17 @@ export async function queryUnifiedHistoryInDb(
          where ${wLiveTime}
          order by updated_at desc
          limit 15`,
+      )
+      .catch(() => []),
+
+    // 9. Edits and deletes of money records
+    sql
+      .query<AuditRow>(
+        `select id::int as id, table_name, action, before, after, actor, created_at::text as created_at
+         from audit_log
+         where ${wCreated}
+         order by id desc
+         limit ${rowCap}`,
       )
       .catch(() => []),
   ]);
@@ -763,6 +776,12 @@ export async function queryUnifiedHistoryInDb(
       viaTelegram: true,
       jumpView: "bot",
     });
+  }
+
+  // ── 9. Edits and deletes ──
+  for (const row of auditRows) {
+    const item = auditHistoryItem(row);
+    if (item) items.push(item);
   }
 
   // Sort unified timeline newest-first

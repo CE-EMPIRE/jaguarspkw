@@ -188,7 +188,7 @@ describe("multi-step money writes save everything or nothing", () => {
   });
   it("deleting a staff purchase twice returns stock once", async () => {
     const { id } = await recordStaffPerkInDb(sql, perk);
-    await Promise.all([deletePerkInDb(sql, id), deletePerkInDb(sql, id)]);
+    await Promise.all([deletePerkInDb(sql, id, "นอต"), deletePerkInDb(sql, id, "นอต")]);
     assert.equal(await redQty(), 30);
     assert.equal(await n("select count(*) n from ledger_entries"), 0);
   });

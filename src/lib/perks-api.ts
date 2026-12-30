@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getSql, withTransaction } from "./db.ts";
+import { getSql } from "./db.ts";
 import { parseRequestKey } from "./run-once.server.ts";
 import { parseRangeInput, resolveRange, bucketize, bangkokDate, normalizeGranularity, type Granularity } from "./date-range.ts";
 import { parsePositiveIntId } from "./ops-validators.ts";
@@ -338,13 +338,14 @@ export const staffUpdatePerk = createServerFn({ method: "POST" })
     },
   )
   .handler(async ({ data }) => {
-    const { assertStaff } = await import("./staff.server.ts");
+    const { assertStaff, staffActor } = await import("./staff.server.ts");
     const { ensurePerksSchema } = await import("./perks.server.ts");
     await assertStaff(data.token);
     const { BUNDLE_COMPONENTS_MAP, moveStock, resolvePoolSpec } = await import("./stock.server.ts");
     const db = await getSql();
     await ensurePerksSchema(db);
-    const paidAmount = await withTransaction(db, async (sql) => {
+    const { withActor } = await import("./audit.server.ts");
+    const paidAmount = await withActor(db, await staffActor(data.token), async (sql) => {
     const [existing] = await sql<{
       id: number;
       kind: PerkKind;
@@ -453,10 +454,10 @@ export const staffDeletePerk = createServerFn({ method: "POST" })
     id: parsePositiveIntId(i?.id),
   }))
   .handler(async ({ data }) => {
-    const { assertStaff } = await import("./staff.server.ts");
+    const { assertStaff, staffActor } = await import("./staff.server.ts");
     const { deletePerkInDb } = await import("./perks.server.ts");
     await assertStaff(data.token);
-    await deletePerkInDb(await getSql(), data.id);
+    await deletePerkInDb(await getSql(), data.id, await staffActor(data.token));
     const { invalidatePublicCaches } = await import("./bg-task.server.ts");
     invalidatePublicCaches();
     return { ok: true };

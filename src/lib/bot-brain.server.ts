@@ -6,6 +6,7 @@
  * AND automatically upgrades slip OCR (Vision) & open-ended advice when an AI key
  * (`XAI_API_KEY`, `GEMINI_API_KEY`, `OPENAI_API_KEY`, `GROQ_API_KEY`, or `bot_config.ai_api_key`) is present.
  */
+import { withActor } from "./audit.server.ts";
 import type { Sql } from "./db.ts";
 import {
   FLAVOR_META,
@@ -1248,7 +1249,7 @@ export async function answerShopConversation(
 }
 
 /** Delete the most recent expense within 30 minutes (returns pocket info). */
-export async function undoRecentExpense(sql: Sql): Promise<{ ok: boolean; text: string }> {
+export async function undoRecentExpense(sql: Sql, actor: string): Promise<{ ok: boolean; text: string }> {
   await ensureBatchAndWithdrawalTables(sql);
   const rows = await sql<{ id: number; amount: number; category: string; note: string | null }>`
     select id::int as id, amount::float8 as amount, category, note
@@ -1260,8 +1261,10 @@ export async function undoRecentExpense(sql: Sql): Promise<{ ok: boolean; text: 
     return { ok: false, text: "ไม่พบรายการรายจ่ายในช่วง 30 นาทีล่าสุดให้ยกเลิกครับ" };
   }
   const e = rows[0];
-  await sql`delete from staff_withdrawals where ledger_id = ${e.id}`;
-  await sql`delete from ledger_entries where id = ${e.id}`;
+  await withActor(sql, actor, async (tx) => {
+    await tx`delete from staff_withdrawals where ledger_id = ${e.id}`;
+    await tx`delete from ledger_entries where id = ${e.id}`;
+  });
   const b = await getPocketBalances(sql);
   return {
     ok: true,

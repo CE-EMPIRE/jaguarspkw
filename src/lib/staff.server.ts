@@ -325,6 +325,13 @@ export async function freshAccountSession(
   return rows[0] ?? null;
 }
 
+/** Name to record against an edit: the personal account, or the shared PIN's role. */
+export async function staffActor(token?: string): Promise<string> {
+  const session = verifyStaffToken(token);
+  const account = session && (await freshAccountSession(session));
+  return account?.name ?? (session?.role === "owner" ? "เจ้าของร้าน (PIN ร่วม)" : "พนักงาน (PIN ร่วม)");
+}
+
 export type StaffAccountRow = {
   id: number;
   name: string;

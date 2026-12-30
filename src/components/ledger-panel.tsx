@@ -32,6 +32,7 @@ import { staffUpdateOrder } from "@/lib/ops-api";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import { announceVoice } from "@/lib/voice";
 import { playStaffTxSound } from "@/lib/staff-tx-sound";
+import { createRequestKey } from "@/lib/request-key";
 import { ocrSlip, type SlipInfo } from "@/lib/slip-ocr";
 import {
   ADVANCE_PAYERS,
@@ -156,6 +157,14 @@ export function StaffLedgerPanel({
   const [exNote, setExNote] = useState("");
   const [busy, setBusy] = useState(false);
   const submitLockRef = useRef(false);
+  // One key per form, so a retry after a lost connection is recognised and saved once.
+  const [requestKeys] = useState(() => ({
+    topup: createRequestKey(),
+    expense: createRequestKey(),
+    mixer: createRequestKey(),
+    withdrawal: createRequestKey(),
+    slip: createRequestKey(),
+  }));
 
   // slip + smart product matching + completed sale receipt
   const [ocrBusy, setOcrBusy] = useState(false);
@@ -305,8 +314,10 @@ export function StaffLedgerPanel({
             topupNote.trim() ||
             (topupPocket === "counter_cash" ? "เติมเงินทอนหน้าเคาน์เตอร์" : "เติมเงินพักทุนหมุนเวียน"),
           staffLabel: staffName || undefined,
+          requestKey: requestKeys.topup.for([topupPocket, amt, topupNote]),
         },
       });
+      requestKeys.topup.done();
       playSfx("save");
       announceVoice("capital_saved");
       setToast({
@@ -409,8 +420,10 @@ export function StaffLedgerPanel({
           pocket2: split.pocket2,
           pocket2Amount: split.pocket2Amount,
           advancedBy: usesAdv ? exAdvBy.trim() : null,
+          requestKey: requestKeys.expense.for([amt, exCat, exNote, exPocket1, exPocket2, exCustomP1, exAdvBy]),
         },
       });
+      requestKeys.expense.done();
       setExAmt("");
       setExNote("");
       setExCustomP1("");
@@ -469,8 +482,10 @@ export function StaffLedgerPanel({
           pocket2: split.pocket2,
           pocket2Amount: split.pocket2Amount,
           advancedBy: usesAdv ? exAdvBy.trim() || "นอต" : null,
+          requestKey: requestKeys.mixer.for([presetKey, qty, exPocket1, exPocket2, exCustomP1, exAdvBy]),
         },
       });
+      requestKeys.mixer.done();
       playSfx("save");
       announceVoice("expense_saved");
       setToast({ msg: `บันทึก ${r.desc} (${baht(r.amount)} · ${r.pocketLabel}) แล้ว` });
@@ -531,8 +546,10 @@ export function StaffLedgerPanel({
           pocket2: split.pocket2,
           pocket2Amount: split.pocket2Amount,
           advancedBy: usesAdv ? drawAdvBy.trim() || "นอต" : null,
+          requestKey: requestKeys.withdrawal.for([emp, amt, drawNote, drawPocket1, drawPocket2, drawCustomP1, drawAdvBy]),
         },
       });
+      requestKeys.withdrawal.done();
       playSfx("save");
       announceVoice("expense_saved");
       setToast({
@@ -605,6 +622,7 @@ export function StaffLedgerPanel({
     const ord = overrideOrder ?? linkOrder;
     const prod = overrideProduct ?? linkProduct;
     setBusy(true);
+    const requestKey = requestKeys.slip.for([slipAmt, slipRef, slip.bank, slip.dateIso, ord, prod]);
     try {
       if (ord || prod) {
         const res = await staffConfirmSlipMatch({
@@ -615,6 +633,7 @@ export function StaffLedgerPanel({
             productCode: !ord && prod ? prod : undefined,
             staffLabel: staffName || "เจ้าของร้าน",
             slip: { ref: slipRef || null, bank: slip.bank, at: slip.dateIso },
+            requestKey,
           },
         });
         setCompletedReceipt(res.receipt);
@@ -631,12 +650,14 @@ export function StaffLedgerPanel({
             category: "ลูกค้าโอน",
             staffLabel: staffName || undefined,
             slip: { ref: slipRef || null, bank: slip.bank, at: slip.dateIso },
+            requestKey,
           },
         });
         playSfx("cashier");
         playStaffTxSound("payment");
         setToast({ msg: "บันทึกรายรับจากสลิป และเพิ่มเข้าเงินพักทุนอัตโนมัติแล้ว" });
       }
+      requestKeys.slip.done();
       setSlip(null);
       setPreview((prev) => {
         if (prev) URL.revokeObjectURL(prev);
