@@ -1,4 +1,5 @@
 import { staffScene } from "../../lib/staff-scene";
+import { SceneStage } from "../living/scene-stage";
 import { useId, useRef, useState, type CSSProperties } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { AmbientScene } from "../living/ambient-scene";
@@ -392,17 +393,7 @@ export function StaffWorkspaceHeading({
       data-view={activeView}
       data-scene={workspace.scene}
     >
-      {activeView !== "dash" && (
-        <div className="spk-scene" data-at={scene.at} aria-hidden="true">
-          <img key={scene.jaguar} src={`/brand/scene/jaguar-${scene.jaguar}.webp`} alt="" height={320} width={240} decoding="async" />
-        </div>
-      )}
-      {activeView !== "dash" && (
-        <span key={workspace.view} className="sw-heading-stage" aria-hidden="true">
-          <i className="sw-beam" />
-          <img src={workspace.icon} alt="" width={64} height={64} decoding="async" />
-        </span>
-      )}
+      {activeView !== "dash" && <SceneStage key={activeView} {...scene} />}
       <div className="sw-heading-copy">
         <p className="sw-eyebrow">
           JAGUAR SPK <span aria-hidden="true">/</span>{" "}

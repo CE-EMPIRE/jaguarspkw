@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link } from "@tanstack/react-router";
-import { Check, Copy, Gift, History, Loader2, LogOut, QrCode, RefreshCw, ShoppingBag } from "lucide-react";
+import { ArrowUpRight, Check, Copy, Gift, History, Loader2, LogOut, QrCode, RefreshCw, ShoppingBag } from "lucide-react";
 import { QrNight } from "@/components/qr-night";
 import { MemberDoor } from "@/components/living/member-door";
 import { PointsCaps } from "@/components/living/points-caps";
+import { SceneStage } from "@/components/living/scene-stage";
 import { BadgeIcon } from "@/components/ui/badge-icon";
 import { signOut } from "@/lib/auth/client";
 import { hasGateSessionMarker } from "@/lib/auth/gate-session-marker";
@@ -52,7 +53,8 @@ function when(ts: string) {
   }).format(d);
 }
 
-export function StampCard({ kind }: { kind: StampKind }) {
+/** `brief`: on a page about something else, a visitor without a card gets one line, not the whole form. */
+export function StampCard({ kind, brief = false }: { kind: StampKind; brief?: boolean }) {
   const copy = COPY[kind];
   const [night, setNight] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -131,9 +133,24 @@ export function StampCard({ kind }: { kind: StampKind }) {
     );
   }
 
+  if (my.signedOut && brief) {
+    return (
+      <Link to="/card" className="pc-brief" id="card-open">
+        <img src="/brand/scene/obj-coin.webp" alt="" width={80} height={90} loading="lazy" decoding="async" />
+        <span>
+          <strong>{copy.title}</strong>
+          <small>
+            {copy.buy} ได้ 1 แต้ม ครบ {STAMP_GOAL} แต้ม รับฟรี 1
+          </small>
+        </span>
+        <ArrowUpRight size={20} aria-hidden="true" />
+      </Link>
+    );
+  }
+
   if (my.signedOut) {
     return (
-      <MemberDoor id="card-signin" title={copy.title} buy={copy.buy} onDone={() => window.location.reload()} />
+      <MemberDoor id="card-signin" night={kind === "cannabis"} title={copy.title} buy={copy.buy} onDone={() => window.location.reload()} />
     );
   }
 
@@ -179,17 +196,23 @@ export function StampCard({ kind }: { kind: StampKind }) {
           </Link>
         </div>
 
-        <div className="pc" style={{ "--pc-fill": Math.min(1, points / STAMP_GOAL) } as CSSProperties} data-ready={ready || undefined}>
-          <div className="spk-scene" data-at="chedi" aria-hidden="true" />
+        <div className="pc" data-kind={kind} style={{ "--pc-fill": Math.min(1, points / STAMP_GOAL) } as CSSProperties} data-ready={ready || undefined}>
+          {kind === "kratom" ? (
+            <div className="spk-scene" data-at="chedi" aria-hidden="true" />
+          ) : (
+            <SceneStage obj="crown" light="120 60 220" lay="float" />
+          )}
           <div className="pc-light" aria-hidden="true" />
-          <img
-            src={points >= 7 ? "/brand/mascot/3066.webp" : "/brand/mascot/3062.webp"}
-            alt="มาสคอตบัตรสมาชิก JAGUAR SPK"
-            width={900}
-            height={900}
-            decoding="async"
-            className="pc-cat"
-          />
+          {kind === "kratom" && (
+            <img
+              src={points >= 7 ? "/brand/mascot/3066.webp" : "/brand/mascot/3062.webp"}
+              alt="มาสคอตบัตรสมาชิก JAGUAR SPK"
+              width={900}
+              height={900}
+              decoding="async"
+              className="pc-cat"
+            />
+          )}
           <h1>{copy.title}</h1>
           <p className="pc-note">{getTier(points)}</p>
           <p className="pc-count" id="card-points">
