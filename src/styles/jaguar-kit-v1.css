@@ -548,3 +548,43 @@ html .fy-root[data-backoffice] .sf-dock--glass .sf-dock-fab.is-active .sf-dock-f
 }
 html .fy-root[data-backoffice].fy-dark .sf-latest-bills .dash-btn-ghost { background: #264030; }
 html .fy-root[data-backoffice].fy-dark .sw-content select { background-color: #0b1a10; }
+
+/* ── Water card: the pattern of the bottle's label, and the brew that rises with the points ── */
+.bw { position: absolute; z-index: -1; inset: -1rem calc(50% - 50vw) -1.5rem; pointer-events: none; }
+.bw-room {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #0c2114;
+  mask-image: linear-gradient(180deg, transparent, #000 14% 86%, transparent);
+}
+.bw-leaves {
+  position: absolute;
+  inset: 0;
+  background: url("/brand/scene/leaf-pattern.svg") 0 0 / 10rem;
+  opacity: 0.5;
+  mask-image: linear-gradient(100deg, rgb(0 0 0 / 0.35) 30%, #000 75%);
+}
+.bw-brew {
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(22% + 66% * var(--pc-fill, 0));
+  background: linear-gradient(180deg, rgb(178 92 14 / 0.9), rgb(112 50 8 / 0.88) 45%, rgb(51 20 4 / 0.92));
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 20' preserveAspectRatio='none'%3E%3Cpath d='M0 10Q30 0 60 10T120 10T180 10T240 10V20H0Z'/%3E%3C/svg%3E") 0 0 / 240px 20px repeat-x,
+    linear-gradient(#000 0 0) 0 19px / 100% 100% no-repeat;
+  transition: height 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.bw-label { position: absolute; top: 1.5rem; right: max(0.5rem, calc(50vw - 13.75rem)); width: 12rem; height: auto; }
+@media (min-width: 1024px) {
+  .pc:not(.pc-door) { padding-block: 1rem; }
+  .pc:not(.pc-door) > .bw { inset: 0 -0.75rem -0.25rem; }
+  .pc:not(.pc-door) .bw-room { border-radius: 1.75rem; mask-image: none; }
+  .pc:not(.pc-door) .bw-label { right: 1rem; }
+}
+.pc-caps[data-leaf] i img { width: 40%; height: auto; rotate: 32deg; }
+/* The way in: a shorter picture, so the form stays in reach */
+.pc-door > .bw { bottom: auto; height: 17rem; }
+.pc-door > .bw .bw-label { top: 1.1rem; width: 8.25rem; }
+.pc-door > .bw .bw-brew { height: 38%; }
+.pc-door:has(> .bw) .pc-note { max-width: 13rem; }
