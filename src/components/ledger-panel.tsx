@@ -1044,9 +1044,9 @@ export function StaffLedgerPanel({
                     setTopupPocket(topupPocket === "counter_cash" ? null : "counter_cash");
                     setTopupAmt("500");
                   }}
-                  className="inline-flex items-center gap-0.5 rounded-lg border border-[#00A651]/55 bg-[#142B1C] px-2 py-1 text-[10px] font-bold text-[#A6FF00] hover:bg-[#1B3A26]"
+                  className="inline-flex items-center min-h-10 gap-1 rounded-xl border border-[#00A651]/55 bg-[#142B1C] px-3 text-xs font-bold text-[#A6FF00] hover:bg-[#1B3A26]"
                 >
-                  <Plus size={10} /> เติมเก๊ะ
+                  <Plus size={13} /> เติมเก๊ะ
                 </button>
               )}
             </div>

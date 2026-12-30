@@ -272,7 +272,7 @@ export function StaffBuyPanel({
     .reduce((s, r) => s + r.paidAmount, 0);
 
   return (
-    <div className="grid grid-cols-1 min-w-0 gap-4" data-panel="staffbuy">
+    <div className="jspk-dark-portal grid grid-cols-1 min-w-0 gap-4" data-panel="staffbuy">
       <EcosystemFilterBar employees={employees} showEmployee showCategory showBranch />
 
       <div className="rounded-2xl border border-emerald-600/20 bg-white p-4 shadow-sm">

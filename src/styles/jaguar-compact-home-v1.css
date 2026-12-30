@@ -259,3 +259,13 @@ html .vip-card-v2.vip-stage { min-height: 0; }
 .jc-guide span { font-size: 0.875rem; color: #a9b8ae; }
 .jc-account-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .jc-account-actions .jc-btn { flex: 1 1 auto; }
+
+/* ── One navy backdrop for every customer page ────────────── */
+body:not(:has(.fy-root, [data-backoffice="true"], #staff-gate, [data-track-stage="true"]))::before {
+  background:
+    radial-gradient(90% 40% at 50% 0%, rgb(166 255 0 / 0.07), transparent 70%),
+    #050816;
+}
+.safe-dock.jspk-dark-portal { background: none !important; }
+/* Gold text on a gold tint: the solid-gold rule made it dark on dark. */
+.jspk-dark-portal [class*="bg-[#FFC400]/"]:not([class*="hover:bg-[#FFC400]/"], [class*="bg-[#FFC400] "]) { color: #ffd84d !important; }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { CleanWordmark } from "@/components/ui/badge-icon";
+import { BrandLogo } from "@/components/ui/badge-icon";
 import { getMemberPortalUrl } from "@/lib/domain-mode";
 
 export const Route = createFileRoute("/qr")({
@@ -51,7 +51,7 @@ function QrPoster() {
     <div className="wrap grid max-w-md place-items-center py-8 text-center">
       <div className="gate-card relative w-full overflow-hidden" style={{ animation: "none" }}>
         <div className="relative z-10 flex justify-center">
-          <CleanWordmark compact showAvatar showCrown />
+          <BrandLogo height={64} />
         </div>
         <img
           src="/brand/mascot/3062.webp"

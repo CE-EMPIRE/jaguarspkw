@@ -223,7 +223,7 @@ function TrackPage() {
             />
           </div>
           <div>
-            <p className="eyebrow">เช็กคิวรับสินค้าหน้าร้าน · 3D LIVE</p>
+            <p className="eyebrow">เช็กคิวรับสินค้าหน้าร้าน</p>
             <h1 className="street-title mt-1 text-4xl">
               <span className="hl">ตรวจรหัส</span> <span className="gold">ออเดอร์</span>
             </h1>

@@ -23,6 +23,7 @@ export const BACKOFFICE_PATHS = [
   "/inventory",
   "/reports",
   "/logs",
+  "/integrations",
 ];
 
 export function isBackofficePath(pathname: string) {

@@ -839,11 +839,8 @@ export function JaguarPosCounter({
     <div className="grid min-w-0 grid-cols-1 gap-4" id="staff-pos-panel">
       <div className="hidden md:block">
       <MedallionSectionHeader
-        domain="sales"
-        icon={BRAND_ASSETS.ops_modern.pos_tablet}
-        title="แคชเชียร์หน้าร้าน POS (เงินสด & เงินโอน)"
-        subtitle="ขายหน้าร้านล้วน คิดเงินทอนอัตโนมัติ ปั๊มแต้มแยกหมวดน้ำ/ดอก และจัดการเงินเก๊ะ·เซฟได้ทันที"
-        badge={
+        title="เครื่องมือหน้าขาย"
+        note={
           totalCount > 0
             ? `${totalCount} ชิ้น · ฿${total.toLocaleString("th-TH")}`
             : `${catalog.length} รายการ`

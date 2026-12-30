@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowUpRight, Check, Copy, MessageCircle } from "lucide-react";
-import { CleanWordmark } from "@/components/ui/badge-icon";
+import { BrandLogo } from "@/components/ui/badge-icon";
 import { LINE_URL, MAPS_URL } from "@/lib/catalog";
 
 export const Route = createFileRoute("/links")({
@@ -33,7 +33,7 @@ function CustomerLinksPage() {
     <div className="wrap mx-auto max-w-md py-6 pb-24">
       <header className="panel relative flex items-center justify-between gap-3 overflow-hidden border-[#00A651]/35 p-4">
         <div className="relative z-10">
-          <CleanWordmark compact showAvatar showCrown />
+          <BrandLogo height={52} />
           <p className="mt-1 text-xs font-semibold text-slate-600">ลิงก์สำหรับลูกค้า · เปิดหน้าร้าน 24 ชม.</p>
         </div>
         <button

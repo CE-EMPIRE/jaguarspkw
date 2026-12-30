@@ -593,11 +593,8 @@ export function BotSettingsWorkspace({
     <div className="grid min-w-0 grid-cols-1 gap-3" id="staff-bot-panel">
       {/* ── Top Header with Master Collapse & Live Status ── */}
       <MedallionSectionHeader
-        domain="system"
-        icon={BRAND_ASSETS.extra_ops.telegram_bot}
-        title="ศูนย์บัญชาการ Telegram · ซิงก์สด 2 ทาง"
-        subtitle="JAGUAR SPK · ยิงการ์ด Cyber-Chill v3 · AI อ่านสลิป · สั่งขาย/เช็กเก๊ะ/เช็กแต้มในแชท"
-        badge={
+        title="สถานะการเชื่อมต่อ Telegram"
+        note={
           status?.bot?.username
             ? `@${status.bot.username}`
             : isConfigured
@@ -606,14 +603,6 @@ export function BotSettingsWorkspace({
         }
         actions={
           <div className="flex flex-wrap items-center gap-1.5">
-            <img
-              src="/assets/screens/back_pin_ocr_status/badge-telegram-alert.png"
-              alt="Telegram Sync"
-              width={86}
-              height={22}
-              decoding="async"
-              className="h-5.5 w-auto select-none object-contain"
-            />
             <button
               type="button"
               id="tg-collapse-all-btn"
@@ -865,10 +854,10 @@ export function BotSettingsWorkspace({
               />
             </span>
             <div className="min-w-0">
-              <h2 className="truncate font-display text-sm font-black">
+              <h2 className="font-display leading-snug text-sm font-black">
                 ศูนย์ยิงการ์ดด่วน Cyber-Chill &amp; ประกาศทีมงาน
               </h2>
-              <p className={`truncate text-[11px] ${mutedText}`}>
+              <p className={`text-[11px] ${mutedText}`}>
                 แตะปุ่มเดียวเพื่อส่งการ์ดสรุปยอด บอร์ดสด สต๊อก หรือประกาศด่วนเข้ากลุ่ม Telegram ทันที
               </p>
             </div>
@@ -952,7 +941,7 @@ export function BotSettingsWorkspace({
                     </span>
                     <div className="min-w-0">
                       <p className="truncate text-[11.5px] font-extrabold">{item.label}</p>
-                      <p className={`truncate text-[10px] ${mutedText}`}>{item.sub}</p>
+                      <p className={`text-[11px] leading-snug ${mutedText}`}>{item.sub}</p>
                     </div>
                   </button>
                 );
@@ -975,7 +964,7 @@ export function BotSettingsWorkspace({
                 </span>
                 <div className="min-w-0">
                   <p className="truncate text-[11.5px] font-extrabold text-[#A6FF00]">ทดสอบสัญญาณ</p>
-                  <p className={`truncate text-[10px] ${mutedText}`}>เช็กปุ่มเมนูบอท</p>
+                  <p className={`text-[11px] leading-snug ${mutedText}`}>เช็กปุ่มเมนูบอท</p>
                 </div>
               </button>
             </div>
@@ -1063,10 +1052,10 @@ export function BotSettingsWorkspace({
                 <QrCode size={17} className="text-[#00D4FF]" />
               </span>
               <div className="min-w-0">
-                <h2 className="truncate font-display text-sm font-black">
+                <h2 className="font-display leading-snug text-sm font-black">
                   สแกน QR ผูกแชททีมงาน &amp; จัดการสิทธิ์แจ้งเตือน
                 </h2>
-                <p className={`truncate text-[11px] ${mutedText}`}>
+                <p className={`text-[11px] ${mutedText}`}>
                   สแกนเปิดบอทในมือถือ แล้วส่ง /login ตามด้วยรหัส PIN ร้านเพื่อซิงก์ทันที
                 </p>
               </div>
@@ -1215,10 +1204,10 @@ export function BotSettingsWorkspace({
                 <Zap size={17} className="text-[#A6FF00]" />
               </span>
               <div className="min-w-0">
-                <h2 className="truncate font-display text-sm font-black">
-                  สวิตช์ซิงก์อัตโนมัติ หน้าเว็บ ↔ Telegram (0ms)
+                <h2 className="font-display leading-snug text-sm font-black">
+                  สวิตช์ซิงก์อัตโนมัติ หน้าเว็บ ↔ Telegram
                 </h2>
-                <p className={`truncate text-[11px] ${mutedText}`}>
+                <p className={`text-[11px] ${mutedText}`}>
                   เลือกเปิด-ปิดเหตุการณ์ที่ต้องการให้บอทส่งเข้ากลุ่มอัตโนมัติได้ทันที
                 </p>
               </div>
@@ -1256,7 +1245,7 @@ export function BotSettingsWorkspace({
                   >
                     <div className="min-w-0">
                       <p className="truncate text-xs font-extrabold">{sw.label}</p>
-                      <p className={`truncate text-[10px] ${mutedText}`}>{sw.sub}</p>
+                      <p className={`text-[11px] leading-snug ${mutedText}`}>{sw.sub}</p>
                     </div>
                     <span
                       className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-black ${
@@ -1294,10 +1283,10 @@ export function BotSettingsWorkspace({
                 <Radio size={16} className="text-[#00D4FF]" />
               </span>
               <div className="min-w-0">
-                <h2 className="truncate font-display text-sm font-black">
+                <h2 className="font-display leading-snug text-sm font-black">
                   ฟีดซิงก์สด 2 ทาง (Telegram ↔ หลังบ้าน)
                 </h2>
-                <p className={`truncate text-[11px] ${mutedText}`}>
+                <p className={`text-[11px] ${mutedText}`}>
                   รายการขาย รายจ่าย สลิป และสต๊อกล่าสุดที่ซิงก์ร่วมกัน
                 </p>
               </div>
@@ -1377,10 +1366,10 @@ export function BotSettingsWorkspace({
                 <Brain size={17} className="text-[#B266FF]" />
               </span>
               <div className="min-w-0">
-                <h2 className="truncate font-display text-sm font-black">
+                <h2 className="font-display leading-snug text-sm font-black">
                   จำลองแชทบอทอัจฉริยะ (Thai Shop Brain + AI Vision OCR)
                 </h2>
-                <p className={`truncate text-[11px] ${mutedText}`}>
+                <p className={`text-[11px] ${mutedText}`}>
                   ทดลองพิมพ์คุยภาษาคนหน้าร้านแบบสดๆ (ไม่กระทบยอดขายจริง)
                 </p>
               </div>
@@ -1586,10 +1575,10 @@ export function BotSettingsWorkspace({
               <Link2 size={16} className="text-[#FFC400]" />
             </span>
             <div className="min-w-0">
-              <h2 className="truncate font-display text-sm font-black">
+              <h2 className="font-display leading-snug text-sm font-black">
                 ตั้งค่าโทเคน @BotFather &amp; ผูก Webhook อัตโนมัติในคลิกเดียว
               </h2>
-              <p className={`truncate text-[11px] ${mutedText}`}>
+              <p className={`text-[11px] ${mutedText}`}>
                 วางโทเคนบอทแล้วกดเชื่อมต่ออัตโนมัติได้ทันทีโดยไม่ต้องแก้ตัวแปรระบบและไม่ต้อง Redeploy
               </p>
             </div>

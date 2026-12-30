@@ -1210,13 +1210,6 @@ function JaguarOwnerDashboardInner({
 
                 {mountedPosSub.has("sale:perks") && (
                   <div className={route.posSub === "sale" && route.posMode === "perks" ? "grid min-w-0 grid-cols-1 gap-3.5" : "hidden"} id="staff-perks-panel">
-                    <MedallionSectionHeader
-                      domain="people"
-                      icon="/icons/3d/pt-plus-gold.webp"
-                      title="แจก แถม และโควต้า"
-                      subtitle="เลือกหมวดด้านล่างได้เลย — แจกฟรี/ให้ชิม ของแถมตามโปร หรือโควต้าพนักงาน ทุกหมวดตัดสต็อกจริงเมื่อบันทึก"
-                      badge="3 หมวดในหน้าเดียว"
-                    />
                     <StaffPerksPanel
                       token={token}
                       staffName={staffName}
@@ -1230,13 +1223,6 @@ function JaguarOwnerDashboardInner({
 
                 {mountedPosSub.has("sale:staffbuy") && (
                   <div className={route.posSub === "sale" && route.posMode === "staffbuy" ? "grid min-w-0 grid-cols-1 gap-3.5" : "hidden"} id="staff-staffbuy-panel">
-                    <MedallionSectionHeader
-                      domain="people"
-                      icon="/icons/3d/ui-store.webp"
-                      title="พนงซื้อราคาทุน"
-                      subtitle="JAGUAR SPK · กรอกจำนวนและยอดเงินเองได้ตอนทำรายการ พร้อมแก้ไขย้อนหลัง"
-                      badge="โหมด พนงซื้อทุน"
-                    />
                     <StaffBuyPanel
                       token={token}
                       staffName={staffName}
@@ -1254,30 +1240,14 @@ function JaguarOwnerDashboardInner({
                       deps={[filteredOrders, todaySales, activeOrders.length, orderFilter, payFilter, sfxMuted, loading, busyCode, editingOrder, isOwner]}
                     >
                     <MedallionSectionHeader
-                      domain="ops"
-                      icon={REF_ICONS.history}
                       title="รายการบิลขายหน้าร้าน & สั่งจอง"
-                      subtitle="ตรวจสอบบิลขายหน้าร้าน กระทบยอดเงินสด / โอน QR และจัดการคิวรับสินค้า"
-                      badge={
+                      note={
                         deferredSearch.trim()
                           ? `พบ ${filteredOrders.filter((o) => o.status !== "cancelled").length} บิล`
                           : `${todaySales?.count ?? "—"} บิลวันนี้`
                       }
                       actions={
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="dash-chip dash-chip-static sf-chip-live min-h-[36px]">
-                            <img
-                              src={BRAND_ASSETS.extra_ops.live_status}
-                              alt=""
-                              aria-hidden="true"
-                              width={16}
-                              height={16}
-                              loading="lazy"
-                              decoding="async"
-                              className="size-4 shrink-0 object-contain"
-                            />
-                            <span>คิวสด LIVE</span>
-                          </span>
                           <button
                             type="button"
                             onClick={() => {
@@ -2004,13 +1974,6 @@ function JaguarOwnerDashboardInner({
 
                 {mountedLedgerSub.has("ledger") && (
                   <div className={route.ledgerSub === "ledger" ? "grid min-w-0 grid-cols-1 gap-3.5" : "hidden"} id="staff-ledger-panel">
-                    <MedallionSectionHeader
-                      domain="finance"
-                      icon={REF_ICONS.expense}
-                      title="บัญชีรายรับ-รายจ่าย & สำรองทุน"
-                      subtitle="JAGUAR SPK · สำรองทุนเชื่อมยอดโอนลูกค้าอัตโนมัติ รายจ่ายแยกหมวด และสำรองจ่าย นอต/หนอน"
-                      badge="อัปเดตสด"
-                    />
                     <StaffLedgerPanel
                       token={token}
                       staffName={staffName}
@@ -2026,13 +1989,6 @@ function JaguarOwnerDashboardInner({
 
                 {mountedLedgerSub.has("vault") && (
                   <div className={route.ledgerSub === "vault" ? "grid min-w-0 grid-cols-1 gap-3.5" : "hidden"} id="staff-vault-panel">
-                    <MedallionSectionHeader
-                      domain="finance"
-                      icon={REF_ICONS.safe}
-                      title="ตู้เซฟ & บริหารการเงินร้าน"
-                      subtitle="JAGUAR SPK · แก้ไขยอดเงินในเซฟ เติม/เบิกเซฟ โยกเงินกับเก๊ะ และตัดยอดจากปิดกะ"
-                      badge={canManageFinance ? "จัดการได้ทันที" : "ดูอย่างเดียว"}
-                    />
                     <JaguarSafeSparklineCard
                       netSafeThb={quickPockets?.safe?.available ?? 0}
                       cashThb={quickPockets?.counterCash.available ?? 0}
@@ -2064,13 +2020,6 @@ function JaguarOwnerDashboardInner({
 
                 {mountedStockSub.has("stock") && (
                   <div className={route.stockSub === "stock" ? "grid min-w-0 grid-cols-1 gap-3.5" : "hidden"} id="staff-stock-panel">
-                    <MedallionSectionHeader
-                      domain="ops"
-                      icon={REF_ICONS.stock}
-                      title="คลังสต็อก (18 SKU)"
-                      subtitle="JAGUAR SPK · ผูกสต็อกครบ 100% ตัดกรัมดอกคัดเกรดและเซตโปรเขียว-เหลืองอัตโนมัติ"
-                      badge="สต็อกสด 18 SKU"
-                    />
                     <StaffStockPanel
                       token={token}
                       staffName={staffName}
@@ -2087,13 +2036,6 @@ function JaguarOwnerDashboardInner({
 
                 {mountedStockSub.has("boil") && (
                   <div className={route.stockSub === "boil" ? "grid min-w-0 grid-cols-1 gap-3.5" : "hidden"} id="staff-boil-panel">
-                    <MedallionSectionHeader
-                      domain="production"
-                      icon={REF_ICONS.pot}
-                      title="คำนวณหม้อต้ม & ต้นทุน"
-                      subtitle="JAGUAR SPK · คำนวณต้นทุนต่อขวด วางแผนผลิต และนำเข้าสต็อกอัตโนมัติ"
-                      badge="หม้อต้ม 1L"
-                    />
                     <StaffBoilPanel
                       token={token}
                       staffName={staffName}
@@ -2107,13 +2049,6 @@ function JaguarOwnerDashboardInner({
 
                 {mountedStockSub.has("menu") && (
                   <div className={route.stockSub === "menu" ? "grid min-w-0 grid-cols-1 gap-3.5" : "hidden"} id="staff-menu-workspace">
-                    <MedallionSectionHeader
-                      domain="ops"
-                      icon={BRAND_ASSETS.products_modern.pro_green_yellow}
-                      title="จัดการเมนู & ราคา"
-                      subtitle="JAGUAR SPK · เพิ่มสินค้า แก้ราคา พักของหมด หรือลบเมนูที่เลิกขายแล้วได้ทันที (อัปเดต 0ms)"
-                      badge="แก้ไข & ลบได้ทันที"
-                    />
                     <StaffMenuPanel
                       token={token}
                       canEdit={true}
@@ -2191,13 +2126,6 @@ function JaguarOwnerDashboardInner({
 
                 {route.drawerView === "settings" && (
                   <div className="grid min-w-0 grid-cols-1 gap-4" id="staff-settings-panel">
-                    <MedallionSectionHeader
-                      domain="system"
-                      icon={REF_ICONS.settings}
-                      title="ตั้งค่าระบบ & ศูนย์ตั้งต้นการเงิน"
-                      subtitle="JAGUAR SPK · ตั้งต้นยอดเซฟ สำรองทุน แคชเชียร์ เสียงแจ้งเตือน และข้อมูลพนักงาน"
-                      badge="JAGUAR Dark #050816"
-                    />
                     {(
                       <div className="grid grid-cols-1 min-w-0 gap-4 lg:grid-cols-[1.25fr_1fr]">
                         <section className="fy-card p-4 sm:p-5" id="settings-finance-center">
@@ -2213,9 +2141,6 @@ function JaguarOwnerDashboardInner({
                                 </p>
                               </div>
                             </div>
-                            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/12 px-2.5 py-0.5 text-[11px] font-extrabold text-[var(--jg-emerald)]">
-                              <CheckCircle2 size={13} /> Workspace 2027
-                            </span>
                           </div>
 
                           <div className="mt-3.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -2410,10 +2335,8 @@ function JaguarOwnerDashboardInner({
                               </button>
                             </div>
 
-                            <div id="settings-voice-preview" className="mt-3.5">
-                              <p className="text-[11px] font-bold text-[#00E676]">
-                                ทดลองเสียงผู้หญิงแจ้งเตือน (AI Female Voice) · แตะเพื่อฟังเสียงจริง
-                              </p>
+                            <details id="settings-voice-preview" className="sf-fold mt-3">
+                              <summary>ลองฟังเสียงพูดแจ้งเตือน</summary>
                               <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                                 {VOICE_PREVIEW_LIST.map((v) => (
                                   <button
@@ -2438,12 +2361,10 @@ function JaguarOwnerDashboardInner({
                                   </button>
                                 ))}
                               </div>
-                            </div>
+                            </details>
 
-                            <div id="settings-sfx-preview" className="mt-3.5">
-                              <p className="text-[11px] font-bold text-[var(--fy-fg-m)]">
-                                ทดลองเสียง · แต่ละฟังก์ชันมีเสียงของตัวเอง แตะเพื่อฟัง
-                              </p>
+                            <details id="settings-sfx-preview" className="sf-fold mt-3">
+                              <summary>ลองฟังเสียงของแต่ละปุ่ม</summary>
                               <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
                                 {SFX_CATALOG.map((s) => (
                                   <button
@@ -2465,7 +2386,7 @@ function JaguarOwnerDashboardInner({
                                   </button>
                                 ))}
                               </div>
-                            </div>
+                            </details>
                           </section>
 
                           <section className="fy-card p-4 sm:p-5">

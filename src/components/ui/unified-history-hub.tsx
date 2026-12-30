@@ -270,11 +270,8 @@ export function UnifiedHistoryWorkspace({
       {!embedded && (
         <MedallionSectionHeader
           id="unified-history-header"
-          icon={activeMeta.iconSrc}
-          domain={resolveCategoryDomain(activeCat)}
-          title="ศูนย์รวมประวัติทั้งหมด"
-          subtitle={`${activeMeta.label} — ${activeMeta.description}`}
-          badge={`${filteredItems.length.toLocaleString("th-TH")} รายการ · ${periodLabel}`}
+          title="ประวัติที่กำลังดู"
+          note={`${filteredItems.length.toLocaleString("th-TH")} รายการ · ${periodLabel}`}
           actions={
             <div className="flex flex-wrap items-center gap-1.5">
               {onNavigateView && activeCat !== "all" && (
@@ -500,7 +497,7 @@ export function UnifiedHistoryWorkspace({
               setSearchQuery(e.target.value);
               setVisibleLimit(60);
             }}
-            placeholder={`ค้นหาในหมวด "${activeMeta.shortLabel}" (รหัสบิล, ชื่อพนักงาน, สินค้า, สลิป, สมาชิก VIP)...`}
+            placeholder={`ค้นหาในหมวด "${activeMeta.shortLabel}" `}
             className="h-9.5 w-full rounded-xl border border-[var(--fy-border)] bg-[var(--fy-muted)] pl-9 pr-9 text-xs font-medium text-[var(--fy-fg)] placeholder:text-[var(--fy-fg-m)] focus:border-[#00D4FF] focus:outline-none"
           />
           {searchQuery && (
@@ -586,17 +583,6 @@ export function UnifiedHistoryWorkspace({
               {filteredItems.length.toLocaleString("th-TH")} รายการ
             </span>
           </div>
-
-          {onNavigateView && activeCat !== "all" && (
-            <button
-              type="button"
-              onClick={() => onNavigateView(activeMeta.jumpView)}
-              className="inline-flex items-center gap-1 rounded-lg border border-[var(--fy-border)] bg-[var(--fy-muted)] px-2.5 py-1 text-xs font-extrabold text-[var(--fy-fg)] transition hover:brightness-105"
-            >
-              <span>{activeMeta.jumpLabel}</span>
-              <ArrowUpRight className="h-3.5 w-3.5" style={{ color: activeMeta.accentHex }} />
-            </button>
-          )}
         </div>
 
         {historyQuery.isLoading && allItems.length === 0 ? (
@@ -635,11 +621,10 @@ export function UnifiedHistoryWorkspace({
           </div>
         ) : (
           <div className="divide-y divide-[var(--fy-border)]">
-            {visibleItems.map((item, idx) => (
+            {visibleItems.map((item) => (
               <UnifiedHistoryRow
                 key={item.id}
                 item={item}
-                seqNumber={filteredItems.length - idx}
                 showCategoryTag={activeCat === "all" || activeCat === "telegram"}
                 expanded={expandedIds.has(item.id)}
                 onToggleExpand={() => handleToggleExpand(item.id)}
@@ -671,14 +656,12 @@ export function UnifiedHistoryWorkspace({
 
 function UnifiedHistoryRow({
   item,
-  seqNumber,
   showCategoryTag,
   expanded,
   onToggleExpand,
   onJump,
 }: {
   item: UnifiedHistoryItem;
-  seqNumber: number;
   showCategoryTag: boolean;
   expanded: boolean;
   onToggleExpand: () => void;
@@ -699,50 +682,17 @@ function UnifiedHistoryRow({
             : ""
       }`}
     >
-      {/* Space-Action Top Hierarchy Bar: #Seq + Time + Category + Actor + Channel Pill */}
-      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1.5">
-        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center rounded-md border border-[var(--fy-border)] bg-[var(--fy-muted)] px-1.5 py-0.5 font-sans tabular-nums text-[10px] font-black text-[var(--fy-fg)]">
-            รายการที่ #{seqNumber}
-          </span>
-          <span className="font-mono text-[11px] font-bold text-[var(--fy-fg-m)]">
-            {time}
-            {date ? ` · ${date}` : ""}
-          </span>
-
-          {showCategoryTag && (
-            <span
-              className="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-extrabold text-[var(--fy-fg)]"
-              style={{
-                borderColor: `${catMeta.accentHex}70`,
-                background: `${catMeta.accentHex}22`,
-              }}
-            >
-              <span
-                className="h-1.5 w-1.5 rounded-full"
-                style={{ background: catMeta.accentHex }}
-              />
-              {catMeta.shortLabel}
-            </span>
-          )}
-
-          {item.actor && (
-            <span className="inline-flex max-w-[165px] truncate rounded-md border border-[var(--fy-border)] bg-[var(--fy-muted)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--fy-fg)]">
-              ผู้ทำรายการ: {item.actor}
-            </span>
-          )}
-
-          {item.viaTelegram && (
-            <span className="inline-flex items-center gap-0.5 rounded-md border border-[#0EA5E9]/50 bg-[#0EA5E9]/16 px-1.5 py-0.5 text-[10px] font-extrabold text-[#0EA5E9]">
-              <Send className="h-2.5 w-2.5" />
-              <span>TG</span>
-            </span>
-          )}
-        </div>
-
-        {item.channelBadge && (
+      {/* One quiet line: when, who, where from. Only the channel keeps a colour. */}
+      <div className="mb-1.5 flex items-center justify-between gap-2 text-xs text-[var(--fy-fg-m)]">
+        <p className="min-w-0">
+          <b className="text-sm font-bold tabular-nums text-[var(--fy-fg)]">{time}</b>
+          {date ? ` ${date}` : ""}
+          {item.actor ? ` โดย ${item.actor}` : ""}
+          {item.viaTelegram ? " ผ่าน Telegram" : ""}
+        </p>
+        {item.channelBadge ? (
           <span
-            className="inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-extrabold"
+            className="shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-bold"
             style={{
               background: toneStyle.pillBg,
               borderColor: toneStyle.pillBorder,
@@ -751,6 +701,8 @@ function UnifiedHistoryRow({
           >
             {item.channelBadge}
           </span>
+        ) : (
+          showCategoryTag && <span className="shrink-0">{catMeta.shortLabel}</span>
         )}
       </div>
 

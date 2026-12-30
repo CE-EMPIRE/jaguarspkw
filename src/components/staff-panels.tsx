@@ -41,7 +41,6 @@ import {
   BrandStatusBadge,
 } from "@/components/ui/brand-locked-assets";
 import { BadgeIcon, GreenYellowChips, type BadgeIconName } from "@/components/ui/badge-icon";
-import { CyberLiveRadarGif } from "@/components/ui/cyber-motion-badges";
 import { MenuSubcatChips } from "@/components/menu-subcat-chips";
 import {
   effectiveSubcatId,
@@ -720,7 +719,6 @@ export function StaffMenuPanel({
               <p className="text-xs font-extrabold tabular-nums text-[var(--fy-fg)] sm:text-sm">
                 เมนูขายจริง ({shop.menu.length} รายการ)
               </p>
-              <CyberLiveRadarGif label="อัปเดต 0ms" accent="#00E676" />
             </div>
             <p className="text-[11px] tabular-nums text-[var(--fy-fg-m)]">
               พร้อมขาย <b className="text-[#00E676]">{shop.menu.filter((m) => m.inStock).length}</b> · พักหมด{" "}
@@ -1758,12 +1756,12 @@ function MenuItemRow({
       id={`staff-menu-row-${item.id}`}
       className="min-w-0 px-3 py-2.5 transition hover:bg-[var(--fy-muted)]/45 sm:px-4"
     >
-      <div className="grid min-w-0 grid-cols-[26px_42px_minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[36px_48px_minmax(0,1fr)_84px_auto]">
-        <span className="font-mono text-[11px] tabular-nums text-[var(--fy-fg-m)]">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[36px_48px_minmax(0,1fr)_84px_auto]">
+        <span className="hidden font-mono text-[11px] tabular-nums text-[var(--fy-fg-m)] sm:block">
           #{String(index).padStart(2, "0")}
         </span>
 
-        <div className="flex items-center">
+        <div className="order-2 flex items-center sm:order-none">
           <button
             type="button"
             role="switch"
@@ -1789,7 +1787,7 @@ function MenuItemRow({
           </button>
         </div>
 
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="order-1 flex min-w-0 items-center gap-2 sm:order-none">
           <span
             className="jg-mini-icon-pod grid size-9.5 shrink-0 place-items-center rounded-xl border p-1"
             style={{ borderColor: `${accent}58` } as CSSProperties}
@@ -1807,7 +1805,7 @@ function MenuItemRow({
           </span>
           <div className="min-w-0">
             <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-              <p className="truncate text-xs font-extrabold text-[var(--fy-fg)] sm:text-[13px]">{staffProductDisplayName(item.name)}</p>
+              <p className="text-sm font-extrabold leading-snug text-[var(--fy-fg)]">{staffProductDisplayName(item.name)}</p>
               <BrandStatusBadge kind={item.inStock ? "ready" : "out-stock"} size="xs" />
               {hiddenOnWeb && (
                 <span className="rounded-md border border-slate-400/35 bg-slate-500/15 px-1.5 py-0.5 text-[9.5px] font-bold text-slate-300">
@@ -1833,7 +1831,7 @@ function MenuItemRow({
           ฿{item.price}
         </span>
 
-        <div className="flex items-center justify-end gap-1">
+        <div className="order-3 col-span-2 flex items-center gap-2 sm:order-none sm:col-span-1 sm:justify-end sm:gap-1">
           {canEdit ? (
             confirmingDelete ? (
               <div className="flex items-center gap-1">
@@ -1869,7 +1867,7 @@ function MenuItemRow({
                     }`}
                   >
                     {hiddenOnWeb ? <EyeOff size={12} /> : <Eye size={12} />}
-                    <span className="hidden md:inline">{hiddenOnWeb ? "ซ่อนเว็บ" : "โชว์เว็บ"}</span>
+                    <span className="sm:hidden md:inline">{hiddenOnWeb ? "ซ่อนเว็บ" : "โชว์เว็บ"}</span>
                   </button>
                 )}
                 <button
@@ -1879,7 +1877,7 @@ function MenuItemRow({
                   className="jg-action-spring inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-[#00D4FF]/40 bg-[#00D4FF]/12 px-2 text-[11px] font-extrabold text-[#00D4FF]"
                 >
                   <Pencil size={12} />
-                  <span className="hidden sm:inline">แก้</span>
+                  <span>แก้ไข</span>
                 </button>
                 <button
                   type="button"
@@ -1887,7 +1885,7 @@ function MenuItemRow({
                   id={`staff-menu-delete-${item.id}`}
                   aria-label={`ลบ ${item.name} ออกจากเมนู`}
                   title="ลบสินค้าที่เลิกขายออกจากเมนู"
-                  className="jg-action-spring inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-xl border border-[#FF3B5C]/40 bg-[#FF3B5C]/12 px-1.5 text-xs font-extrabold text-[#FF3B5C]"
+                  className="jg-action-spring ml-auto inline-flex min-h-[34px] min-w-[44px] items-center justify-center rounded-xl border border-[#FF3B5C]/40 sm:ml-0 bg-[#FF3B5C]/12 px-1.5 text-xs font-extrabold text-[#FF3B5C]"
                 >
                   <Trash2 size={12} />
                 </button>
