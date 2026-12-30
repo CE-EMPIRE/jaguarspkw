@@ -425,7 +425,7 @@ export function StaffVaultPanel({
               playSfx("drawerOpen");
               setFinanceTab("reserve");
             }}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-emerald-600/30 bg-white px-3 text-xs font-extrabold text-[#0A1F14] transition hover:border-emerald-600 active:scale-95"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-white/12 bg-[#16232e] px-3 text-xs font-extrabold text-white transition hover:border-emerald-600 active:scale-95"
           >
             <BadgeIcon name="fin-reserve" size="2xs" />
             <span>สำรองทุน</span>
@@ -437,7 +437,7 @@ export function StaffVaultPanel({
               playSfx("drawerOpen");
               setFinanceTab("setup");
             }}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-extrabold text-slate-700 transition hover:border-emerald-600 active:scale-95"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-white/12 bg-[#16232e] px-3 text-xs font-extrabold text-white transition hover:border-emerald-600 active:scale-95"
           >
             <BadgeIcon name="fin-setup" size="2xs" />
             <span>ตั้งต้นระบบ</span>
@@ -620,7 +620,7 @@ export function StaffVaultPanel({
       </div>
 
       {/* ── Royal Indigo Vault Savings Progress Ring Banner (Pattern 4 · Ref 753) ── */}
-      <section className="ft-banner-indigo flex flex-wrap items-center justify-between gap-4 p-4 sm:px-5" id="vault-progress-ring-banner">
+      <section className="fy-card flex flex-wrap items-center justify-between gap-4 p-4 sm:px-5" id="vault-progress-ring-banner">
         <div className="flex items-center gap-4">
           <div className="relative size-14 shrink-0">
             <svg className="size-14 -rotate-90" viewBox="0 0 56 56" aria-hidden="true">
@@ -630,27 +630,27 @@ export function StaffVaultPanel({
                 cy="28"
                 r="22"
                 fill="none"
-                stroke="#FFFFFF"
+                stroke="#FFC400"
                 strokeWidth="5"
                 strokeLinecap="round"
                 strokeDasharray="138.23"
                 strokeDashoffset={138.23 * (1 - Math.min(1, Math.max(0, savedPct / 100)))}
               />
             </svg>
-            <span className="absolute inset-0 flex items-center justify-center font-mono text-xs font-bold tabular-nums text-white">
+            <span className="absolute inset-0 flex items-center justify-center font-mono text-xs font-bold tabular-nums text-[var(--fy-fg)]">
               {savedPct}%
             </span>
           </div>
           <div>
-            <p className="text-xs text-white/80">สัดส่วนกำไรที่โอนเก็บเข้าเซฟแล้ว (Vault Allocation)</p>
-            <p className="font-sans text-base font-extrabold tabular-nums text-white sm:text-lg">
+            <p className="text-xs text-[var(--fy-fg-m)]">สัดส่วนกำไรที่โอนเก็บเข้าเซฟแล้ว</p>
+            <p className="font-sans text-base font-extrabold tabular-nums text-[var(--fy-fg)] sm:text-lg">
               {baht(sweptTotal)} จากกำไรสะสม {baht(Math.max(sweptTotal, allNetProfit))}
             </p>
           </div>
         </div>
-        <div className="rounded-xl bg-white/14 px-3.5 py-2 text-right backdrop-blur-xs">
-          <span className="block text-[10px] text-white/75">กำไรคงเหลือรอโอนเก็บ</span>
-          <b className="font-sans text-sm font-extrabold tabular-nums text-white">{baht(availableToSweep)}</b>
+        <div className="rounded-xl bg-white/5 px-3.5 py-2 text-right">
+          <span className="block text-[10px] text-[var(--fy-fg-m)]">กำไรคงเหลือรอโอนเก็บ</span>
+          <b className="font-sans text-sm font-extrabold tabular-nums text-[var(--fy-fg)]">{baht(availableToSweep)}</b>
         </div>
       </section>
 

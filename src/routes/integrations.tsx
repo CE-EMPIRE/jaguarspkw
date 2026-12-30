@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { readStaffSession } from "@/components/staff-gate";
+import { StaffSubpage, StaffSubpageNotice } from "@/components/staff/staff-subpage";
 
 type PipedreamAccount = Record<string, unknown> & { id?: string };
 
@@ -15,6 +16,9 @@ export const Route = createFileRoute("/integrations")({
 });
 
 function msgOf(e: unknown) {
+  if (e instanceof Error && e.message.includes("PIPEDREAM_")) {
+    return "ร้านยังไม่ได้ตั้งค่าบริการ Pipedream จึงยังเชื่อมแอปไม่ได้";
+  }
   return e instanceof Error ? e.message : "เกิดข้อผิดพลาด กรุณาลองใหม่";
 }
 
@@ -110,61 +114,41 @@ function IntegrationsPage() {
 
   if (!session) return null; // StaffGate shows the login screen on this path.
 
-  if (!isOwner) {
-    return (
-      <div className="flex min-h-dvh items-center justify-center bg-[#050816] p-6 text-center text-sm font-bold text-[#9AB0A8]">
-        หน้านี้สำหรับเจ้าของร้านเท่านั้น
-      </div>
-    );
-  }
+  if (!isOwner) return <StaffSubpage title="เชื่อมต่อแอปภายนอก" lead="หน้านี้สำหรับเจ้าของร้านเท่านั้น" />;
 
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-2xl bg-[#050816] p-4 pb-24 text-[#F4F9F5]">
-      <h1 className="mt-4 text-2xl font-extrabold">เชื่อมต่อแอปภายนอก</h1>
-      <p className="mt-2 text-sm text-[#9CB3A4]">
-        เชื่อมต่อบัญชีแอปต่าง ๆ (เช่น LINE, Slack, Google Sheets) ผ่าน Pipedream Connect
-        เพื่อให้ระบบใช้งานแทนคุณได้โดยไม่ต้องเก็บรหัสผ่านใด ๆ
-      </p>
+    <StaffSubpage
+      title="เชื่อมต่อแอปภายนอก"
+      lead="เชื่อมบัญชี LINE, Slack หรือ Google Sheets ผ่าน Pipedream โดยร้านไม่ต้องเก็บรหัสผ่าน"
+    >
+      <StaffSubpageNotice error={error} ok={ok} />
+      <div className="ssp-row">
+        <button type="button" onClick={() => void connect()} disabled={busy} className="ssp-btn" data-tone="main">
+          {busy ? "กำลังดำเนินการ..." : "เพิ่มการเชื่อมต่อ"}
+        </button>
+        <button type="button" onClick={() => void load()} disabled={busy} className="ssp-btn">
+          รีเฟรชรายการ
+        </button>
+      </div>
 
-      <button
-        type="button"
-        onClick={() => void connect()}
-        disabled={busy}
-        className="mt-4 w-full rounded-2xl bg-gradient-to-br from-[#A6FF00] to-[#3F7A00] py-3 text-base font-bold text-[#041208] shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_6px_18px_rgba(166,255,0,0.18)] disabled:opacity-50"
-      >
-        {busy ? "กำลังดำเนินการ..." : "+ เพิ่มการเชื่อมต่อ"}
-      </button>
-
-      {error ? (
-        <p className="mt-3 rounded-xl bg-[#FF453A]/10 p-3 text-sm font-semibold text-[#FF453A]">{error}</p>
-      ) : null}
-      {ok ? (
-        <p className="mt-3 rounded-xl bg-[#A6FF00]/10 p-3 text-sm font-semibold text-[#A6FF00]">{ok}</p>
-      ) : null}
-
-      <h2 className="mt-6 text-lg font-bold">การเชื่อมต่อที่ใช้งานอยู่</h2>
+      <h2 className="ssp-h2">แอปที่เชื่อมอยู่</h2>
       {accounts === null ? (
-        <p className="mt-2 text-sm text-[#9CB3A4]">กำลังโหลด...</p>
+        <p className="ssp-empty">กำลังโหลด...</p>
       ) : accounts.length === 0 ? (
-        <p className="mt-2 text-sm text-[#9CB3A4]">ยังไม่มีการเชื่อมต่อ</p>
+        !error && <p className="ssp-empty">ยังไม่ได้เชื่อมแอปใด กดเพิ่มการเชื่อมต่อเพื่อเริ่ม</p>
       ) : (
-        <ul className="mt-2 space-y-2">
+        <ul className="ssp-list">
           {accounts.map((a) => {
             const id = typeof a.id === "string" ? a.id : "";
             return (
-              <li
-                key={id || accountLabel(a)}
-                className="flex items-center justify-between gap-3 rounded-xl bg-[#0D1F10] p-3"
-              >
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-bold">{accountLabel(a)}</p>
-                  <p className="truncate text-xs text-[#9CB3A4]">{id}</p>
-                </div>
+              <li key={id || accountLabel(a)} className="ssp-card ssp-row">
+                <b className="ssp-name">{accountLabel(a)}</b>
                 <button
                   type="button"
                   onClick={() => id && void disconnect(id)}
                   disabled={busy || !id}
-                  className="shrink-0 rounded-lg border border-[#FF453A]/40 px-3 py-1.5 text-xs font-bold text-[#FF453A] disabled:opacity-50"
+                  className="ssp-btn"
+                  data-tone="coral"
                 >
                   ยกเลิกเชื่อมต่อ
                 </button>
@@ -173,15 +157,6 @@ function IntegrationsPage() {
           })}
         </ul>
       )}
-
-      <button
-        type="button"
-        onClick={() => void load()}
-        disabled={busy}
-        className="mt-4 w-full rounded-xl border border-[#A6FF00]/30 py-2 text-sm font-bold text-[#A6FF00] disabled:opacity-50"
-      >
-        รีเฟรชรายการ
-      </button>
-    </main>
+    </StaffSubpage>
   );
 }

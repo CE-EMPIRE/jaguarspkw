@@ -153,7 +153,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
   const cannabisPts = myCard.card?.balances.cannabis ?? 0;
   const onHome = path === "/";
   const menuInView = useMenuInView(onHome);
-  const menuOn = (onHome && menuInView) || path === "/links";
+  const menuOn = onHome && menuInView;
   const onCard = path === "/card" || path === "/cannabis-card";
   const isStaffPath = false;
   const routerSearchStr = useRouterState({ select: (s) => s.location.searchStr });

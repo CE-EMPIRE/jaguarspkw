@@ -329,7 +329,7 @@ export function BatchBoilCard({
               type="button"
               id={`boil-flavor-${k}`}
               onClick={() => setFlavor(k)}
-              className={`flex min-h-[64px] items-center justify-center gap-2.5 rounded-2xl border px-3 py-2.5 text-left transition active:scale-[0.98] ${
+              className={`flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-2xl border px-1.5 py-2.5 text-center sm:flex-row sm:gap-2.5 sm:px-3 sm:text-left transition active:scale-[0.98] ${
                 on
                   ? "border-[#A6FF00] bg-[#A6FF00] text-[#050816]"
                   : "border-[var(--fy-border)] bg-[#111D16] text-white hover:border-[#00A651]/45"
@@ -337,8 +337,8 @@ export function BatchBoilCard({
             >
               <BadgeIcon name={FLAVOR_ICON[k]} size="md" />
               <div className="min-w-0">
-                <span className="block truncate font-display text-xs font-extrabold sm:text-sm">{fm.label}</span>
-                <span className={`block truncate text-[10px] font-semibold ${on ? "text-[#050816]/80" : "text-[#94A3B8]"}`}>
+                <span className="block font-display text-xs font-extrabold leading-snug sm:text-sm">{fm.label}</span>
+                <span className={`block text-[11px] font-semibold leading-snug ${on ? "text-[#050816]/80" : "text-[#94A3B8]"}`}>
                   {fm.syrupLabel}
                 </span>
               </div>

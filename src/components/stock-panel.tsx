@@ -672,7 +672,7 @@ export function StaffStockPanel({
           {estProfit > 0 ? (
             <p className="mt-1 text-[11px] font-bold tabular-nums text-[#A6FF00]">
               กำไรคาดการณ์ +฿{estProfit.toLocaleString("th-TH")} (
-              {retailValue > 0 ? Math.round((estProfit / retailValue) * 100) : 0}% Margin)
+              {retailValue > 0 ? Math.round((estProfit / retailValue) * 100) : 0}% ของยอดขาย)
             </p>
           ) : (
             <p className="mt-1 text-[11px] text-[#94A3B8]">คำนวณจากยอดคงเหลือ × ราคาขาย</p>
@@ -1095,7 +1095,7 @@ export function StaffStockPanel({
               {
                 id: "price",
                 accessorKey: "price",
-                header: "ราคาขาย / Margin",
+                header: "ราคาขาย / กำไร",
                 size: 130,
                 meta: { align: "right" },
                 cell: ({ row }) => (
@@ -1156,6 +1156,12 @@ export function StaffStockPanel({
             ] satisfies ColumnDef<StockRow, unknown>[]
           }
         />
+      ) : loading && items.length === 0 ? (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" role="status" aria-label="กำลังโหลดสต็อก">
+          {[1, 2, 3].map((n) => (
+            <div key={n} className="fy-card h-36 opacity-60" />
+          ))}
+        </div>
       ) : filteredItems.length === 0 ? (
         <div className="fy-card flex flex-col items-center justify-center gap-2 py-10 text-center">
           <img
@@ -1220,7 +1226,7 @@ export function StaffStockPanel({
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${catTone.badgeCls}`}>
-                        {CAT_LABELS[it.cat] ?? it.cat}
+                        {CAT_TABS.find((c) => c.id === it.cat)?.label ?? CAT_LABELS[it.cat] ?? it.cat}
                       </span>
                       {isGram && (
                         <span className="inline-flex items-center gap-1 rounded-full border border-[#FFC400]/30 bg-[#111D16] px-2 py-0.5 text-[10px] font-bold text-[#FFC400]">
@@ -1260,7 +1266,7 @@ export function StaffStockPanel({
                       {it.packCost > 0 && it.price > it.packCost ? (
                         <span className="font-bold text-[#00A651]">
                           {" "}
-                          · +{it.marginPct}% Margin
+                          · กำไร {it.marginPct}%
                         </span>
                       ) : null}
                     </p>
@@ -1408,7 +1414,7 @@ export function StaffStockPanel({
                         setLow(it.tracked ? String(it.low) : "5");
                         setNote("");
                       }}
-                      className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full border px-2.5 text-[11px] font-bold transition active:scale-95 ${
+                      className={`inline-flex min-h-[40px] items-center justify-center gap-1 rounded-full border px-1.5 text-xs font-bold transition active:scale-95 ${
                         isOpen && open?.mode === "receive"
                           ? "border-[#A6FF00] bg-[#A6FF00] text-[#050816]"
                           : "border-[#00A651] bg-[#00A651]/20 text-white hover:bg-[#00A651]/30"
@@ -1431,14 +1437,14 @@ export function StaffStockPanel({
                         setLow(it.tracked ? String(it.low) : "5");
                         setNote("");
                       }}
-                      className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full border px-2.5 text-[11px] font-bold transition active:scale-95 ${
+                      className={`inline-flex min-h-[40px] items-center justify-center gap-1 rounded-full border px-1.5 text-xs font-bold transition active:scale-95 ${
                         isOpen && open?.mode === "adjust"
                           ? "border-[#FFC400] bg-[#FFC400] text-[#050816]"
                           : "border-[#94A3B8]/30 bg-[#111D16] text-white hover:border-[#94A3B8]/60"
                       }`}
                     >
                       <StaffIcon name="ui-verify" variant="gold" size="sm" />
-                      <span className="truncate">เช็กนับจริง</span>
+                      <span className="truncate">นับจริง</span>
                     </button>
 
                     <button
@@ -1454,7 +1460,7 @@ export function StaffStockPanel({
                         setLow(it.tracked ? String(it.low) : "5");
                         setNote("");
                       }}
-                      className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full border px-2.5 text-[11px] font-bold transition active:scale-95 ${
+                      className={`inline-flex min-h-[40px] items-center justify-center gap-1 rounded-full border px-1.5 text-xs font-bold transition active:scale-95 ${
                         isOpen && open?.mode === "waste"
                           ? "border-[#EF4444] bg-[#EF4444] text-white"
                           : "border-[#EF4444]/40 bg-[#1F0D0D] text-rose-200 hover:border-[#EF4444]/75"
@@ -1478,7 +1484,7 @@ export function StaffStockPanel({
                           playSfx("tap");
                           onManageMenu();
                         }}
-                        className="jg-action-spring inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-[#00D4FF]/35 bg-[#00D4FF]/10 px-2.5 text-[11px] font-extrabold text-[#00D4FF]"
+                        className="jg-action-spring inline-flex min-h-[34px] items-center gap-1.5 rounded-xl px-2 text-xs font-bold text-[#8fd8ff]"
                       >
                         <Pencil size={12} />
                         <span>แก้ชื่อ/ราคา</span>
@@ -1515,7 +1521,7 @@ export function StaffStockPanel({
                           playSfx("warning");
                           setConfirmDiscontinueId(it.id);
                         }}
-                        className="jg-action-spring inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-[#FF3B5C]/35 bg-[#FF3B5C]/10 px-2.5 text-[11px] font-extrabold text-[#FF3B5C]"
+                        className="jg-action-spring inline-flex min-h-[34px] items-center gap-1 rounded-xl px-2 text-xs font-bold text-[#ff9d99]"
                       >
                         <Trash2 size={12} />
                         <span>ลบเมนูที่เลิกขาย</span>
@@ -1898,7 +1904,7 @@ export function StaffStockPanel({
               playSfx("tap");
               onOpenBoil();
             }}
-            className="jg-ui-action-button jg-ui-action-tile inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#A6FF00] px-4 text-xs font-extrabold text-[#050816] transition hover:brightness-105 active:scale-95"
+            className="jg-ui-action-button jg-ui-action-tile inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 text-xs font-extrabold !text-white transition hover:brightness-105 active:scale-95"
           >
             <BadgeIcon name="pot-boil" size="xs" />
             <span>เปิดหน้าคำนวณหม้อต้ม</span>

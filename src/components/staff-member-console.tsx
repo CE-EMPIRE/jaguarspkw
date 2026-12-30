@@ -650,12 +650,9 @@ export function StaffMemberConsole({
   return (
     <div className="grid min-w-0 grid-cols-1 gap-4" id="staff-member-console">
       <MedallionSectionHeader
-        domain="people"
-        icon="/icons/3d/ui-stamp.webp"
         className="min-w-0"
-        title="สมาชิก & ตอกบัตรสะสมแต้ม"
-        subtitle="แสดง 10 รายการต่อหน้า · ปั๊มแต้ม 1 แตะ · คัดกรองบัญชีทดสอบ"
-        badge={directory ? `${counts.all.toLocaleString("th-TH")} คน` : "กำลังโหลด"}
+        title="จัดการสมาชิก"
+        note={directory ? `สมาชิก ${counts.all.toLocaleString("th-TH")} คน` : "กำลังโหลด"}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <button

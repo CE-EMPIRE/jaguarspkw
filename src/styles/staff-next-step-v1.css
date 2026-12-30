@@ -550,3 +550,162 @@ html .fy-root[data-backoffice] .sw-directory--rail .sw-menu-card:not(.is-current
     font-size: 11px;
   }
 }
+
+/* ── 6. Page action bar (one heading per page) ────────────── */
+
+.sf-actionbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.sf-actionbar-note {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--fy-fg-m);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.sf-fold > summary {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  border: 1px solid rgb(255 255 255 / 0.08);
+  border-radius: 14px;
+  background: #16232e;
+  color: var(--fy-fg);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+.sf-fold > summary::-webkit-details-marker { display: none; }
+.sf-fold > summary::after { content: "ดูทั้งหมด"; color: #a6ff00; font-size: 12px; }
+.sf-fold[open] > summary::after { content: "ย่อ"; }
+
+/* ── 7. Readable text and easy taps on every back-office page ─ */
+
+.fy-root[data-backoffice] main :is(
+  [class*="text-[8px]"], [class*="text-[9px]"], [class*="text-[9.5px]"],
+  [class*="text-[10px]"], [class*="text-[10.5px]"], [class*="text-[11px]"]
+) {
+  font-size: 11.5px;
+}
+@media (max-width: 767px) {
+  .fy-root[data-backoffice] main :is(button, a[class*="inline-flex"], select):not([role="switch"]) {
+    min-height: 40px;
+  }
+}
+
+/* ── 8. Owner pages outside the main shell ────────────────── */
+
+.ssp {
+  --ssp-line: rgb(255 255 255 / 0.08);
+  max-width: 720px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: max(14px, env(safe-area-inset-top)) 16px 48px;
+  color: #f1f6f4;
+}
+body:has(.ssp) { background: #050816; }
+.ssp-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 22px;
+}
+.ssp h1 { font-size: 26px; font-weight: 700; line-height: 1.3; }
+.ssp h2 { font-size: 16px; font-weight: 700; }
+.ssp-h2 { margin-top: 26px; }
+.ssp-lead { margin: 4px 0 18px; color: #a9b8b2; font-size: 14px; line-height: 1.6; }
+.ssp-card {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--ssp-line);
+  border-radius: 20px;
+  background: #0d1720;
+}
+.ssp-card[data-off] .ssp-name { color: #a9b8b2; text-decoration: line-through; }
+.ssp-list { display: grid; gap: 12px; margin-top: 14px; }
+.ssp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ssp-name { margin-right: auto; overflow-wrap: anywhere; font-size: 17px; font-weight: 700; }
+.ssp-form { display: grid; gap: 12px; }
+.ssp-pin { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
+.ssp-field { display: grid; min-width: 0; gap: 5px; color: #a9b8b2; font-size: 13px; }
+.ssp-field :is(input, select) {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 14px;
+  background: #16232e;
+  color: #fff;
+  font-size: 16px;
+}
+.ssp-field :is(input, select):focus-visible { outline: 2px solid #a6ff00; outline-offset: 1px; }
+.ssp-btn {
+  display: inline-flex;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 16px;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 14px;
+  background: #16232e;
+  color: #f1f6f4;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.ssp-btn:active { transform: scale(0.97); }
+.ssp-btn:disabled { opacity: 0.45; }
+.ssp-btn:focus-visible { outline: 2px solid #a6ff00; outline-offset: 2px; }
+.ssp-btn[data-tone="main"] { border-color: transparent; background: #a6ff00; color: #050816; }
+.ssp-btn[data-tone="blue"] { border-color: transparent; background: #1677d8; color: #fff; }
+.ssp-btn[data-tone="coral"] { border-color: rgb(255 95 90 / 0.5); background: rgb(255 95 90 / 0.12); color: #ff9d99; }
+.ssp-tag { padding: 2px 11px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+.ssp-tag[data-tone="gold"] { background: rgb(255 196 0 / 0.16); color: #ffd84d; }
+.ssp-tag[data-tone="green"] { background: rgb(0 230 118 / 0.14); color: #6df0ab; }
+.ssp-tag[data-tone="coral"] { background: rgb(255 95 90 / 0.14); color: #ff9d99; }
+.ssp-notice { margin-bottom: 14px; padding: 12px 14px; border-radius: 14px; font-size: 14px; font-weight: 600; }
+.ssp-notice[data-tone="coral"] { background: rgb(255 95 90 / 0.14); color: #ffb3b0; }
+.ssp-notice[data-tone="green"] { background: rgb(0 230 118 / 0.14); color: #8df5bf; }
+.ssp-empty { padding: 26px 0; color: #a9b8b2; text-align: center; font-size: 14px; }
+@media (min-width: 640px) {
+  .ssp-form { grid-template-columns: 1fr 1fr auto auto; align-items: end; }
+}
+[data-panel="staffbuy"] :is([class*="bg-white"], [class*="bg-[#F6FAF7]"], [class*="bg-[#E8F8EE]"], [class*="bg-amber-50"]) {
+  background-color: #0d1720 !important;
+}
+[data-panel="staffbuy"] :is(button, input, select)[class*="bg-["]:not([class*="bg-[#A6FF00]"], [class*="bg-[#00A651]"]) {
+  background-color: #16232e !important;
+}
+.fy-root [data-panel="staffbuy"].jspk-dark-portal {
+  --fy-card: #0d1720;
+  --fy-muted: #16232e;
+  --fy-border: rgb(255 255 255 / 0.08);
+  background: none !important;
+}
+.fy-root [data-panel="staffbuy"].jspk-dark-portal :is([class*="bg-white"], [class*="bg-[#F6FAF7]"], [class*="bg-[#E8F8EE]"], [class*="bg-amber-50"]) {
+  background-color: #0d1720 !important;
+}
+
+/* Stock cards: receiving stock is the filled action, the rest stay quiet. */
+.fy-root[data-staff-theme][data-backoffice] :is([id^="stock-act-"][id$="-adjust"], [id^="stock-act-"][id$="-waste"]) {
+  border-color: rgb(255 255 255 / 0.14) !important;
+  background: #16232e !important;
+  color: #f1f6f4 !important;
+}
+.fy-root[data-staff-theme][data-backoffice] :is([id^="stock-edit-menu-"], [id^="stock-delete-menu-"]) {
+  border-color: transparent !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+.fy-root[data-staff-theme][data-backoffice] [id^="stock-edit-menu-"] { color: #8fd8ff !important; }
+.fy-root[data-staff-theme][data-backoffice] [id^="stock-delete-menu-"] { color: #ff9d99 !important; }

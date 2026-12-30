@@ -507,10 +507,8 @@ export function JaguarShiftClose({
   return (
     <div className="grid grid-cols-1 min-w-0 gap-4" id="staff-shift-panel">
       <MedallionSectionHeader
-        domain="finance"
-        icon={BRAND_ASSETS.ops_modern.shift_safe}
         title="สรุปปิดกะหน้าร้าน · นับเงินสด & ตัดยอดเข้าเซฟเจ้าของ"
-        subtitle={`นับยอดตั้งแต่ ${summary ? fmtDateTime(summary.sinceAt) : "—"} · ${summary?.orderCount ?? 0} บิลหน้าร้าน${summary && summary.cancelledCount > 0 ? ` (ยกเลิก ${summary.cancelledCount})` : ""}`}
+        note={`นับยอดตั้งแต่ ${summary ? fmtDateTime(summary.sinceAt) : "—"} · ${summary?.orderCount ?? 0} บิลหน้าร้าน${summary && summary.cancelledCount > 0 ? ` (ยกเลิก ${summary.cancelledCount})` : ""}`}
         actions={
           <>
             <button
@@ -881,7 +879,7 @@ export function JaguarShiftClose({
               <ThaiCashBreakdownStrip amount={Math.abs(diff)} maxChips={3} size="xs" className="mt-1" />
             )}
             {diff === 0 && (
-              <StatusPill status="drawer" id="shift-drawer-balanced-pill" className="mt-1.5 self-start" />
+              <StatusPill status="drawer" label="เงินตรงกับระบบ" id="shift-drawer-balanced-pill" className="mt-1.5 self-start" />
             )}
           </div>
         </div>

@@ -287,10 +287,12 @@ export function StaffPerksPanel({
 
         <form onSubmit={submit} className="grid grid-cols-1 gap-2.5">
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-            <select
+            <label className="grid min-w-0 gap-1 text-xs font-medium text-[#94A3B8]">
+              <span>สินค้า</span>
+              <select
               value={itemId}
               onChange={(e) => setItemId(e.target.value)}
-              className="min-h-[44px] rounded-xl border border-white/15 bg-[#060B08] px-3 text-xs font-bold text-white"
+              className="w-full min-w-0 min-h-[44px] rounded-xl border border-white/15 bg-[#060B08] px-3 text-xs font-bold text-white"
             >
               {stock.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -298,8 +300,11 @@ export function StaffPerksPanel({
                 </option>
               ))}
             </select>
+            </label>
 
-            <input
+            <label className="grid min-w-0 gap-1 text-xs font-medium text-[#94A3B8]">
+              <span>จำนวน</span>
+              <input
               type="number"
               min={1}
               value={qty}
@@ -307,8 +312,11 @@ export function StaffPerksPanel({
               placeholder="จำนวน"
               className="min-h-[44px] rounded-xl border border-white/15 bg-[#060B08] px-3 text-xs font-bold text-white"
             />
+            </label>
 
-            <input
+            <label className="grid min-w-0 gap-1 text-xs font-medium text-[#94A3B8]">
+              <span>พนักงานที่ทำรายการ</span>
+              <input
               type="text"
               list="perks-emp-list"
               value={emp}
@@ -316,19 +324,23 @@ export function StaffPerksPanel({
               placeholder="พนักงาน (เช่น นอต / หนอน)"
               className="min-h-[44px] rounded-xl border border-white/15 bg-[#060B08] px-3 text-xs font-bold text-white"
             />
+            </label>
             <datalist id="perks-emp-list">
               {employees.map((n) => (
                 <option key={n} value={n} />
               ))}
             </datalist>
 
-            <input
+            <label className="grid min-w-0 gap-1 text-xs font-medium text-[#94A3B8]">
+              <span>{tab === "quota" ? "หมายเหตุ (ถ้ามี)" : "ผู้รับ (ถ้ามี)"}</span>
+              <input
               type="text"
               value={recipient}
               onChange={(e) => setRecipient(e.target.value)}
-              placeholder={tab === "quota" ? "หมายเหตุโควต้า (ถ้ามี)" : "ผู้รับ / ลูกค้า (ถ้ามี)"}
+              placeholder={tab === "quota" ? "เช่น เบิกหลังเลิกกะ" : "ชื่อลูกค้า"}
               className="min-h-[44px] rounded-xl border border-white/15 bg-[#060B08] px-3 text-xs font-bold text-white"
             />
+            </label>
           </div>
 
           {/* Custom amount staff chooses to pay when using Staff Quota */}

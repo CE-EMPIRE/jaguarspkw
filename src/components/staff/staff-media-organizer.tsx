@@ -136,16 +136,6 @@ export function StaffMediaOrganizer() {
 
   return (
     <section id="staff-media-organizer" className="sf-media" aria-label="อัลบั้มและจัดระเบียบไฟล์">
-      <header className="sf-media-hero">
-        <span className="sf-media-hero-ico" data-domain="ops">
-          <img src={STAFF_VIBRANT_ICONS.album} alt="" width={44} height={44} decoding="async" />
-        </span>
-        <div>
-          <p className="sf-media-kicker">มือถือ · อัลบั้ม · ไฟล์ร้าน</p>
-          <h2>อัลบั้มและจัดระเบียบไฟล์</h2>
-          <p>เลือกจากคลังรูปหรือไฟล์ในเครื่อง แล้วระบบจะจัดหมวด สลิป ใบเสร็จ สต็อก และเอกสารให้อัตโนมัติ</p>
-        </div>
-      </header>
 
       <div className="sf-media-pick">
         <button
