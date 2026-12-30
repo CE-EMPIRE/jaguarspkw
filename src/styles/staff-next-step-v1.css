@@ -517,7 +517,6 @@ html .fy-root[data-backoffice].fy-dark .sw-workspace-heading:not([data-home]) {
 .sw-heading-stage .sw-beam {
   opacity: 0.45;
 }
-.fy-root[data-backoffice] .sw-atmosphere-art,
 .fy-root[data-backoffice] > .jl-ambient {
   display: none;
 }

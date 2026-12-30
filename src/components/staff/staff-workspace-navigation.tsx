@@ -1,4 +1,4 @@
-import { staffAtmosphere, STAFF_AMBIENT_FX } from "../../lib/staff-atmosphere";
+import { staffScene } from "../../lib/staff-scene";
 import { useId, useRef, useState, type CSSProperties } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { AmbientScene } from "../living/ambient-scene";
@@ -382,7 +382,7 @@ export function StaffWorkspaceHeading({
   onSelect?: (view: LegacyOwnerView) => void;
 }) {
   const workspace = findStaffWorkspace(activeView);
-  const atmosphere = staffAtmosphere(activeView);
+  const scene = staffScene(activeView);
   return (
     <header
       className="sw-workspace-heading sw-atmosphere"
@@ -392,14 +392,11 @@ export function StaffWorkspaceHeading({
       data-view={activeView}
       data-scene={workspace.scene}
     >
-      <div key={atmosphere.key} className="sw-atmosphere-art" aria-hidden="true">
-        <picture>
-          <source media="(max-width: 767px)" srcSet={atmosphere.mobile} />
-          <img src={atmosphere.desktop} alt="" width={1440} height={320} decoding="async" />
-        </picture>
-        <img className="sw-atmosphere-silk hidden md:block" src={STAFF_AMBIENT_FX.silk} alt="" width={1280} height={720} decoding="async" loading="lazy" />
-        <img className="sw-atmosphere-shimmer hidden md:block" src={STAFF_AMBIENT_FX.shimmer} alt="" width={512} height={512} decoding="async" loading="lazy" />
-      </div>
+      {activeView !== "dash" && (
+        <div className="spk-scene" data-at={scene.at} aria-hidden="true">
+          <img key={scene.jaguar} src={`/brand/scene/jaguar-${scene.jaguar}.webp`} alt="" height={320} width={240} decoding="async" />
+        </div>
+      )}
       {activeView !== "dash" && (
         <span key={workspace.view} className="sw-heading-stage" aria-hidden="true">
           <i className="sw-beam" />

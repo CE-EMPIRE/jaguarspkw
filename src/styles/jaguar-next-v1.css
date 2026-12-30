@@ -334,7 +334,7 @@ html .jl-home .jg-type-display {
 html .jl-home .jl-card,
 html .jl-home .jl-card.is-hot-card {
   border-color: transparent !important;
-  background: #0e1724 !important;
+  background: url("/brand/scene/rosettes.svg") right top / min(170px, 45%) no-repeat #0e1724 !important;
   box-shadow: none !important;
 }
 .jl-home .jl-price {
@@ -610,3 +610,420 @@ html .sw-quick button[data-next] {
 }
 
 #staff-mobile-finance-overview .dash-btn-sm { min-height: 44px; }
+
+/* ── 4. Points card: caps kept from bottles ───────────────── */
+
+.pc {
+  position: relative;
+  isolation: isolate;
+  padding: 0.75rem 0 0.25rem;
+}
+/* The light grows with the points */
+.pc-light {
+  position: absolute;
+  z-index: -1;
+  inset: -7rem calc(50% - 50vw) -3rem;
+  background: radial-gradient(75% 60% at 60% 40%, rgb(214 148 0 / 0.75), rgb(140 88 0 / 0.28) 58%, transparent 100%);
+  opacity: calc(0.4 + 0.6 * var(--pc-fill, 0.35));
+  transition: opacity 600ms ease;
+  pointer-events: none;
+}
+.pc h1 {
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.pc-note {
+  max-width: 15rem;
+  color: rgb(255 255 255 / 0.85);
+  font-size: 0.9375rem;
+}
+.pc-cat {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  width: 7.5rem;
+  height: 9.5rem;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 8px rgb(0 0 0 / 0.45));
+}
+.pc-count {
+  margin-top: 0.25rem;
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 5.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.pc-count span {
+  margin-left: 0.25rem;
+  color: rgb(255 255 255 / 0.7);
+  font-size: 1.5rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.pc-left {
+  color: #fff;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+.pc-caps {
+  display: grid;
+  max-width: 24rem;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+.pc-caps i {
+  display: grid;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 50%;
+  background: rgb(5 8 22 / 0.55);
+  color: rgb(255 255 255 / 0.72);
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-style: normal;
+  font-weight: 600;
+}
+.pc-caps i[data-free] { color: #ffc400; }
+.pc-caps i[data-on] {
+  background:
+    radial-gradient(circle, #ffc400 0 60%, transparent 62%),
+    repeating-conic-gradient(#b98600 0 9deg, #ffc400 9deg 18deg);
+  color: #1a1204;
+}
+.pc-caps i[data-free][data-on] {
+  background:
+    radial-gradient(circle, #a6ff00 0 60%, transparent 62%),
+    repeating-conic-gradient(#6fae00 0 9deg, #a6ff00 9deg 18deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pc-caps i[data-on] { animation: pc-drop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+}
+@keyframes pc-drop {
+  from { scale: 1.5; rotate: -40deg; opacity: 0; }
+}
+/* Not a member yet: one row of caps says what is on offer, the form follows */
+.pc-door {
+  max-width: 28rem;
+  margin-inline: auto;
+}
+.pc-door .pc-caps {
+  max-width: none;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 0.3rem;
+  margin: 2.25rem 0 1rem;
+}
+.pc-door .pc-caps i { font-size: 0.8125rem; }
+.pc-door .pc-cat { width: 6.5rem; height: 8.25rem; }
+
+/* ── 5. Order status: the light says where the order is ───── */
+
+.ts {
+  position: relative;
+  isolation: isolate;
+  --ts: 37 99 235;
+}
+.ts[data-status="delivering"] { --ts: 214 148 0; }
+.ts[data-status="delivered"] { --ts: 60 150 20; }
+.ts[data-status="cancelled"] { --ts: 200 50 60; }
+.ts-light {
+  position: absolute;
+  z-index: -1;
+  inset: -5rem calc(50% - 50vw) auto;
+  height: 32rem;
+  background: radial-gradient(85% 70% at 50% 30%, rgb(var(--ts) / 0.62), rgb(var(--ts) / 0.2) 58%, transparent 100%);
+  pointer-events: none;
+}
+.ts-title,
+.hub-head h1 {
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.ts-note { color: rgb(255 255 255 / 0.85); font-size: 0.9375rem; }
+.ts-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+.ts-form .jc-btn { min-height: 3.75rem; }
+.ts-code {
+  min-width: 0;
+  min-height: 3.75rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 16px;
+  background: rgb(5 8 22 / 0.72);
+  color: #fff;
+  font-size: 1.5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.ts-code::placeholder { color: rgb(255 255 255 / 0.55); }
+.ts-code:focus-visible { outline: 3px solid #fff; outline-offset: 0; }
+.ts-now {
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.ts-id { color: #fff; font-size: 1.0625rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ── 6. Quiet surfaces on the customer pages ──────────────── */
+
+html .nx .panel,
+html .nx .gate-card,
+.nx-row {
+  border: 0 !important;
+  border-radius: 20px;
+  background: url("/brand/scene/rosettes.svg") right top / min(170px, 45%) no-repeat #0e1724 !important;
+  box-shadow: none !important;
+}
+.nx-row { padding: 0.75rem 1rem; }
+.nx .panel .nx-row { background: #16212f !important; }
+html .nx .vip-switch { border: 0; background: rgb(5 8 22 / 0.6); }
+html .nx .vip-switch-btn.is-on { background: #fff; color: #0a1404; }
+html .nx .vip-switch-btn.is-on .vip-switch-count { background: #0e1724; color: #fff; }
+html .jc-btn:not(.jc-btn-soft),
+html .jc-auth-tabs button[aria-selected="true"],
+html .jc-guide svg {
+  background: var(--jc-a);
+  box-shadow: none;
+}
+html [data-tone="gold"] { --jc-a: #ffc400; }
+html .jc-btn-soft,
+html .jc-auth-tabs button { box-shadow: none; }
+html .jc-auth-tabs button[aria-selected="false"] { background: rgb(5 8 22 / 0.6); }
+html :is(.pc, .nx) .field {
+  min-height: 3.25rem;
+  border: 0;
+  border-radius: 14px;
+  background: rgb(5 8 22 / 0.72);
+  box-shadow: none;
+}
+html :is(.pc, .nx) .field:focus-within { outline: 2px solid #fff; }
+
+.hub-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.hub-head p { color: #a9bbb1; font-size: 0.9375rem; }
+.hub-list { display: grid; gap: 0.5rem; margin-top: 1.25rem; }
+.hub-list a {
+  display: flex;
+  min-height: 4.75rem;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.5rem 1rem;
+  border-radius: 20px;
+  background: url("/brand/scene/rosettes.svg") right top / min(150px, 45%) no-repeat #0e1724;
+  color: #fff;
+}
+.hub-list a::after { content: none !important; }
+.hub-list a:first-child { background: #a6ff00; color: #0a1404; }
+.hub-list a:active { scale: 0.98; }
+.hub-list a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.hub-list span { flex: 1; }
+.hub-list strong { display: block; font-family: var(--font-display); font-size: 1.125rem; font-weight: 600; line-height: 1.4; }
+.hub-list small { display: block; font-size: 0.875rem; opacity: 0.8; }
+
+/* ── 7. Back office: surfaces instead of frames ───────────── */
+
+html .fy-root[data-backoffice].fy-dark .sw-content :is(.fy-card, .led-card, .led-kpi, .dash-card):not(.bill-ticket) {
+  border-color: transparent !important;
+  background: url("/brand/scene/rosettes.svg") right top / min(150px, 45%) no-repeat #0e1724 !important;
+  box-shadow: none !important;
+}
+html .fy-root[data-backoffice].fy-dark .sw-content :is(div, section, article, li, span, button, label, details, img)[class~="border"]:not(.border-dashed, .fy-card) {
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+html .fy-root[data-backoffice].fy-dark .sw-content :is([class~="border-t"], [class~="border-b"]):not([class~="border"]) {
+  border-color: rgb(255 255 255 / 0.08) !important;
+}
+/* A plain button is a lighter surface; colour is kept for what it does */
+html .fy-root[data-backoffice].fy-dark .sw-content :is(.fy-ghost-btn, .jg-clean-btn:not(.jg-clean-btn-danger), .jg-medallion-btn, .sf-filter-idle, .sf-history-open),
+html .fy-root[data-backoffice].fy-dark .sw-content button:is([class*="border-white/"], [class*="border-[var(--fy-border"], [class*="border-slate"], [class*="border-[#94A3B8]"]):not([aria-pressed="true"], [aria-selected="true"]) {
+  border-color: transparent !important;
+  background: #1a2635 !important;
+  box-shadow: none !important;
+}
+html .fy-root[data-backoffice].fy-dark :is(.sf-cash, .sf-iconbtn, .sf-search-field) {
+  border-color: transparent !important;
+  background: #16212f !important;
+  box-shadow: none !important;
+}
+
+/* Side tools stay quiet; the page's one main action is flat lime */
+html body .fy-root[data-backoffice][data-staff-theme].fy-dark .sw-content :is(.sf-foot-btn, .sf-media-btn:not(.is-primary), .jg-ui-action-button:not([class~="min-h-[46px]"]), button[class*="min-h-[40px]"][class~="border"]:not([aria-pressed="true"], [aria-selected="true"])) {
+  border-color: transparent !important;
+  background: #1a2635 !important;
+  color: #e6eef0 !important;
+  box-shadow: none !important;
+}
+html body .fy-root[data-backoffice][data-staff-theme].fy-dark .sw-content :is(.sf-media-btn.is-primary, .jg-ui-action-button[class~="min-h-[46px]"]) {
+  border-color: transparent !important;
+  background: #a6ff00 !important;
+  color: #0b1114 !important;
+  box-shadow: none !important;
+}
+html .fy-root[data-backoffice].fy-dark .sw-content .fy-card[class*="!border-"] {
+  border-width: 0 !important;
+}
+
+/* ── 8. The place: Pak Nam at night, and the jaguar at work ─
+   One river photograph for the whole shop. Each page stands at its own spot on it. */
+
+.spk-scene {
+  position: absolute;
+  z-index: -1;
+  overflow: hidden;
+  background: url("/brand/scene/paknam-river.webp") var(--spk-x, 78%) 40% / auto 135% no-repeat;
+  pointer-events: none;
+}
+.spk-scene[data-at="chedi"] { --spk-x: 0%; }
+.spk-scene[data-at="bridge"] { --spk-x: 100%; }
+.spk-scene img {
+  position: absolute;
+  width: auto;
+  object-fit: contain;
+}
+
+/* Back office heading */
+html .fy-root[data-backoffice].fy-dark .sw-workspace-heading:not([data-home="dash"]) {
+  position: relative;
+  isolation: isolate;
+  min-height: 8.25rem;
+  align-content: center;
+  overflow: hidden;
+  border: 0;
+  border-radius: 22px;
+  background: #050c14;
+  box-shadow: none;
+}
+.sw-workspace-heading.sw-atmosphere > .spk-scene { position: absolute; z-index: 0; inset: 0; }
+.sw-workspace-heading .spk-scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #050c14 22%, rgb(5 12 20 / 0.62) 58%, rgb(5 12 20 / 0.1));
+}
+.sw-workspace-heading .spk-scene img {
+  z-index: 1;
+  right: 0.5rem;
+  bottom: -0.6rem;
+  height: 108%;
+}
+/* This pose is as wide as it is tall, so it stands further back */
+.sw-workspace-heading .spk-scene img[src*="serve"] { right: -0.75rem; height: 80%; }
+.sw-workspace-heading .sw-beam { display: none; }
+@media (max-width: 767px) {
+  .sw-workspace-heading:not([data-home="dash"]) .sw-heading-go { flex-basis: 100%; }
+  .sw-workspace-heading:not([data-home="dash"]) h1 { font-size: 22px !important; }
+}
+
+/* Back office overview: the day over the river */
+.dp { position: relative; isolation: isolate; }
+.dp > .spk-scene {
+  inset: -0.5rem -1rem auto;
+  height: 11.5rem;
+  opacity: 0.9;
+  mask-image: linear-gradient(180deg, transparent, #000 22%, #000 55%, transparent);
+}
+.dp > .spk-scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #050816 12%, rgb(5 8 22 / 0.55) 55%, transparent);
+}
+.dp > .spk-scene img { right: 1rem; bottom: 1.75rem; height: 8rem; }
+
+/* Customer pages */
+.pc > .spk-scene,
+.ts > .spk-scene,
+.hub > .spk-scene {
+  inset: -5rem calc(50% - 50vw) auto;
+  height: 21rem;
+  background-size: auto 112%;
+  mask-image: linear-gradient(180deg, rgb(0 0 0 / 0.75) 45%, transparent);
+}
+.pc > .spk-scene { height: 24rem; }
+/* Below other content the scene fades in as well as out */
+.ts .pc > .spk-scene,
+.pc:not(.pc-door) > .spk-scene {
+  inset: -1rem calc(50% - 50vw) auto;
+  mask-image: linear-gradient(180deg, transparent, rgb(0 0 0 / 0.75) 25% 50%, transparent);
+}
+.pc .pc-light { mix-blend-mode: hard-light; }
+.ts .ts-light { mix-blend-mode: hard-light; }
+.ts > .spk-scene img { right: 0.5rem; top: 4.75rem; height: 7rem; }
+.hub { position: relative; isolation: isolate; }
+.hub > .spk-scene img { right: 0.75rem; bottom: 1.5rem; height: 9.5rem; }
+.hub-head { min-height: 9.5rem; flex-direction: column; align-items: flex-start; justify-content: flex-end; }
+.hub-places {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 1.5rem;
+  color: #d6e3da;
+  font-size: 0.875rem;
+  text-align: center;
+}
+.pc-door .pc-caps, .pc .pc-caps { position: relative; z-index: 1; }
+/* An empty cap is a clear seat against the photograph */
+.pc-caps i:not([data-on]) { background: rgb(5 12 24 / 0.78); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.22); }
+.hub-places img { width: 4rem; height: 4rem; margin: 0 auto 0.35rem; }
+
+/* Home: the bottle stands on the river bank */
+.bs > .spk-scene {
+  z-index: 0;
+  inset: 4rem 0 auto;
+  height: 30rem;
+  background-position: 100% 100%;
+  background-size: auto 78%;
+  opacity: 0.6;
+  mask-image: linear-gradient(180deg, transparent 18%, #000 45%, #000 66%, transparent 94%);
+  mix-blend-mode: screen;
+}
+.bs .bs-grid { position: relative; z-index: 1; }
+@media (min-width: 900px) {
+  .bs > .spk-scene { height: 40rem; background-position: 60% 100%; background-size: cover; }
+}
+
+/* Wide screens: the photograph fills its band, and the jaguar keeps clear of the buttons */
+@media (min-width: 768px) {
+  .sw-workspace-heading.sw-atmosphere > .spk-scene,
+  .pc > .spk-scene,
+  .ts > .spk-scene,
+  .hub > .spk-scene { background-size: cover; background-position-y: 62%; }
+  .dp > .spk-scene { background-size: auto 150%; }
+  html .fy-root[data-backoffice].fy-dark .sw-workspace-heading:not([data-home="dash"]) { padding-right: 11rem; }
+  .hub > .spk-scene img,
+  .ts > .spk-scene img { right: max(1rem, calc(50vw - 24rem)); }
+}
+/* The register on a phone starts at the products; its heading stays for screen readers only */
+@media (max-width: 767.98px) {
+  html .fy-root[data-backoffice].fy-dark .sw-workspace-heading[data-view="pos"]:not([data-home="dash"]) {
+    position: absolute;
+    min-height: 0;
+    padding: 0;
+  }
+}
+/* The longest title needs the width */
+@media (max-width: 767.98px) {
+  .sw-workspace-heading[data-view="media"] .spk-scene img { right: -0.5rem; height: 68%; }
+}

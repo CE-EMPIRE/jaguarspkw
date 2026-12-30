@@ -5569,8 +5569,7 @@ p, .lede, .p-note {
 .vip-scrim {
   background: linear-gradient(165deg, rgb(5 8 22 / 0.82) 0%, rgb(13 31 16 / 0.56) 48%, rgb(5 8 22 / 0.86) 100%);
 }
-.gate-card,
-#card-signin {
+.gate-card {
   border: 1px solid rgba(166, 255, 0, 0.25) !important;
   background:
     linear-gradient(180deg, rgba(13, 31, 16, 0.88) 0%, rgba(5, 8, 22, 0.94) 100%),

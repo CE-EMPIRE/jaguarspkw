@@ -17,7 +17,7 @@ function compile(relativePath, replacements = {}) {
   return `data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`;
 }
 const controls = compile("../src/components/ui/staff-svg-controls.tsx");
-const atmosphere = compile("../src/lib/staff-atmosphere.ts");
+const scene = compile("../src/lib/staff-scene.ts");
 const registry = compile("../src/lib/staff-workspaces.ts");
 const domains = compile("../src/lib/domain-colors.ts");
 const nextStep = compile("../src/lib/staff-next-step.ts", { "./staff-workspaces.ts": registry });
@@ -30,7 +30,7 @@ const { STAFF_WORKSPACES, STAFF_WORKSPACE_SECTIONS } = await import(registry);
 const { StaffWorkspaceNavigation } = await import(
   compile("../src/components/staff/staff-workspace-navigation.tsx", {
     "../../lib/staff-workspaces": registry,
-    "../../lib/staff-atmosphere": atmosphere,
+    "../../lib/staff-scene": scene,
     "../../lib/domain-colors": domains,
     "../../lib/staff-next-step": nextStep,
     "../ui/staff-svg-controls": controls,
@@ -129,21 +129,14 @@ test("button embellishment preserves labels and provides a reduced-motion overri
 });
 
 
-test("staff atmosphere covers every workspace with local responsive assets", async () => {
-  const { staffAtmosphere, STAFF_AMBIENT_FX } = await import(atmosphere);
+test("every workspace has its own scene art on disk", async () => {
+  const { staffScene } = await import(scene);
+  assert.ok(readFileSync(new URL("../public/brand/scene/paknam-river.webp", import.meta.url)).length > 1000);
   for (const item of STAFF_WORKSPACES) {
-    const pair = staffAtmosphere(item.view);
-    for (const src of [pair.desktop, pair.mobile]) {
-      assert.ok(readFileSync(new URL(`../public${src}`, import.meta.url)).length > 1000, src);
-    }
+    const { at, jaguar } = staffScene(item.view);
+    assert.match(at, /^(chedi|bridge|tower)$/);
+    assert.ok(readFileSync(new URL(`../public/brand/scene/jaguar-${jaguar}.webp`, import.meta.url)).length > 1000, item.view);
   }
-  for (const src of Object.values(STAFF_AMBIENT_FX)) assert.ok(readFileSync(new URL(`../public${src}`, import.meta.url)).length > 1000);
-  const css = readFileSync(new URL("../src/styles/staff-workspaces-2027.css", import.meta.url), "utf8");
-  const scope = css.slice(css.indexOf("/* Attached atmosphere packs"));
-  assert.match(scope, /prefers-reduced-motion: reduce/);
-  assert.match(scope, /animation: none/);
-  assert.match(scope, /1100ms ease-out 1 both/);
-  assert.doesNotMatch(scope, /infinite/);
 });
 
 test("the staff accounts card shows for owners only and stays findable by search", () => {

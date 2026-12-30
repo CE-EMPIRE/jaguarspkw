@@ -56,6 +56,9 @@ export function StaffDayPulse({
 
   return (
     <section className="dp" aria-label="ยอดขายวันนี้">
+      <div className="spk-scene" data-at="tower" aria-hidden="true">
+        <img src="/brand/scene/jaguar-chill.webp" alt="" height={320} width={216} decoding="async" />
+      </div>
       <div>
         <p className="dp-label">ยอดขายวันนี้</p>
         <p className="dp-total">

@@ -41,9 +41,6 @@
     background: #16181c;
   }
 
-  .fy-root[data-backoffice] .sw-atmosphere-art,
-  .fy-root[data-backoffice] .sw-atmosphere-silk,
-  .fy-root[data-backoffice] .sw-atmosphere-shimmer,
   .fy-root[data-backoffice] > .pointer-events-none.fixed.inset-0.-z-10 img {
     display: none;
   }
