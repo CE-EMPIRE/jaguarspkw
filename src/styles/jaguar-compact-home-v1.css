@@ -108,6 +108,9 @@ html .jc-how .step img {
   height: 2.75rem;
 }
 @media (max-width: 899px) {
+  html .jc-how.rider {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .jc-how .rider-art {
     display: none;
   }
