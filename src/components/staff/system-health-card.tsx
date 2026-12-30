@@ -54,11 +54,14 @@ export function SystemHealthCard({ token }: { token: string }) {
     },
     ...Object.keys(JOB_LABEL).map((name) => {
       const j = data.jobs.find((x) => x.name === name);
-      const tone: "ok" | "warn" | "bad" = j?.status === "error" ? "bad" : j?.status === "running" ? "warn" : "ok";
+      const tone: "ok" | "warn" | "bad" =
+        j?.status === "error" ? "bad" : j?.status === "running" || j?.status === "skipped" ? "warn" : "ok";
       const detail = !j
         ? "ยังไม่เคยทำงาน · จะทำงานเมื่อถึงเวลา"
-        : j.status === "error"
-          ? `ล่าสุดไม่สำเร็จ${j.error ? `: ${j.error}` : ""} · สำเร็จครั้งสุดท้าย ${agoThai(j.lastOkAt, now)}`
+        : j.status === "skipped"
+          ? `ข้ามไป: ${j.error ?? "ไม่มีอะไรให้ส่ง"}`
+          : j.status === "error"
+            ? `ล่าสุดไม่สำเร็จ${j.error ? `: ${j.error}` : ""} · สำเร็จครั้งสุดท้าย ${agoThai(j.lastOkAt, now)}`
           : `สำเร็จล่าสุด ${agoThai(j.lastOkAt, now)}`;
       return { key: name, tone, title: JOB_LABEL[name], detail };
     }),

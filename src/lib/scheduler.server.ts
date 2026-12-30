@@ -46,7 +46,14 @@ export async function claimJob(sql: Sql, name: JobName, key: string): Promise<bo
   return rows.length > 0;
 }
 
-export async function finishJob(sql: Sql, name: JobName, error: unknown): Promise<void> {
+/** `note` marks a run that had nothing to send (no chat set up): done for the day, but not a success. */
+export async function finishJob(sql: Sql, name: JobName, error: unknown, note?: string): Promise<void> {
+  if (error == null && note) {
+    await sql`
+      update job_runs set last_status = 'skipped', last_error = ${note}, last_finished_at = now()
+      where name = ${name}`;
+    return;
+  }
   if (error == null) {
     await sql`
       update job_runs set last_status = 'ok', last_error = null, last_finished_at = now(), last_ok_at = now()
@@ -58,6 +65,13 @@ export async function finishJob(sql: Sql, name: JobName, error: unknown): Promis
   await sql`
     update job_runs set last_status = 'error', last_error = ${msg}, last_finished_at = now(), run_key = null
     where name = ${name}`;
+}
+
+/** Telegram swallows send errors, so judge by the count: chats set up but none reached is a failure. */
+export async function settleSend(sql: Sql, name: JobName, chats: number, delivered: number): Promise<void> {
+  if (chats === 0) return finishJob(sql, name, null, "ไม่มีแชต Telegram ที่เปิดรับแจ้งเตือน จึงไม่ได้ส่ง");
+  if (delivered === 0) throw new Error(`Telegram ไม่รับข้อความ (${chats} แชต)`);
+  return finishJob(sql, name, null);
 }
 
 export async function heartbeat(sql: Sql): Promise<void> {
@@ -102,9 +116,9 @@ export async function runDueJobs(sql: Sql, now = new Date()): Promise<TickResult
     if (ran) {
       try {
         const { sendDailySummary } = await import("./telegram.server.ts");
-        await sendDailySummary();
-        await finishJob(sql, "daily_summary", null);
-        out[out.length - 1].ok = true;
+        const sent = await sendDailySummary();
+        await settleSend(sql, "daily_summary", sent.chats, sent.delivered);
+        out[out.length - 1].ok = sent.chats > 0 && sent.delivered > 0;
       } catch (e) {
         await finishJob(sql, "daily_summary", e);
         out[out.length - 1].ok = false;
@@ -119,9 +133,12 @@ export async function runDueJobs(sql: Sql, now = new Date()): Promise<TickResult
     if (ran) {
       try {
         const { notifyStaff } = await import("./telegram.server.ts");
-        await notifyStaff(`⏰ <b>ยังไม่ได้ปิดกะ</b>\nกะนี้เปิดมาแล้ว ${Math.floor(age.hours)} ชั่วโมง กรุณาปิดกะและนับเงินในเก๊ะ`);
-        await finishJob(sql, "unclosed_shift", null);
-        out[out.length - 1].ok = true;
+        const [{ n: chats }] = await sql<{ n: number }>`select count(*)::int as n from telegram_chats where notify`;
+        const delivered = await notifyStaff(
+          `⏰ <b>ยังไม่ได้ปิดกะ</b>\nกะนี้เปิดมาแล้ว ${Math.floor(age.hours)} ชั่วโมง กรุณาปิดกะและนับเงินในเก๊ะ`,
+        );
+        await settleSend(sql, "unclosed_shift", chats, delivered);
+        out[out.length - 1].ok = chats > 0 && delivered > 0;
       } catch (e) {
         await finishJob(sql, "unclosed_shift", e);
         out[out.length - 1].ok = false;

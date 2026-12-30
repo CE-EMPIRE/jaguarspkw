@@ -8,6 +8,12 @@ process.env.BETTER_AUTH_SECRET = "jaguar-spk-scheduler-test-secret";
 /** Bangkok is UTC+7: 14:30 UTC is 21:30 there, 13:00 UTC is 20:00. */
 const at = (utc: string) => new Date(`2026-12-30T${utc}:00Z`);
 
+async function claimJob_(sql: import("./db.ts").Sql, key: string) {
+  const { claimJob } = await import("./scheduler.server.ts");
+  await sql`update job_runs set last_status = 'ok', last_started_at = now() - interval '1 hour' where name = 'daily_summary'`;
+  assert.equal(await claimJob(sql, "daily_summary", key), true);
+}
+
 describe("in-app scheduler (PGLite)", () => {
   const load = async () => {
     const { getSql } = await import("./db.ts");
@@ -40,14 +46,27 @@ describe("in-app scheduler (PGLite)", () => {
   it("runs the daily summary once per Bangkok day and records it", async () => {
     const { sql, runDueJobs } = await load();
     const first = await runDueJobs(sql, at("14:30"));
-    assert.deepEqual(first.find((j) => j.name === "daily_summary"), { name: "daily_summary", ran: true, ok: true });
+    assert.deepEqual(first.find((j) => j.name === "daily_summary"), { name: "daily_summary", ran: true, ok: false });
     const again = await runDueJobs(sql, at("14:40"));
     assert.equal(again.find((j) => j.name === "daily_summary")?.ran, false, "same day: skipped");
     const [row] = await sql<{ last_status: string; runs: number }>`select last_status, runs from job_runs where name = 'daily_summary'`;
-    assert.equal(row.last_status, "ok");
+    assert.equal(row.last_status, "skipped", "no Telegram chat is set up in the test database");
     assert.equal(row.runs, 1);
     const next = await runDueJobs(sql, new Date("2026-12-31T14:30:00Z"));
     assert.equal(next.find((j) => j.name === "daily_summary")?.ran, true, "next day: runs again");
+  });
+
+  it("judges a send by how many chats it reached, since Telegram errors are swallowed", async () => {
+    const { sql, settleSend } = await load();
+    const status = async () => (await sql<{ last_status: string; last_error: string | null }>`select last_status, last_error from job_runs where name = 'daily_summary'`)[0];
+    await claimJob_(sql, "k");
+    await settleSend(sql, "daily_summary", 2, 2);
+    assert.equal((await status()).last_status, "ok");
+    await claimJob_(sql, "k2");
+    await settleSend(sql, "daily_summary", 0, 0);
+    assert.equal((await status()).last_status, "skipped", "no chat: done for today, but not a success");
+    await claimJob_(sql, "k3");
+    await assert.rejects(settleSend(sql, "daily_summary", 3, 0), /Telegram/, "chats set up, none reached: a failure to retry");
   });
 
   it("two ticks at the same moment send one summary", async () => {
@@ -79,7 +98,7 @@ describe("in-app scheduler (PGLite)", () => {
     const age = await openShiftAge(sql);
     assert.ok(age.hasActivity && age.hours >= 29);
     r = await runDueJobs(sql, at("05:00"));
-    assert.deepEqual(r.find((j) => j.name === "unclosed_shift"), { name: "unclosed_shift", ran: true, ok: true });
+    assert.deepEqual(r.find((j) => j.name === "unclosed_shift"), { name: "unclosed_shift", ran: true, ok: false });
     r = await runDueJobs(sql, at("05:10"));
     assert.equal(r.find((j) => j.name === "unclosed_shift")?.ran, false, "once a day");
   });

@@ -312,14 +312,17 @@ export async function notifyStaffCard(
   caption: string,
   kb?: Kb,
   renderGif?: () => Promise<Gif>,
-) {
+): Promise<{ chats: number; delivered: number }> {
+  let chats = 0;
+  let delivered = 0;
   try {
     const sql = await getSql();
     const token = await resolveTelegramBotToken(sql);
     const hasFb = Boolean(process.env.FB_PAGE_ACCESS_TOKEN?.trim());
-    if (!token && !hasFb) return;
+    if (!token && !hasFb) return { chats, delivered };
     const rows = token ? await sql<{ chat_id: string }>`select chat_id from telegram_chats where notify` : [];
-    if (!rows.length && !hasFb) return;
+    chats = rows.length;
+    if (!rows.length && !hasFb) return { chats, delivered };
     let anim: Gif | null = null;
     let png: Buffer | null = null;
     if (renderGif && rows.length > 0) {
@@ -337,12 +340,14 @@ export async function notifyStaffCard(
       }
     }
     await Promise.all([
-      ...rows.map(
-        async (r) =>
+      ...rows.map(async (r) => {
+        const ok =
           (anim && (await sendAnimationTg(r.chat_id, anim.gif, caption, anim, kb))) ||
           (png && (await sendPhotoTg(r.chat_id, png, caption, kb))) ||
-          (await sendTelegram(r.chat_id, caption, kb)),
-      ),
+          (await sendTelegram(r.chat_id, caption, kb));
+        if (ok) delivered += 1;
+        return ok;
+      }),
       (async () => {
         const { broadcastMessengerCard } = await import("./messenger.server.ts");
         await broadcastMessengerCard(async () => png ?? (await render()), caption);
@@ -351,6 +356,7 @@ export async function notifyStaffCard(
   } catch {
     /* best-effort */
   }
+  return { chats, delivered };
 }
 
 /* ---------------- Live board: one pinned animated card per chat, edited in place on every change ---------------- */
@@ -849,7 +855,7 @@ export async function dailySummary(sql: Sql, title = "สรุปยอดว�
 export async function sendDailySummary(customTitle = "สรุปยอดประจำวัน") {
   const sql = await getSql();
   const text = await dailySummary(sql, customTitle);
-  await notifyStaffCard(
+  return notifyStaffCard(
     async () => {
       const { summaryCard } = await import("./bot-cards.server.ts");
       const { ledgerSnapshot } = await import("./ledger.server.ts");
