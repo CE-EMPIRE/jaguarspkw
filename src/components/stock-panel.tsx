@@ -39,6 +39,7 @@ import { BadgeIcon, GreenYellowChips, productBadgeIconName, type BadgeIconName }
 import { BrandStatusBadge } from "@/components/ui/brand-locked-assets";
 import { OpenUnifiedHistoryButton } from "@/components/ui/open-unified-history-button";
 import { playSfx, unlockSfx } from "@/lib/sfx";
+import { createRequestKey } from "@/lib/request-key";
 import { announceVoice } from "@/lib/voice";
 import { playStaffTxSound } from "@/lib/staff-tx-sound";
 import { StaffIcon } from "@/components/staff/StaffIcon";
@@ -445,6 +446,7 @@ export function StaffStockPanel({
     }
   };
 
+  const [requestKey] = useState(createRequestKey);
   const submitSingle = async () => {
     if (!open || busy) return;
     unlockSfx();
@@ -460,8 +462,10 @@ export function StaffStockPanel({
           low: low === "" ? undefined : Number(low),
           note: note.trim() || undefined,
           staffLabel: staffName || undefined,
+          requestKey: requestKey.for([open.id, open.mode, amount, cost, low, note]),
         },
       });
+      requestKey.done();
       playSfx(open.mode === "waste" ? "remove" : "save");
       announceVoice(
         open.mode === "receive"

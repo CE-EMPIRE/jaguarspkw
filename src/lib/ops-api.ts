@@ -414,13 +414,14 @@ export const staffUpdateOrderStatus = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ data }): Promise<OrderView> => {
-    const { assertStaff } = await import("./staff.server.ts");
+    const { assertStaff, staffActor } = await import("./staff.server.ts");
     await assertStaff(data.token);
     if (!data.orderCode) throw new Error("รหัสออเดอร์ไม่ถูกต้อง");
     const orderCode = data.orderCode;
     const sql = await getSql();
     // Order status + stock restore/re-deduct commit atomically: any failure rolls back both.
-    const rows = await withTransaction(sql, async (tx) => {
+    const { withActor } = await import("./audit.server.ts");
+    const rows = await withActor(sql, await staffActor(data.token), async (tx) => {
       const updated = await tx<OrderUpdateRow>`
         with prev as (
           select id, status as prev_status, items_json as prev_items_json
@@ -588,11 +589,12 @@ export const staffUpdateOrder = createServerFn({ method: "POST" })
     },
   )
   .handler(async ({ data }): Promise<OrderView> => {
-    const { assertOwner } = await import("./staff.server.ts");
+    const { assertOwner, staffActor } = await import("./staff.server.ts");
     await assertOwner(data.token);
     const sql = await getSql();
     // Order edit + stock sync commit atomically: any failure rolls back both.
-    const rows = await withTransaction(sql, async (tx) => {
+    const { withActor } = await import("./audit.server.ts");
+    const rows = await withActor(sql, await staffActor(data.token), async (tx) => {
       const updated = await tx<OrderUpdateRow>`
         with prev as (
           select id, status as prev_status, items_json as prev_items_json

@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getSql } from "./db.ts";
+import { parseRequestKey, saveOnce } from "./run-once.server.ts";
 import type { StockMove, StockRow } from "./stock.server.ts";
 import { MAX_ORDER_MONEY, parseOptionalStockBound, parseStrictFiniteInt } from "./ops-validators.ts";
 
@@ -58,6 +59,7 @@ export const staffMoveStock = createServerFn({ method: "POST" })
       low?: number;
       note?: string;
       staffLabel?: string;
+      requestKey?: string;
     }) => {
       const kind = i?.kind;
       if (kind !== "receive" && kind !== "adjust" && kind !== "waste") throw new Error("ประเภทไม่ถูกต้อง");
@@ -75,6 +77,7 @@ export const staffMoveStock = createServerFn({ method: "POST" })
         low: parseOptionalStockBound(i?.low),
         note: String(i?.note ?? "").trim().slice(0, 100) || null,
         staff: String(i?.staffLabel ?? "").trim().slice(0, 40) || null,
+        requestKey: parseRequestKey(i?.requestKey),
       };
     },
   )
@@ -84,16 +87,19 @@ export const staffMoveStock = createServerFn({ method: "POST" })
     const { moveStock, findStockName } = await import("./stock.server.ts");
     const sql = await getSql();
     if (!(await findStockName(sql, data.itemId))) throw new Error("ไม่พบสินค้า");
-    const r = await moveStock(sql, {
-      itemId: data.itemId,
-      kind: data.kind,
-      amount: data.kind === "waste" ? -data.amount : data.amount,
-      mode: data.kind === "adjust" ? "set" : "delta",
-      staff: data.staff,
-      note: data.note,
-      cost: data.cost,
-      low: data.low,
-    });
+    const { value: r, replayed } = await saveOnce(sql, data.requestKey, "stock-move", (tx) =>
+      moveStock(tx, {
+        itemId: data.itemId,
+        kind: data.kind,
+        amount: data.kind === "waste" ? -data.amount : data.amount,
+        mode: data.kind === "adjust" ? "set" : "delta",
+        staff: data.staff,
+        note: data.note,
+        cost: data.cost,
+        low: data.low,
+      }),
+    );
+    if (replayed) return r;
     const { invalidatePublicCaches, runInBackground } = await import("./bg-task.server.ts");
     invalidatePublicCaches();
     if (process.env.TELEGRAM_BOT_TOKEN?.trim()) {

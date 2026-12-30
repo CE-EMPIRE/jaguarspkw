@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getSql } from "./db.ts";
+import { parseRequestKey, saveOnce } from "./run-once.server.ts";
 import { parsePositiveIntId } from "./ops-validators.ts";
 import { normalizeCategory } from "./category-normalization.ts";
 import { summarizeOrderTotals } from "./sales-totals.ts";
@@ -461,6 +462,7 @@ export const staffConfirmSlipMatch = createServerFn({ method: "POST" })
       productCode?: string;
       staffLabel?: string;
       slip?: { ref: string | null; bank: string | null; at: string | null };
+      requestKey?: string;
     }) => ({
       token: String(i?.token ?? ""),
       amount: Math.round(Number(i?.amount) * 100) / 100,
@@ -470,6 +472,7 @@ export const staffConfirmSlipMatch = createServerFn({ method: "POST" })
       slipRef: i?.slip?.ref ? String(i.slip.ref).trim().toUpperCase().slice(0, 40) : null,
       slipBank: i?.slip?.bank ? String(i.slip.bank).slice(0, 30) : null,
       slipAt: i?.slip?.at && !Number.isNaN(Date.parse(i.slip.at)) ? i.slip.at : null,
+      requestKey: parseRequestKey(i?.requestKey),
     }),
   )
   .handler(async ({ data }) => {
@@ -484,16 +487,18 @@ export const staffConfirmSlipMatch = createServerFn({ method: "POST" })
       throw new Error("กรุณาเลือกออเดอร์หรือรายการสินค้าที่ตรงกับสลิป");
     }
 
-    const res = await commitSlipSale(sql, {
-      amount: data.amount,
-      items,
-      orderCode: data.orderCode,
-      staffName: data.staff,
-      platform: "web",
-      slipRef: data.slipRef,
-      slipBank: data.slipBank,
-      slipAt: data.slipAt,
-    });
+    const { value: res, replayed } = await saveOnce(sql, data.requestKey, "slip-sale", (tx) =>
+      commitSlipSale(tx, {
+        amount: data.amount,
+        items,
+        orderCode: data.orderCode,
+        staffName: data.staff,
+        platform: "web",
+        slipRef: data.slipRef,
+        slipBank: data.slipBank,
+        slipAt: data.slipAt,
+      }),
+    );
     if (res.duplicate) {
       throw new Error(`สลิปนี้ถูกบันทึกแล้ว (อ้างอิง ${data.slipRef}) — กันบันทึกซ้ำ`);
     }
@@ -508,7 +513,7 @@ export const staffConfirmSlipMatch = createServerFn({ method: "POST" })
 
     const { invalidatePublicCaches, runInBackground } = await import("./bg-task.server.ts");
     invalidatePublicCaches();
-    if (process.env.TELEGRAM_BOT_TOKEN?.trim() || process.env.FB_PAGE_ACCESS_TOKEN?.trim()) {
+    if (!replayed && (process.env.TELEGRAM_BOT_TOKEN?.trim() || process.env.FB_PAGE_ACCESS_TOKEN?.trim())) {
       runInBackground("slip-sale-notify", async () => {
         const { notifyLowStock, notifyStaffCard, refreshLiveBoards, esc } = await import("./telegram.server.ts");
         const cards = await import("./bot-cards.server.ts");
@@ -550,6 +555,7 @@ export type EntryInput = {
   pocket2?: ExpensePocket | null;
   pocket2Amount?: number | null;
   advancedBy?: string | null;
+  requestKey?: string;
 };
 
 export const staffAddEntry = createServerFn({ method: "POST" })
@@ -577,6 +583,7 @@ export const staffAddEntry = createServerFn({ method: "POST" })
       pocketAmount: i.pocketAmount != null ? Number(i.pocketAmount) : undefined,
       pocket2: p2 as ExpensePocket | null,
       advancedBy: i.advancedBy ? String(i.advancedBy).trim().slice(0, 40) || null : null,
+      requestKey: parseRequestKey(i.requestKey),
     };
   })
   .handler(async ({ data }) => {
@@ -589,27 +596,31 @@ export const staffAddEntry = createServerFn({ method: "POST" })
     // A slip that confirms an existing order must not add income a second time.
     const counts = !(data.orderCode && data.kind === "income");
 
-    const pocketRes =
-      data.kind === "expense"
-        ? await resolveExpensePockets(sql, data.amount, {
-            pocket: data.pocket,
-            pocketAmount: data.pocketAmount,
-            pocket2: data.pocket2,
-            autoSplit: false,
-          })
-        : { pocket: "counter_cash" as ExpensePocket, pocketAmount: null, pocket2: null, pocket2Amount: 0 };
-
-    const usesAdvance =
-      data.kind === "expense" && (pocketRes.pocket === "advance" || pocketRes.pocket2 === "advance");
-    const advancedBy = usesAdvance ? data.advancedBy || "นอต" : null;
-
     try {
-      const r = await sql<{ id: number }>`
+      const { value: saved, replayed } = await saveOnce(sql, data.requestKey, "ledger-entry", async (tx) => {
+        const pocketRes =
+          data.kind === "expense"
+            ? await resolveExpensePockets(tx, data.amount, {
+                pocket: data.pocket,
+                pocketAmount: data.pocketAmount,
+                pocket2: data.pocket2,
+                autoSplit: false,
+              })
+            : { pocket: "counter_cash" as ExpensePocket, pocketAmount: null, pocket2: null, pocket2Amount: 0 };
+
+        const usesAdvance =
+          data.kind === "expense" && (pocketRes.pocket === "advance" || pocketRes.pocket2 === "advance");
+        const advancedBy = usesAdvance ? data.advancedBy || "นอต" : null;
+        const r = await tx<{ id: number }>`
         insert into ledger_entries (kind, amount, category, method, note, source, slip_ref, slip_bank, slip_at, order_code, counts, staff_label, pocket, pocket_amount, pocket2, pocket2_amount, advanced_by)
         values (${data.kind}, ${data.amount}, ${data.category}, ${isSlip ? "transfer" : data.method}, ${data.note},
                 ${isSlip ? "slip" : "manual"}, ${data.slipRef}, ${data.slipBank}, ${data.slipAt}, ${data.orderCode}, ${counts}, ${data.staff},
                 ${pocketRes.pocket}, ${pocketRes.pocketAmount}, ${pocketRes.pocket2}, ${pocketRes.pocket2Amount}, ${advancedBy})
         returning id::int as id`;
+        return { id: r[0].id, pocketRes, advancedBy };
+      });
+      if (replayed) return { id: saved.id };
+      const { pocketRes, advancedBy } = saved;
       const { runInBackground } = await import("./bg-task.server.ts");
       runInBackground("ledger-add-telegram-sync", async () => {
         const { notifyExpenseToTelegram, refreshLiveBoards } = await import("./telegram.server.ts");
@@ -634,7 +645,7 @@ export const staffAddEntry = createServerFn({ method: "POST" })
           refreshLiveBoards(),
         ]);
       });
-      return { id: r[0].id };
+      return { id: saved.id };
     } catch (e) {
       if (data.slipRef && /ledger_slip_ref_uidx|unique|duplicate/i.test(String(e instanceof Error ? e.message : e))) {
         throw new Error(`สลิปนี้ถูกบันทึกแล้ว (อ้างอิง ${data.slipRef}) — กันบันทึกซ้ำ`);
@@ -683,13 +694,14 @@ export const staffUpdateEntry = createServerFn({ method: "POST" })
     },
   )
   .handler(async ({ data }) => {
-    const { assertOwner } = await import("./staff.server.ts");
+    const { assertOwner, staffActor } = await import("./staff.server.ts");
     await assertOwner(data.token);
     const { ensureBatchAndWithdrawalTables } = await import("./batch.server.ts");
     const sql = await getSql();
     await ensureBatchAndWithdrawalTables(sql);
     const hasPocketChange = data.pocket !== undefined;
-    await sql`
+    const { withActor } = await import("./audit.server.ts");
+    await withActor(sql, await staffActor(data.token), (tx) => tx`
       update ledger_entries set
         amount = ${data.amount},
         category = coalesce(${data.category ?? null}, category),
@@ -701,7 +713,7 @@ export const staffUpdateEntry = createServerFn({ method: "POST" })
         pocket2_amount = case when ${hasPocketChange}::boolean then 0 else pocket2_amount end,
         advanced_by = case when ${data.advancedBy !== undefined}::boolean then ${data.advancedBy ?? null} else advanced_by end,
         advance_cleared = case when ${data.advanceCleared !== undefined}::boolean then ${data.advanceCleared ?? false} else advance_cleared end
-      where id = ${data.id}`;
+      where id = ${data.id}`);
     const { runInBackground } = await import("./bg-task.server.ts");
     runInBackground("ledger-update-live-board", async () => {
       const { refreshLiveBoards } = await import("./telegram.server.ts");
@@ -716,10 +728,11 @@ export const staffDeleteEntry = createServerFn({ method: "POST" })
     id: parsePositiveIntId(i?.id),
   }))
   .handler(async ({ data }) => {
-    const { assertOwner } = await import("./staff.server.ts");
+    const { assertOwner, staffActor } = await import("./staff.server.ts");
     await assertOwner(data.token);
     const sql = await getSql();
-    await sql`delete from ledger_entries where id = ${data.id}`;
+    const { withActor } = await import("./audit.server.ts");
+    await withActor(sql, await staffActor(data.token), (tx) => tx`delete from ledger_entries where id = ${data.id}`);
     const { runInBackground } = await import("./bg-task.server.ts");
     runInBackground("ledger-delete-live-board", async () => {
       const { refreshLiveBoards } = await import("./telegram.server.ts");

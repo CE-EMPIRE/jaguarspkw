@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getSql, type Sql } from "./db.ts";
 import { schemaReady } from "./sql-tx.ts";
+import { parseRequestKey, saveOnce } from "./run-once.server.ts";
 import { parsePositiveIntId } from "./ops-validators.ts";
 
 export type VaultRange = "today" | "7d" | "30d" | "all";
@@ -320,6 +321,7 @@ export const staffAddProfitSweep = createServerFn({ method: "POST" })
       note?: string;
       staffLabel?: string;
       deductWorkingCapital?: boolean;
+      requestKey?: string;
     }) => {
       const amount = Math.round(Number(i?.amount) * 100) / 100;
       if (!(amount > 0 && amount <= 50_000_000)) throw new Error("จำนวนเงินโอนเก็บต้องมากกว่า 0 บาท");
@@ -334,6 +336,7 @@ export const staffAddProfitSweep = createServerFn({ method: "POST" })
         note: String(i?.note ?? "").trim().slice(0, 140) || null,
         staffLabel: String(i?.staffLabel ?? "").trim().slice(0, 40) || null,
         deductWorkingCapital: Boolean(i?.deductWorkingCapital && ch !== "cash_safe" && destination !== "บัญชีสำรองทุนหมุนเวียน"),
+        requestKey: parseRequestKey(i?.requestKey),
       };
     },
   )
@@ -342,10 +345,14 @@ export const staffAddProfitSweep = createServerFn({ method: "POST" })
     await assertOwner(data.token);
     const sql = await getSql();
     await ensureSweepTable(sql);
-    const [row] = await sql<{ id: number }>`
-      insert into profit_sweeps (amount, channel, destination, note, staff_label, deduct_working_capital)
-      values (${data.amount}, ${data.channel}, ${data.destination}, ${data.note}, ${data.staffLabel}, ${data.deductWorkingCapital})
-      returning id::int as id`;
+    const { value: row, replayed } = await saveOnce(sql, data.requestKey, "profit-sweep", async (tx) => {
+      const [saved] = await tx<{ id: number }>`
+        insert into profit_sweeps (amount, channel, destination, note, staff_label, deduct_working_capital)
+        values (${data.amount}, ${data.channel}, ${data.destination}, ${data.note}, ${data.staffLabel}, ${data.deductWorkingCapital})
+        returning id::int as id`;
+      return saved;
+    });
+    if (replayed) return { id: row.id };
     if (process.env.TELEGRAM_BOT_TOKEN?.trim() || process.env.FB_PAGE_ACCESS_TOKEN?.trim()) {
       const { runInBackground } = await import("./bg-task.server.ts");
       runInBackground("vault-sweep-notify", async () => {
@@ -390,17 +397,18 @@ export const staffUpdateProfitSweep = createServerFn({ method: "POST" })
     },
   )
   .handler(async ({ data }) => {
-    const { assertOwner } = await import("./staff.server.ts");
+    const { assertOwner, staffActor } = await import("./staff.server.ts");
     await assertOwner(data.token);
     const sql = await getSql();
     await ensureSweepTable(sql);
-    await sql`
+    const { withActor } = await import("./audit.server.ts");
+    await withActor(sql, await staffActor(data.token), (tx) => tx`
       update profit_sweeps set
         amount = ${data.amount},
         channel = ${data.channel},
         destination = ${data.destination},
         note = ${data.note}
-      where id = ${data.id}`;
+      where id = ${data.id}`);
     return { ok: true };
   });
 
@@ -410,10 +418,11 @@ export const staffDeleteProfitSweep = createServerFn({ method: "POST" })
     id: parsePositiveIntId(i?.id),
   }))
   .handler(async ({ data }) => {
-    const { assertOwner } = await import("./staff.server.ts");
+    const { assertOwner, staffActor } = await import("./staff.server.ts");
     await assertOwner(data.token);
     const sql = await getSql();
     await ensureSweepTable(sql);
-    await sql`delete from profit_sweeps where id = ${data.id}`;
+    const { withActor } = await import("./audit.server.ts");
+    await withActor(sql, await staffActor(data.token), (tx) => tx`delete from profit_sweeps where id = ${data.id}`);
     return { ok: true };
   });

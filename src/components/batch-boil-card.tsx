@@ -24,6 +24,7 @@ import { EMPTY_POCKETS, ExpensePocketPicker } from "@/components/expense-pocket-
 import { BadgeIcon, type BadgeIconName } from "@/components/ui/badge-icon";
 import { OpenUnifiedHistoryButton } from "@/components/ui/open-unified-history-button";
 import { playSfx } from "@/lib/sfx";
+import { createRequestKey } from "@/lib/request-key";
 import { announceVoice } from "@/lib/voice";
 
 const FLAVOR_ICON: Record<FlavorKey, BadgeIconName> = {
@@ -194,6 +195,7 @@ export function BatchBoilCard({
     setToast({ msg: `ดึงสูตรจากหม้อ ${prev.batchCode} มาตั้งค่าให้แล้ว` });
   };
 
+  const [requestKey] = useState(createRequestKey);
   const handleSave = async () => {
     if (busy) return;
     const useSplit = logExpense && calc.totalCost > 0 && pocketSplit.isValid;
@@ -224,8 +226,13 @@ export function BatchBoilCard({
               : undefined,
           note: note.trim() || undefined,
           staffLabel: staffName || undefined,
+          requestKey: requestKey.for([
+            flavor, palmQty, dingQty, syrupQty, syrupUnitCost, iceSackQty, leafOtherCost, bottlesYield, boilMinutes,
+            addToStock, logExpense, note,
+          ]),
         },
       });
+      requestKey.done();
       playSfx("cashier");
       announceVoice("boil_saved");
       setToast({
@@ -739,20 +746,25 @@ export function BatchBoilCard({
                       <button
                         type="button"
                         onClick={async () => {
-                          if (!confirm(`ลบประวัติหม้อ ${b.batchCode}?`)) return;
+                          const undo = [
+                            b.addedToStock && `เอา ${b.bottlesYield} ขวดออกจากสต๊อก (ยกเว้นนับสต๊อกใหม่หลังต้มแล้ว)`,
+                            b.loggedExpense && `ลบรายจ่าย ${baht(b.totalCost)}`,
+                          ].filter(Boolean);
+                          if (!confirm([`ลบหม้อ ${b.batchCode}?`, ...undo].join("\n"))) return;
                           try {
                             await staffDeleteBoilBatch({ data: { token, id: b.id } });
                             await Promise.all([
                               invalidateStaffGroups(["batch", "stock", "ledger", "pockets", "dashboard"]),
                               load(true),
                             ]);
+                            onSaved?.();
                           } catch (e) {
                             onError(e);
                           }
                         }}
                         className="jg-medallion-btn !min-h-[44px] !min-w-[44px]"
-                        title="ลบประวัติหม้อ"
-                        aria-label={`ลบประวัติหม้อ ${b.batchCode}`}
+                        title="ลบหม้อ"
+                        aria-label={`ลบหม้อ ${b.batchCode}`}
                       >
                         <BadgeIcon name="ui-trash-red" size="xs" />
                       </button>

@@ -502,7 +502,7 @@ export async function handleMessengerWebhook(body: FbWebhookPayload) {
         continue;
       }
       if (/^(?:ยกเลิกรายจ่าย|ลบรายจ่ายล่าสุด|ยกเลิกค่าใช้จ่าย)$/i.test(rawText)) {
-        const u = await undoRecentExpense(sql);
+        const u = await undoRecentExpense(sql, `fb:${auth.name}`);
         await sendMessenger(psid, u.text, FB_HOME_BTNS);
         if (u.ok) await refreshLiveBoards();
         continue;

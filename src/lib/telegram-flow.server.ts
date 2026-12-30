@@ -7,6 +7,7 @@
  *   • Staff Withdrawal Menu (เมนูพนักงานเบิก / ชื่อ x)
  *   • Boil Pot Cost, Yield & Time Calculator (หม้อต้มต้นทุนกี่บาท ได้กี่ขวด ต้มกี่นาที)
  */
+import { withActor } from "./audit.server.ts";
 import { getSql, type Sql } from "./db.ts";
 import { listStock, moveStock } from "./stock.server.ts";
 import { addEntry, addSweepEntry, BOT_CATS, guessCat, ledgerSnapshot, SWEEP_CHANNELS, todayTotals, vaultSnapshot } from "./ledger.server.ts";
@@ -495,13 +496,16 @@ async function handleQuickExpenseCallback(cq: NonNullable<TgUpdate["callback_que
   const edit = (text: string, kb?: Kb) =>
     msgId ? tgCall("editMessageText", { chat_id: dest, message_id: msgId, text, parse_mode: "HTML", reply_markup: { inline_keyboard: kb ?? [] } }) : sendTelegram(dest, text, kb);
   if (!(entryId > 0)) return;
+  const actor = `tg:${cq.from.first_name ?? "staff"}`;
 
   if (act === "del") {
     const row = await sql<{ id: number; amount: number; category: string }>`
       select id::int as id, amount::float8 as amount, category from ledger_entries where id = ${entryId} limit 1`;
     if (!row[0]) return void (await edit("⌛ รายการนี้ถูกลบไปแล้ว"));
-    await sql`delete from staff_withdrawals where ledger_id = ${entryId}`;
-    await sql`delete from ledger_entries where id = ${entryId}`;
+    await withActor(sql, actor, async (tx) => {
+      await tx`delete from staff_withdrawals where ledger_id = ${entryId}`;
+      await tx`delete from ledger_entries where id = ${entryId}`;
+    });
     const b = await getPocketBalances(sql);
     await edit(
       `↩️ <b>ยกเลิกรายจ่าย ${baht(row[0].amount)} (${esc(row[0].category)}) แล้ว</b>\n` +
@@ -529,12 +533,6 @@ async function handleQuickExpenseCallback(cq: NonNullable<TgUpdate["callback_que
     const cur = curRows[0];
     if (!cur) return void (await edit("⌛ ไม่พบรายการรายจ่ายนี้แล้ว"));
 
-    // Temporarily neutralize this row's pocket deduction so resolveExpensePockets sees true live available balances
-    await sql`
-      update ledger_entries
-      set pocket = 'advance', pocket_amount = 0, pocket2 = null, pocket2_amount = 0, advance_cleared = true
-      where id = ${entryId}`;
-
     try {
       const wantSplit = mode === "split";
       const p1: ExpensePocket = wantSplit
@@ -543,19 +541,23 @@ async function handleQuickExpenseCallback(cq: NonNullable<TgUpdate["callback_que
           ? mode
           : "counter_cash";
       const p2: ExpensePocket | null = wantSplit ? "working_capital" : null;
-      const resolved = await resolveExpensePockets(sql, cur.amount, {
-        pocket: p1,
-        pocket2: p2,
-        autoSplit: wantSplit,
+      const resolved = await withActor(sql, actor, async (tx) => {
+        // Take this row out of the pockets first, so the balances below are what is really available.
+        await tx`
+          update ledger_entries
+          set pocket = 'advance', pocket_amount = 0, pocket2 = null, pocket2_amount = 0, advance_cleared = true
+          where id = ${entryId}`;
+        const split = await resolveExpensePockets(tx, cur.amount, { pocket: p1, pocket2: p2, autoSplit: wantSplit });
+        await tx`
+          update ledger_entries
+          set pocket = ${split.pocket},
+              pocket_amount = ${split.pocketAmount},
+              pocket2 = ${split.pocket2},
+              pocket2_amount = ${split.pocket2Amount},
+              advance_cleared = false
+          where id = ${entryId}`;
+        return split;
       });
-      await sql`
-        update ledger_entries
-        set pocket = ${resolved.pocket},
-            pocket_amount = ${resolved.pocketAmount},
-            pocket2 = ${resolved.pocket2},
-            pocket2_amount = ${resolved.pocket2Amount},
-            advance_cleared = false
-        where id = ${entryId}`;
 
       const b = await getPocketBalances(sql);
       await edit(
@@ -567,14 +569,6 @@ async function handleQuickExpenseCallback(cq: NonNullable<TgUpdate["callback_que
       );
       await refreshLiveBoards();
     } catch (e) {
-      await sql`
-        update ledger_entries
-        set pocket = ${cur.pocket ?? "counter_cash"},
-            pocket_amount = ${cur.pocket_amount ?? cur.amount},
-            pocket2 = ${cur.pocket2},
-            pocket2_amount = ${cur.pocket2_amount ?? 0},
-            advance_cleared = ${Boolean(cur.advance_cleared)}
-        where id = ${entryId}`;
       await sendTelegram(dest, `⚠️ ${esc(e instanceof Error ? e.message : "เปลี่ยนกระเป๋าเงินไม่สำเร็จ")}`);
     }
   }
@@ -1493,7 +1487,7 @@ export async function handleUpdate(update: TgUpdate) {
 
   // Undo recent expense shortcut
   if (/^(?:ยกเลิกรายจ่าย|ลบรายจ่ายล่าสุด|ยกเลิกค่าใช้จ่าย)$/i.test(trimmed)) {
-    const u = await undoRecentExpense(sql);
+    const u = await undoRecentExpense(sql, `tg:${name}`);
     await sendTelegram(chat, u.text, MAIN_KB);
     if (u.ok) await refreshLiveBoards();
     return;

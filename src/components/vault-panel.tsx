@@ -52,6 +52,7 @@ import { FinanceControlModal, type FinanceControlTab } from "@/components/ui/laz
 import { EcosystemFilterBar } from "@/components/ui/ecosystem-filter-bar";
 import { useEcosystemFilter } from "@/lib/ecosystem-filter";
 import { playSfx, unlockSfx } from "@/lib/sfx";
+import { createRequestKey } from "@/lib/request-key";
 import { announceVoice } from "@/lib/voice";
 
 type Toast = { msg: string; error?: boolean } | null;
@@ -216,6 +217,7 @@ export function StaffVaultPanel({
   const canDeductFromWorkingCapital =
     channel !== "cash_safe" && destination !== "บัญชีสำรองทุนหมุนเวียน";
 
+  const [requestKey] = useState(createRequestKey);
   const submitSweep = async (e: FormEvent) => {
     e.preventDefault();
     if (!canEdit || busy || sweepLockRef.current) return;
@@ -240,8 +242,10 @@ export function StaffVaultPanel({
           note: note.trim() || undefined,
           staffLabel: staffName || undefined,
           deductWorkingCapital: shouldDeductWc,
+          requestKey: requestKey.for([num, channel, finalDest, note, shouldDeductWc]),
         },
       });
+      requestKey.done();
       playSfx("cashier");
       announceVoice("vault_deposit");
       setAmount("");

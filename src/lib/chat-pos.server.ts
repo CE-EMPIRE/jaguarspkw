@@ -9,6 +9,7 @@
  *   • 1-tap checkout buttons:    💵 เงินสด  |  📲 โอน/QR  |  ➕ เพิ่มของ  |  🗑 ล้างบิล
  *   • Undo last sale:            "ยกเลิกบิล" / "/undo" within 30 minutes restores stock & cancels order.
  */
+import { withActor } from "./audit.server.ts";
 import type { Sql } from "./db.ts";
 import { saveOrder } from "./pos-sale.server.ts";
 import { withTransaction } from "./sql-tx.ts";
@@ -418,7 +419,7 @@ export async function commitCartSale(
 
 /** Cancel the most recent chat POS order within 30 minutes and restore stock. */
 export async function undoLastChatSale(sql: Sql, staffName: string, platform: ChatPlatform): Promise<{ ok: boolean; text: string }> {
-  return withTransaction(sql, async (tx) => {
+  return withActor(sql, `${platform}:${staffName}`, async (tx) => {
     const [o] = await tx<{ order_code: string; total: number; items_json: string }>`
       select order_code, total::float8 as total, items_json
       from orders

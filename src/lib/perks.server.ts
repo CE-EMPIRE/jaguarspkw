@@ -1,4 +1,5 @@
 import type { Sql } from "./db.ts";
+import { withActor } from "./audit.server.ts";
 import { schemaReady, withTransaction } from "./sql-tx.ts";
 import { runOnce } from "./run-once.server.ts";
 import { BUNDLE_COMPONENTS_MAP, ensureFullCatalogStockLinked, listStock, moveStock, resolvePoolSpec } from "./stock.server.ts";
@@ -298,9 +299,9 @@ export async function recordPosQuotaCartInDb(
 }
 
 /** Remove a staff perk, return its stock and remove its payment. Deleting it again does nothing. */
-export async function deletePerkInDb(sql: Sql, id: number): Promise<void> {
+export async function deletePerkInDb(sql: Sql, id: number, actor: string): Promise<void> {
   await ensurePerksSchema(sql);
-  await withTransaction(sql, async (tx) => {
+  await withActor(sql, actor, async (tx) => {
     const [row] = await tx<{ item_id: string; qty: number; ledger_id: number | null }>`
       delete from staff_perks where id = ${id}
       returning item_id, qty::int as qty, ledger_id::int as ledger_id`;
@@ -312,6 +313,7 @@ export async function deletePerkInDb(sql: Sql, id: number): Promise<void> {
         itemId: part.itemId,
         kind: "restore",
         amount: row.qty * part.qty,
+        staff: actor.slice(0, 40),
         note: `ลบรายการสิทธิพิเศษ #${id}`,
       });
     }

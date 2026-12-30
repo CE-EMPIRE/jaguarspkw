@@ -12,6 +12,7 @@ import { staffAddEntry } from "@/lib/ledger-api";
 import type { BatchOverviewData, ExpensePocket, FlavorKey } from "@/lib/batch-constants";
 import type { BoilPlanFlavorRow } from "@/lib/batch.server";
 import { playSfx, unlockSfx } from "@/lib/sfx";
+import { createRequestKey } from "@/lib/request-key";
 import { announceVoice } from "@/lib/voice";
 import { BOIL_TAB_COLORS, DOMAIN_STYLES } from "@/lib/domain-colors";
 
@@ -156,6 +157,7 @@ export function StaffBoilPanel({
     setNewLabel("");
   };
 
+  const [requestKey] = useState(createRequestKey);
   const pushSheetToLedger = async () => {
     if (sheetBusy || sheetSummary.total <= 0) return;
     unlockSfx();
@@ -179,8 +181,10 @@ export function StaffBoilPanel({
           pocketAmount: sheetCustomP1.trim() ? Number(sheetCustomP1) : undefined,
           pocket2: sheetPocket2,
           advancedBy: sheetPocket1 === "advance" || sheetPocket2 === "advance" ? sheetAdvBy.trim() || "นอต" : null,
+          requestKey: requestKey.for([topCat, sheetSummary.total, noteText, sheetPocket1, sheetPocket2, sheetCustomP1, sheetAdvBy]),
         },
       });
+      requestKey.done();
       playSfx("cashier");
       announceVoice("expense_saved");
       setToast({ msg: `ส่งยอดต้นทุนรวม ${baht(sheetSummary.total)} เข้าบัญชีรายจ่ายเรียบร้อยแล้ว` });
