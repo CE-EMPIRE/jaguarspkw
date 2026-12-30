@@ -519,11 +519,23 @@ html #menu .jl-rail {
   font-size: 13px;
   font-weight: 600;
 }
+/* A third way to pay: three minimums must still fit in one row */
+.dp-split:has(button:nth-child(3)) button {
+  min-width: 29%;
+  padding-inline: 0.55rem;
+}
+.dp-split:has(button:nth-child(3)) small {
+  font-size: 12px;
+  letter-spacing: -0.01em;
+}
 .dp-split b {
   font-size: 20px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1.25;
+}
+.dp-split:has(button:nth-child(3)) b {
+  font-size: 17px;
 }
 .dp-facts {
   display: grid;
