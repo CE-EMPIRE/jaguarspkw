@@ -4,6 +4,7 @@
  * mutations use assertOwner. Secrets (bot token, webhook secret) never leave
  * the server — only derived status flags are returned.
  */
+import { isStampReturn, STAMP_RETURN_LABEL } from "./member-helpers.ts";
 import { createServerFn } from "@tanstack/react-start";
 import { getSql } from "./db.ts";
 import { MENU } from "./catalog.ts";
@@ -1068,7 +1069,7 @@ export const staffSystemLogs = createServerFn({ method: "POST" })
         id: `stamp-${r.member_code}-${r.created_at}-${r.action}`,
         type: "stamp",
         level: "info",
-        title: `${stampLabel[r.action] ?? r.action} · ${r.member_code}`,
+        title: `${isStampReturn(r) ? STAMP_RETURN_LABEL : (stampLabel[r.action] ?? r.action)} · ${r.member_code}`,
         detail: `${r.kind === "kratom" ? "บัตรน้ำสมุนไพร" : "บัตรดอกคัดเกรด"} · ${r.delta > 0 ? "+" : ""}${r.delta} แต้ม`,
         at: r.created_at,
         actor: r.staff_label,

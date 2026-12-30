@@ -5,6 +5,7 @@ import { parseRequestKey } from "./run-once.server.ts";
 import type { SavedOrder } from "./pos-sale.server.ts";
 import type { ShiftCloseRow } from "./shift-close.server.ts";
 import { MENU, type MenuCat, type MenuItem } from "./catalog.ts";
+import type { OrderPointsSync } from "./member-helpers.ts";
 import type { PosMemberSnapshot } from "./loyalty-api.ts";
 import {
   clampInactiveDays,
@@ -69,6 +70,8 @@ export type OrderView = {
   createdAt: string;
   updatedAt: string;
   vipTag: string | null;
+  /** Set when a status change moved the member's points. */
+  pointsSync?: OrderPointsSync;
 };
 
 export type MenuOverride = MenuItem & {
@@ -186,15 +189,16 @@ async function afterOrderSaved(sql: Sql, { order, low }: SavedOrder, items: Orde
 /**
  * Symmetrically restores stock on non-cancelled -> cancelled transitions and re-deducts stock
  * on cancelled -> active transitions so reopening and re-cancelling never creates phantom stock.
+ * The points the bill gave its member follow the same way.
  */
-async function syncOrderStockOnStatusChange(
+async function syncOrderOnStatusChange(
   sql: Sql,
   prevStatus: string | undefined,
   nextStatus: OrderStatus,
   rawItemsJson: unknown,
   orderCode: string,
   staffLabel: string | null,
-): Promise<void> {
+): Promise<OrderPointsSync | undefined> {
   if (!prevStatus || prevStatus === nextStatus) return;
   const shouldRestore = prevStatus !== "cancelled" && nextStatus === "cancelled";
   const shouldRededuct = prevStatus === "cancelled" && nextStatus !== "cancelled";
@@ -213,8 +217,10 @@ async function syncOrderStockOnStatusChange(
         if (await telegramActive(sql)) await notifyLowStock(low);
       });
     }
+    const { syncOrderPointsInDb } = await import("./member-ops.server.ts");
+    return await syncOrderPointsInDb(sql, orderCode, shouldRestore, staffLabel);
   } catch (e) {
-    console.error(shouldRestore ? "restore stock" : "rededuct stock", e);
+    console.error(shouldRestore ? "undo bill stock and points" : "redo bill stock and points", e);
     // Rethrow so the surrounding transaction rolls back the order status change too.
     throw e;
   }
@@ -421,7 +427,7 @@ export const staffUpdateOrderStatus = createServerFn({ method: "POST" })
     const sql = await getSql();
     // Order status + stock restore/re-deduct commit atomically: any failure rolls back both.
     const { withActor } = await import("./audit.server.ts");
-    const rows = await withActor(sql, await staffActor(data.token), async (tx) => {
+    const { updated: rows, points } = await withActor(sql, await staffActor(data.token), async (tx) => {
       const updated = await tx<OrderUpdateRow>`
         with prev as (
           select id, status as prev_status, items_json as prev_items_json
@@ -439,7 +445,7 @@ export const staffUpdateOrderStatus = createServerFn({ method: "POST" })
                   o.created_at::text as created_at, o.updated_at::text as updated_at,
                   prev.prev_status, prev.prev_items_json`;
       if (!updated[0]) throw new Error(`ไม่พบออเดอร์ ${orderCode}`);
-      await syncOrderStockOnStatusChange(
+      const points = await syncOrderOnStatusChange(
         tx,
         updated[0].prev_status,
         updated[0].status,
@@ -447,7 +453,7 @@ export const staffUpdateOrderStatus = createServerFn({ method: "POST" })
         orderCode,
         data.staffLabel,
       );
-      return updated;
+      return { updated, points };
     });
     const { invalidatePublicCaches, runInBackground } = await import("./bg-task.server.ts");
     invalidatePublicCaches();
@@ -457,7 +463,7 @@ export const staffUpdateOrderStatus = createServerFn({ method: "POST" })
         await refreshLiveBoards();
       });
     }
-    return toOrderView(rows[0]);
+    return { ...toOrderView(rows[0]), pointsSync: points };
   });
 
 export type PosPaymentMethod = "cash" | "qr";
@@ -594,7 +600,7 @@ export const staffUpdateOrder = createServerFn({ method: "POST" })
     const sql = await getSql();
     // Order edit + stock sync commit atomically: any failure rolls back both.
     const { withActor } = await import("./audit.server.ts");
-    const rows = await withActor(sql, await staffActor(data.token), async (tx) => {
+    const { updated: rows, points } = await withActor(sql, await staffActor(data.token), async (tx) => {
       const updated = await tx<OrderUpdateRow>`
         with prev as (
           select id, status as prev_status, items_json as prev_items_json
@@ -615,7 +621,7 @@ export const staffUpdateOrder = createServerFn({ method: "POST" })
                   o.created_at::text as created_at, o.updated_at::text as updated_at,
                   prev.prev_status, prev.prev_items_json`;
       if (!updated[0]) throw new Error(`ไม่พบออเดอร์ ${data.orderCode}`);
-      await syncOrderStockOnStatusChange(
+      const points = await syncOrderOnStatusChange(
         tx,
         updated[0].prev_status,
         updated[0].status,
@@ -623,7 +629,7 @@ export const staffUpdateOrder = createServerFn({ method: "POST" })
         data.orderCode,
         data.staffLabel,
       );
-      return updated;
+      return { updated, points };
     });
     const { invalidatePublicCaches, runInBackground } = await import("./bg-task.server.ts");
     invalidatePublicCaches();
@@ -633,7 +639,7 @@ export const staffUpdateOrder = createServerFn({ method: "POST" })
         await refreshLiveBoards();
       });
     }
-    return toOrderView(rows[0]);
+    return { ...toOrderView(rows[0]), pointsSync: points };
   });
 
 // ── Staff & Owner Dashboard (Read-allowed for both; mutations remain Owner-only) ──
@@ -1545,7 +1551,7 @@ export const staffCloseShift = createServerFn({ method: "POST" })
           `💵 เงินทอนตั้งต้นกะถัดไป: <b>฿${rec.nextOpeningFloat.toLocaleString("th-TH")}</b>`,
           `เงินโอน/QR หน้าร้าน: <b>฿${rec.qrTotal.toLocaleString("th-TH")}</b>${rec.deliveryTotal > 0 ? ` · เดลิเวอรี่เดิม: <b>฿${rec.deliveryTotal.toLocaleString("th-TH")}</b>` : ""}`,
           `ยอดขายรวมกะนี้: <b>฿${rec.grandTotal.toLocaleString("th-TH")}</b> (${rec.orderCount} บิล)`,
-          `ปั๊มแต้ม: +${rec.stampCount} · แลกฟรี: ${rec.redeemCount}`,
+          `ปั๊มแต้ม: ${rec.stampCount} · แลกฟรี: ${rec.redeemCount}`,
           ...(rec.note ? [`หมายเหตุ: ${esc(rec.note)}`] : []),
         ].join("\n");
         const sentCount = await notifyStaff(msg);
