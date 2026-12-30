@@ -16,6 +16,7 @@ import { isItemVisibleOnStorefront, isStorefrontFilterShown } from "@/lib/storef
 import { useScrollReveal } from "@/components/ui/holo-tilt";
 import { flyToCart } from "@/lib/fly-to-cart";
 import { ShimmerBadge } from "@/components/motion/jaguar-magicui";
+import { BottleStage } from "@/components/living/bottle-stage";
 import { AmbientScene } from "@/components/living/ambient-scene";
 import { ChipPlate } from "@/components/living/chip-plate";
 
@@ -128,13 +129,6 @@ const STORE_JSON_LD = JSON.stringify({
   sameAs: ["https://line.me/R/ti/p/@880beqva"],
 }).replace(/</g, "\\u003c");
 
-const HERO_GREETING: MascotAct = { pose: "pointing", say: "สวัสดีครับ เลือกเมนูด้านล่างได้เลย" };
-const HERO_NUDGE: MascotAct = { pose: "chill", say: "แตะผมได้นะครับ" };
-const HERO_ACTS: readonly MascotAct[] = [
-  { pose: "celebrate", say: "แช่เย็นเจี๊ยบ พร้อมรับที่หน้าร้าน!" },
-  { pose: "pointing", say: "จ่ายเงินสดหรือสแกน QR ก็ได้ครับ" },
-  { pose: "chill", say: "ร้านเปิด 24 ชม. แวะมาตอนไหนก็ได้" },
-];
 const CLUB_ACTS: readonly MascotAct[] = [
   { pose: "celebrate", say: "ครบ 10 แต้ม รับฟรี 1!" },
   { pose: "pointing", say: "เปิดบัตรฟรี ใช้แค่เบอร์กับ PIN" },
@@ -177,6 +171,7 @@ const STAGE_CUTOUTS: Record<string, string> = {
   kai: "/brand/menu-v2/kratom-kai-black-cut.webp",
 };
 const isBundledImage = (src: string) => src.startsWith("/assets/") || src.startsWith("/brand/");
+const stageImage = (item: LiveMenuItem) => (isBundledImage(item.image) && STAGE_CUTOUTS[item.id]) || item.image;
 
 function Home() {
   const navigate = useNavigate();
@@ -280,6 +275,7 @@ function Home() {
           activeSubcat,
           subcatSnap,
         );
+  const stageBottles = dedupedMenu.filter((m) => m.cat === "bottle");
   const showComboCard = filter === "all" && visibility.showComboPromo;
   const displayCount = visible.length + (showComboCard ? 1 : 0);
   const counts: Record<Filter, number> = {
@@ -314,128 +310,32 @@ function Home() {
   return (
     <div className="jl-home">
       <AmbientScene scene={filter} />
-      {/* ── Hero ── */}
-      <section className="hero-street jc-hero relative overflow-hidden" aria-labelledby="hero-title">
-        <img
-          src={BRAND_ASSETS.decor_front.hero}
-          alt=""
-          aria-hidden="true"
-          width={1024}
-          height={576}
-          fetchPriority="high"
-          decoding="async"
-          className="pointer-events-none absolute inset-0 z-0 h-full w-full select-none object-cover opacity-85"
-        />
-        {/* Subtle icicle corner accents */}
-        <img
-          src={BRAND_ASSETS.decor_front.icicle_corner}
-          alt=""
-          aria-hidden="true"
-          width={120}
-          height={120}
-          loading="lazy"
-          decoding="async"
-          className="pointer-events-none absolute top-14 left-0 z-[2] size-18 select-none object-contain opacity-65 sm:size-24"
-        />
-        <img
-          src={BRAND_ASSETS.decor_front.icicle_corner}
-          alt=""
-          aria-hidden="true"
-          width={120}
-          height={120}
-          loading="lazy"
-          decoding="async"
-          className="pointer-events-none absolute top-14 right-0 z-[2] size-18 -scale-x-100 select-none object-contain opacity-65 sm:size-24"
-        />
-        <img
-          src={BRAND_ASSETS.decor_front.crown_banner}
-          alt=""
-          aria-hidden="true"
-          width={1024}
-          height={106}
-          loading="lazy"
-          decoding="async"
-          className="pointer-events-none absolute inset-x-0 top-[4.25rem] z-[2] mx-auto hidden h-7 w-auto max-w-[92vw] select-none object-contain opacity-95 sm:block"
-        />
-        <div className="wrap hero-grid relative z-10">
-          <div className="hero-art">
-            <img
-              src="/brand/logo-hd-2026/logo-clean-2026.webp"
-              alt="JAGUAR SPK · สมุทรปราการ · ซอยบุญศิริ 6"
-              className="hero-logo"
-              width={720}
-              height={360}
-              loading="lazy"
-              decoding="async"
-            />
-            <JaguarMascot
-              className="hero-mascot"
-              eager
-              autoNightChill
-              greeting={HERO_GREETING}
-              nudge={HERO_NUDGE}
-              acts={HERO_ACTS}
-            />
-            <img
-              src={BRAND_ASSETS.decor_front.ice_splash}
-              alt=""
-              aria-hidden="true"
-              width={180}
-              height={180}
-              loading="lazy"
-              decoding="async"
-              className="pointer-events-none absolute right-1 -bottom-2 z-10 size-24 select-none object-contain opacity-95 sm:size-28"
-            />
-          </div>
-
-          <div>
-            <div className="rise inline-flex flex-wrap items-center gap-2">
-              <p className="eyebrow">เปิด 24 ชม. · ซอยบุญศิริ 6 สมุทรปราการ</p>
-            </div>
-            <h1 id="hero-title" className="street-title rise rise-1 mt-3">
-              <span className="tilt">ต้มสด</span> <span className="hl">เย็นเจี๊ยบ</span>
-              <br />
-              <span className="gold">แวะรับหน้าร้าน</span>
-            </h1>
-            <p className="lede rise rise-2 mt-3 max-w-md">
-              น้ำสมุนไพรแช่เย็นขวด 1 ลิตร จ่ายเงินสดหรือสแกน QR ก็ได้
-            </p>
-            <div className="jc-hero-actions rise rise-3 mt-4">
-              <Link to="/" hash="menu" className="jg-cyber-cta-primary !min-h-12 !px-6 !text-sm" id="hero-cta-menu">
-                <span>ดูเมนูแล้วสั่งเลย</span> <ArrowRight size={18} />
-              </Link>
-              {visibility.showComboPromo && (
-                <button
-                  type="button"
-                  className="btn btn-gold relative inline-flex items-center gap-2"
-                  onClick={() => {
-                    cart.add(COMBO.id);
-                    cart.setCartOpen(true);
-                  }}
-                  id="hero-cta-combo"
-                >
-                  <img
-                    src={BRAND_ASSETS.decor_front.badge_hex}
-                    alt=""
-                    aria-hidden="true"
-                    width={28}
-                    height={28}
-                    loading="lazy"
-                    decoding="async"
-                    className="size-6 shrink-0 object-contain"
-                  />
-                  <span>ชุดคอมโบหน้าร้าน ฿{COMBO.price}</span>
-                </button>
-              )}
-              <Link to="/track" data-tone="blue" className="jc-btn" id="hero-track-link">
-                <Package size={18} className="shrink-0" />
-                <span>ตรวจออเดอร์</span>
-              </Link>
-            </div>
-
-          </div>
-        </div>
-      </section>
+      <BottleStage
+        items={stageBottles}
+        imageOf={stageImage}
+        qtyOf={cart.qty}
+        onAdd={(item, bottle) => {
+          flyToCart(bottle);
+          cart.add(item.id);
+        }}
+        renderStepper={(item, qty) => <QtyStepper id={item.id} qty={qty} label={item.name} />}
+        extraAction={
+          visibility.showComboPromo ? (
+            <button
+              type="button"
+              className="jc-btn jc-btn-soft mt-3 w-full"
+              data-tone="gold"
+              onClick={() => {
+                cart.add(COMBO.id);
+                cart.setCartOpen(true);
+              }}
+              id="hero-cta-combo"
+            >
+              ชุดคอมโบหน้าร้าน ฿{COMBO.price}
+            </button>
+          ) : null
+        }
+      />
 
       <div className="wrap">
         {/* ── Cyber-Chill Promo Banner (Left 55% Clean Dark Zone strictly; Combo slide only if showComboPromo) ── */}
@@ -689,7 +589,6 @@ function Home() {
                 index={i}
                 itemQty={cart.qty(item.id)}
                 altQty={item.id === "superboof" ? cart.qty("superboof1") : 0}
-                feature={i === 0 && item.cat === "bottle"}
               />
             ))}
             {showComboCard && <ComboMenuCard index={visible.length} existingCount={visible.length} qty={comboQty} />}
@@ -1026,15 +925,12 @@ const ProductCard = memo(function ProductCard({
   index,
   itemQty,
   altQty,
-  feature = false,
 }: {
   item: LiveMenuItem;
   altVariant?: LiveMenuItem;
   index: number;
   itemQty: number;
   altQty: number;
-  /** Lays the card out on its side across two columns */
-  feature?: boolean;
 }) {
   const cart = useShopCartActions();
   const [useAlt, setUseAlt] = useState(false);
@@ -1095,7 +991,7 @@ const ProductCard = memo(function ProductCard({
       data-cat={activeItem.cat}
       data-reveal=""
       data-tone={cutout ? activeItem.id : undefined}
-      className={`p-card jl-card ${onStage ? "is-stage" : ""} ${feature ? "is-feature" : ""} ${isTopHot ? "is-hot-card" : ""} ${
+      className={`p-card jl-card ${onStage ? "is-stage" : ""} ${isTopHot ? "is-hot-card" : ""} ${
         !activeItem.inStock ? "is-out-card" : ""
       } ${pulsing ? "is-pulsing" : ""}`}
       style={
