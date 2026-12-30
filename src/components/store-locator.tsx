@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Check, Clock3, Copy, Loader2, LocateFixed, MapPin, Navigation } from "lucide-react";
 import { JaguarInteractiveShopMap } from "@/components/delivery-pin-picker";
-import { BrandDisplay, BrandEyebrow } from "@/components/ui/brand-typography";
+import { BrandDisplay } from "@/components/ui/brand-typography";
 import { computeDeliveryRouteEta, type DeliveryEtaResult } from "@/lib/marketing-api";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 
@@ -71,10 +71,9 @@ export function StoreLocator() {
 
   return (
     <section id="location" className="section" aria-labelledby="location-title">
-      <BrandEyebrow>พิกัดหน้าร้าน · สมุทรปราการ</BrandEyebrow>
-      <div className="mt-2 flex flex-wrap items-end justify-between gap-2">
+<div className="flex flex-wrap items-end justify-between gap-2">
         <BrandDisplay as="h2" id="location-title" className="text-3xl sm:text-4xl">
-          พิกัดหน้าร้าน JAGUAR SPK
+          แผนที่ร้าน
         </BrandDisplay>
         <span className="inline-flex items-center gap-1.5 rounded-full border border-[#A6FF00]/35 bg-[#0D1F10]/85 px-3 py-1 text-xs font-extrabold text-[#A6FF00]">
           <Clock3 size={13} className="text-[#FFC400]" /> เปิดหน้าร้าน 24 ชม. ทุกวัน
@@ -109,7 +108,7 @@ export function StoreLocator() {
             {etaErr && <p className="mt-1.5 text-xs font-semibold text-amber-300">{etaErr}</p>}
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-2 gap-2 lg:flex lg:flex-wrap">
             <button
               type="button"
               onClick={checkMyEta}
@@ -118,7 +117,7 @@ export function StoreLocator() {
               id="locator-check-eta"
             >
               {checkingEta ? <Loader2 size={15} className="animate-spin" /> : <LocateFixed size={15} className="text-[#A6FF00]" />}
-              เช็กระยะทางมาหน้าร้าน
+              เช็กระยะทาง
             </button>
             <a
               href={SHOP_MAPS_URL}
@@ -127,7 +126,7 @@ export function StoreLocator() {
               className="btn btn-primary !min-h-11 !px-4 !text-sm"
               id="locator-place"
             >
-              <MapPin size={16} /> เปิดหมุดร้าน Google Maps
+              <MapPin size={16} /> Google Maps
             </a>
             <a
               href={SHOP_DIRECTIONS_URL}
@@ -136,7 +135,7 @@ export function StoreLocator() {
               className="btn btn-gold !min-h-11 !px-4 !text-sm"
               id="locator-directions"
             >
-              <Navigation size={16} /> นำทางมาหน้าร้าน
+              <Navigation size={16} /> นำทาง
             </a>
             <button
               type="button"
@@ -145,33 +144,33 @@ export function StoreLocator() {
               id="locator-copy"
             >
               {copied ? <Check size={15} className="text-em-hi" /> : <Copy size={15} className="text-amber-700" />}
-              {copied ? "คัดลอกแล้ว!" : "คัดลอก"}
+              {copied ? "คัดลอกแล้ว!" : "คัดลอกที่อยู่"}
             </button>
           </div>
         </div>
 
         {/* 4-Zone Samut Prakan Nearby Landmarks (Walk-In Storefront Access) */}
-        <div className="grid grid-cols-1 gap-2.5 border-t border-emerald-600/15 bg-[#F6FAF7] p-4 pt-3.5 sm:grid-cols-2 lg:grid-cols-4" id="locator-zones">
+        <div className="grid grid-cols-2 gap-2 border-t border-emerald-600/15 bg-[#F6FAF7] p-3 lg:grid-cols-4" id="locator-zones">
           {[
             {
               img: "/brand/master-2026/04_spk_cultural_badges/webp_256/01-spk-phra-samut-chedi.webp",
               zone: "ปากน้ำ · ซอยบุญศิริ 6",
-              eta: "ที่ตั้งหน้าร้าน · เปิด 24 ชม.",
+              eta: "ที่ตั้งหน้าร้าน",
             },
             {
               img: "/brand/master-2026/04_spk_cultural_badges/webp_256/02-spk-erawan-crest.webp",
               zone: "บางเมือง · ช้างเอราวัณ",
-              eta: "ใกล้ร้าน ~5–10 นาที · แวะรับสะดวก",
+              eta: "~5–10 นาที",
             },
             {
               img: "/brand/master-2026/04_spk_cultural_badges/webp_256/03-spk-tower-bridge.webp",
               zone: "หอชมเมือง · ท้ายบ้าน",
-              eta: "ใกล้ร้าน ~10–15 นาที · รับสด/โอน QR",
+              eta: "~10–15 นาที",
             },
             {
               img: "/brand/master-2026/04_spk_cultural_badges/webp_256/04-spk-bangpu-seagull.webp",
               zone: "แพรกษา · สุขุมวิท",
-              eta: "เดินทางสะดวก · จอดแวะรับหน้าร้านได้ทันที",
+              eta: "เดินทางสะดวก",
             },
           ].map((z) => (
             <div
@@ -188,7 +187,7 @@ export function StoreLocator() {
                 className="pointer-events-none size-11 shrink-0 select-none object-contain drop-shadow-[0_3px_6px_rgba(6,32,18,0.16)] sm:size-12"
               />
               <div className="min-w-0">
-                <p className="truncate font-display text-xs font-extrabold text-[#0A1F14] sm:text-sm">{z.zone}</p>
+                <p className="font-display text-xs font-extrabold text-[#0A1F14] sm:text-sm">{z.zone}</p>
                 <p className="mt-0.5 truncate text-[11px] font-semibold text-[#008744]">{z.eta}</p>
               </div>
             </div>

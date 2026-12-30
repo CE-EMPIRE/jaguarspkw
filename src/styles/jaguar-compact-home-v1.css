@@ -1,0 +1,129 @@
+/* Compact storefront: products first, each fact said once. Loaded after living-surface. */
+
+.jl-home .section {
+  margin-top: 2.25rem;
+}
+
+/* The gradient text is painted only inside its box: leave room for the slant and the tone marks */
+.jl-home .jg-type-display {
+  padding: 0.2em 0.2em 0 0;
+}
+
+/* ── Hero: the title keeps the left, the mascot the right ── */
+html .jc-hero {
+  padding: 5.25rem 0 1.25rem;
+}
+.jc-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem;
+}
+.jc-track-link,
+.jc-foot-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.4rem;
+  color: #f4f9f5;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.jc-track-link {
+  min-height: 48px;
+  padding: 0 1rem;
+  border: 1px solid rgb(166 255 0 / 0.35);
+  border-radius: 16px;
+  background: rgb(13 31 16 / 0.92);
+}
+
+@media (max-width: 899px) {
+  /* The top bar already carries the name */
+  .jc-hero .hero-logo {
+    display: none;
+  }
+  .jc-hero .hero-art {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 42%;
+    height: 13.5rem;
+  }
+  html .jc-hero .hero-mascot {
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    max-width: 13rem;
+    height: 100%;
+  }
+  .jc-hero .street-title {
+    max-width: 60%;
+    font-size: clamp(1.7rem, 8.6vw, 3.4rem);
+    line-height: 1.2;
+  }
+  .jc-hero .street-title span {
+    display: inline-block;
+    white-space: nowrap;
+  }
+  .jc-hero .lede {
+    max-width: 58%;
+    font-size: 0.875rem;
+    line-height: 1.55;
+  }
+}
+@media (min-width: 900px) {
+  html .jc-hero .hero-grid {
+    min-height: 22rem;
+  }
+  .jc-hero .hero-art {
+    height: 22rem;
+  }
+  .jc-hero .hero-logo {
+    width: min(70%, 22rem);
+  }
+  html .jc-hero .hero-mascot {
+    width: min(38%, 13rem);
+  }
+}
+
+/* ── Menu ── */
+#menu .jl-rail button {
+  min-height: 46px;
+  padding: 0 11px 0 6px;
+  gap: 6px;
+}
+@media (max-width: 767px) {
+  html .jl-card .p-media {
+    aspect-ratio: 1.18;
+  }
+  .p-grid {
+    gap: 0.625rem;
+  }
+}
+
+/* ── How it works ── */
+.jc-steps {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+html .jc-how .step {
+  flex-direction: row;
+  align-items: center;
+  padding: 0.625rem 0.75rem;
+}
+html .jc-how .step img {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+@media (max-width: 899px) {
+  .jc-how .rider-art {
+    display: none;
+  }
+}
+
+/* ── Member cards ── */
+html .jc-passes .pass {
+  min-height: 7.5rem;
+  gap: 0.5rem;
+}
