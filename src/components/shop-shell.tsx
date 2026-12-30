@@ -22,7 +22,7 @@ import { signOut } from "@/lib/auth/client";
 import { hasGateSessionMarker } from "@/lib/auth/gate-session-marker";
 import { getStorefrontHref, isMemberPortalMode } from "@/lib/domain-mode";
 import { Jaguar3DPill } from "@/components/ui/jaguar-3d-kit";
-import { BadgeIcon, CleanWordmark } from "@/components/ui/badge-icon";
+import { BadgeIcon, BrandLogo } from "@/components/ui/badge-icon";
 import { CART_LANDED_EVENT } from "@/lib/fly-to-cart";
 
 const CartSheet = lazy(() =>
@@ -166,7 +166,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
               className="flex min-h-11 min-w-0 items-center gap-2.5 text-ink no-underline"
               id="nav-logo"
             >
-              <CleanWordmark compact showAvatar showCrown />
+              <BrandLogo />
               <Jaguar3DPill
                 status="neon"
                 size="sm"
@@ -439,7 +439,7 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
                     {/* Drawer Header */}
                     <div className="flex items-center justify-between border-b border-[#00A651]/18 pb-3.5">
                       <div>
-                        <CleanWordmark compact showAvatar showCrown />
+                        <BrandLogo />
                       </div>
                       <button
                         type="button"

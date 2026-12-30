@@ -6,7 +6,7 @@ import { useShopCart, useShopCartActions, useShopMenu, type CartLine, type LiveM
 import { useMyCard } from "@/lib/use-my-card";
 import { getBackofficeHref, getConfiguredBackofficeHost, isBackofficeHost, isMemberCardHost } from "@/lib/domain-mode";
 import { JaguarMascot } from "@/components/jaguar-mascot";
-import { CleanWordmark, GreenYellowChips } from "@/components/ui/badge-icon";
+import { BrandLogo, GreenYellowChips } from "@/components/ui/badge-icon";
 import { BrandDisplay, BrandEyebrow, BrandPrice } from "@/components/ui/brand-typography";
 import { MenuSubcatChips } from "@/components/menu-subcat-chips";
 import { filterItemsBySubcat, subcatChipsForCat, validSubcatSelection } from "@/lib/menu-subcats";
@@ -888,7 +888,7 @@ function Home() {
         {/* ── Footer ── */}
         <footer className="section pb-6">
           <div data-reveal="" className="flex flex-wrap items-center gap-x-5 gap-y-1">
-            <CleanWordmark showAvatar showCrown />
+            <BrandLogo height={56} />
             <a href={MAPS_URL} target="_blank" rel="noopener noreferrer" className="jc-foot-link" id="footer-map">
               <MapPin size={15} className="text-gold" /> 97/56 ซอยบุญศิริ 6
             </a>

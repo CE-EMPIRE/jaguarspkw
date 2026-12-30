@@ -109,6 +109,21 @@ export function GreenYellowChips({
  * Clean 2026 Brand Wordmark ("JAGUAR" Emerald + "SPK" Royal Gold + 24K Gold Crown, zero leaves)
  * paired optionally with the circular crowned jaguar medallion avatar.
  */
+/** The shop's own logo art, sized for bars. `height` is in px. */
+export function BrandLogo({ height = 50, className }: { height?: number; className?: string }) {
+  return (
+    <img
+      src="/brand/logo-hd-2026/logo-topbar-2026.webp"
+      alt="JAGUAR SPK"
+      width={Math.round(height * 2.65)}
+      height={height}
+      decoding="async"
+      className={cn("block shrink-0 select-none object-contain", className)}
+      style={{ width: "auto", height }}
+    />
+  );
+}
+
 export function CleanWordmark({
   showAvatar = false,
   showCrown = true,
