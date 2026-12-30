@@ -1,10 +1,11 @@
-import { MENU } from "./catalog.ts";
+import { MENU, type MenuCat } from "./catalog.ts";
 import {
   isProtectedRealProductPhoto,
   normalizeJaguarProductName,
   staffOpsDisplayText,
   staffProductDisplayName,
 } from "./asset-map.ts";
+import { ECO_CATEGORIES } from "./ecosystem-filter.ts";
 import { BRAND_ASSETS } from "./brand-assets.ts";
 import { STAFF_REFERENCE_ICONS as REF } from "./staff-reference-icons.ts";
 import type { FeedItem } from "./ledger-api.ts";
@@ -57,6 +58,13 @@ function catalogItem(nameOrId: string, id?: string) {
       item.name.includes(normalized) ||
       normalized.includes(staffProductDisplayName(item.name)),
   );
+}
+
+/** The shop category of a bill line, or null for something not on the menu. */
+export function staffBillCategory(name: string, id?: string): { id: MenuCat; label: string } | null {
+  const item = id || name.trim() ? catalogItem(name, id) : undefined;
+  const label = item && ECO_CATEGORIES.find((category) => category.id === item.cat)?.label;
+  return item && label ? { id: item.cat, label } : null;
 }
 
 function keepSafeRealPhoto(src: string | undefined): string | null {

@@ -6,6 +6,7 @@ import { StaffLiveEmpty } from "@/components/staff/staff-live-empty";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import { fmtBillDateTime, parseStructuredBill } from "@/lib/bill-format";
 import { classifyBillHistoryRow } from "@/lib/bill-history-groups";
+import { resolveStaffBillMiniIcon, staffBillCategory } from "@/lib/staff-bill-icons";
 import { BillMark } from "@/components/staff/bill-mark";
 import { staffOpsDisplayText } from "@/lib/asset-map";
 import type { FeedItem } from "@/lib/ledger-api";
@@ -307,11 +308,13 @@ export function BillTicketList({
         <ul className="bm-list">
           {rows.map(({ bill, parsed, kind }) => {
             const [day, time] = (fmtBillDateTime(bill.at) ?? "").split(" · ");
-            const items = parsed.lines
-              .map((line) => `${staffOpsDisplayText(line.shortName)} ×${line.qty}`)
-              .join(", ");
+            const categories = new Map(
+              parsed.lines.flatMap((line) => {
+                const category = staffBillCategory(line.rawName, line.id);
+                return category ? [[category.id, category.label] as const] : [];
+              }),
+            );
             const facts = [
-              day === today ? time : [day, time].filter(Boolean).join(" "),
               parsed.actorName,
               parsed.memberName && `สมาชิก ${staffOpsDisplayText(parsed.memberName)}`,
               parsed.vipTag && `VIP ${staffOpsDisplayText(parsed.vipTag)}`,
@@ -322,7 +325,35 @@ export function BillTicketList({
                 <button type="button" className="bm-row" data-bill={kind} onClick={open}>
                   <BillMark kind={kind} />
                   <span className="bm-body">
-                    <span className="bm-items">{items || bill.code}</span>
+                    {time && (
+                      <span className="bm-when">
+                        <b>{time}</b> {day === today ? `วันนี้ ${day.replace(/ \d{4}$/, "")}` : day}
+                      </span>
+                    )}
+                    {categories.size > 0 && (
+                      <span className="bm-cats">
+                        {[...categories].map(([category, label]) => (
+                          <span key={category} data-cat={category}>
+                            {label}
+                          </span>
+                        ))}
+                      </span>
+                    )}
+                    {parsed.lines.length === 0 && <span className="bm-item">{bill.code}</span>}
+                    {parsed.lines.map((line, index) => (
+                      <span key={`${line.rawName}-${index}`} className="bm-item">
+                        <img
+                          src={resolveStaffBillMiniIcon(line.rawName, line.id)}
+                          alt=""
+                          width={32}
+                          height={32}
+                          loading="lazy"
+                          decoding="async"
+                        />
+                        <span>{staffOpsDisplayText(line.shortName)}</span>
+                        <b>×{line.qty}</b>
+                      </span>
+                    ))}
                     <span className="bm-facts">{facts.join(" · ")}</span>
                   </span>
                   <span className="bm-sum">
