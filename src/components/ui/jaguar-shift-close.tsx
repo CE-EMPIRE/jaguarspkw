@@ -220,7 +220,7 @@ export function JaguarShiftClose({
       ...(s.deliveryTotal > 0 ? [`เดลิเวอรี่เดิม: ฿${s.deliveryTotal}`] : []),
       `ยอดขายรวมทั้งหมด: ฿${s.grandTotal} (${s.orderCount} บิล)`,
       ...(unitLine ? [unitLine] : []),
-      `ปั๊มแต้ม: +${s.stampCount} · แลกฟรี: ${s.redeemCount}`,
+      `ปั๊มแต้ม: ${s.stampCount} · แลกฟรี: ${s.redeemCount}`,
       ...(s.note ? [`หมายเหตุ: ${s.note}`] : []),
     ].join("\n");
   };

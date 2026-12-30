@@ -29,6 +29,7 @@ import {
   type MemberSearchFilter,
   type MemberSearchResult,
   type MemberSearchSort,
+  type OrderPointsSync,
   type PosMemberSnapshot,
   type StaffMemberRow,
   type StaffMemberView,
@@ -695,6 +696,52 @@ export async function searchMembersInDb(sql: Sql, input: SearchMembersInput): Pr
   };
 }
 
+/** Ends with the bill code, so the bill's points can be found again when it is cancelled. */
+function orderStampLabel(orderCode: string, staffLabel: string | null): string {
+  const tag = `POS ${orderCode}`;
+  return staffLabel ? `${staffLabel.slice(0, 40 - tag.length - 3)} · ${tag}` : tag;
+}
+
+/**
+ * Takes back the points a bill gave when it is cancelled, and gives them again when it is reopened.
+ * Points the customer already used cannot be taken back: the balance stops at 0 and `missing` says how many.
+ * Call it inside the transaction that changes the bill's status and holds its row lock.
+ */
+export async function syncOrderPointsInDb(
+  tx: Sql,
+  orderCode: string,
+  cancelled: boolean,
+  staffLabel: string | null,
+): Promise<OrderPointsSync> {
+  const given = await tx<{ user_id: string; kind: StampKind; earned: number; net: number }>`
+    select e.user_id, e.kind, (array_agg(e.delta order by e.id))[1]::int as earned, sum(e.delta)::int as net
+    from stamp_events e
+    join orders o on o.user_id = e.user_id
+    where o.order_code = ${orderCode} and e.action = 'stamp' and e.staff_label like ${`%POS ${orderCode}`}
+    group by e.user_id, e.kind
+    order by e.kind desc`;
+  const result: OrderPointsSync = { changed: 0, missing: 0 };
+  for (const g of given) {
+    const want = cancelled ? -Number(g.net) : Number(g.earned) - Number(g.net);
+    if (want === 0) continue;
+    const [prev] = await tx<{ points: number }>`
+      select points from stamp_balances where user_id = ${g.user_id} and kind = ${g.kind} for update`;
+    if (!prev) continue;
+    const before = Number(prev.points);
+    const after = Math.min(STAMP_GOAL, Math.max(0, before + want));
+    result.missing += Math.abs(want - (after - before));
+    if (after === before) continue;
+    result.changed += after - before;
+    await tx`
+      update stamp_balances set points = ${after}, updated_at = now()
+      where user_id = ${g.user_id} and kind = ${g.kind}`;
+    await tx`
+      insert into stamp_events (user_id, kind, action, delta, points_after, staff_label)
+      values (${g.user_id}, ${g.kind}, 'stamp', ${after - before}, ${after}, ${orderStampLabel(orderCode, staffLabel)})`;
+  }
+  return result;
+}
+
 /**
  * Automatically awards earned Kratom / Cannabis stamps on POS sale (every 100฿ net = 1 stamp per category,
  * capped cleanly at `STAMP_GOAL` = 10) and logs `staffLabel` + orderCode in `stamp_events`.
@@ -717,7 +764,7 @@ export async function applyPosAutoStampsInDb(
   const earned = computePosEarnedStamps(input.items, input.actualTotal);
   await ensureMemberRows(sql, input.userId, input.userId);
 
-  const actor = (input.staffLabel ? `${input.staffLabel} · POS ${input.orderCode}` : `POS ${input.orderCode}`).slice(0, 40);
+  const actor = orderStampLabel(input.orderCode, input.staffLabel);
   const applied: Record<StampKind, number> = { kratom: 0, cannabis: 0 };
 
   for (const [kind, want] of [

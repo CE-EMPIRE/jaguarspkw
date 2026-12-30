@@ -10,6 +10,7 @@ import { signOut } from "@/lib/auth/client";
 import { hasGateSessionMarker } from "@/lib/auth/gate-session-marker";
 import { getMemberPortalUrl, getStorefrontHref, isMemberCardHost } from "@/lib/domain-mode";
 import { STAMP_GOAL, type StampEvent, type StampKind } from "@/lib/loyalty-api";
+import { isStampReturn, STAMP_RETURN_LABEL } from "@/lib/member-helpers";
 import { useMyCard } from "@/lib/use-my-card";
 import { BRAND_ASSETS } from "@/lib/brand-assets";
 import { playSfx, unlockSfx } from "@/lib/sfx";
@@ -509,7 +510,7 @@ export function StampCard({ kind }: { kind: StampKind }) {
                                 แลกของฟรี
                               </span>
                             ) : (
-                              ACTION_LABEL[e.action]
+                              isStampReturn(e) ? STAMP_RETURN_LABEL : ACTION_LABEL[e.action]
                             )}
                           </span>
                           <span className="font-sans tabular-nums text-[11px] font-bold text-ink/75">

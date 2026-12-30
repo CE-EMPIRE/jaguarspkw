@@ -1,3 +1,4 @@
+import { orderPointsText } from "@/lib/member-helpers";
 import { STAFF_REFERENCE_ICONS as REF_ICONS } from "@/lib/staff-reference-icons";
 /**
  * JAGUAR SPK — Owner & Staff Command Dashboard
@@ -850,8 +851,8 @@ function JaguarOwnerDashboardInner({
       if (status === "delivered") announceVoice("order_delivered");
       else if (status === "cancelled") announceVoice("tx_cancelled");
       else playStaffTxSound("status");
-      setToast({ msg: `${orderCode} → ${STATUS_LABEL[status]}` });
-      void invalidateStaffGroups(["orders", "dashboard", "salesAnalysis", "ledger", "pockets", "shift"]);
+      setToast({ msg: `${orderCode} → ${STATUS_LABEL[status]}${orderPointsText(updated.pointsSync)}` });
+      void invalidateStaffGroups(["orders", "dashboard", "salesAnalysis", "stock", "ledger", "pockets", "shift", "customers"]);
       void fetchStaffDashboard(token, true).then(setDash).catch(() => {});
     } catch (e) {
       onError(e);
@@ -1835,10 +1836,10 @@ function JaguarOwnerDashboardInner({
                                           setToast({
                                             msg:
                                               editingOrder.status === "cancelled"
-                                                ? `ยกเลิกบิล ${o.orderCode} และคืนสต๊อกเรียบร้อย`
-                                                : `บันทึกการแก้ไขบิล ${o.orderCode} แล้ว`,
+                                                ? `ยกเลิกบิล ${o.orderCode} และคืนสต๊อกเรียบร้อย${orderPointsText(updated.pointsSync)}`
+                                                : `บันทึกการแก้ไขบิล ${o.orderCode} แล้ว${orderPointsText(updated.pointsSync)}`,
                                           });
-                                          void invalidateStaffGroups(["orders", "dashboard", "salesAnalysis", "stock", "ledger", "pockets", "shift"]);
+                                          void invalidateStaffGroups(["orders", "dashboard", "salesAnalysis", "stock", "ledger", "pockets", "shift", "customers"]);
                                           void loadData(true, true);
                                         } catch (err) {
                                           onError(err);
@@ -1878,7 +1879,7 @@ function JaguarOwnerDashboardInner({
                                           <option value="received">รับออเดอร์</option>
                                           <option value="delivering">กำลังส่ง</option>
                                           <option value="delivered">ส่งถึงแล้ว</option>
-                                          <option value="cancelled">ยกเลิก (คืนสต๊อก)</option>
+                                          <option value="cancelled">ยกเลิก (คืนสต๊อกและดึงแต้มคืน)</option>
                                         </select>
                                       </label>
 

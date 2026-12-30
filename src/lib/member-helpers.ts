@@ -147,6 +147,23 @@ export function computePosEarnedStamps(
 }
 
 /** Customer-facing one-liner for the loyalty rule (used on cards, home, QR, promo). */
+/** A negative 'stamp' event is what a cancelled bill takes back. */
+export function isStampReturn(e: { action: string; delta: number }): boolean {
+  return e.action === "stamp" && e.delta < 0;
+}
+export const STAMP_RETURN_LABEL = "ดึงแต้มคืน";
+
+export type OrderPointsSync = { changed: number; missing: number };
+
+/** Text for staff after a bill is cancelled or reopened; empty when no points moved. */
+export function orderPointsText(p: OrderPointsSync | undefined): string {
+  if (!p || (!p.changed && !p.missing)) return "";
+  if (p.changed > 0) return ` · คืนแต้มให้ลูกค้า ${p.changed} แต้ม`;
+  return p.missing
+    ? ` · ดึงแต้มคืนได้ ${-p.changed} แต้ม อีก ${p.missing} แต้มลูกค้าใช้ไปแล้ว`
+    : ` · ดึงแต้มคืน ${-p.changed} แต้ม`;
+}
+
 export const LOYALTY_RULE_TEXT = "น้ำ 1 ขวด = 1 แต้ม · กัญชา 1 ถุง = 1 แต้ม · ครบ 10 ฟรี 1";
 
 const TEST_NAME_RE =

@@ -12,7 +12,7 @@ import {
   type UnifiedHistoryItem,
   type UnifiedHistorySummary,
 } from "./history-hub.ts";
-import { resolveMemberIdentity } from "./member-helpers.ts";
+import { isStampReturn, resolveMemberIdentity, STAMP_RETURN_LABEL } from "./member-helpers.ts";
 import { ensureMemberCrmCols } from "./member-ops.server.ts";
 import { ensurePerksSchema } from "./perks.server.ts";
 
@@ -666,7 +666,7 @@ export async function queryUnifiedHistoryInDb(
       subKind: ev.action,
       level: "info",
       tone: isRedeem ? "purple" : "gold",
-      title: `${stampActLabel[ev.action] ?? ev.action} · ${identity.displayName}`,
+      title: `${isStampReturn(ev) ? STAMP_RETURN_LABEL : (stampActLabel[ev.action] ?? ev.action)} · ${identity.displayName}`,
       subtitle: `${cardLabel} · แต้มสะสมหลังทำรายการ ${ev.points_after}/10 แต้ม`,
       primaryValue: isRedeem ? `แลกฟรี (เหลือ ${ev.points_after}/10)` : `${ev.delta > 0 ? "+" : ""}${ev.delta} แต้ม (${ev.points_after}/10)`,
       amountThb: 0,

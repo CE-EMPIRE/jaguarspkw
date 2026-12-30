@@ -39,6 +39,7 @@ import {
   type StampAction,
   type StampKind,
 } from "@/lib/loyalty-api";
+import { isStampReturn, STAMP_RETURN_LABEL } from "@/lib/member-helpers";
 import { playSfx, unlockSfx } from "@/lib/sfx";
 import { announceVoice } from "@/lib/voice";
 import { MedallionSectionHeader } from "@/components/ui/medallion-section-header";
@@ -1337,7 +1338,7 @@ export function StaffMemberConsole({
                     {selected.history.map((h) => (
                       <li key={h.id} className="flex min-w-0 items-center justify-between gap-2 py-2">
                         <span className="min-w-0 break-words [overflow-wrap:anywhere] text-white">
-                          <b className="font-semibold">{ACTION_LABEL[h.action]}</b>{" "}
+                          <b className="font-semibold">{isStampReturn(h) ? STAMP_RETURN_LABEL : ACTION_LABEL[h.action]}</b>{" "}
                           <span
                             className={`font-mono font-bold tabular-nums ${
                               h.delta > 0

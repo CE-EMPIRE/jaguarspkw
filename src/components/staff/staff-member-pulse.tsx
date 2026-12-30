@@ -1,3 +1,4 @@
+import { isStampReturn, STAMP_RETURN_LABEL } from "@/lib/member-helpers";
 import type { CSSProperties } from "react";
 import type { StaffDashboardData } from "@/lib/ops-api";
 import { Crown, Sparkles } from "@/components/staff/StaffLucide3DBridge";
@@ -151,7 +152,7 @@ export function StaffMemberPulse({ dash, onPickMember, onOpenMembers }: StaffMem
         ) : (
           <ul className="grid gap-1.5">
             {recentEvents.slice(0, 5).map((ev) => {
-              const meta = ACTION_META[ev.action] ?? { label: ev.action, tone: "adjust" as const };
+              const meta = isStampReturn(ev) ? { label: STAMP_RETURN_LABEL, tone: "adjust" as const } : ACTION_META[ev.action] ?? { label: ev.action, tone: "adjust" as const };
               const sign = ev.delta > 0 ? "+" : "";
               return (
                 <li
