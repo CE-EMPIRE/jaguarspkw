@@ -137,7 +137,7 @@ import {
   ShiftCashReconcile,
   StaffAlertStrip,
 } from "@/components/staff/staff-finance-widgets";
-import { StaffOverviewBento } from "@/components/staff/StaffOverviewBento";
+import { StaffDayPulse } from "@/components/staff/StaffDayPulse";
 import { PosActiveContext } from "@/components/staff/pos-active-context";
 import { StaffZoneBoard } from "@/components/staff/StaffZoneBoard";
 import { StaffMemberPulse } from "@/components/staff/staff-member-pulse";
@@ -997,8 +997,9 @@ function JaguarOwnerDashboardInner({
         {resolved.view === "dash" && (
           <div id="staff-mobile-finance-overview" className="mb-4 flex flex-col gap-3 md:hidden">
             <StaffAlertStrip items={staffAlertItems} />
-            <StaffOverviewBento
+            <StaffDayPulse
               sales={todaySales}
+              hours={todayAnalysis?.analysis.hourly}
               expenses={todayOutflow?.expenses ?? null}
               withdrawals={todayOutflow?.withdrawals ?? null}
               lowStockCount={lowStockCount}
@@ -1085,11 +1086,26 @@ function JaguarOwnerDashboardInner({
 
         {resolved.view === "dash" && (
           <div id="staff-desktop-next-actions" className="mb-4 hidden md:block">
-            <div className="grid gap-3">
-              <StaffZoneBoard onNavigate={(v) => onViewChange(v)} />
+            <div className="dp-desk">
+              <div className="grid content-start gap-4">
+                <StaffDayPulse
+                  idPrefix="sobd"
+                  sales={todaySales}
+                  hours={todayAnalysis?.analysis.hourly}
+                  expenses={todayOutflow?.expenses ?? null}
+                  withdrawals={todayOutflow?.withdrawals ?? null}
+                  lowStockCount={lowStockCount}
+                  onOpen={(view) => {
+                    unlockSfx();
+                    playSfx("tap");
+                    onViewChange(view);
+                  }}
+                />
+                <StaffZoneBoard onNavigate={(v) => onViewChange(v)} />
+              </div>
               <BillTicketList
                 id="staff-bill-ticket-list-desktop"
-                bills={ticketBills}
+                bills={ticketBills.slice(0, 5)}
                 layoutPreview={layoutPreview}
                 onViewAll={() => onViewChange("orders")}
               />

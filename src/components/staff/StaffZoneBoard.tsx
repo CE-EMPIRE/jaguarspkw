@@ -23,27 +23,26 @@ export function StaffZoneBoard({ onNavigate, className = "" }: StaffZoneBoardPro
     onNavigate(view);
   };
 
-  const base = "min-h-12 rounded-xl border px-2 text-[13px] font-bold transition active:scale-95";
   return (
-    <div className={`grid grid-cols-3 gap-2 ${className}`.trim()} role="group" aria-label="งานออเดอร์และสต็อก">
+    <div className={`dz grid grid-cols-3 gap-2 ${className}`.trim()} role="group" aria-label="งานออเดอร์และสต็อก">
       <button
         type="button"
         onClick={() => trigger("order_new", "orders")}
-        className={`${base} border-[#00D4FF]/50 bg-[#00D4FF]/10 text-[#7DE8FF]`}
+        className="text-[#7DE8FF]"
       >
         เปิดคิวออเดอร์
       </button>
       <button
         type="button"
         onClick={() => trigger("stock_add", "stock")}
-        className={`${base} border-[#34D399]/50 bg-[#34D399]/10 text-[#6EE7B7]`}
+        className="text-[#6EE7B7]"
       >
         เติมสต็อก
       </button>
       <button
         type="button"
         onClick={() => trigger("stock_waste", "stock")}
-        className={`${base} border-[#EF4444]/50 bg-[#EF4444]/10 text-red-200`}
+        className="text-[#FF9A9D]"
       >
         ตัดเสีย
       </button>

@@ -1,0 +1,600 @@
+/* ============================================================
+   JAGUAR SPK · Next v1. Loaded last.
+   Storefront: one bottle on a lit stage, everything under it quiet.
+   Back office: the day drawn as 24 hours (.dp).
+   Rule: light comes from what is chosen, never from a frame. No outlines
+   round cards, no gradients on buttons, one accent per screen.
+   ============================================================ */
+
+/* ── 1. Bottle stage ──────────────────────────────────────── */
+
+.bs {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  margin-top: -4.25rem;
+  padding: 5rem 0 1.5rem;
+}
+.bs-lights i {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    linear-gradient(180deg, transparent 62%, #050816 98%),
+    radial-gradient(95% 58% at 50% 42%, rgb(var(--bs-light)), rgb(var(--bs-light) / 0.32) 58%, transparent 100%);
+  opacity: 0;
+  transition: opacity 520ms ease;
+}
+.bs-lights i[data-on] {
+  opacity: 1;
+}
+.bs-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.bs-head h1 {
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: clamp(1.3rem, 6vw, 1.6rem);
+  font-weight: 600;
+  line-height: 1.4;
+}
+.bs-head p {
+  color: rgb(255 255 255 / 0.82);
+  font-size: 0.875rem;
+}
+.bs-stage {
+  position: relative;
+  /* What is left between the title and the order button, so the button is never under the bottom bar */
+  height: clamp(13rem, 100svh - 31rem, 23rem);
+  margin-inline: calc(50% - 50vw);
+}
+.bs-rail {
+  display: flex;
+  height: 100%;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.bs-rail::-webkit-scrollbar {
+  display: none;
+}
+.bs-slide {
+  position: relative;
+  display: grid;
+  flex: 0 0 100%;
+  height: 100%;
+  grid-template-rows: 100%;
+  place-items: center;
+  overflow: clip;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  view-timeline: --bs-slide inline;
+}
+.bs-word {
+  position: absolute;
+  color: rgb(255 255 255 / 0.17);
+  font-family: var(--font-display);
+  font-size: clamp(9rem, 50vw, 15rem);
+  font-weight: 800;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.bs-bottle {
+  position: relative;
+  grid-area: 1 / 1;
+  width: auto;
+  max-width: 72%;
+  height: 94%;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 8px rgb(0 0 0 / 0.45));
+  -webkit-user-select: none;
+  user-select: none;
+}
+.bs-bottle.is-out {
+  opacity: 0.45;
+}
+html .bs-mascot.jg-mascot-wrap {
+  position: absolute;
+  z-index: 3;
+  right: max(0.5rem, calc(50vw - 15rem));
+  bottom: -0.25rem;
+  width: 6rem;
+  height: 8.75rem;
+}
+.bs-mascot .jm-say {
+  right: 0;
+  max-width: 9.5rem;
+}
+
+.bs-caps {
+  display: flex;
+  justify-content: center;
+  gap: 0.25rem;
+}
+.bs-caps button {
+  display: grid;
+  min-width: 4.5rem;
+  min-height: 4.25rem;
+  place-items: center;
+  align-content: center;
+  gap: 0.3rem;
+  color: rgb(255 255 255 / 0.78);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+/* A bottle cap from above: the ridges are the conic stripes */
+.bs-caps i {
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, var(--bs-cap) 0 58%, transparent 60%),
+    repeating-conic-gradient(color-mix(in srgb, var(--bs-cap) 62%, #000) 0 9deg, var(--bs-cap) 9deg 18deg);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.28);
+  transition: scale 260ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 200ms ease;
+}
+.bs-caps button[aria-pressed="true"] {
+  color: #fff;
+  font-weight: 700;
+}
+.bs-caps button[aria-pressed="true"] i {
+  box-shadow: 0 0 0 3px rgb(5 8 22 / 0.9), 0 0 0 5px #fff;
+  scale: 1.12;
+}
+
+.bs-info {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.5rem;
+  color: #fff;
+}
+.bs-info h2 {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.bs-info p {
+  color: #cbd6d0;
+  font-size: 0.9375rem;
+}
+.bs-info strong {
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.bs-order {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.5rem;
+  margin-top: 0.75rem;
+}
+.bs-go {
+  display: inline-flex;
+  min-height: 3.5rem;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 18px;
+  background: #a6ff00;
+  color: #0a1404;
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 700;
+  transition: scale 140ms ease;
+}
+.bs-go:active {
+  scale: 0.97;
+}
+.bs-in-cart {
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 500;
+}
+.bs-order .stepper {
+  min-height: 3.5rem;
+  background: #0e1724;
+  box-shadow: none;
+}
+.bs-soldout {
+  flex: 1;
+  padding: 0.9rem;
+  border-radius: 18px;
+  background: rgb(255 255 255 / 0.1);
+  color: #fff;
+  font-weight: 600;
+  text-align: center;
+}
+/* The right end stays free for the floating chat button */
+.bs-links {
+  display: flex;
+  gap: 1.75rem;
+  margin-top: 0.25rem;
+  padding-right: 4rem;
+}
+/* The site-wide underline of an active link has no box here and would cover the stage */
+.bs-links a::after {
+  content: none !important;
+}
+.bs-links a {
+  display: inline-flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  color: #e6efe9;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.bs :is(button, a, .bs-rail):focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: -3px;
+}
+/* Short phones: the floating chat button sits level with the order button */
+@media (max-width: 899px) and (max-height: 720px) {
+  .bs-order {
+    padding-right: 4rem;
+  }
+}
+@media (max-width: 899px) and (max-height: 600px) {
+  .bs-stage {
+    height: 10rem;
+    min-height: 0;
+  }
+  .bs-info p {
+    display: none;
+  }
+}
+@media (min-width: 900px) {
+  .bs {
+    padding: 6rem 0 2.5rem;
+  }
+  .bs-grid {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 3rem;
+  }
+  .bs-head {
+    align-self: end;
+  }
+  .bs-head h1 {
+    font-size: 2.6rem;
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+  .bs-head p {
+    margin-top: 0.5rem;
+    font-size: 1.0625rem;
+  }
+  .bs-stage {
+    height: 31rem;
+    grid-area: 1 / 2 / 3 / 3;
+    margin-inline: 0;
+  }
+  .bs-lights i {
+    background:
+      linear-gradient(180deg, transparent 62%, #050816 98%),
+      radial-gradient(52% 74% at 68% 46%, rgb(var(--bs-light)), rgb(var(--bs-light) / 0.3) 58%, transparent 100%);
+  }
+  .bs-word {
+    font-size: 19rem;
+  }
+  html .bs-mascot.jg-mascot-wrap {
+    right: 0;
+    width: 9rem;
+    height: 13rem;
+  }
+  .bs-caps {
+    justify-content: flex-start;
+    margin: 1rem 0 0 -1rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .bs-bottle {
+      animation: bs-turn linear both;
+      animation-timeline: --bs-slide;
+    }
+    .bs-word {
+      animation: bs-pass linear both;
+      animation-timeline: --bs-slide;
+    }
+  }
+}
+@keyframes bs-turn {
+  0% { translate: -34% 6%; rotate: 16deg; scale: 0.7; }
+  50% { translate: 0 0; rotate: 0deg; scale: 1; }
+  100% { translate: 34% 6%; rotate: -16deg; scale: 0.7; }
+}
+@keyframes bs-pass {
+  0% { translate: 55% 0; }
+  50% { translate: 0 0; }
+  100% { translate: -55% 0; }
+}
+
+/* ── 2. The rest of the home page steps back ──────────────── */
+
+html .jl-home .jg-type-display {
+  background: none !important;
+  color: #fff !important;
+  -webkit-text-fill-color: currentColor;
+  font-style: normal;
+  font-weight: 700;
+  transform: none;
+}
+html .jl-home .jl-card,
+html .jl-home .jl-card.is-hot-card {
+  border-color: transparent !important;
+  background: #0e1724 !important;
+  box-shadow: none !important;
+}
+.jl-home .jl-price {
+  color: #fff;
+}
+html .jl-home .jl-card .jg-cyber-cta-primary {
+  border: 0;
+  border-radius: 14px;
+  background: #a6ff00 !important;
+  box-shadow: none !important;
+  color: #0a1404 !important;
+}
+html .jl-home .jl-card .jg-cyber-cta-primary svg {
+  color: inherit;
+}
+.jl-home .jl-count {
+  border: 0;
+  background: none;
+  color: #a9bbb1;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+html #menu .jl-rail {
+  border-color: transparent !important;
+  background: #0e1724 !important;
+}
+
+/* ── 3. The day as 24 hours ───────────────────────────────── */
+
+.dp {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  padding: 0.25rem 0 0;
+  color: #f3f8f6;
+}
+.dp-label {
+  color: #a9c0b7;
+  font-size: 13px;
+  font-weight: 500;
+}
+.dp-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.75rem;
+}
+.dp-total strong {
+  font-family: var(--font-display, inherit);
+  font-size: clamp(3rem, 16vw, 4.25rem);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.dp-total > span {
+  color: #a9c0b7;
+  font-size: 15px;
+}
+.dp-chart {
+  position: relative;
+  --dp-cash: #4ade80;
+  --dp-qr: #5fb0ff;
+  --dp-other: #ffc400;
+}
+.dp-bars {
+  display: grid;
+  height: 7.5rem;
+  grid-template-columns: repeat(24, minmax(0, 1fr));
+  align-items: end;
+  gap: 3px;
+}
+.dp-bars > i {
+  position: relative;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+}
+/* Every hour keeps a foot, so an empty hour reads as zero and not as missing */
+.dp-bars > i::after {
+  content: "";
+  flex: none;
+  height: 3px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.16);
+}
+.dp-bars > i[data-now]::after {
+  background: #a6ff00;
+}
+.dp-bars > i[data-later]::after {
+  background: rgb(255 255 255 / 0.07);
+}
+.dp-bars b {
+  display: block;
+  min-height: 4px;
+  flex: none;
+  border-radius: 4px;
+  transform-origin: bottom;
+}
+.dp-bars b[data-ch="cash"] { background: var(--dp-cash); }
+.dp-bars b[data-ch="qr"] { background: var(--dp-qr); }
+.dp-bars b[data-ch="other"] { background: var(--dp-other); }
+.dp-chart[data-picked] .dp-bars > i:not([data-on]) b {
+  opacity: 0.35;
+}
+.dp-bars > i[data-on]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 -2px;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.1);
+}
+.dp-chart {
+  isolation: isolate;
+}
+.dp-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.35rem;
+  color: #a9c0b7;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+/* The slider lies over the bars: drag, tap and arrow keys all pick an hour */
+.dp-chart input[type="range"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+  opacity: 0;
+  touch-action: pan-y;
+}
+.dp-chart:has(input:focus-visible) {
+  outline: 2px solid #fff;
+  outline-offset: 6px;
+  border-radius: 6px;
+}
+.dp-read {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 14px;
+}
+.dp-read b {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.dp-read button {
+  min-height: 44px;
+  flex: none;
+  padding: 0 0.75rem;
+  color: #a6ff00;
+  font-weight: 600;
+}
+/* Cash and QR share one bar; each side is as wide as its share */
+.dp-split {
+  display: flex;
+  gap: 4px;
+}
+.dp-split button {
+  display: grid;
+  min-width: 36%;
+  min-height: 60px;
+  flex: var(--dp-w) 1 0;
+  align-content: center;
+  padding: 0.4rem 0.9rem;
+  border-radius: 8px;
+  background: var(--dp-c);
+  color: #06130c;
+  text-align: left;
+}
+.dp-split button:first-child { border-radius: 18px 8px 8px 18px; }
+.dp-split button:last-child { border-radius: 8px 18px 18px 8px; }
+.dp-split small {
+  font-size: 13px;
+  font-weight: 600;
+}
+.dp-split b {
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+.dp-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.dp-facts button {
+  display: grid;
+  min-height: 60px;
+  align-content: center;
+  padding: 0 0.75rem;
+  text-align: left;
+}
+.dp-facts button:first-child { padding-left: 0; }
+.dp-facts button + button { border-left: 1px solid rgb(255 255 255 / 0.12); }
+.dp-facts b {
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.dp-facts b[data-warn] { color: #ffc400; }
+.dp button:active { opacity: 0.8; }
+.dp button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dp-bars b {
+    animation: dp-grow 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    transition: opacity 160ms ease;
+  }
+}
+@keyframes dp-grow {
+  from { transform: scaleY(0); }
+}
+/* The shortcuts beside it: flat, only the next job is lit */
+html .sw-quick button {
+  border-color: transparent;
+  background: #0e1724;
+}
+html .sw-quick button[data-next] {
+  background: #ffc400;
+  color: #1a1204;
+}
+.sw-quick button .sw-beam {
+  display: none;
+}
+.dz button {
+  min-height: 48px;
+  border-radius: 14px;
+  background: #0e1724;
+  font-size: 14px;
+  font-weight: 600;
+}
+.dz button:active { opacity: 0.8; }
+@media (min-width: 768px) {
+  .dp-bars { height: 11rem; gap: 6px; }
+}
+.dp-desk {
+  display: grid;
+  gap: 1rem 1.75rem;
+}
+@media (min-width: 1180px) {
+  .dp-desk { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+}
+
+/* Overview-only readability. The widgets use `!text-[11px]` utilities; an important rule in an
+   earlier cascade layer wins over those. */
+@layer base {
+  #staff-mobile-finance-overview :is(.dash-sub, .dash-chip, .sf-bill-when, .sf-latest-bill-group-head > span, .sf-latest-bill-row span[class*="text-[11px]"], .sf-empty-hint) {
+    font-size: 12px !important;
+  }
+}
+
+#staff-mobile-finance-overview .dash-btn-sm { min-height: 44px; }

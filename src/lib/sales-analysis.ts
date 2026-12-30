@@ -5,6 +5,7 @@
  * All date/time boundaries strictly use Asia/Bangkok (UTC+7, no DST).
  */
 import { MENU, type MenuCat } from "./catalog.ts";
+import type { HourSales } from "./day-hours.ts";
 
 export type AnalysisPeriod = "daily" | "weekly" | "monthly" | "custom";
 export type AnalysisChannel = "cash" | "qr" | "delivery";
@@ -160,6 +161,8 @@ export interface SalesAnalysisResult {
   };
   products: ProductSalesRow[];
   timeline: TimelineBucket[];
+  /** The 24 hours of the day in Bangkok time. Only for a single day. */
+  hourly?: HourSales[];
 }
 
 export interface AnalysisScheduleConfig {
@@ -527,6 +530,10 @@ export function computeSalesAnalysis(
     }
   }
 
+  const hourly: HourSales[] | undefined = singleDay
+    ? Array.from({ length: 24 }, () => ({ cash: 0, qr: 0, other: 0, orders: 0 }))
+    : undefined;
+
   for (const o of inWindow) {
     const orderTotal = Math.max(0, Number(o.total) || 0);
     const ch = classifyOrderChannel(o.area, o.note);
@@ -537,6 +544,11 @@ export function computeSalesAnalysis(
     // Locate timeline bucket
     const ts = Date.parse(o.createdAt);
     const bkk = new Date(ts + BKK_OFFSET_MS);
+    const hour = hourly?.[bkk.getUTCHours()];
+    if (hour) {
+      hour[ch === "delivery" ? "other" : ch] += orderTotal;
+      hour.orders += 1;
+    }
     const bKey = singleDay
       ? String(Math.floor(bkk.getUTCHours() / 4) * 4).padStart(2, "0")
       : bkkDateStr(new Date(ts));
@@ -725,6 +737,7 @@ export function computeSalesAnalysis(
     },
     products,
     timeline: [...timelineMap.values()],
+    hourly,
   };
 }
 

@@ -38,6 +38,8 @@ interface JaguarMascotProps {
   greeting?: MascotAct;
   /** Said once if the mascot is on screen and nobody has tapped it for a while. */
   nudge?: MascotAct;
+  /** Played at once each time it changes, for example when another bottle is picked. */
+  cue?: MascotAct;
 }
 
 const JAGUAR_POSE_SRC: Record<JaguarPose, string> = {
@@ -109,6 +111,7 @@ export function JaguarMascot({
   acts,
   greeting,
   nudge,
+  cue,
 }: JaguarMascotProps) {
   const [nightChill, setNightChill] = useState(false);
   const [tempPose, setTempPose] = useState<JaguarPose | null>(null);
@@ -124,6 +127,12 @@ export function JaguarMascot({
     window.clearTimeout(tapTimerRef.current);
     tapTimerRef.current = window.setTimeout(() => setAct(null), ACT_MS);
   }, []);
+
+  useEffect(() => {
+    if (!cue) return;
+    tapsRef.current += 1; // The shopper is already taking part: no unprompted lines
+    play(cue);
+  }, [cue, play]);
 
   const greetPose = greeting?.pose;
   const greetSay = greeting?.say;

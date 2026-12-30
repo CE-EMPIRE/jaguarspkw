@@ -93,6 +93,9 @@ function CustomerShopShell({ path, children }: { path: string; children: ReactNo
   useEffect(() => {
     let timer: number | undefined;
     const onLanded = () => {
+      // On the opening stage the big jaguar is already there, and the peek would cover the buttons
+      const stage = document.querySelector(".bs-order")?.getBoundingClientRect();
+      if (stage && stage.bottom > 0 && stage.top < window.innerHeight) return;
       setCheer((n) => n + 1);
       window.clearTimeout(timer);
       timer = window.setTimeout(() => setCheer(0), 2000);
