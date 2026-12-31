@@ -50,7 +50,14 @@ export function AgeGate() {
         h.includes("-vip.");
       if (onCardPortal) return;
     }
-    if (!readAgeAcceptedSync()) setOpen(true);
+    if (!readAgeAcceptedSync()) {
+      setOpen(true);
+      // The opening of the home page waits behind the gate and plays once it closes
+      document.documentElement.dataset.gate = "open";
+    }
+    return () => {
+      delete document.documentElement.dataset.gate;
+    };
   }, []);
 
   useEffect(() => {
@@ -71,6 +78,7 @@ export function AgeGate() {
       /* private mode — just close */
     }
     pushDataLayer("age_gate_confirm");
+    delete document.documentElement.dataset.gate;
     setOpen(false);
     try {
       window.dispatchEvent(new Event(AGE_OK_EVENT));
