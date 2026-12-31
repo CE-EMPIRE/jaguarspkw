@@ -1129,6 +1129,29 @@ html .fy-root[data-backoffice].fy-dark .sw-workspace-heading:not([data-home="das
 /* The swirl banner is wide: the ice and the light stay on the right, the title keeps the dark left. */
 .sw-workspace-heading [data-place="swirl"] .st-place { object-position: 78% 50%; }
 /* Member card page: the diamond lattice behind the card, darkened so the card stays the brightest thing. */
+/* The boiling page: the pot, ice and sack sit on the right, the title keeps the dark left. */
+.sw-workspace-heading [data-place="pot"] .st-place { object-position: 50% 62%; }
+.sw-workspace-heading [data-place="pot"] .st-light { background: linear-gradient(90deg, #060d16 4%, rgb(6 13 22 / 0.35) 40%, transparent 70%); mix-blend-mode: normal; }
+/* Member card banner: the mascot in his gold frame, the promise in the empty left. */
+.card-banner {
+  position: relative;
+  container-type: inline-size;
+  margin: 0 0 1rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  box-shadow: 0 18px 30px -16px rgb(0 0 0 / 0.9);
+}
+.card-banner img { display: block; width: 100%; height: auto; }
+.card-banner figcaption {
+  position: absolute;
+  left: 7cqw;
+  top: 28cqw;
+  display: grid;
+  gap: 1.2cqw;
+  max-width: 50cqw;
+}
+.card-banner figcaption b { color: #ffc400; font-size: 7.2cqw; line-height: 1.1; text-shadow: 0 2px 10px rgb(0 0 0 / 0.7); }
+.card-banner figcaption span { color: rgb(255 255 255 / 0.88); font-size: 3.7cqw; line-height: 1.25; }
 .card-wall {
   background: linear-gradient(rgba(5, 8, 22, 0.42), rgba(5, 8, 22, 0.7)), url("/brand/scene/wall-diamond.webp") center top / cover no-repeat;
   border-radius: 1.25rem;

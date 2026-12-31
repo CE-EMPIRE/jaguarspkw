@@ -19,6 +19,19 @@ export const Route = createFileRoute("/card")({
 function KratomCardPage() {
   return (
     <div className="wrap py-5 card-wall">
+      <figure className="card-banner">
+        <img
+          src="/brand/scene/card-banner.webp"
+          width={1200}
+          height={675}
+          alt="มาสคอต JAGUAR SPK ชูนิ้วโป้งพร้อมขวดน้ำกระท่อม"
+          decoding="async"
+        />
+        <figcaption>
+          <b>1 ขวด = 1 แต้ม</b>
+          <span>ครบ 10 แต้ม แลกฟรี 1 ขวด</span>
+        </figcaption>
+      </figure>
       <StampCard kind="kratom" />
     </div>
   );
