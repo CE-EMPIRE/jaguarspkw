@@ -1,0 +1,23 @@
+# Render's free web service has no cron and sleeps when idle. This wakes it a few times a day, only
+# when a job can be due, and runs what is due (daily summary at 21:00 Bangkok, unclosed-shift alert).
+# It does NOT keep the service awake: all free web services in the Render workspace share 750 instance
+# hours a month, and one service awake all month would use 744 of them.
+# The endpoint takes no secret: it only runs jobs that are due, once per day each, and returns a short status.
+name: scheduler-tick
+on:
+  schedule:
+    # 21:07-22:47 Bangkok: the summary window, with retries if Telegram fails.
+    - cron: "7,47 14-15 * * *"
+    # Every 6 hours: the unclosed-shift check.
+    - cron: "27 */6 * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call the shop scheduler
+        run: |
+          curl --fail --silent --show-error --retry 3 --retry-delay 20 --retry-all-errors \
+            --max-time 100 https://jaguarspk.onrender.com/api/cron/tick

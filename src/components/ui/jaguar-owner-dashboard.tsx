@@ -1,3 +1,4 @@
+import { SystemHealthCard } from "@/components/staff/system-health-card";
 import { BillMark } from "@/components/staff/bill-mark";
 import { orderPointsText } from "@/lib/member-helpers";
 import { STAFF_REFERENCE_ICONS as REF_ICONS } from "@/lib/staff-reference-icons";
@@ -2129,6 +2130,7 @@ function JaguarOwnerDashboardInner({
                 data-drawer-workspace="logs"
               >
                 <KeepAliveFreeze active={route.drawerView === "logs"} deps={[token]}>
+                  <SystemHealthCard token={token} />
                   <UnifiedHistoryWorkspace token={token} onNavigateView={onViewChange} />
                 </KeepAliveFreeze>
               </div>
