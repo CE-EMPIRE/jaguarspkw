@@ -8,7 +8,7 @@ import type { LiveMenuItem } from "@/lib/loyalty";
 const RECIPE: Record<string, { light: string; cap: string; act: MascotAct }> = {
   red: { light: "214 38 30", cap: "#e2352c", act: { pose: "pointing", say: "ฝาแดง สูตรดั้งเดิมครับ" } },
   silver: { light: "112 142 172", cap: "#cfd9e2", act: { pose: "chill", say: "ฝาเงิน นุ่ม หวานน้อย" } },
-  kai: { light: "206 104 18", cap: "#23262b", act: { pose: "celebrate", say: "สูตรไก่ เข้มสุดของร้าน!" } },
+  kai: { light: "206 104 18", cap: "#d6a21c", act: { pose: "celebrate", say: "สูตรไก่ เข้มสุดของร้าน!" } },
 };
 const DEFAULT_RECIPE = { light: "60 130 40", cap: "#a6ff00", act: undefined };
 const recipeOf = (id: string) => RECIPE[id] ?? DEFAULT_RECIPE;
