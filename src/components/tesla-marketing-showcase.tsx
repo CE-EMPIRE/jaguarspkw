@@ -69,7 +69,7 @@ const PROMO_SLIDES: readonly PromoSlide[] = [
     desc: "จัดยกแก๊งคละสูตรแดง เงิน ไก่ พร้อมหยิบที่หน้าร้านซอยบุญศิริ 6",
     addSku: COMBO_TRIO.id,
     ctaLabel: "หยิบเซต 3 ขวด",
-    image: "/icons/3d/krt-gold-fire.webp",
+    image: "/icons/3d/krt-gold-fire-b2.webp",
     accentCls: "from-[#f6faf7] via-[#ffffff] to-[#e8f8ee] border-emerald-500/40",
   },
 ] as const;

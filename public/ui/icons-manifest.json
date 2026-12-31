@@ -24,7 +24,7 @@
     {
       "id": "herbal-bottle-1l",
       "label_th": "ขวดสมุนไพร 1 ลิตร",
-      "src": "/ui/icons/herbal-bottle-1l.webp",
+      "src": "/ui/icons/herbal-bottle-1l-b2.webp",
       "size_px": 256
     },
     {
@@ -156,13 +156,13 @@
     {
       "id": "formula-red-bottle",
       "label_th": "ไอคอนหมวดสูตรแดง",
-      "src": "/ui/icons/formula-red-bottle.webp",
+      "src": "/ui/icons/formula-red-bottle-b2.webp",
       "size_px": 256
     },
     {
       "id": "formula-gold-bottle",
       "label_th": "ไอคอนหมวดสูตรทอง/ออริจินัล",
-      "src": "/ui/icons/formula-gold-bottle.webp",
+      "src": "/ui/icons/formula-gold-bottle-b2.webp",
       "size_px": 256
     },
     {

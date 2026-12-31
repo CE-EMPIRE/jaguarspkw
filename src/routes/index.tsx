@@ -158,7 +158,7 @@ const TAPE = ["หน้าร้านเปิด 24 ชม.", "รับเ�
 const FILTERS: { id: Filter; label: string; sub: string; icon: string; gy?: boolean }[] = [
   { id: "all", label: "ทั้งหมด", sub: "เมนูครบหน้าร้าน", icon: "/assets/icons/chips/basket.webp" },
   { id: "hot", label: "ขายดี", sub: "ยอดนิยมประจำร้าน", icon: "/assets/icons/chips/crown.webp" },
-  { id: "bottle", label: "น้ำสมุนไพร", sub: "แช่เย็นจัด 1L", icon: "/assets/icons/chips/bottle.webp" },
+  { id: "bottle", label: "น้ำสมุนไพร", sub: "แช่เย็นจัด 1L", icon: "/assets/icons/chips/bottle-b2.webp" },
   { id: "promo_gy", label: "โปรเขียว-เหลือง", sub: "แคปซูล · ฟาเทค · เซต", icon: BRAND_ASSETS.products_modern.pro_green_yellow, gy: true },
   { id: "flower", label: "ดอกกัญชา", sub: "โหลแก้วคัดเกรด", icon: "/assets/icons/chips/crystal.webp" },
   { id: "smoke", label: "บุหรี่", sub: "ซองพร้อมหยิบ", icon: BRAND_ASSETS.products_modern.cigarettes },
@@ -167,9 +167,9 @@ const FILTERS: { id: Filter; label: string; sub: string; icon: string; gy?: bool
 
 /** Cut-out bottles for the lit card stage. Photos uploaded by the shop are never replaced. */
 const STAGE_CUTOUTS: Record<string, string> = {
-  red: "/brand/menu-v2/kratom-red-cut.webp",
-  silver: "/brand/menu-v2/kratom-silver-cut.webp",
-  kai: "/brand/menu-v2/kratom-kai-black-cut.webp",
+  red: "/brand/menu-v2/kratom-red-cut-b2.webp",
+  silver: "/brand/menu-v2/kratom-silver-cut-b2.webp",
+  kai: "/brand/menu-v2/kratom-kai-black-cut-b2.webp",
 };
 const isBundledImage = (src: string) => src.startsWith("/assets/") || src.startsWith("/brand/");
 const stageImage = (item: LiveMenuItem) => (isBundledImage(item.image) && STAGE_CUTOUTS[item.id]) || item.image;
@@ -763,7 +763,7 @@ function Home() {
                 </h2>
                 <ol className="jc-steps">
                   {[
-                    { icon: "/icons/3d/krt-red.webp", t: "เลือกเมนูที่ชอบ", d: "กดจองคิวไว้ล่วงหน้าได้" },
+                    { icon: "/icons/3d/krt-red-b2.webp", t: "เลือกเมนูที่ชอบ", d: "กดจองคิวไว้ล่วงหน้าได้" },
                     { icon: "/icons/3d/pro-cat-gy.webp", t: "แวะรับที่หน้าร้าน", d: "แจ้งรหัสออเดอร์ที่เคาน์เตอร์" },
                     { icon: "/icons/3d/fin-cashier.webp", t: "จ่ายเงินแล้วรับแต้ม", d: "เงินสดหรือโอน QR" },
                   ].map((s, i) => (

@@ -1,5 +1,5 @@
 path,width,height,mode
-assets/icons/png/bottle-1l.png,128,128,RGBA
+assets/icons/png/bottle-1l-b2.png,128,128,RGBA
 assets/icons/png/call-now.png,488,112,RGBA
 assets/icons/png/line-3d.png,128,128,RGBA
 assets/icons/png/mascot-jaguar.png,160,160,RGBA
@@ -17,16 +17,16 @@ brand/menu/cannabis-miami.webp,768,768,RGB
 brand/menu/cannabis-mochi.webp,768,768,RGB
 brand/menu/cannabis-superboof.webp,768,768,RGB
 brand/menu/cannabis-trim.webp,768,768,RGB
-brand/menu/kratom-kai.webp,768,768,RGB
-brand/menu/kratom-red.webp,768,768,RGB
-brand/menu/kratom-silver.webp,768,768,RGB
+brand/menu/kratom-kai-b2.webp,768,768,RGB
+brand/menu/kratom-red-b2.webp,768,768,RGB
+brand/menu/kratom-silver-b2.webp,768,768,RGB
 brand/og-share-2026.jpg,1200,630,RGB
 brand/og-share-2026.webp,1200,630,RGB
 brand/v4/png/128/bank-transfer.png,128,128,RGBA
 brand/v4/png/128/cannabis-pass.png,128,128,RGBA
 brand/v4/png/128/crown-vip.png,128,128,RGBA
 brand/v4/png/128/delivery-24h.png,128,128,RGBA
-brand/v4/png/128/kratom-bottle.png,128,128,RGBA
+brand/v4/png/128/kratom-bottle-b2.png,128,128,RGBA
 brand/v4/png/128/kratom-leaf.png,128,128,RGBA
 brand/v4/png/128/line-chat.png,128,128,RGBA
 brand/v4/png/128/map-pin-spk.png,128,128,RGBA
@@ -42,7 +42,7 @@ brand/v4/png/512/bank-transfer.png,512,512,RGBA
 brand/v4/png/512/cannabis-pass.png,512,512,RGBA
 brand/v4/png/512/crown-vip.png,512,512,RGBA
 brand/v4/png/512/delivery-24h.png,512,512,RGBA
-brand/v4/png/512/kratom-bottle.png,512,512,RGBA
+brand/v4/png/512/kratom-bottle-b2.png,512,512,RGBA
 brand/v4/png/512/kratom-leaf.png,512,512,RGBA
 brand/v4/png/512/line-chat.png,512,512,RGBA
 brand/v4/png/512/map-pin-spk.png,512,512,RGBA

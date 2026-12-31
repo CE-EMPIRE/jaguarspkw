@@ -226,7 +226,7 @@ export function CartSheet() {
               {lines.length === 0 ? (
                 <div className="py-10 text-center">
                   <img
-                    src="/brand/v4/png/512/kratom-bottle.png"
+                    src="/brand/v4/png/512/kratom-bottle-b2.png"
                     alt=""
                     width={80}
                     height={80}
@@ -277,7 +277,7 @@ export function CartSheet() {
                       style={{ "--i": i } as CSSProperties}
                     >
                       <img
-                        src={line.image ?? "/brand/menu-v2/kratom-red.webp"}
+                        src={line.image ?? "/brand/menu-v2/kratom-red-b2.webp"}
                         alt=""
                         width={56}
                         height={56}

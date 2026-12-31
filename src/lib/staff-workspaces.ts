@@ -119,7 +119,7 @@ export const STAFF_WORKSPACES: readonly StaffWorkspace[] = [
     summary: "เพิ่มสินค้า ตั้งราคา",
     description: "เพิ่ม–แก้สินค้า ตั้งราคา และเปิด–ปิดการขาย",
     action: "จัดการสินค้า",
-    icon: "/assets/icons/chips/bottle.webp",
+    icon: "/assets/icons/chips/bottle-b2.webp",
     tone: "sky",
     scene: "product",
   },

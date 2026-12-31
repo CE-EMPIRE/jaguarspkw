@@ -23,9 +23,9 @@ const SMOKE_3D_IMAGES: Record<string, string> = {
 };
 
 const MODERN_BOTTLE_IMAGES: Record<string, string> = {
-  red: "/brand/products_modern/kratom-red-1l.webp",
-  silver: "/brand/products_modern/kratom-silver-1l.webp",
-  kai: "/brand/products_modern/kratom-kai-black-1l.webp",
+  red: "/brand/products_modern/kratom-red-1l-b2.webp",
+  silver: "/brand/products_modern/kratom-silver-1l-b2.webp",
+  kai: "/brand/products_modern/kratom-kai-black-1l-b2.webp",
 };
 
 export const RETIRED_SKU_IDS = new Set(["ice-cup", "roll-kit"]);

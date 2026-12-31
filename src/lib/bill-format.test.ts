@@ -27,7 +27,7 @@ describe("Space-Action Bill Formatter (bill-format)", () => {
   it("maps product names and SKU IDs to 1-to-1 mini-icons", () => {
     assert.equal(resolveMiniIconForName("โมชิ (Moshi) 1G", "mochi"), STAFF_BILL_SAFE_ICONS.jar);
     assert.match(resolveMiniIconForName("บุหรี่กรองทิพย์"), /smoke-kruengthip\.webp$|mini-cigarette-pack-96\.webp$/);
-    assert.match(resolveMiniIconForName("ฝาแดง 1L"), /real\/formula-red-1l-128\.webp$/);
+    assert.match(resolveMiniIconForName("ฝาแดง 1L"), /real\/formula-red-1l-128-b2\.webp$/);
     assert.equal(resolveMiniIconForName("ฝาเทา 1L"), resolveMiniIconForName("ฝาเงิน 1L"));
   });
 

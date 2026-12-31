@@ -26,7 +26,7 @@ describe("menu read path normalizes legacy silver names", () => {
     assert.equal(override.image, "/brand/menu/kratom-silver.webp");
     assert.equal(isProtectedRealProductPhoto(override.image), true);
     assert.equal(override.name, "ฝาเทา 1L");
-    assert.equal(silver.image, "/brand/products_modern/kratom-silver-1l.webp");
+    assert.equal(silver.image, "/brand/products_modern/kratom-silver-1l-b2.webp");
   });
 
   it("keeps an already-correct ฝาเงิน name", () => {

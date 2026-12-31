@@ -65,7 +65,7 @@ const KIND_META: Record<
   kratom: {
     label: "บัตรน้ำสมุนไพร 1L",
     shortLabel: "น้ำ 1L",
-    icon: "/icons/3d/krt-red.webp",
+    icon: "/icons/3d/krt-red-b2.webp",
     passClass: "pass-kratom",
   },
   cannabis: {

@@ -37,7 +37,7 @@ const SEMANTIC_FALLBACK_SRC: Record<JaguarFallbackGlyph, string> = {
   chart: "/icons/3d/staff-chart.webp",
   scooter: "/icons/3d/staff-delivery.webp",
   pot: "/icons/3d/pot-boil.webp",
-  bottle: "/icons/3d/krt-silver.webp",
+  bottle: "/icons/3d/krt-silver-b2.webp",
   crate: "/icons/3d/ui-box-in.webp",
   leaf: "/icons/3d/cnb-top-bud.webp",
   bag: "/icons/3d/ui-store.webp",
