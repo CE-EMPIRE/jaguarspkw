@@ -22,6 +22,7 @@ export interface StaffDayPulseProps {
 
 const NO_HOURS: readonly HourSales[] = Array.from({ length: 24 }, () => ({ cash: 0, qr: 0, other: 0, orders: 0 }));
 const CHANNELS = ["cash", "qr", "other"] as const;
+const DONUT_R = 38;
 
 /** Today at a glance: the total, the 24 hours it came from, and where the money sits. */
 export function StaffDayPulse({
@@ -49,10 +50,18 @@ export function StaffDayPulse({
       : []),
   ] as const;
   const facts = [
-    { key: "expense", label: "รายจ่าย", value: formatOverviewBaht(expenses), view: "ledger", warn: false },
-    { key: "withdraw", label: "เบิกเงิน", value: formatOverviewBaht(withdrawals), view: "shift", warn: false },
-    { key: "stock", label: "ใกล้หมด", value: `${lowStockCount.toLocaleString("th-TH")} รายการ`, view: "stock", warn: lowStockCount > 0 },
+    { key: "expense", label: "รายจ่ายวันนี้", value: formatOverviewBaht(expenses), view: "ledger", warn: false, img: "/brand/scene/obj-folder.webp" },
+    { key: "withdraw", label: "เบิกเงินจากเก๊ะ", value: formatOverviewBaht(withdrawals), view: "shift", warn: false, img: "/brand/scene/obj-vault.webp" },
+    { key: "stock", label: "สต็อกใกล้หมด", value: `${lowStockCount.toLocaleString("th-TH")} รายการ`, view: "stock", warn: lowStockCount > 0, img: "/brand/scene/obj-crate.webp" },
   ] as const;
+  let at = 0;
+  const donut = parts
+    .filter((p) => p.pct > 0)
+    .map((p) => {
+      const d = { key: p.key, color: p.color, start: at, len: p.pct };
+      at += p.pct;
+      return d;
+    });
 
   return (
     <section className="dp" aria-label="ยอดขายวันนี้">
@@ -122,28 +131,57 @@ export function StaffDayPulse({
         </div>
       </div>
 
-      <div className="dp-split" role="group" aria-label="แยกตามวิธีจ่ายเงิน">
-        {parts.map((p) => (
-          <button
-            key={p.key}
-            type="button"
-            id={`${idPrefix}-${p.key}`}
-            style={{ "--dp-c": p.color, "--dp-w": Math.max(p.pct, 1) } as CSSProperties}
-            onClick={() => onOpen(p.view)}
-          >
-            <small>
-              {p.label} {p.pct}%
-            </small>
-            <b>{formatOverviewBaht(p.value)}</b>
-          </button>
-        ))}
+      <div className="dp-mix">
+        <svg className="dp-donut" viewBox="0 0 100 100" role="img" aria-label="สัดส่วนรายรับวันนี้">
+          <circle cx="50" cy="50" r={DONUT_R} className="dp-donut-track" />
+          {donut.map((d) => (
+            <circle
+              key={d.key}
+              cx="50"
+              cy="50"
+              r={DONUT_R}
+              pathLength={100}
+              className="dp-donut-arc"
+              stroke={d.color}
+              strokeDasharray={`${d.len} ${100 - d.len}`}
+              strokeDashoffset={-d.start}
+            />
+          ))}
+        </svg>
+        <p className="dp-donut-mid">
+          <small>รายรับ</small>
+          <b>{sales ? formatOverviewBaht(sales.net) : "—"}</b>
+        </p>
+        <div className="dp-split" role="group" aria-label="แยกตามวิธีจ่ายเงิน">
+          {parts.map((p) => (
+            <button
+              key={p.key}
+              type="button"
+              id={`${idPrefix}-${p.key}`}
+              style={{ "--dp-c": p.color } as CSSProperties}
+              onClick={() => onOpen(p.view)}
+            >
+              <i aria-hidden="true" />
+              <span>{p.label}</span>
+              <b>{formatOverviewBaht(p.value)}</b>
+              <small>{p.pct}%</small>
+            </button>
+          ))}
+        </div>
       </div>
+      <p className="dp-avg">
+        บิลทั้งหมด <b>{sales ? sales.count.toLocaleString("th-TH") : "—"}</b> · เฉลี่ย/บิล{" "}
+        <b>{formatOverviewBaht(sales && sales.count > 0 ? sales.net / sales.count : sales ? 0 : null)}</b>
+      </p>
 
-      <div className="dp-facts">
+      <div className="dp-kpis">
         {facts.map((f) => (
-          <button key={f.key} type="button" id={`${idPrefix}-${f.key}`} onClick={() => onOpen(f.view)}>
-            <span className="dp-label">{f.label}</span>
-            <b data-warn={f.warn || undefined}>{f.value}</b>
+          <button key={f.key} type="button" id={`${idPrefix}-${f.key}`} data-k={f.key} onClick={() => onOpen(f.view)}>
+            <span>
+              <small>{f.label}</small>
+              <b data-warn={f.warn || undefined}>{f.value}</b>
+            </span>
+            <img src={f.img} alt="" width={64} height={64} loading="lazy" decoding="async" />
           </button>
         ))}
       </div>
