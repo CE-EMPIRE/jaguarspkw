@@ -107,7 +107,7 @@ const FX_SPECS: Record<JaguarActionFxKind, FxVisualSpec> = {
   addToCart: {
     defaultLabel: "เพิ่มรายการเข้าบิลขายแล้ว",
     accent: "#10B981",
-    icon3d: "/assets/ui/user-style/products-ops/bottle-amber-clear-1l.webp",
+    icon3d: "/assets/ui/user-style/products-ops/bottle-amber-clear-1l-b2.webp",
     opticalOverlay: "/assets/fx/fx-amber-ice-caustic.webp",
   },
   saved: {

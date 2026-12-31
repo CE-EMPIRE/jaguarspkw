@@ -378,7 +378,7 @@ export const JAGUAR_ICON_MAP: Record<JaguarCanonicalIconId, JaguarIconEntry> = {
     uiGroup: "categories",
     zone: "shared",
     tone: "amber",
-    src: "/assets/ui/categories/formula-red-1l.webp",
+    src: "/assets/ui/categories/formula-red-1l-b2.webp",
     fallbackGlyph: "bottle",
   },
   "formula-gold-1l": {
@@ -387,7 +387,7 @@ export const JAGUAR_ICON_MAP: Record<JaguarCanonicalIconId, JaguarIconEntry> = {
     uiGroup: "categories",
     zone: "shared",
     tone: "amber",
-    src: "/assets/ui/categories/formula-gold-1l.webp",
+    src: "/assets/ui/categories/formula-gold-1l-b2.webp",
     fallbackGlyph: "bottle",
   },
   "herbal-signature-1l": {
@@ -396,7 +396,7 @@ export const JAGUAR_ICON_MAP: Record<JaguarCanonicalIconId, JaguarIconEntry> = {
     uiGroup: "categories",
     zone: "shared",
     tone: "amber",
-    src: "/assets/ui/categories/herbal-signature-1l.webp",
+    src: "/assets/ui/categories/herbal-signature-1l-b2.webp",
     fallbackGlyph: "bottle",
   },
   "fresh-palm-sugar": {

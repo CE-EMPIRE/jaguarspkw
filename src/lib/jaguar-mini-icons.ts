@@ -5,7 +5,7 @@ import { MENU } from "./catalog.ts";
 
 export const JAGUAR_MINI_ICONS = {
   "bottle-gold": "/icons/motion_apng_256/bottle-gold.png",
-  "bottle-silver": "/icons/3d/krt-silver.webp",
+  "bottle-silver": "/icons/3d/krt-silver-b2.webp",
   "bottle-red": "/icons/motion_apng_256/bottle-red.png",
   "cigarette-pack": "/icons/motion_apng_256/cigarette-pack.png",
   "herb-gram": "/icons/motion_apng_256/herb-gram.png",

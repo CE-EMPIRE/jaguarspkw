@@ -244,7 +244,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const findLiveProduct = useCallback(
     (id: string): (Priced & { image?: string; cat?: string }) | undefined => {
       if (id === COMBO.id) return { ...COMBO, cat: "combo", image: "/assets/icons/products_modern/ic-combo-150.png" };
-      if (id === COMBO_TRIO.id) return { ...COMBO_TRIO, cat: "combo", image: "/assets/icons/products_modern/ic-kratom-red-1l.png" };
+      if (id === COMBO_TRIO.id) return { ...COMBO_TRIO, cat: "combo", image: "/assets/icons/products_modern/ic-kratom-red-1l-b2.png" };
       if (id === COMBO_DUO.id) return { ...COMBO_DUO, cat: "combo", image: "/assets/icons/products_modern/ic-combo-150.png" };
       return menu.find((item) => item.id === id);
     },

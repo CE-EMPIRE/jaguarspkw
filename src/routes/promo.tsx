@@ -174,7 +174,7 @@ function PromoPage() {
                   decoding="async"
                 />
                 <div className="deal-media duo">
-                  <img src="/brand/menu-v2/kratom-red.webp" alt="" loading="lazy" decoding="async" width={768} height={768} />
+                  <img src="/brand/menu-v2/kratom-red-b2.webp" alt="" loading="lazy" decoding="async" width={768} height={768} />
                   <img src="/brand/menu-v2/cannabis-superboof.webp" alt="" loading="lazy" decoding="async" width={768} height={768} />
                 </div>
                 <div className="deal-body">

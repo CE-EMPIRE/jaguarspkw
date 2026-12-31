@@ -591,14 +591,14 @@ export const askNightConciergeAi = createServerFn({ method: "POST" })
         name: COMBO.name,
         unit: "ชุดโปร",
         price: COMBO.price,
-        image: "/brand/menu-v2/kratom-red.webp",
+        image: "/brand/menu-v2/kratom-red-b2.webp",
       },
       {
         id: COMBO_TRIO.id,
         name: COMBO_TRIO.name,
         unit: "เซต 3 ขวด",
         price: COMBO_TRIO.price,
-        image: "/brand/menu-v2/kratom-red.webp",
+        image: "/brand/menu-v2/kratom-red-b2.webp",
       },
       {
         id: COMBO_DUO.id,
