@@ -18,6 +18,7 @@ import mascotLifeCss from "../styles/jaguar-mascot-life-v1.css?url";
 import staffNextStepCss from "../styles/staff-next-step-v1.css?url";
 import nextCss from "../styles/jaguar-next-v1.css?url";
 import kitCss from "../styles/jaguar-kit-v1.css?url";
+import fxCss from "../styles/jaguar-fx-v1.css?url";
 import staffLivingSurfaceCss from "../styles/staff-living-surface-v1.css?url";
 
 const APP_NAME = "JAGUAR SPK";
@@ -100,6 +101,7 @@ export const Route = createRootRoute({
       { rel: "stylesheet", href: staffNextStepCss },
       { rel: "stylesheet", href: nextCss },
       { rel: "stylesheet", href: kitCss },
+      { rel: "stylesheet", href: fxCss },
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "apple-touch-icon", sizes: "180x180", href: "/icons/apple-touch-icon.png" },
     ],
