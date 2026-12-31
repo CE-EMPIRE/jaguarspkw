@@ -80,6 +80,13 @@ export function BottleStage({
         ))}
       </div>
 
+      <div className="bs-fresh" aria-hidden="true">
+        <i className="bs-mist" />
+        <i className="bs-drops" />
+        <img src="/brand/scene/ice-a.webp" alt="" width={220} height={288} loading="eager" decoding="async" className="bs-ice bs-ice-l" />
+        <img src="/brand/scene/ice-b.webp" alt="" width={218} height={279} loading="eager" decoding="async" className="bs-ice bs-ice-r" />
+      </div>
+
       <div className="wrap bs-grid">
         <header className="bs-head">
           <h1 id="hero-title">ต้มสด เย็นเจี๊ยบ แวะรับหน้าร้าน</h1>
