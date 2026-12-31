@@ -496,66 +496,129 @@ html #menu .jl-rail {
   color: #a6ff00;
   font-weight: 600;
 }
-/* Cash and QR share one bar; each side is as wide as its share */
+/* Where the money came from: a ring with the total in it, and the ways to pay beside it */
+.dp-mix {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.9rem;
+}
+.dp-donut {
+  grid-area: 1 / 1;
+  width: 100%;
+  rotate: -90deg;
+}
+.dp-donut circle {
+  fill: none;
+  stroke-width: 15;
+}
+.dp-donut-track {
+  stroke: rgb(255 255 255 / 0.08);
+}
+.dp-donut-arc {
+  stroke-linecap: butt;
+}
+.dp-donut-mid {
+  grid-area: 1 / 1;
+  display: grid;
+  place-self: center;
+  text-align: center;
+}
+.dp-donut-mid small {
+  color: rgb(255 255 255 / 0.7);
+  font-size: 12px;
+}
+.dp-donut-mid b {
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
 .dp-split {
-  display: flex;
-  gap: 4px;
+  display: grid;
+  grid-area: 1 / 2;
+  gap: 0.35rem;
 }
 .dp-split button {
   display: grid;
-  min-width: 36%;
-  min-height: 60px;
-  flex: var(--dp-w) 1 0;
-  align-content: center;
-  padding: 0.4rem 0.9rem;
-  border-radius: 8px;
-  background: var(--dp-c);
-  color: #06130c;
+  min-height: 44px;
+  grid-template-columns: 0.7rem minmax(0, 1fr) auto;
+  grid-template-areas: "dot name amt" "dot pct amt";
+  align-items: center;
+  column-gap: 0.6rem;
   text-align: left;
 }
-.dp-split button:first-child { border-radius: 18px 8px 8px 18px; }
-.dp-split button:last-child { border-radius: 8px 18px 18px 8px; }
-.dp-split small {
-  font-size: 13px;
+.dp-split i {
+  grid-area: dot;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: var(--dp-c);
+}
+.dp-split span {
+  grid-area: name;
+  font-size: 14px;
   font-weight: 600;
 }
-/* A third way to pay: three minimums must still fit in one row */
-.dp-split:has(button:nth-child(3)) button {
-  min-width: 29%;
-  padding-inline: 0.55rem;
-}
-.dp-split:has(button:nth-child(3)) small {
+.dp-split small {
+  grid-area: pct;
+  color: rgb(255 255 255 / 0.65);
   font-size: 12px;
-  letter-spacing: -0.01em;
 }
 .dp-split b {
-  font-size: 20px;
+  grid-area: amt;
+  font-size: 16px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  line-height: 1.25;
 }
-.dp-split:has(button:nth-child(3)) b {
-  font-size: 17px;
+.dp-avg {
+  color: rgb(255 255 255 / 0.72);
+  font-size: 13px;
 }
-.dp-facts {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.dp-facts button {
-  display: grid;
-  min-height: 60px;
-  align-content: center;
-  padding: 0 0.75rem;
-  text-align: left;
-}
-.dp-facts button:first-child { padding-left: 0; }
-.dp-facts button + button { border-left: 1px solid rgb(255 255 255 / 0.12); }
-.dp-facts b {
-  font-size: 18px;
-  font-weight: 600;
+.dp-avg b {
+  color: #fff;
   font-variant-numeric: tabular-nums;
 }
-.dp-facts b[data-warn] { color: #ffc400; }
+/* What went out and what is running low: each card has its own object that stands out of it */
+.dp-kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+.dp-kpis button {
+  position: relative;
+  display: flex;
+  min-height: 76px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0.6rem 0.4rem 0.6rem 0.85rem;
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgb(255 196 0 / 0.12), rgb(255 255 255 / 0.04) 60%);
+  text-align: left;
+}
+.dp-kpis button:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.dp-kpis small {
+  display: block;
+  color: rgb(255 255 255 / 0.72);
+  font-size: 12.5px;
+}
+.dp-kpis b {
+  display: block;
+  font-size: 19px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.dp-kpis b[data-warn] { color: #ffc400; }
+.dp-kpis img {
+  width: 3.4rem;
+  height: 3.4rem;
+  flex: none;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 6px rgb(0 0 0 / 0.45));
+  translate: 0.1rem -0.3rem;
+}
 .dp button:active { opacity: 0.8; }
 .dp button:focus-visible {
   outline: 2px solid #fff;
