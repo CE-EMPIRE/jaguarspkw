@@ -25,7 +25,7 @@ const SCENES: Record<LegacyOwnerView, StaffSceneArt> = {
   vault: { place: "vault", light: "196 134 10", lay: "room" },
   shift: { obj: "drawer", place: "river", light: "88 70 210", lay: "float" },
   stock: { obj: "crate", place: "coldroom", light: "14 130 180", lay: "break" },
-  boil: { obj: "still", light: "190 84 24", lay: "break" },
+  boil: { place: "pot", light: "190 84 24", lay: "room" },
   menu: { place: "glass", light: "10 130 84", lay: "room" },
   stamp: { place: "membercard", light: "120 60 220", lay: "room" },
   perks: { obj: "gift", light: "190 36 92", lay: "break" },
