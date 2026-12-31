@@ -38,7 +38,7 @@ export async function claimJob(sql: Sql, name: JobName, key: string): Promise<bo
     on conflict (name) do update
       set run_key = ${key}, last_status = 'running', last_started_at = now(), runs = job_runs.runs + 1
       where (job_runs.run_key is distinct from ${key} and job_runs.last_status <> 'running'
-             and (job_runs.last_status <> 'error'
+             and (job_runs.last_status not in ('error', 'skipped')
                   or job_runs.last_started_at < now() - make_interval(mins => ${RETRY_AFTER_ERROR_MIN})))
          or (job_runs.last_status = 'running'
              and job_runs.last_started_at < now() - make_interval(mins => ${STUCK_AFTER_MIN}))
@@ -46,11 +46,11 @@ export async function claimJob(sql: Sql, name: JobName, key: string): Promise<bo
   return rows.length > 0;
 }
 
-/** `note` marks a run that had nothing to send (no chat set up): done for the day, but not a success. */
+/** `note` marks a run that had nothing to send (no chat set up): not a success, and retried (after the same wait as an error) so a chat linked later that evening still gets it. */
 export async function finishJob(sql: Sql, name: JobName, error: unknown, note?: string): Promise<void> {
   if (error == null && note) {
     await sql`
-      update job_runs set last_status = 'skipped', last_error = ${note}, last_finished_at = now()
+      update job_runs set last_status = 'skipped', last_error = ${note}, last_finished_at = now(), run_key = null
       where name = ${name}`;
     return;
   }

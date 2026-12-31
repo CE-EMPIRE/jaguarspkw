@@ -48,10 +48,11 @@ describe("in-app scheduler (PGLite)", () => {
     const first = await runDueJobs(sql, at("14:30"));
     assert.deepEqual(first.find((j) => j.name === "daily_summary"), { name: "daily_summary", ran: true, ok: false });
     const again = await runDueJobs(sql, at("14:40"));
-    assert.equal(again.find((j) => j.name === "daily_summary")?.ran, false, "same day: skipped");
+    assert.equal(again.find((j) => j.name === "daily_summary")?.ran, false, "a minute later: not tried again yet");
     const [row] = await sql<{ last_status: string; runs: number }>`select last_status, runs from job_runs where name = 'daily_summary'`;
     assert.equal(row.last_status, "skipped", "no Telegram chat is set up in the test database");
     assert.equal(row.runs, 1);
+    await sql`update job_runs set last_started_at = now() - interval '1 day' where name = 'daily_summary'`;
     const next = await runDueJobs(sql, new Date("2026-12-31T14:30:00Z"));
     assert.equal(next.find((j) => j.name === "daily_summary")?.ran, true, "next day: runs again");
   });
@@ -64,9 +65,19 @@ describe("in-app scheduler (PGLite)", () => {
     assert.equal((await status()).last_status, "ok");
     await claimJob_(sql, "k2");
     await settleSend(sql, "daily_summary", 0, 0);
-    assert.equal((await status()).last_status, "skipped", "no chat: done for today, but not a success");
+    assert.equal((await status()).last_status, "skipped", "no chat: not a success");
     await claimJob_(sql, "k3");
     await assert.rejects(settleSend(sql, "daily_summary", 3, 0), /Telegram/, "chats set up, none reached: a failure to retry");
+  });
+
+  it("a run that had no chat is tried again after the wait, so a chat linked later that evening still gets it", async () => {
+    const { sql, runDueJobs } = await load();
+    await runDueJobs(sql, at("14:07"));
+    const early = await runDueJobs(sql, at("14:47"));
+    assert.equal(early.find((j) => j.name === "daily_summary")?.ran, false, "inside the wait");
+    await sql`update job_runs set last_started_at = now() - interval '1 hour' where name = 'daily_summary'`;
+    const later = await runDueJobs(sql, at("14:47"));
+    assert.equal(later.find((j) => j.name === "daily_summary")?.ran, true, "after the wait: tries again");
   });
 
   it("two ticks at the same moment send one summary", async () => {
