@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   normalizePgConnectionString,
   pgPoolConfig,
+  readRuntimeEnv,
   resolveDatabaseUrl,
 } from "./database-url.mjs";
 
@@ -103,6 +104,32 @@ test("rewrites deprecated sslmodes to explicit verify-full, preserving the rest 
     `${base}?sslmode=require&uselibpqcompat=true`,
   );
   assert.equal(normalizePgConnectionString(base), base);
+});
+
+test("readRuntimeEnv fills DATABASE_URL from Netlify.env when process.env lacks it", () => {
+  const previous = globalThis.Netlify;
+  const original = process.env.DATABASE_URL;
+  try {
+    delete process.env.DATABASE_URL;
+    globalThis.Netlify = {
+      env: {
+        get(key) {
+          return key === "DATABASE_URL" ? "postgres://netlify-runtime/db" : undefined;
+        },
+      },
+    };
+    assert.equal(readRuntimeEnv()?.DATABASE_URL, "postgres://netlify-runtime/db");
+    assert.equal(resolveDatabaseUrl(), "postgres://netlify-runtime/db");
+    assert.equal(
+      resolveDatabaseUrl({ DATABASE_URL: "postgres://explicit/db" }),
+      "postgres://explicit/db",
+    );
+  } finally {
+    if (original === undefined) delete process.env.DATABASE_URL;
+    else process.env.DATABASE_URL = original;
+    if (previous === undefined) delete globalThis.Netlify;
+    else globalThis.Netlify = previous;
+  }
 });
 
 test("pgPoolConfig normalizes the URL and applies serverless-safe defaults", () => {

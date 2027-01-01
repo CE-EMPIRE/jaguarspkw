@@ -5,6 +5,13 @@
  * migrator (`scripts/migrate.mjs`).
  */
 
+/**
+ * @typedef {{ env?: { get?: (key: string) => string | undefined } }} NetlifyRuntime
+ */
+
+/** @type {typeof globalThis & { Netlify?: NetlifyRuntime }} */
+const runtimeGlobal = globalThis;
+
 /** Pooled URL env names, in priority order (suffixes). */
 const PREFERRED_SUFFIXES = ["_DATABASE_URL", "_POSTGRES_URL", "_POSTGRES_PRISMA_URL"];
 /** Direct URL env names, used only when no pooled URL is present. */
@@ -18,6 +25,41 @@ function asPostgresUrl(value) {
   if (typeof value !== "string") return undefined;
   const trimmed = value.trim();
   return /^postgres(ql)?:\/\//i.test(trimmed) ? trimmed : undefined;
+}
+
+/**
+ * Runtime env for DB URL lookup. Starts from `process.env`, then fills any
+ * missing keys from Netlify Functions' `Netlify.env` getter when that exists.
+ * Explicit `env` arguments (unit tests) are left unchanged.
+ *
+ * @param {Record<string, string | undefined>} [env]
+ * @returns {Record<string, string | undefined> | undefined}
+ */
+export function readRuntimeEnv(env = process.env) {
+  if (!env) return undefined;
+  if (env !== process.env) return env;
+
+  const getter = runtimeGlobal.Netlify?.env?.get;
+  if (typeof getter !== "function") return env;
+
+  const merged = { ...env };
+  for (const key of [
+    "SHOP_DATABASE_URL",
+    "DATABASE_URL",
+    "POSTGRES_URL",
+    "POSTGRES_PRISMA_URL",
+    "DATABASE_URL_UNPOOLED",
+    "POSTGRES_URL_NON_POOLING",
+  ]) {
+    if (asPostgresUrl(merged[key])) continue;
+    try {
+      const value = getter(key);
+      if (typeof value === "string" && value.trim()) merged[key] = value;
+    } catch {
+      // Ignore a missing Netlify getter; process.env remains the source of truth.
+    }
+  }
+  return merged;
 }
 
 /**
@@ -36,7 +78,7 @@ function asPostgresUrl(value) {
  * @param {Record<string, string | undefined>} [env]
  * @returns {string | undefined}
  */
-export function resolveDatabaseUrl(env = process.env) {
+export function resolveDatabaseUrl(env = readRuntimeEnv()) {
   if (!env) return undefined;
 
   for (const key of ["SHOP_DATABASE_URL", "DATABASE_URL", "POSTGRES_URL", "POSTGRES_PRISMA_URL"]) {

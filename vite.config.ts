@@ -209,6 +209,15 @@ export default defineConfig(({ command, isPreview }) => ({
               external: ["@electric-sql/pglite"],
             },
             traceDeps: ["@electric-sql/pglite*"],
+            // Belt-and-suspenders for the PGLite disk fallback: Netlify's
+            // function cwd is /var/task, which otherwise omits migrations/.
+            netlify: {
+              config: {
+                functions: {
+                  included_files: ["migrations/**"],
+                },
+              },
+            },
           }),
         ]
       : []),

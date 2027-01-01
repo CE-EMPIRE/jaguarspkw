@@ -1,6 +1,7 @@
 import { pendingMigrations } from "../../scripts/migration-plan.mjs";
 import { setTxExecutor } from "./sql-tx.ts";
 import { pgPoolConfig, resolveDatabaseUrl } from "../../scripts/database-url.mjs";
+import { loadSqlMigrations } from "./sql-migrations.ts";
 
 /** Which database backend is active. */
 export type DbSource = "neon" | "pglite";
@@ -9,7 +10,7 @@ export type DbSource = "neon" | "pglite";
 // (e.g. JSPK_DATABASE_URL). An empty/whitespace value counts as unset so a
 // deploy-UI misconfig never silently runs production on the PGLite fallback.
 const databaseUrl =
-  typeof process !== "undefined" ? resolveDatabaseUrl(process.env) : undefined;
+  typeof process !== "undefined" ? resolveDatabaseUrl() : undefined;
 
 /**
  * Active backend: real **Neon** when `DATABASE_URL` is set (deployed / configured
@@ -96,8 +97,9 @@ function createNeonSql(): Promise<Sql> {
     types.setTypeParser(OID_INT8, Number);
     types.setTypeParser(OID_DATE, identity);
     types.setTypeParser(OID_INTERVAL, identity);
-    if (!databaseUrl) throw new Error("createNeonSql: database URL is not configured");
-    const pool = new Pool(pgPoolConfig(databaseUrl));
+    const url = resolveDatabaseUrl() ?? databaseUrl;
+    if (!url) throw new Error("createNeonSql: database URL is not configured");
+    const pool = new Pool(pgPoolConfig(url));
     pool.on("error", (err) => {
       console.error("[db:pool]", err);
     });
@@ -164,24 +166,13 @@ async function createPgliteSql(): Promise<Sql> {
   // auth schema under migrations/auth/ stays out. Runs once per module instance
   // — so an HMR reload after adding a migration file applies it live — with
   // passes serialized on a global chain so concurrent callers never
-  // double-apply.
+  // double-apply. loadSqlMigrations never keys off `typeof import.meta.glob`:
+  // that flag is false in the deployed bundle even though the SQL is inlined.
   const migrate = async (): Promise<void> => {
-    const migrations =
-      typeof import.meta.glob === "function"
-        ? (import.meta.glob("/migrations/*.sql", {
-            query: "?raw",
-            import: "default",
-            eager: true,
-          }) as Record<string, string>)
-        : await (async () => {
-            const [fs, path] = await Promise.all([import("node:fs"), import("node:path")]);
-            const dir = path.resolve(process.cwd(), "migrations");
-            const out: Record<string, string> = {};
-            for (const f of fs.readdirSync(dir).filter((n) => n.endsWith(".sql")).sort()) {
-              out[`/migrations/${f}`] = fs.readFileSync(path.join(dir, f), "utf8");
-            }
-            return out;
-          })();
+    const migrations = await loadSqlMigrations();
+    if (Object.keys(migrations).length === 0) {
+      throw new Error("No SQL migrations found for PGLite bootstrap");
+    }
     const doneRows = await pg.query<{ name: string }>(
       "select name from _migrations",
     );
@@ -226,7 +217,7 @@ async function createSql(): Promise<Sql> {
         "or a server route loader, never from client code.",
     );
   }
-  return dbSource === "neon" ? createNeonSql() : createPgliteSql();
+  return resolveDatabaseUrl() ? createNeonSql() : createPgliteSql();
 }
 
 /**

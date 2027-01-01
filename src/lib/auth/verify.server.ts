@@ -14,7 +14,7 @@ import { auth, authConfigured } from "./server.ts";
  */
 
 /** True when a real database is configured server-side. */
-const databaseConfigured = Boolean(resolveDatabaseUrl(process.env));
+const databaseConfigured = Boolean(resolveDatabaseUrl());
 
 /** Re-export so callers can branch on it without importing `server.ts`. */
 export { authConfigured };

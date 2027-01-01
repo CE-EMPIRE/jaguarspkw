@@ -1,0 +1,6 @@
+# Keep SQL migrations next to the serverless function. The PGLite fallback
+# reads migrations/*.sql at boot; Netlify's function cwd is /var/task, which
+# does not include the repo root unless these files are explicitly bundled.
+# Production traffic uses DATABASE_URL and does not apply these files per request.
+[functions]
+  included_files = ["migrations/**"]
