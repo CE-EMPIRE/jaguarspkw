@@ -5,6 +5,9 @@
  * migrator (`scripts/migrate.mjs`).
  */
 
+import { readFileSync } from "node:fs";
+import { SUPABASE_ROOT_CA_PEM } from "./supabase-ca.mjs";
+
 /**
  * @typedef {{ env?: { get?: (key: string) => string | undefined } }} NetlifyRuntime
  */
@@ -50,6 +53,7 @@ export function readRuntimeEnv(env = process.env) {
     "POSTGRES_PRISMA_URL",
     "DATABASE_URL_UNPOOLED",
     "POSTGRES_URL_NON_POOLING",
+    "DATABASE_CA_CERT",
   ]) {
     if (asPostgresUrl(merged[key])) continue;
     try {
@@ -140,25 +144,117 @@ export function normalizePgConnectionString(connectionString) {
 }
 
 /**
+ * @param {string} connectionString
+ * @returns {string | undefined}
+ */
+export function postgresHost(connectionString) {
+  try {
+    return new URL(connectionString).hostname.toLowerCase();
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * @param {string | undefined} host
+ * @returns {boolean}
+ */
+export function isSupabaseHost(host) {
+  if (!host) return false;
+  return (
+    host === "supabase.com" ||
+    host.endsWith(".supabase.com") ||
+    host === "supabase.co" ||
+    host.endsWith(".supabase.co")
+  );
+}
+
+/**
+ * `DATABASE_CA_CERT` may be a PEM blob or a filesystem path to one.
+ * @param {string | undefined} value
+ * @returns {string | undefined}
+ */
+export function readCaCertOverride(value) {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  if (trimmed.includes("-----BEGIN CERTIFICATE-----")) return trimmed;
+  try {
+    const pem = readFileSync(trimmed, "utf8").trim();
+    return pem.includes("-----BEGIN CERTIFICATE-----") ? pem : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * node-postgres copies sslmode from the connection string over `config.ssl`.
+ * Strip those query keys when we supply an explicit verified CA.
+ * @param {string} connectionString
+ * @returns {string}
+ */
+export function stripSslQueryParams(connectionString) {
+  if (!/^postgres(ql)?:\/\//i.test(connectionString)) return connectionString;
+  const queryStart = connectionString.indexOf("?");
+  if (queryStart === -1) return connectionString;
+
+  const head = connectionString.slice(0, queryStart);
+  const rest = connectionString.slice(queryStart + 1);
+  const hashStart = rest.indexOf("#");
+  const query = hashStart === -1 ? rest : rest.slice(0, hashStart);
+  const tail = hashStart === -1 ? "" : rest.slice(hashStart);
+  const params = new URLSearchParams(query);
+  for (const key of ["sslmode", "ssl", "sslrootcert", "sslcert", "sslkey", "uselibpqcompat"]) {
+    params.delete(key);
+  }
+  const next = params.toString();
+  return next ? `${head}?${next}${tail}` : `${head}${tail}`;
+}
+
+/**
+ * CA used for verified TLS. `DATABASE_CA_CERT` wins; otherwise Supabase hosts
+ * get the bundled Root 2021 CA. Other hosts keep the platform trust store
+ * (Neon on Render/Vercel).
+ *
+ * @param {string} connectionString
+ * @param {Record<string, string | undefined>} [env]
+ * @returns {string | undefined}
+ */
+export function resolveDatabaseCa(connectionString, env = readRuntimeEnv()) {
+  const override = readCaCertOverride(env?.DATABASE_CA_CERT);
+  if (override) return override;
+  if (isSupabaseHost(postgresHost(connectionString))) return SUPABASE_ROOT_CA_PEM;
+  return undefined;
+}
+
+/**
  * Pool options tuned for serverless Postgres (Vercel functions + Neon's pooled
  * endpoint): a small per-process pool, short idle lifetime so server-side idle
  * disconnects never race the pool, bounded connect time, keepalive, and
  * `allowExitOnIdle` so frozen/idle instances release sockets instead of keeping
  * the event loop alive.
  *
+ * Supabase hosts also get `ssl: { ca, rejectUnauthorized: true }` so
+ * `sslmode=require` can be verified against the Supabase Root 2021 CA. The
+ * connection-string sslmode is stripped in that case because node-postgres
+ * would otherwise replace the explicit `ssl` object.
+ *
  * @param {string} connectionString
  * @param {import("pg").PoolConfig} [overrides]
  * @returns {import("pg").PoolConfig}
  */
 export function pgPoolConfig(connectionString, overrides = {}) {
+  const ca = resolveDatabaseCa(connectionString);
+  const normalized = normalizePgConnectionString(connectionString);
   return {
-    connectionString: normalizePgConnectionString(connectionString),
+    connectionString: ca ? stripSslQueryParams(normalized) : normalized,
     max: 5,
     idleTimeoutMillis: 10_000,
     connectionTimeoutMillis: 10_000,
     allowExitOnIdle: true,
     keepAlive: true,
     keepAliveInitialDelayMillis: 10_000,
+    ...(ca ? { ssl: { ca, rejectUnauthorized: true } } : {}),
     ...overrides,
   };
 }
