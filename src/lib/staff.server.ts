@@ -422,7 +422,7 @@ export async function requireOwnerAccountSession(): Promise<{ role: "owner"; exp
       throw new StaffError("เซสชันไม่ถูกต้อง กรุณาล็อกอินใหม่", "expired");
     }
   }
-  return session;
+  return { role: "owner", expiresAt: session.expiresAt, token: session.token };
 }
 
 export async function listStaffAccounts(): Promise<StaffAccountRow[]> {
