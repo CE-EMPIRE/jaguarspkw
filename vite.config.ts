@@ -188,7 +188,8 @@ export default defineConfig(({ command, isPreview }) => ({
     ...(command === "build" || isPreview
       ? [
           nitro({
-            preset: (process.env.NITRO_PRESET || "vercel") as never,
+            preset: (process.env.NITRO_PRESET ||
+              (process.env.NETLIFY ? "netlify" : "vercel")) as never,
             // Auto-registers server/middleware/* (the PWA install page +
             // manifest + head-tag middleware). Nitro v3 defaults serverDir to
             // false, so removing this silently unwires /?install=1 on deploys.
@@ -214,7 +215,7 @@ export default defineConfig(({ command, isPreview }) => ({
             netlify: {
               config: {
                 functions: {
-                  included_files: ["migrations/**"],
+                  included_files: ["migrations/**", "certs/**"],
                 },
               },
             },

@@ -24,8 +24,8 @@ const q = (name) => `"${name.replaceAll('"', '""')}"`;
 const log = (msg) => console.log(`[move-db] ${msg}`);
 
 async function connect(url) {
-  const { connectionString, connectionTimeoutMillis } = pgPoolConfig(url);
-  const client = new pg.Client({ connectionString, connectionTimeoutMillis });
+  const { connectionString, connectionTimeoutMillis, ssl } = pgPoolConfig(url);
+  const client = new pg.Client({ connectionString, connectionTimeoutMillis, ssl });
   client.on("error", (err) => console.error("[move-db] connection:", err.message));
   await client.connect();
   await client.query("set timezone = 'UTC'");

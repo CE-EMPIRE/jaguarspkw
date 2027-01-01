@@ -1,6 +1,11 @@
-# Keep SQL migrations next to the serverless function. The PGLite fallback
-# reads migrations/*.sql at boot; Netlify's function cwd is /var/task, which
-# does not include the repo root unless these files are explicitly bundled.
-# Production traffic uses DATABASE_URL and does not apply these files per request.
+# Git deploys on Netlify must emit the Nitro server function. The repo's
+# default `npm run build` targets Vercel; without NITRO_PRESET=netlify the
+# publish directory is static-only and `/_serverFn/*` never reaches Node.
+[build]
+  command = "NITRO_PRESET=netlify npm run build"
+  publish = "dist"
+
+# Keep SQL migrations and the Supabase CA next to the serverless function.
+# Production traffic uses DATABASE_URL and does not apply migrations per request.
 [functions]
-  included_files = ["migrations/**"]
+  included_files = ["migrations/**", "certs/**"]

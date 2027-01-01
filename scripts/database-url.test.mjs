@@ -1,11 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  isSupabaseHost,
   normalizePgConnectionString,
   pgPoolConfig,
   readRuntimeEnv,
+  resolveDatabaseCa,
   resolveDatabaseUrl,
+  stripSslQueryParams,
 } from "./database-url.mjs";
+import { SUPABASE_ROOT_CA_PEM } from "./supabase-ca.mjs";
 
 test("prefers the canonical unprefixed DATABASE_URL", () => {
   assert.equal(
@@ -149,4 +153,41 @@ test("pgPoolConfig normalizes the URL and applies serverless-safe defaults", () 
   const migrateConfig = pgPoolConfig("postgres://host/db", { max: 1 });
   assert.equal(migrateConfig.max, 1);
   assert.equal(migrateConfig.idleTimeoutMillis, 10_000);
+  assert.equal(migrateConfig.ssl, undefined);
+});
+
+test("Supabase hosts get the bundled CA and keep certificate verification on", () => {
+  const url =
+    "postgresql://jaguarspk_app:secret@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres?sslmode=require";
+  assert.equal(isSupabaseHost("aws-0-ap-southeast-1.pooler.supabase.com"), true);
+  assert.equal(resolveDatabaseCa(url, {}), SUPABASE_ROOT_CA_PEM);
+  const config = pgPoolConfig(url);
+  assert.equal(
+    config.connectionString,
+    "postgresql://jaguarspk_app:secret@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres",
+  );
+  assert.equal(config.ssl?.rejectUnauthorized, true);
+  assert.equal(config.ssl?.ca, SUPABASE_ROOT_CA_PEM);
+});
+
+test("non-Supabase hosts keep the platform trust store", () => {
+  const url = "postgresql://user:pass@ep-x-pooler.us-east-1.aws.neon.tech:5432/neondb?sslmode=require";
+  assert.equal(isSupabaseHost("ep-x-pooler.us-east-1.aws.neon.tech"), false);
+  assert.equal(resolveDatabaseCa(url, {}), undefined);
+  const config = pgPoolConfig(url);
+  assert.equal(
+    config.connectionString,
+    "postgresql://user:pass@ep-x-pooler.us-east-1.aws.neon.tech:5432/neondb?sslmode=verify-full",
+  );
+  assert.equal(config.ssl, undefined);
+});
+
+test("DATABASE_CA_CERT overrides the bundled CA without disabling verification", () => {
+  const pem = "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----";
+  const url = "postgresql://user:pass@db.example.supabase.co:5432/postgres?sslmode=require";
+  assert.equal(resolveDatabaseCa(url, { DATABASE_CA_CERT: pem }), pem);
+  assert.equal(
+    stripSslQueryParams(`${url}&channel_binding=require`),
+    "postgresql://user:pass@db.example.supabase.co:5432/postgres?channel_binding=require",
+  );
 });
